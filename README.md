@@ -51,6 +51,7 @@ A prévia da compilação pode usar outra porta e, portanto, um armazenamento lo
 
   Ao colar esse tipo de texto no enunciado de uma questão, o editor oferece fazer a separação automaticamente.
 - **Banco de questões** (na lista da esquerda, abaixo da Lixeira):
+  - Os botões **Lista** e **Quadro** alternam a visualização: em lista, uma linha por questão; em quadro, cartões com o enunciado, as alternativas e o gabarito destacado, com a cor da categoria no topo. A escolha fica guardada.
   - Para guardar, clique com o botão direito numa questão e escolha "Guardar no banco de questões". A cópia leva gabarito, imagens e categoria.
   - Na janela do banco: busca por palavras (ignora acentos), filtros por categoria e tipo, e "Inserir" (uma ou várias selecionadas), que coloca as questões depois da questão selecionada. A categoria é criada na prova se ainda não existir.
   - O banco é compartilhado online junto com as avaliações.

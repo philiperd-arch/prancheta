@@ -2706,6 +2706,9 @@ async function pasteFromMenu(){
 // ---- Banco de questões (compartilhado online junto com as avaliações) ----
 const bankText=q=>plain((q.statement||[]).filter(b=>b.type==='text').map(b=>b.content).join(' '));
 let bankFilter={query:'',category:'',type:''};
+// Banco de questões em lista (compacta) ou em quadro (cartões com enunciado e alternativas).
+let bankView=(()=>{try{return localStorage.getItem('prancheta.bankView')==='grid'?'grid':'list';}catch{return 'list';}})();
+const bankViewToggle=()=>'<div class="bank-view" role="radiogroup" aria-label="Visualização">'+[['list','Lista'],['grid','Quadro']].map(([k,n])=>'<button type="button" data-bank-view="'+k+'" class="'+(bankView===k?'on':'')+'" aria-pressed="'+(bankView===k)+'">'+n+'</button>').join('')+'</div>';
 function saveToBank(itemId){
  const q=doc().items.find(i=>i.id===itemId);
  if(!q||q.kind!=='question')return;
@@ -2730,8 +2733,8 @@ function showBank(){
  show('Banco de questões','<div class="bank" id="bank">'+
   '<div class="bank-filters"><input type="search" id="bank-query" placeholder="Buscar no enunciado e nas alternativas…" value="'+esc(bankFilter.query)+'">'+
   '<select id="bank-category"><option value="">Todas as categorias</option>'+cats.map(c=>'<option value="'+esc(c.name)+'"'+(bankFilter.category===c.name?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select>'+
-  '<select id="bank-type"><option value="">Todos os tipos</option>'+usedTypes.map(t=>'<option value="'+t+'"'+(bankFilter.type===t?' selected':'')+'>'+esc(types[t]||t)+'</option>').join('')+'</select></div>'+
-  '<div class="bank-list" id="bank-list"></div>'+
+  '<select id="bank-type"><option value="">Todos os tipos</option>'+usedTypes.map(t=>'<option value="'+t+'"'+(bankFilter.type===t?' selected':'')+'>'+esc(types[t]||t)+'</option>').join('')+'</select>'+bankViewToggle()+'</div>'+
+  '<div class="bank-list'+(bankView==='grid'?' grid':'')+'" id="bank-list"></div>'+
   '<div class="account-actions"><span class="hint bank-hint">Clique com o botão direito numa questão da prova e escolha “Guardar no banco de questões”.</span>'+button('bank-insert-selected','plus','Inserir selecionadas','class="primary" disabled id="bank-insert-many"')+button('close',null,'Fechar')+'</div></div>');
  dialog.dataset.view='bank';
  paintBank();
@@ -2753,6 +2756,14 @@ function paintBank(){
   const cat=q.bankMeta?.category;
   const right=(q.options||[]).flatMap((o,i)=>q.answer?.correctOptionIds?.includes(o.id)?['ABCDEFGH'[i]]:[]).join(', ');
   const text=bankText(q);
+  if(bankView==='grid'){
+   const opts=(q.options||[]).map((o,i)=>{const ok=q.answer?.correctOptionIds?.includes(o.id),t=plain(o.content.map(b=>b.content).join(' '));
+    return '<li class="'+(ok?'ok':'')+'"><b>'+'ABCDEFGH'[i]+'</b>'+esc(t.slice(0,90))+(t.length>90?'…':'')+'</li>';}).join('');
+   return '<label class="bank-card" style="--cat:'+esc(cat?.color||'#c9d6e0')+'"><div class="bank-card-head"><input type="checkbox" value="'+esc(q.id)+'"><small>'+(cat?esc(cat.name)+' · ':'')+esc(types[q.type]||'')+' · '+format(score(q))+' pts</small></div>'+
+    '<p>'+esc(text.slice(0,320))+(text.length>320?'…':'')+'</p>'+(opts?'<ol>'+opts+'</ol>':'')+
+    '<div class="bank-card-foot"><small>'+(q.bankMeta?.from?'de “'+esc(q.bankMeta.from)+'”':'')+(q.bankMeta?.savedAt?(q.bankMeta?.from?' · ':'')+when(q.bankMeta.savedAt):'')+'</small>'+
+    '<div class="bank-actions">'+button('bank-insert','plus','Inserir','class="mini" data-id="'+esc(q.id)+'" title="Inserir na prova, depois da questão selecionada"')+button('bank-delete','trash','','class="mini danger" data-id="'+esc(q.id)+'" aria-label="Tirar do banco" title="Tirar do banco"')+'</div></div></label>';
+  }
   return '<label class="bank-item"><input type="checkbox" value="'+esc(q.id)+'"><div class="bank-body"><p>'+esc(text.slice(0,220))+(text.length>220?'…':'')+'</p>'+
    '<small>'+(cat?'<span class="cat-dot" style="--cat:'+esc(cat.color||'#7d91a1')+';background:'+esc(cat.color||'#7d91a1')+'"></span>'+esc(cat.name)+' · ':'')+esc(types[q.type]||'')+' · '+format(score(q))+' pts'+(q.options?.length?' · '+q.options.length+' alternativas'+(right?' (gabarito '+right+')':''):'')+
    (q.bankMeta?.from?' · de “'+esc(q.bankMeta.from)+'”':'')+(q.bankMeta?.savedAt?' · '+when(q.bankMeta.savedAt):'')+'</small></div>'+
@@ -2760,6 +2771,18 @@ function paintBank(){
  }).join(''):'<p class="hint">'+((store.data.bank||[]).length?'Nenhuma questão encontrada com esses filtros.':'O banco está vazio. Para guardar uma questão, clique com o botão direito nela e escolha “Guardar no banco de questões”.')+'</p>';
  updateBankButton();
 }
+get('#dialog').addEventListener('click',e=>{
+ const b=e.target.closest('[data-bank-view]');if(!b)return;
+ bankView=b.dataset.bankView;
+ try{localStorage.setItem('prancheta.bankView',bankView);}catch{}
+ // Mantém as questões já marcadas ao trocar de visualização.
+ const checked=new Set([...dialog.querySelectorAll('#bank-list input[type=checkbox]:checked')].map(c=>c.value));
+ dialog.querySelectorAll('[data-bank-view]').forEach(x=>{const on=x.dataset.bankView===bankView;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});
+ get('#bank-list').classList.toggle('grid',bankView==='grid');
+ paintBank();
+ dialog.querySelectorAll('#bank-list input[type=checkbox]').forEach(c=>{c.checked=checked.has(c.value);});
+ updateBankButton();
+});
 function updateBankButton(){
  const n=dialog.querySelectorAll('.bank-list input[type=checkbox]:checked').length,btn=get('#bank-insert-many');
  if(btn){btn.disabled=!n;btn.querySelector('span').textContent=n?'Inserir '+n+(n===1?' questão':' questões'):'Inserir selecionadas';}
