@@ -1,0 +1,425 @@
+import {CORNER_IDS,arucoSvg} from './cardcode.js';
+import DOMPurify from 'dompurify';
+import katex from 'katex';
+import {hyphenateSync} from 'hyphen/pt/index.js';
+import {format,score} from './models.js';
+import {letters} from './services.js';
+import {diagramSvg} from './diagrams.js';
+import schoolCrest from './assets/brasao-arnulpho-mattos.png';
+import {clamp,esc,questionCount,questionNumber,safeImage} from './util.js';
+import {institutionalHeader as headerMarkup} from './header.js';
+import {pageMargins,pageSize,resolveMargins} from './margins.js';
+export {clamp,esc,safeImage};
+const safeRich = value => DOMPurify.sanitize(value||'',{ALLOWED_TAGS:['b','strong','i','em','u','br','ul','ol','li','sub','sup','p','div','span'],ALLOWED_ATTR:[]});
+const math = (value,displayMode) => katex.renderToString(value||'',{throwOnError:false,displayMode});
+// O texto salvo é HTML: dentro da fórmula, &lt; &gt; &amp; voltam a ser < > &.
+const unescapeTex=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+export const mathHtml=(tex,display=false)=>math(tex,display);
+function hyphenatedRich(value){
+ const template=document.createElement('template');
+ template.innerHTML=safeRich(value);
+ const walker=document.createTreeWalker(template.content,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){
+  const node=walker.currentNode;
+  node.data=hyphenateSync(node.data,{minWordLength:6});
+ }
+ return template.innerHTML;
+}
+// Usada também durante a edição, para a hifenização aparecer enquanto se digita.
+export const hyphenateText=text=>hyphenateSync(text,{minWordLength:6});
+export function rich(value,hyphenate=false){
+ const parts=String(value??'').split(/(\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
+ const text=hyphenate?hyphenatedRich:safeRich;
+ return parts.map((p,i)=>i%2?math(unescapeTex(p.startsWith('\\(')?p.slice(2,-2):p.slice(1,-1)),false):text(p)).join('');
+}
+const paragraphStyle=b=>['center','right','justify'].includes(b.textAlign)?' style="text-align:'+b.textAlign+'"':'';
+export function renderBlock(b,state){
+ const c=rich(b.content,b.hyphenate!==false&&['text','callout'].includes(b.type)), align=['left','right','center'].includes(b.alignment)?b.alignment:'center';
+ switch(b.type){
+  case 'title':return '<h2>'+c+'</h2>';
+  case 'subtitle':return '<h3>'+c+'</h3>';
+  case 'math':return math(b.content,!b.inline);
+  case 'table':return '<table>'+String(b.content).split('\n').filter(Boolean).map((r,i)=>'<tr>'+r.split('|').map(cell=>i?'<td>'+rich(cell)+'</td>':'<th>'+rich(cell)+'</th>').join('')+'</tr>').join('')+'</table>';
+  case 'graph': {
+   const values=String(b.content).split('\n').filter(row=>row.includes('|')).slice(0,20).map(row=>{const [k,v]=row.split('|');return [k,Number(v)||0];});
+   const max=Math.max(1,...values.map(([,v])=>Math.abs(v)));
+   return '<div class="graph">'+values.map(([k,v])=>'<div><span>'+esc(k)+'</span><i style="width:'+Math.abs(v)/max*65+'%"></i><b>'+v+'</b></div>').join('')+'</div>';
+  }
+  case 'image':{
+   const a=state.assets.find(a=>a.id===b.assetId);
+   const position=['above','below','side'].includes(b.position)?b.position:'below';
+   const picture=a?'<div class="asset-picture" style="width:'+clamp(b.widthPercent,5,100,70)+'%;margin-inline:'+(align==='center'?'auto':align==='right'?'auto 0':'0 auto')+'">'+imageFrame(b,a)+'</div>':'<div class="placeholder">Selecione um recurso de imagem.</div>';
+   return '<figure class="image-block '+position+'">'+(position==='below'?'<div>'+c+'</div>':'')+picture+(position!=='below'?'<div>'+c+'</div>':'')+(b.caption?'<figcaption>'+rich(b.caption)+'</figcaption>':'')+'</figure>';
+  }
+  case 'diagram':case 'circuit':{
+   const d=state.diagrams.find(d=>d.id===b.assetId);
+   return d?'<figure style="width:'+clamp(b.widthPercent,5,100,70)+'%;margin-inline:auto">'+diagramSvg(d)+'<figcaption>'+c+'</figcaption></figure>':'<div class="placeholder">Selecione um diagrama.</div>';
+  }
+  case 'notes':case 'answer':return '<div class="answer-space">'+c+lines(b.lines??4)+'</div>';
+  case 'callout':return '<aside class="callout"'+paragraphStyle(b)+'>'+c+'</aside>';
+  case 'support':return '<div class="support-box"><div class="rich"'+paragraphStyle(b)+'>'+c+'</div>'+(b.source?'<div class="support-source">'+rich(b.source)+'</div>':'')+'</div>';
+  case 'separator':return '<hr>';
+  case 'draft':return '<div class="draft-box"><span class="draft-label">'+(c||'Rascunho')+'</span></div>';
+  default:return '<div class="rich"'+paragraphStyle(b)+'>'+c+'</div>';
+ }
+}
+const lines = n => '<div class="lines">'+Array.from({length:clamp(n,0,35)},()=>'<i></i>').join('')+'</div>';
+// Enunciado das questões: justificado por padrão.
+const questionAlign=q=>['left','center','right'].includes(q.textAlign)?' style="text-align:'+q.textAlign+'"':'';
+function questionParts(q,state,heading,showPoints=true){
+ const parts=q.statement.map((b,i)=>{
+  // Texto motivador: caixa própria; se vier primeiro, o título "Questão N" fica numa linha só, logo acima.
+  if(b.type==='support')return '<div class="statement statement-text statement-support" data-stmt="'+i+'">'+(i===0?'<div class="q-heading-line">'+heading+'</div>':'')+'<div class="support-box"><div class="rich" data-edit="statement" data-block="'+esc(b.id)+'" data-placeholder="Texto motivador (trecho, notícia, situação-problema…)"'+paragraphStyle(b)+'>'+rich(b.content,q.hyphenate!==false)+'</div>'+(b.source?'<div class="support-source">'+rich(b.source)+'</div>':'')+'</div></div>';
+  const text=b.type==='text';
+  const content=text?'<div class="rich" data-edit="statement" data-block="'+esc(b.id)+'" data-placeholder="Digite o enunciado">'+rich(b.content,q.hyphenate!==false)+'</div>':renderBlock(b,state);
+  return '<div class="statement'+(text?' statement-text':'')+'" data-stmt="'+i+'"'+(text?questionAlign(q):'')+'>'+(i===0?heading+' ':'')+content+'</div>';
+ });
+ if(!parts.length)parts.push(heading);
+ if(q.options.length){
+  q.options.forEach((o,i)=>parts.push('<div class="answer-option'+(q.answer?.correctOptionIds?.includes(o.id)?' is-answer':'')+'" data-option="'+i+'"><span class="letter">'+letters(i)+'</span><div>'+o.content.map((b,j)=>b.type==='text'?'<div class="rich" data-edit="option" data-option-id="'+esc(o.id)+'" data-block="'+esc(b.id)+'" data-placeholder="Alternativa '+letters(i)+'"'+paragraphStyle(b)+'>'+rich(b.content,b.hyphenate!==false)+'</div>':'<div class="option-block" data-opt-block="'+j+'">'+renderBlock(b,state)+'</div>').join('')+'</div></div>'));
+ }else if(q.type==='matching'){
+  parts.push('<div class="matching">'+(q.pairs||[]).map((p,i)=>'<div>'+letters(i)+') '+rich(p.left)+'</div>').join('')+(q.pairs||[]).map(p=>'<div>(　) '+rich(p.right)+'</div>').join('')+'</div>');
+ }else if(q.type==='drawing'){
+  parts.push('<div class="drawing" style="height:'+clamp(q.responseLines??4,1,35)*6+'mm"></div>');
+ }else if(q.subitems.length){
+  q.subitems.forEach((s,i)=>parts.push('<div class="subitem statement-text"'+questionAlign(q)+'><b>'+letters(i)+')</b> <span class="rich" data-edit="subitem" data-index="'+i+'" data-placeholder="Subitem">'+rich(s.content,q.hyphenate!==false)+'</span>'+(showPoints?' <small>('+format(Math.round(s.points*100),1)+' pts)</small>':'')+lines(s.lines??1)+'</div>'));
+ }else parts.push(lines(q.responseLines??(q.type==='fill'?1:3)));
+ return parts;
+}
+// Colunas das alternativas: 1, 2, 3 ou 4, ou automático conforme o tamanho dos textos.
+export function optionColumns(q){
+ const chosen=q.layout?.columns;
+ if(chosen!=='auto')return clamp(chosen??1,1,4);
+ const texts=q.options.map(o=>o.content.map(b=>b.type==='image'?'#'.repeat(40):String(b.content??'').replace(/<[^>]*>/g,'')).join(' ').trim());
+ const longest=Math.max(0,...texts.map(t=>t.length));
+ if(longest<=14&&q.options.length%4===0)return 4;
+ if(longest<=14)return q.options.length>=4?4:q.options.length||1;
+ if(longest<=34)return 2;
+ return 1;
+}
+// Bolinha colorida da categoria (disciplina) da questão.
+export const categoryColor = color => /^#[0-9a-f]{6}$/i.test(color||'')?color:'#868e96';
+export const categoryDot = cat => cat?'<span class="cat-dot" style="--cat:'+categoryColor(cat.color)+'" title="'+esc(cat.name)+'" role="img" aria-label="Categoria: '+esc(cat.name)+'"></span>':'';
+function categoryLegend(doc){
+ if(doc.categoryLegend===false)return '';
+ const used=new Set(doc.items.filter(i=>i.kind==='question'&&i.categoryId).map(i=>i.categoryId));
+ const cats=(doc.categories||[]).filter(c=>used.has(c.id));
+ if(!cats.length)return '';
+ return '<div class="category-legend" data-document-field="">'+cats.map(c=>'<span>'+categoryDot(c)+esc(c.name)+'</span>').join('')+'</div>';
+}
+// Cartão-resposta: gerado a partir das questões do documento (numeração igual à da prova).
+// Quantas colunas do cartão cabem na largura útil da folha, para questões com até `width` alternativas.
+export function cardColumnsFit(doc,t,width,multi=false){
+ const size=pageSize(doc?.orientation),m=resolveMargins(doc,t);
+ const usable=size.width-m.left-m.right-32-40; // descontados a borda, os marcadores dos cantos e o código à direita
+ const columnWidth=10+Math.max(2,width)*4+(Math.max(2,width)-1)*1.2+(multi?6.2:0), gap=5;
+ return Math.max(1,Math.floor((usable+gap)/(columnWidth+gap)));
+}
+export const DEFAULT_CARD_INSTRUCTIONS=['Proibido o uso de celulares, smartwatches e afins.','Cada questão objetiva tem apenas UMA alternativa correta, exceto quando indicado.','Preencha completamente o espaço da alternativa escolhida.','Use somente caneta preta ou azul.'].join('\n');
+// Imagem com corte (cropTop/Right/Bottom/Left em %) e altura esticada (heightScale, 1 = proporção original).
+// Com a proporção conhecida (asset.width/height), o corte remove de fato a área cortada.
+export function imageFrame(b,a,{full=false}={}){
+ const f=n=>clamp(Number(n)||0,0,90)/100;
+ let t=f(b.cropTop),r=f(b.cropRight),bo=f(b.cropBottom),l=f(b.cropLeft);
+ if(full)t=r=bo=l=0;
+ if(l+r>.9){r=Math.max(0,.9-l);}
+ if(t+bo>.9){bo=Math.max(0,.9-t);}
+ const filter=b.gray?'grayscale(1)':'none',src=safeImage(a.url),alt=esc(b.alt||a.name);
+ const ratio=a.width&&a.height?a.height/a.width:null;
+ const stretch=clamp(Number(b.heightScale)||1,.1,10,1);
+ if(!ratio)return '<div class="crop" style="clip-path:inset('+[t,r,bo,l].map(n=>n*100+'%').join(' ')+')"><img style="filter:'+filter+'" src="'+src+'" alt="'+alt+'"></div>';
+ const fw=1-l-r,fh=1-t-bo;
+ return '<div class="crop crop-exact" style="aspect-ratio:'+(fw).toFixed(5)+' / '+(fh*ratio*stretch).toFixed(5)+'"><img style="filter:'+filter+';width:'+(100/fw).toFixed(4)+'%;height:'+(100/fh).toFixed(4)+'%;left:'+(-l/fw*100).toFixed(4)+'%;top:'+(-t/fh*100).toFixed(4)+'%" src="'+src+'" alt="'+alt+'"></div>';
+}
+const bubble=(label='',cls='')=>'<i class="'+cls+'">'+label+'</i>';
+function answerCard(b,t){
+ const items=t.doc?.items||[];
+ let number=0;
+ const rows=[],written=[];
+ let width=0;
+ for(const q of items){
+  if(q.kind!=='question')continue;
+  number++;
+  if(q.options?.length&&q.type!=='matching'){
+   const tf=q.type==='true_false';
+   width=Math.max(width,tf?2:q.options.length);
+   rows.push({number,tf,count:tf?2:q.options.length,multi:q.type==='multiple_response',cat:(t.categories||[]).find(c=>c.id===q.categoryId),right:q.options.flatMap((o,i)=>q.answer?.correctOptionIds?.includes(o.id)?[i]:[])});
+  }else written.push(number);
+ }
+ const count=rows.length;
+ // Colunas escolhidas nas propriedades, ou automático (cerca de 7 questões por coluna),
+ // sempre limitado pelo que cabe na largura útil da folha.
+ const fit=cardColumnsFit(t.doc,t,width,rows.some(r=>r.multi));
+ const chosen=Number(b.cardColumns)||0;
+ const columns=Math.max(1,Math.min(fit,count||1,chosen||(count<=4?1:Math.max(2,Math.ceil(count/7)))));
+ const perColumn=Math.ceil(count/columns);
+ const head='<div class="ac-head"><span></span>'+Array.from({length:width},(_,i)=>'<b>'+letters(i)+'</b>').join('')+'</div>';
+ const row=r=>'<div class="ac-row"><span class="ac-num">'+categoryDot(r.cat)+questionNumber(r.number,number)+'</span>'+
+  Array.from({length:width},(_,i)=>i<r.count?bubble(r.tf?['V','F'][i]:'',(r.tf?'tf':'')+(r.right.includes(i)?' ac-right':'')):'<i class="none"></i>').join('')+
+  (r.multi?'<small title="Pode ter mais de uma alternativa correta">+1</small>':'')+'</div>';
+ const cols=Array.from({length:columns},(_,c)=>rows.slice(c*perColumn,(c+1)*perColumn)).filter(list=>list.length);
+ const text=String(b.content||'').trim()||DEFAULT_CARD_INSTRUCTIONS;
+ const instructions='<ul class="ac-instructions">'+text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+rich(line)+'</li>').join('')+'</ul>';
+ const grid=count
+  ?'<div class="ac-body"><div class="ac-sheet">'+['tl','tr','bl','br'].map(k=>'<span class="ac-mark '+k+'">'+arucoSvg(CORNER_IDS[k])+'</span>').join('')+
+    '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div></div>'+
+    // Código de leitura à direita do gabarito, fora da área dos marcadores (fica grande e no centro da foto).
+    '<div class="ac-code" data-card-code title="Código de leitura do corretor no celular"></div></div>'
+  :'<p class="ac-empty">Esta avaliação ainda não tem questões objetivas.</p>';
+ const guide='<div class="ac-guide"><h3>Preenchimento do cartão</h3><p>Questões com mais de uma resposta marcada, sem nenhuma resposta completamente preenchida ou rasuradas serão anuladas.'+(rows.some(r=>r.multi)?' Nas questões marcadas com <b>+1</b>, pode haver mais de uma alternativa correta.':'')+'</p>'+
+  '<div class="ac-examples">'+
+   '<div><span class="ac-bubbles">'+bubble('','filled')+bubble()+bubble()+'</span><span class="ok">Certo</span></div>'+
+   '<div><span class="ac-bubbles">'+bubble('','x')+bubble()+bubble()+'</span><span class="bad">Errado</span></div>'+
+   '<div><span class="ac-bubbles">'+bubble('','partial')+bubble()+bubble()+'</span><span class="bad">Errado</span></div>'+
+   '<div><span class="ac-bubbles">'+bubble('','filled')+bubble('','filled')+bubble()+'</span><span class="bad">Errado</span></div>'+
+  '</div></div>';
+ // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
+ return '<section class="answer-card"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div></div>'+
+  '<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>'+
+  grid+
+  (written.length?'<p class="ac-written"><b>Questões discursivas</b> ('+written.map(n=>questionNumber(n,number)).join(', ')+'): responda no próprio caderno de questões.</p>':'')+
+  (count?guide:'')+
+  '</section>';
+}
+export function itemElement(item,state,t,index,selected,start=0,end){
+ const el=document.createElement('article');
+ el.dataset.item=item.id;
+ el.className='sheet-item '+(item.kind==='question'?'question':'content-block')+(item.id===selected?' selected':'');
+ const l=item.layout||{};
+ el.style.minHeight=start?'':clamp(l.minimumHeightMm??0,0,250)+'mm';
+ el.style.width=clamp(l.width??100,15,100)+'%';
+ el.style.marginInline=l.alignment==='right'?'auto 0':l.alignment==='center'?'auto':'0 auto';
+ el.style.textAlign=l.alignment||'';
+ el.style.fontSize=l.size?clamp(l.size,7,45)+'pt':'';
+ el.style.marginBottom=l.spacing!=null?clamp(l.spacing,0,40)+'mm':'';
+ if(l.color)el.style.color=l.color;
+ if(l.background)el.style.backgroundColor=l.background;
+ if(l.border)el.style.border='1px solid var(--primary)';
+ if(item.kind==='question'){
+  const label=questionNumber(index,t.doc?questionCount(t.doc.items):0);
+  const heading='<span class="question-heading">'+categoryDot((t.categories||[]).find(c=>c.id===item.categoryId))+(t.doc?.showQuestionPoints===false||item.hidePoints?'':'<span class="points '+esc(t.scoreStyle)+'">('+format(score(item),1)+' pts)</span> ')+'<b class="question-number">Questão '+label+'.</b></span>';
+  const parts=questionParts(item,state,heading,t.doc?.showQuestionPoints!==false&&!item.hidePoints);
+  const chunks=parts.slice(start,end);
+  const optionsStart=chunks.findIndex(part=>part.includes('data-option='));
+  if(optionsStart>=0){
+   const options=chunks.splice(optionsStart,chunks.slice(optionsStart).filter(part=>part.includes('data-option=')).length);
+   // Ordem das alternativas em colunas: de cima para baixo (padrão: A, B, C na 1ª coluna) ou em linhas.
+   const cols=optionColumns(item),byColumn=cols>1&&item.layout?.order!=='row';
+   chunks.splice(optionsStart,0,'<div class="option-grid'+(byColumn?' by-column':'')+'" style="--option-cols:'+cols+';--option-rows:'+Math.ceil(options.length/cols)+'">'+options.join('')+'</div>');
+  }
+  el.innerHTML=(start?'<div class="continuation"><b class="question-number">Questão '+label+'.</b> Continuação</div>':'')+chunks.join('');
+  el.dataset.parts=parts.length;
+ }else{
+  el.innerHTML=item.type==='answer-card'?answerCard(item,t):renderBlock(item,state);
+  // Textos que podem ser editados direto na folha (duplo clique).
+  if(['text','callout','title','subtitle'].includes(item.type)&&el.firstElementChild){
+   el.firstElementChild.dataset.edit='block';
+   el.firstElementChild.dataset.placeholder='Digite o texto';
+  }
+ }
+ return el;
+}
+const variable = (sheet,key,value)=>sheet.style.setProperty('--'+key,value);
+const institutionalHeader=(doc,state)=>headerMarkup(doc,state,schoolCrest);
+function page(doc,state,t,pageNumber,first){
+ const sheet=document.createElement('section');
+ sheet.className='sheet '+(doc.orientation==='landscape'?'landscape':'')+(t.border?' framed':'');
+ for(const [k,v] of Object.entries({primary:t.primary,secondary:t.secondary,'sheet-font':t.font,'sheet-size':t.size+'pt','title-size':t.titleSize+'pt','sheet-gap':t.gap+'mm','sheet-radius':(t.radius||0)+'mm'}))variable(sheet,k,v);
+ const m=pageMargins(resolveMargins(doc,t),pageNumber);
+ for(const side of ['top','right','bottom','left'])variable(sheet,'m-'+side,m[side]+'mm');
+ if(t.header&&first){
+  sheet.insertAdjacentHTML('beforeend',institutionalHeader(doc,state));
+  sheet.insertAdjacentHTML('beforeend',categoryLegend(doc));
+ }else if(t.header)sheet.insertAdjacentHTML('beforeend','<header class="paper-running">'+esc(doc.title)+'</header>');
+ sheet.insertAdjacentHTML('beforeend','<div class="paper-body"></div>');
+ if(t.footer||t.numbers)sheet.insertAdjacentHTML('beforeend','<footer class="paper-footer"><span>'+esc(t.footer?(t.footerText||(doc.showDiscipline!==false?doc.discipline:'')):'')+'</span><span class="page-number" data-page="'+pageNumber+'">'+(t.numbers?'Página '+pageNumber:'')+'</span></footer>');
+ return sheet;
+}
+const PX_PER_MM=96/25.4;
+// Espaço livre (px) entre o fim do conteúdo e o fim da área útil.
+function freeBelow(body){
+ const box=body.getBoundingClientRect();
+ let bottom=box.top;
+ for(const el of body.querySelectorAll('.sheet-item')){
+  const r=el.getBoundingClientRect();
+  bottom=Math.max(bottom,r.bottom+(parseFloat(getComputedStyle(el).marginBottom)||0));
+ }
+ return Math.max(0,box.bottom-bottom);
+}
+// Espaço livre (px) abaixo do conteúdo de uma coluna, até o fim da área útil da página.
+function freeBelowIn(column,body){
+ const limit=body.getBoundingClientRect().bottom;
+ let bottom=column.getBoundingClientRect().top;
+ for(const el of column.querySelectorAll(':scope > .sheet-item')){
+  const r=el.getBoundingClientRect();
+  bottom=Math.max(bottom,r.bottom+(parseFloat(getComputedStyle(el).marginBottom)||0));
+ }
+ return Math.max(0,limit-bottom);
+}
+// Mede a altura de cada item e a área útil das páginas, para organizar as questões.
+export async function measureLayout(doc,state,t){
+ t={...t,categories:doc.categories||[],doc};
+ const zone=document.createElement('div');
+ zone.className='measure';
+ document.body.append(zone);
+ try{
+  const columnCount=clamp(doc.columns??t.columns??1,1,3);
+  const first=page(doc,state,t,1,true),other=page(doc,state,t,2,false);
+  zone.append(first,other);
+  const capacity=other.querySelector('.paper-body').clientHeight;
+  const firstCapacity=first.querySelector('.paper-body').clientHeight;
+  const body=other.querySelector('.paper-body');
+  const row=document.createElement('div');row.className='paper-row';
+  row.style.gridTemplateColumns='repeat('+columnCount+', minmax(0,1fr))';
+  const column=document.createElement('div');column.className='paper-column';
+  row.append(column);
+  for(let i=1;i<columnCount;i++){const c=document.createElement('div');c.className='paper-column';row.append(c);}
+  body.append(row);
+  const heights=new Map();
+  let number=0;
+  for(const item of doc.items){
+   if(item.kind==='question')number++;
+   if(['break','draft'].includes(item.type))continue;
+   const spanning=item.layout?.span??(item.type==='title');
+   const el=itemElement(item,state,t,number,null);
+   (spanning?body:column).append(el);
+   await ready(el);
+   const style=getComputedStyle(el);
+   // Entre duas questões a margem é a metade; usa a maior para não estourar a página.
+   heights.set(item.id,Math.ceil(el.getBoundingClientRect().height+(parseFloat(style.marginBottom)||0)));
+   el.remove();
+  }
+  return {capacity,firstCapacity,columns:columnCount,heights};
+ }finally{zone.remove();}
+}
+async function ready(zone){
+ await Promise.all([document.fonts.ready,...Array.from(zone.querySelectorAll('img'),img=>img.decode().catch(()=>{}))]);
+}
+export async function paginate(doc,state,t,target,selected){
+ t={...t,categories:doc.categories||[],doc};
+ const zone=document.createElement('div');
+ zone.className='measure';
+ document.body.append(zone);
+ const warnings=[];
+ let sheet,body,cols,row,number=0,count=0,col=0;
+ const columnCount=clamp(doc.columns??t.columns??1,1,3);
+ function newPage(){
+  sheet=page(doc,state,t,++count,count===1);
+  zone.append(sheet);body=sheet.querySelector('.paper-body');row=null;
+ }
+ function newRow(){
+  row=document.createElement('div');row.className='paper-row';
+  row.style.gridTemplateColumns='repeat('+columnCount+', minmax(0,1fr))';
+  cols=Array.from({length:columnCount},()=>{const div=document.createElement('div');div.className='paper-column';row.append(div);return div;});
+  body.append(row);col=0;
+ }
+ function fits(){return body.scrollHeight<=body.clientHeight+1;}
+ const leftover=()=>freeBelow(body);
+ newPage();
+ try {
+  for(let cursor=0;cursor<doc.items.length;cursor++){
+   const item=doc.items[cursor];
+   if(item.type==='break'){newPage();continue;}
+   // Rascunho: ocupa todo o espaço que sobra na página e nunca abre uma página nova.
+   if(item.type==='draft'){
+    // "Uma coluna": ocupa o resto da coluna atual; nas folhas de uma coluna, vale a largura inteira.
+    if(item.layout?.span===false&&columnCount>1){
+     if(!row)newRow();
+     let placed=false;
+     while(!placed){
+      const el=itemElement(item,state,t,number,selected);
+      cols[col].append(el);await ready(el);
+      if(fits()){
+       const free=freeBelowIn(cols[col],body);
+       if(free>1)el.style.height=(el.getBoundingClientRect().height+free-1)+'px';
+       placed=true;break;
+      }
+      el.remove();
+      if(col+1<columnCount)col++;else break;
+     }
+     if(!placed)warnings.push('O bloco de Rascunho não coube em nenhuma coluna da página e foi omitido.');
+     continue;
+    }
+    row=null;
+    const el=itemElement(item,state,t,number,selected);
+    body.append(el);await ready(el);
+    if(!fits()){el.remove();warnings.push('O bloco de Rascunho não coube no espaço restante da página e foi omitido.');continue;}
+    const free=leftover();
+    if(free>1)el.style.height=(el.getBoundingClientRect().height+free-1)+'px';
+    continue;
+   }
+   if(item.kind==='question')number++;
+   const spanning=item.layout?.span??(item.type==='title');
+   const manual=doc.distribution==='manual'&&item.layout?.column!=null;
+   let start=0,end,done=false;
+   while(!done){
+    if(!row&&!spanning)newRow();
+    if(manual&&!spanning)col=clamp(item.layout.column-1,0,columnCount-1);
+    const parent=spanning?body:cols[col];
+    const el=itemElement(item,state,t,number,selected,start,end);
+    parent.append(el);
+    await ready(el);
+    const next=doc.items[cursor+1];
+    let keepNext=true;
+    if(['title','subtitle'].includes(item.type)&&next&&next.type!=='break'){
+     const companion=itemElement(next,state,t,number+1,null,0,next.kind==='question'?1:undefined);
+     parent.append(companion);await ready(companion);keepNext=fits();companion.remove();
+    }
+    if(fits()&&(keepNext||body.querySelectorAll('.sheet-item').length===1)){
+     if(spanning)row=null;
+     done=true;continue;
+    }
+    el.remove();
+    const parts=Number(el.dataset.parts);
+    const empty=!body.querySelector('.sheet-item');
+    if(parts>start+1&&(!item.layout?.keepTogether||empty)){
+     let best=0;
+     for(let stop=start+(start?1:2);stop<parts;stop++){
+      const part=itemElement(item,state,t,number,selected,start,stop);
+      parent.append(part);await ready(part);
+      const good=fits();part.remove();
+      if(!good)break;
+      best=stop;
+     }
+     if(best){
+      parent.append(itemElement(item,state,t,number,selected,start,best));start=best;
+      if(!spanning&&!manual&&col+1<columnCount)col++;else newPage();
+      continue;
+     }
+    }
+    if(empty){
+     parent.append(el);el.classList.add('oversize');
+     warnings.push('Bloco '+(item.kind==='question'?number:item.type)+' excede a área útil de uma página.');
+     if(cursor<doc.items.length-1&&next.type!=='break')newPage();
+     done=true;continue;
+    }
+    if(!spanning&&!manual&&col+1<columnCount)col++;else newPage();
+   }
+   // Cartão-resposta: sempre seguido de uma folha em branco, sem número, cabeçalho ou rodapé.
+   if(item.type==='answer-card'){
+    newPage();
+    sheet.classList.add('blank-page');
+    for(const el of sheet.querySelectorAll('.paper-running,.paper-footer,.paper-header,.category-legend'))el.remove();
+    sheet.insertAdjacentHTML('beforeend','<div class="blank-note" aria-hidden="true">Folha em branco (verso do cartão-resposta)</div>');
+    const rest=doc.items.slice(cursor+1);
+    if(rest.length&&rest[0].type!=='break')newPage();
+   }
+  }
+  // O total só é conhecido no fim: completa "Página X de Y" nas folhas.
+  // A contagem começa na folha da primeira questão: capa, cartão-resposta e textos antes dela ficam sem número.
+  if(t.numbers){
+   const sheets=[...zone.querySelectorAll('.sheet')];
+   const start=Math.max(0,sheets.findIndex(sheet=>sheet.querySelector('.sheet-item.question')));
+   const numbered=sheets.slice(start).filter(sheet=>!sheet.querySelector('.answer-card')&&!sheet.classList.contains('blank-page'));
+   for(const sheet of sheets){
+    const span=sheet.querySelector('.page-number');
+    if(!span)continue;
+    const position=numbered.indexOf(sheet);
+    span.textContent=position<0?'':'Página '+(position+1)+' de '+numbered.length;
+   }
+  }
+  const free=[...zone.querySelectorAll('.paper-body')].map(b=>freeBelow(b)/PX_PER_MM);
+  target.replaceChildren(...zone.children);
+  return {count,warnings,free};
+ }finally{zone.remove();}
+}

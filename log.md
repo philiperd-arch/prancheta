@@ -1,0 +1,700 @@
+# Editor de provas
+
+Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os arquivos de entrada e de saída e um resumo. Os caminhos são relativos à pasta do editor, salvo quando indicada uma origem externa. O travessão indica informação indisponível. Horários históricos disponíveis apenas até o minuto foram preservados nessa precisão.
+
+| Data | Horário | Arquivos de entrada | Arquivos de saída | Resumo da alteração |
+| --- | --- | --- | --- | --- |
+| — | — | Especificação inicial anexada | `index.html`, `package.json` e módulos iniciais em `src/` | Criada a base do projeto com modelos, serviços, renderização e persistência local. [Prompt 1](#prompt-1). |
+| — | — | Especificação revisada anexada e código existente | `src/`, `tests/core.test.js`, `README.md`, `IMPLEMENTATION_STATUS.md` | Revisados os arquivos existentes e concluído o núcleo funcional da Etapa 1, com edição, pontuação, prévia A4 e salvamento via IndexedDB. [Prompt 2](#prompt-2). |
+| — | — | Imagem de referência e `src/render.js` | `src/render.js`, `src/styles.css`, `src/assets/brasao-arnulpho-mattos.png` | Aplicado o cabeçalho em tabela com brasão, identificação da escola, título, valor, nota, disciplina, professor, nome, turma e data. [Prompt 3](#prompt-3). |
+| — | — | `src/main.js` | `src/main.js` | O valor do cabeçalho passou a atualizar e salvar durante a edição. O total da barra continua representando a soma dos pontos das questões. [Prompt 4](#prompt-4). |
+| — | — | `src/main.js`, `README.md` | `src/main.js`, `README.md` | Removidos os botões dos painéis de avaliação e de questão. Os campos válidos passaram a salvar automaticamente. [Prompt 5](#prompt-5). |
+| — | — | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css` | Clicar no cabeçalho abre Dados da avaliação e coloca o foco no campo correspondente. [Prompt 6](#prompt-6). |
+| — | — | `src/main.js`, `src/render.js`, `src/styles.css` | `src/image-import.js`, `src/main.js`, `src/render.js`, `src/styles.css` | Adicionada a substituição da imagem por arrastar e soltar um arquivo sobre o brasão. [Prompt 7](#prompt-7). |
+| — | — | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css` | Adicionado o controle de largura em milímetros, com proporções preservadas. [Prompt 8](#prompt-8). |
+| — | — | `Avaliação Final de Comandos Elétricos.png` | `public/examples/avaliacao-final-comandos-eletricos.json`, `src/main.js` e avaliação no IndexedDB | Importada a prova com 12 questões editáveis, 100 pontos e 9 figuras. A alternativa C da questão 8 ficou sinalizada como ilegível. Corrigido um erro que ocultava páginas alternadas na prévia. [Prompt 9](#prompt-9). |
+| — | — | `src/render.js`, `src/styles.css` | `src/render.js`, `src/styles.css` | Alinhados Nome e Data no topo e adicionada a linha de preenchimento abaixo de Data. [Prompt 10](#prompt-10). |
+| — | — | `src/styles.css` | `src/styles.css` | Alinhada a célula Turma com Nome e Data. [Prompt 11](#prompt-11). |
+| — | — | `src/main.js`, `src/render.js` | `src/main.js`, `src/render.js` | Adicionados os controles de colunas da folha e de largura por bloco. [Prompt 12](#prompt-12). |
+| — | — | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | Adicionada a inclusão de imagens nas questões, com edição de descrição, largura e remoção. [Prompt 13](#prompt-13). |
+| — | — | `src/styles.css` | `src/styles.css` | Separada a rolagem da folha e dos painéis laterais em tela larga. [Prompt 14](#prompt-14). |
+| — | — | `src/render.js`, `src/styles.css`, `package.json` | `src/render.js`, `src/styles.css`, `package.json`, `pnpm-lock.yaml` | Aplicadas justificação e hifenização em português aos enunciados e subitens. [Prompt 15](#prompt-15). |
+| — | — | `src/render.js` | `src/render.js` | Padronizado o rótulo **Questão N.** em negrito, com a pontuação antes dele. [Prompt 16](#prompt-16). |
+| — | — | `src/models.js`, `src/render.js` | `src/models.js`, `src/render.js` | A pontuação exibida nas questões e nos subitens passou a usar uma casa decimal. [Prompt 17](#prompt-17). |
+| — | — | `src/styles.css` | `src/styles.css` | Reduzida pela metade a margem entre questões consecutivas. [Prompt 18](#prompt-18). |
+| — | — | Código existente do editor | Projeto em `2027/Editor de provas` | Confirmada a nova localização em `2027/Editor de provas`. [Prompt 19](#prompt-19). |
+| 15/12/2026 | — | Histórico do chat e `IMPLEMENTATION_STATUS.md` | `log.md` | Criação do registro com os pedidos e as atualizações do editor. [Prompt 20](#prompt-20). |
+| 15/12/2026 | 08:49 | `log.md` | `log.md` | Inclusão de data e horário no registro. [Prompt 21](#prompt-21). |
+| 15/12/2026 | 08:50:57 | `log.md` e modelo externo `2026/Conselho de Classe/log.md` | `log.md` | Reorganização do histórico conforme o modelo do Conselho de Classe. [Prompt 22](#prompt-22). |
+| 15/12/2026 | 09:03:32 | `src/main.js`, `src/services.js`, `src/styles.css`, `tests/core.test.js`, `README.md`, `IMPLEMENTATION_STATUS.md` | `src/main.js`, `src/services.js`, `src/styles.css`, `src/transfer.js`, `tests/tools.test.js`, `README.md`, `IMPLEMENTATION_STATUS.md` | Adicionados Importar e Exportar em JSON com aviso de backup pendente, PDF/Impressão em A4, gabarito simples ou comentado, versões embaralhadas com gabarito único, distribuição de pontos em décimos com opção de manter a pontuação, estatísticas e exclusão de avaliações. Corrigido o erro que impedia o gabarito comentado. [Prompt 23](#prompt-23) e [Prompt 24](#prompt-24). |
+| 15/12/2026 | 09:05:17 | — | `Abrir editor.bat` | Criado o atalho que instala o que faltar, inicia o editor sempre na porta 5173 e abre o navegador. Se o editor já estiver rodando, apenas abre o navegador. [Prompt 25](#prompt-25) e [Prompt 26](#prompt-26). |
+| 15/12/2026 | 09:06:40 | `Abrir editor.bat` e captura de tela do erro | `Abrir editor.bat` | O atalho passou a procurar o Node.js nas pastas de instalação, oferecer a instalação do Node.js LTS pelo winget e iniciar o Vite direto pelo Node, sem exigir o pnpm quando as dependências já existem. [Prompt 27](#prompt-27). |
+| 15/12/2026 | 09:19:39 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | Melhorado o arrastar para reordenar: etiqueta compacta junto ao cursor, item de origem esmaecido, linha de inserção antes ou depois do alvo na folha e na barra lateral, rolagem automática perto das bordas e destaque do item na nova posição. [Prompt 28](#prompt-28). |
+| 15/12/2026 | 09:26:55 | Imagem de referência do cabeçalho, `src/render.js`, `src/styles.css` | `src/header.js`, `src/util.js`, `src/render.js`, `src/styles.css` | Cabeçalho refeito no novo formato, com moldura azul, cantoneiras, caixa inclinada do título, faixas diagonais e caixas de Valor e Nota desenhadas em SVG e CSS. A linha de Data deixou de ter o ano fixo de 2026. [Prompt 29](#prompt-29). |
+| 15/12/2026 | 09:28:43 | `src/styles.css` | `src/styles.css` | As linhas Disciplina, Professor e Nome/Turma/Data do cabeçalho passaram a ter a mesma altura (9 mm), com o texto centralizado na vertical. Um texto longo ainda aumenta a linha para não ser cortado. [Prompt 30](#prompt-30). |
+| 15/12/2026 | 09:32:10 | Imagem de referência do menu Margens do Word, `src/main.js`, `src/render.js`, `src/styles.css` | `src/margins.js`, `src/main.js`, `src/render.js`, `src/styles.css`, `tests/margins.test.js` | Adicionado o menu Margens com Padrão do modelo, Normal, Estreita, Moderada, Larga, Espelhada, Última configuração personalizada e Margens personalizadas, com miniaturas vetoriais e valores em centímetros. As margens são salvas por avaliação, e as espelhadas alternam interna e externa nas páginas pares. O botão de guias de margem passou para dentro do menu. [Prompt 31](#prompt-31). |
+| 15/12/2026 | 09:36:44 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | Adicionado um botão × em cada item da lista lateral para excluir a questão ou o bloco, com pedido de confirmação. O botão aparece ao passar o mouse e no item selecionado, e a exclusão pode ser desfeita. [Prompt 32](#prompt-32). |
+| 15/12/2026 | 09:39:42 | `src/main.js`, `src/icons.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/icons.js`, `src/styles.css`, `README.md` | Criada a Lixeira. O × da lista lateral e o botão das propriedades passaram a enviar questões e blocos para a lixeira, com confirmação. Na Lixeira é possível restaurar o item na avaliação e posição de origem, excluí-lo definitivamente ou esvaziar a lixeira. [Prompt 33](#prompt-33). |
+| 15/12/2026 | 09:42:56 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | Na Lixeira, clicar em um item abre a questão inteira como aparece na folha, com enunciado, imagens, alternativas e linhas de resposta, além da resposta correta, da resolução e dos critérios. Clicar de novo fecha. [Prompt 34](#prompt-34). |
+| 15/12/2026 | 09:47:01 | `src/render.js` | `src/render.js` | O rodapé passou a mostrar "Página X de Y", com o total preenchido em todas as folhas ao fim da paginação. [Prompt 35](#prompt-35). |
+| 15/12/2026 | 09:54:19 | `src/main.js`, `src/render.js`, `src/models.js`, `src/styles.css`, `README.md` | `src/organize.js`, `src/main.js`, `src/render.js`, `src/models.js`, `src/styles.css`, `tests/organize.test.js`, `README.md` | Adicionada a ferramenta Organizar para economizar espaço: mede cada questão, escolhe por página o conjunto que melhor preenche a folha e aplica a nova ordem só se não aumentar o número de páginas. Criado o bloco Rascunho quadriculado, que ocupa o espaço restante da página e pode ser colocado automaticamente no final. Em um exemplo de 12 questões, a prova passou de 6 para 5 páginas. [Prompt 36](#prompt-36). |
+| 15/12/2026 | 09:59:41 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | As bordas dos painéis laterais passaram a ser arrastáveis para ajustar a largura (esquerda de 150 a 420 px, propriedades de 240 a 560 px). A largura fica salva no navegador, o duplo clique volta ao padrão e as setas do teclado também ajustam. [Prompt 37](#prompt-37). |
+| 15/12/2026 | 10:05:46 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | Criado o editor ampliado de questão em tela cheia, com os campos à esquerda e a prévia da questão em tamanho real à direita, atualizada ao digitar. Ele abre ao adicionar uma questão, com duplo clique numa questão na folha ou na lista, ou pelo botão das propriedades. Esc ou Ctrl+Enter concluem, e uma questão nova pode ser descartada. [Prompt 38](#prompt-38). |
+| 15/12/2026 | 10:56:30 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | O editor de questão virou uma janela flutuante, que pode ser arrastada pela barra de título e redimensionada pelo canto. Posição e tamanho ficam salvos. Com a janela aberta, o documento continua visível e editável: a folha encosta à esquerda, o painel de propriedades se recolhe e clicar em outra questão da folha troca a questão do editor. Em janelas estreitas, a prévia vai para baixo dos campos. [Prompt 39](#prompt-39). |
+| 15/12/2026 | 11:01:40 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | O campo Linhas de resposta deixou de aparecer em questões de múltipla escolha, múltiplas respostas e verdadeiro ou falso. A área "Como fica na folha" saiu da janela do editor, que ficou só com os campos e mais estreita; a questão é acompanhada na própria folha. [Prompt 40](#prompt-40). |
+| 15/12/2026 | 11:07:39 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | Adicionada a barra de formatação (negrito, itálico, sublinhado, subscrito, sobrescrito, fórmula e painel de símbolos), que age no campo com o cursor e aceita Ctrl+B, Ctrl+I e Ctrl+U. O enunciado passou a ser montado em blocos de texto, imagem, tabela e fórmula, que podem ser adicionados, movidos e removidos. Imagens podem ser coladas com Ctrl+V ou arrastadas para o editor e entram depois do bloco com o cursor. [Prompt 41](#prompt-41). |
+| 15/12/2026 | 11:15:21 | `src/main.js` | `src/main.js` | Na edição de questão, os campos Largura da questão e Tipo de questão passaram a ficar lado a lado, com as opções de largura resumidas para Automática, Uma coluna e Largura inteira. [Prompt 42](#prompt-42). |
+| 15/12/2026 | 11:18:48 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | O painel de propriedades deixou de mostrar os campos da questão. Com uma questão selecionada, ele mostra um resumo (tipo, pontos, início do enunciado e avisos de resposta não marcada, alternativas em branco ou enunciado vazio), o botão Editar questão e os botões Subir, Descer e Lixeira. A edição fica só na janela do editor. [Prompt 43](#prompt-43). |
+| 15/12/2026 | 11:33:54 | `src/main.js`, `src/styles.css`, `README.md` | `src/richtext.js`, `src/main.js`, `src/styles.css`, `README.md` | Os textos do enunciado, as alternativas, a resolução e os subitens passaram a ser editados em campos que mostram a formatação (negrito, itálico, sublinhado, subscrito e sobrescrito) em vez das marcações. Os botões da barra ficam destacados conforme a seleção, o texto colado do Word mantém só a formatação suportada e as questões antigas com marcações passam a aparecer formatadas. [Prompt 44](#prompt-44). |
+| 15/12/2026 | 11:40:46 | `src/main.js`, `src/render.js`, `src/organize.js`, `src/transfer.js`, `src/styles.css`, testes, `README.md` | `src/main.js`, `src/render.js`, `src/organize.js`, `src/transfer.js`, `src/styles.css`, `tests/organize.test.js`, `tests/tools.test.js`, `README.md` | Adicionadas categorias (disciplinas) por avaliação, com nome e cor, cadastradas em Dados da avaliação ou no editor de questão. Cada questão mostra uma bolinha com a cor da categoria ao lado do texto e na lista lateral, e a primeira página traz uma legenda opcional. Organizar para economizar espaço passou a agrupar e organizar as questões dentro de cada categoria, sem misturar categorias, e as versões A/B embaralham só dentro de cada categoria. As estatísticas ganharam uma tabela por categoria. [Prompt 45](#prompt-45). |
+| 15/12/2026 | 11:45:42 | `src/render.js`, `src/main.js`, `README.md` | `src/render.js`, `src/main.js`, `README.md` | O bloco de Rascunho passou a poder ocupar só uma coluna, em folhas com 2 ou 3 colunas: com Largura do bloco em "Uma coluna", ele preenche o resto da coluna até o rodapé e, se não couber, passa para a coluna seguinte. Adicionada a opção "Rascunho (uma coluna)" em Adicionar bloco e uma explicação nas propriedades do bloco. [Prompt 46](#prompt-46). |
+| 15/12/2026 | 11:47:43 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | O painel de propriedades da questão passou a permitir trocar a categoria e editar o gabarito: alternativa correta nas objetivas e resposta esperada nas discursivas e de cálculo. Ao passar o mouse sobre uma questão, na folha ou na lista lateral, aparece um balão com o gabarito, a resolução e os critérios, e a alternativa correta fica destacada na folha; nada disso sai na impressão. [Prompt 47](#prompt-47). |
+| 15/12/2026 | 11:49:11 | `src/main.js`, `README.md` | `src/main.js`, `README.md` | Nas questões objetivas, passar o mouse só destaca a alternativa correta na folha, sem o balão. O balão ficou apenas nas discursivas e de cálculo, que não têm alternativa para destacar. [Prompt 48](#prompt-48). |
+| 15/12/2026 | 11:52:23 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | Clicar na letra de uma alternativa na folha passou a perguntar se deve trocar o gabarito da questão; nas de múltiplas respostas, a pergunta é se deve marcar ou desmarcar a alternativa. Ao passar o mouse, o quadradinho da letra fica azul e o cursor indica que é clicável. [Prompt 49](#prompt-49). |
+| 15/12/2026 | 11:58:50 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | No painel de propriedades, o gabarito passou a mostrar só as letras das alternativas (o texto aparece ao passar o mouse). Adicionado o botão Embaralhar alternativas no painel e no editor de questão: sorteia uma nova ordem, mantém alternativas travadas no lugar e o gabarito acompanha a alternativa correta. [Prompt 50](#prompt-50). |
+| 15/12/2026 | 13:30:12 | `src/render.js`, `src/styles.css` | `src/render.js`, `src/styles.css` | A alternativa correta passou a aparecer em negrito na folha durante a edição. Na pré-visualização, na impressão e no PDF o negrito some. A paginação considera o negrito, para as quebras de página serem iguais em todos os modos. [Prompt 51](#prompt-51). |
+| 15/12/2026 | 13:34:23 | `src/main.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/styles.css`, `README.md` | A alternativa correta passou a ter destaque verde permanente na folha durante a edição (some na pré-visualização, na impressão e no PDF). Removidos a troca de gabarito ao clicar na letra e os efeitos de passar o mouse nas alternativas e nas questões objetivas; o balão continua só nas discursivas. [Prompt 52](#prompt-52). |
+| 15/12/2026 | 13:35:33 | `src/styles.css` | `src/styles.css` | Removido o contorno tracejado azul-claro que aparecia ao passar o mouse sobre uma questão na folha. O contorno da questão selecionada continua. [Prompt 53](#prompt-53). |
+| 15/12/2026 | 13:37:30 | `src/styles.css` | `src/styles.css` | Removido o fundo colorido da alternativa correta na folha. Durante a edição, ela continua marcada pela letra verde e pelo texto em negrito. [Prompt 54](#prompt-54). |
+| 15/12/2026 | 13:40:03 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | O menu Adicionar ao documento foi organizado em grupos: Questões, Textos, Espaços para o aluno e Página, cada um com título e ícone próprio. [Prompt 55](#prompt-55). |
+| 15/12/2026 | 13:47:18 | `src/main.js` | `src/main.js` | Novos blocos e questões passaram a herdar a largura do item anterior (ignorando quebras de página; o Rascunho de uma coluna mantém a sua). O painel de propriedades da questão ganhou o campo Largura, abaixo de Categoria. [Prompt 56](#prompt-56). |
+| 15/12/2026 | 13:48:59 | `src/main.js` | `src/main.js` | No painel de propriedades da questão, Largura passou para cima de Categoria e o enunciado deixou de ser mostrado. [Prompt 57](#prompt-57). |
+| 15/12/2026 | 13:52:37 | `src/main.js`, `src/render.js`, `README.md` | `src/main.js`, `src/render.js`, `README.md` | O painel de propriedades da questão ganhou Pontuação (com Manter ao distribuir pontos), Manter a questão inteira na mesma página, Linhas de resposta (discursivas e cálculo) e Alternativas em 1, 2 ou 4 colunas ou automática. A opção de colunas das alternativas também foi para o editor de questão; no modo automático, respostas curtas ficam em 4 colunas, médias em 2 e longas em 1. [Prompt 58](#prompt-58). |
+| 15/12/2026 | 13:56:52 | `src/main.js`, `src/models.js` | `src/main.js`, `src/models.js` | Adicionadas explicações ao passar o mouse em "Manter esta pontuação ao distribuir pontos" e em "Manter a questão inteira na mesma página". O padrão de "Manter a questão inteira" passou a ser desligado nas questões novas, e foi desligado uma única vez nas questões já existentes, que tinham a opção ligada por padrão. [Prompts 59 e 60](#prompt-59). |
+| 15/12/2026 | 13:58:07 | `src/main.js`, `src/models.js` | `src/main.js`, `src/models.js` | O padrão de "Manter a questão inteira na mesma página" voltou a ser ativado nas questões novas, e a opção foi religada uma única vez em todas as questões existentes. A escolha feita à mão depois disso fica salva. [Prompt 61](#prompt-61). |
+| 15/12/2026 | 14:06:42 | `src/styles.css` | `src/styles.css` | Quando uma caixa de destaque vem logo antes de uma questão, o espaço entre as duas caiu de cerca de 8 mm para cerca de 2 mm, deixando o texto de apoio junto do enunciado. [Prompts 62 e 63](#prompt-62). |
+| 15/12/2026 | 14:09:26 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css` | As propriedades dos blocos Caixa de destaque, Texto, Título e Subtítulo passaram a ter a barra de formatação e o campo que mostra a formatação, como no editor de questão. Título e Subtítulo ficam em uma linha; na folha, Texto e Caixa de destaque respeitam as quebras de linha. A barra foi compactada para caber numa linha no painel. [Prompt 64](#prompt-64). |
+| 15/12/2026 | 14:15:10 | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css` | As propriedades da Caixa de destaque e do bloco Texto ganharam a seção Parágrafo, com alinhamento à esquerda, centralizado, à direita ou justificado e a opção de hifenização automática em português. [Prompt 65](#prompt-65). |
+| 15/12/2026 | 14:19:48 | `src/main.js`, `src/render.js` | `src/main.js`, `src/render.js` | A hifenização automática passou a vir ativada por padrão na Caixa de destaque e no Texto, inclusive nos blocos existentes. As propriedades da questão ganharam a seção Parágrafo, com alinhamento do enunciado (padrão justificado) e hifenização (padrão ativada), mantendo o visual atual das questões. [Prompt 66](#prompt-66). |
+| 15/12/2026 | 14:22:18 | `src/main.js`, `src/icons.js`, `src/styles.css`, `README.md` | `src/main.js`, `src/icons.js`, `src/styles.css`, `README.md` | Na janela Avaliações salvas, cada avaliação ganhou um botão de renomear (lápis). O nome do arquivo fica separado do título impresso no cabeçalho e é usado como nome sugerido ao exportar o JSON e ao salvar o PDF. Enter salva e Esc cancela. [Prompt 67](#prompt-67). |
+| 15/12/2026 | 14:23:44 | `src/main.js` | `src/main.js` | A seção Parágrafo da questão (alinhamento e hifenização do enunciado) saiu do painel de propriedades e foi para o editor de questão, logo abaixo do Enunciado. [Prompt 68](#prompt-68). |
+| 15/12/2026 | 14:29:35 | `src/render.js`, `src/main.js`, `src/models.js`, `src/styles.css`, `README.md` | `src/render.js`, `src/main.js`, `src/models.js`, `src/styles.css`, `README.md` | Adicionada a Capa com cartão-resposta, em Ferramentas e em Adicionar → Página. Ela é inserida no início da prova, seguida de quebra de página, e mostra instruções editáveis, exemplo de marcação e uma linha de bolinhas por questão objetiva, na numeração da prova (V/F no verdadeiro ou falso, aviso nas de múltiplas respostas e bolinha da categoria). As discursivas são listadas à parte. O cartão se atualiza sozinho quando as questões mudam. [Prompt 69](#prompt-69). |
+| 15/12/2026 | 14:33:16 | Imagem de referência de um simulado, `src/render.js`, `src/styles.css` | `src/render.js`, `src/styles.css` | O cartão-resposta foi refeito com base no modelo enviado: instruções em tópicos (uma por linha), campo Acertos ___ de N, letras em cima e embaixo de cada coluna com bolinhas vazias, quadrados pretos nos cantos da grade para leitura óptica, rótulos Q.1, Q.2… e a seção Preenchimento do cartão com exemplos de marcação certa e errada e o aviso de anulação. [Prompt 70](#prompt-70). |
+| 15/12/2026 | 14:37:10 | `src/render.js`, `src/styles.css` | `src/render.js`, `src/styles.css` | No cartão-resposta, os espaços de marcação passaram a ser círculos e as questões foram divididas em mais colunas (cerca de 7 por coluna, até o que cabe na largura útil da folha), alinhadas pelo topo. [Prompt 71](#prompt-71). |
+| 15/12/2026 | 14:38:51 | `src/util.js`, `src/render.js`, `src/services.js`, `src/main.js` | `src/util.js`, `src/render.js`, `src/services.js`, `src/main.js` | Quando a avaliação tem 10 questões ou mais, os números passam a ter dois dígitos (01, 02… 10) na folha, no cartão-resposta, na lista lateral, no editor, no painel de propriedades e no gabarito gerado. [Prompt 72](#prompt-72). |
+| 15/12/2026 | 14:41:51 | `src/render.js`, `src/main.js` | `src/render.js`, `src/main.js` | As propriedades do cartão-resposta ganharam o campo Colunas do cartão (Automático ou de 1 a 5). O painel informa quantas colunas cabem na largura útil da folha conforme o número de alternativas, e o cartão nunca passa desse limite. O cálculo deixou de reservar espaço para a marcação +1 quando não há questões de múltiplas respostas. [Prompt 73](#prompt-73). |
+| 15/12/2026 | 14:51:51 | `src/render.js` | `src/render.js` | A página da capa com cartão-resposta deixou de ter número e de entrar no total: a numeração "Página X de Y" começa na primeira página de questões. [Prompt 74](#prompt-74). |
+| 15/12/2026 | 14:53:46 | `src/header.js`, `src/render.js`, `src/main.js` | `src/header.js`, `src/render.js`, `src/main.js` | Dados da avaliação ganhou as opções Mostrar disciplina (cabeçalho e rodapé) e Mostrar professor(a) (cabeçalho), ligadas por padrão. Ao desligar, a linha some do cabeçalho e o campo correspondente fica desativado. [Prompt 75](#prompt-75). |
+| 15/12/2026 | 15:28:55 | `src/main.js`, `src/state.js`, `src/database.js`, `src/icons.js`, `src/styles.css` | `src/sync.js`, `src/cloud.js`, `src/cloud-config.js`, `tests/sync.test.js`, `supabase.sql`, `vite.config.js`, `publicar-github-pages.yml` (vai para `.github/workflows/` pelo site do GitHub), `PUBLICAR ONLINE.md`, `.gitignore`, `README.md`, `src/main.js`, `src/state.js`, `src/database.js`, `src/icons.js`, `src/styles.css` | Uso online compartilhado. As avaliações sincronizam com o Supabase, com login por e-mail e senha e lista de editores protegida por RLS. A sincronização junta alterações questão por questão, funciona sem internet e avisa quando outra pessoa está editando. O site é publicado no GitHub Pages por GitHub Actions. Testado com servidor simulado, dois navegadores e o SQL em Postgres local. [Prompt 76](#prompt-76). |
+| 15/12/2026 | 16:21:20 | `src/cloud.js`, `src/cloud-config.js` | `src/cloud.js`, `src/cloud-config.js` | O login dava "tabela não encontrada" porque a url do Supabase foi colada com `/rest/v1/` no final. Corrigido o `cloud-config.js`, e o editor passou a aceitar o endereço com ou sem esse final. Endereço errado agora mostra uma mensagem própria. [Prompt 77](#prompt-77). |
+| 17/12/2026 | 11:54:03 | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css`, `README.md` | Edição direta na folha: dois cliques no texto de uma questão ou de um bloco de texto deixam enunciado, alternativas e subitens editáveis no lugar, com o cursor no ponto clicado. Enter cria alternativa, Backspace em alternativa vazia a remove, Esc ou clique fora concluem. Nova faixa de ferramentas acima do documento, como no Word, com os grupos Fonte, Parágrafo, Questão e Edição. O duplo clique passou a ser detectado no mousedown e o clique simples só destaca, sem recompor a folha. A sincronização online pausa enquanto se digita. [Prompt 78](#prompt-78). |
+| 17/12/2026 | 11:58:21 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | O seletor de tamanho da faixa mostra o tamanho real da letra no ponto do cursor (ex.: "Auto (11 pt)"), atualizado enquanto o cursor anda; tamanhos fora da lista também aparecem. A dica da faixa só aparece em telas largas, para a faixa caber sem rolagem. [Prompt 79](#prompt-79). |
+| 17/12/2026 | 12:09:36 | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css`, `README.md` | Editor completo removido (os pontos que o abriam passam a editar na folha) e sem as dicas "Dê dois cliques…". O que só existia nele foi para a faixa: grupo Inserir (texto, imagem, tabela, fórmula), tipo da questão, embaralhar e linhas de resposta no grupo Questão. Bloco do enunciado clicado (imagem/tabela/fórmula) ganha grupo próprio (largura e descrição, Editar tabela, LaTeX, subir, descer e remover). Subitem com cursor mostra pontos e linhas. Resolução do professor no painel para todas as questões, e colar imagem no texto da folha. Faixa com altura fixa para o duplo clique não errar o alvo. [Prompt 80](#prompt-80). |
+| 17/12/2026 | 17:07:13 | `src/main.js`, `src/render.js`, `src/styles.css`, `src/cloud.js`, `src/icons.js`, `supabase.sql` | `src/paste.js`, `src/check.js`, `src/docx.js`, `tests/paste-check.test.js`, `tests/docx.test.js`, `src/main.js`, `src/styles.css`, `src/cloud.js`, `src/icons.js`, `supabase.sql`, `README.md`, `PUBLICAR ONLINE.md` | Melhorias de uso: (1) atalhos Ctrl+S, Ctrl+Z/Y, Ctrl+D, Alt+↑/↓, Delete, Enter, Ctrl+F/H, Esc; (2) páginas recompostas durante a digitação, sem perder o cursor; (3) menu do botão direito; (4) arrastar imagem do computador para a questão; (5) alça para redimensionar imagem; (6) tabela editável nas células, com inserir e excluir linha e coluna; (7) prévia ao vivo da fórmula e botões de estruturas e símbolos LaTeX; (8) colar questões de texto, com reconhecimento de numeração, alternativas, pontos e gabarito, também ao colar no enunciado; (9) localizar e substituir; (11) verificar prova, com aviso antes de imprimir; (13) presença online (tabela presence); (14) comentários nas questões; (15) histórico de versões local e online (tabela workspace_history, via trigger); (16) exportar para Word (.docx) sem bibliotecas. SQL validado em Postgres local; 34 testes; testes de interface com um e dois navegadores. [Prompt 81](#prompt-81). |
+| 17/12/2026 | 18:53:40 | `Abrir editor.bat` (erro: Cannot find module node_modules\vite\bin\vite.js) | `Abrir editor.bat` | Em outro computador, a node_modules sincronizada pelo Dropbox vinha incompleta (o pnpm usa atalhos que o Dropbox não copia) e o pnpm dizia "Already up to date". Agora o atalho apaga a node_modules incompleta e reinstala, confere se o vite existe e marca a node_modules para o Dropbox ignorar (com.dropbox.ignored), para cada computador manter a sua. [Prompt 82](#prompt-82). |
+| 17/12/2026 | 19:06:30 | `src/render.js`, `src/main.js`, `src/styles.css` | `src/render.js`, `src/main.js`, `src/styles.css`, `README.md` | Numeração "Página X de Y" começa na folha da primeira questão (capa, cartão e textos anteriores sem número e fora do total). Botão Word removido do topo (`docx.js` continua no projeto, sem uso). Pré-visualizar com transição suave pela View Transitions API: painéis e faixa deslizam e folha e título se reposicionam; respeita "reduzir movimento". [Prompt 83](#prompt-83). |
+| 17/12/2026 | 19:08:46 | `src/main.js` | `src/main.js`, `README.md` | Copiar, recortar e colar questões e blocos inteiros: Ctrl+C, Ctrl+X e Ctrl+V com o item selecionado, e Copiar, Recortar e Colar depois desta no menu do botão direito. A cópia leva imagens e categoria, recebe IDs novos, entra depois do item selecionado e funciona entre avaliações. Recortar manda para a lixeira. Texto com questões coladas fora de um campo abre Colar questões de texto. [Prompt 84](#prompt-84). |
+| 17/12/2026 | 19:17:49 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Grupo Questão retirado da faixa (tipo, + e × alternativa, embaralhar, correta, Pts e Linhas), pois esses recursos já ficam no menu do botão direito, no painel de propriedades e no teclado. O painel ganhou o botão "+ Alternativa" ao lado de "Embaralhar alternativas". [Prompt 85](#prompt-85). |
+| 17/12/2026 | 19:23:37 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Pré-visualizar: em vez da View Transition, os painéis laterais, a faixa e os separadores esmaecem (opacity 0.35 s) e mantêm o espaço, então a folha não se move (posição e rolagem conferidas antes e depois). Painel de propriedades da questão virou uma tabela de duas colunas, nome à esquerda e valor à direita, com Tipo, Largura, Categoria, Pontuação, Alternativas ou Linhas e as caixas Sim/Não; gabarito, resolução e comentários continuam como estavam. Campos simples dos outros painéis também em duas colunas. [Prompt 86](#prompt-86). |
+| 17/12/2026 | 19:27:51 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Propriedades divididas em grupos recolhíveis (estado guardado no navegador). Na questão: Questão (tipo, categoria, pontuação, manter ao distribuir) e Diagramação (largura, alternativas ou linhas, inteira na mesma página), com gabarito, resolução e comentários sem mudança. Em Dados da avaliação: Cabeçalho, Avaliação (valor e categorias) e Folha (colunas e orientação). [Prompt 87](#prompt-87). |
+| 17/12/2026 | 19:30:23 | `src/main.js` | `src/main.js`, `README.md` | Gabarito sem o botão "+ Alternativa". Número de alternativas fixo, escolhido no painel (Nº de alternativas, 2 a 8, em múltipla escolha e múltiplas respostas): aumentar cria alternativas vazias, reduzir apaga as últimas (com confirmação se alguma estiver preenchida) e tira do gabarito as apagadas. Na folha, Enter numa alternativa só passa para a próxima e Backspace não apaga mais alternativa. [Prompt 88](#prompt-88). |
+| 17/12/2026 | 19:33:46 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | "Nº de alternativas" saiu do grupo Questão e foi para o topo da seção Gabarito, acima das letras. [Prompt 89](#prompt-89). |
+| 17/12/2026 | 19:36:39 | `src/main.js` | `src/main.js`, `README.md` | Tipo da questão trocado direto no painel (seletor na linha Tipo) e retirado do menu do botão direito. Texto da caixa mudou para "Manter pontuação ao distribuir pontos automaticamente". A troca de tipo guarda as alternativas e o gabarito ao sair de múltipla escolha e os devolve ao voltar (antes eles se perdiam); questão nova de múltipla escolha vinda de discursiva começa com 4 alternativas. [Prompt 90](#prompt-90). |
+| 17/12/2026 | 19:39:29 | `src/main.js` | `src/main.js`, `README.md` | Ctrl+Z e Ctrl+Y desfazem e refazem a alteração mesmo com o foco numa lista ou caixa do painel (antes só funcionava clicando fora), mantendo a questão selecionada e o foco no campo. Em campos de texto continuam desfazendo a digitação. "Manter pontuação ao distribuir pontos automaticamente" virou uma lista Ativado/Desativado (padrão Desativado). [Prompt 91](#prompt-91). |
+| 17/12/2026 | 19:44:48 | `src/header.js`, `src/main.js`, `src/styles.css` | `src/header.js`, `src/main.js`, `src/styles.css`, `README.md` | Cabeçalho com o mesmo comportamento das questões. Um clique só destaca (contorno azul) e mostra Dados da avaliação, sem recompor a folha e sem pular para o campo do painel. Dois cliques num campo editam o texto na folha (contenteditable plaintext-only): instituição, título, valor (aceita vírgula), disciplina, professor(a), turma e subtítulo; Enter ou clique fora gravam e Esc cancela. Dois cliques na data abrem o calendário do painel. Os valores do header.js passaram a ficar em spans próprios (data-header-text). "Dados da avaliação" na lista também destaca o cabeçalho. [Prompt 92](#prompt-92). |
+| 17/12/2026 | 20:02:39 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | (8) Conferidos cartão-resposta e gabarito com número variável de alternativas (7 e 2, múltiplas respostas com +1, discursiva) e com a numeração a partir da primeira questão: tudo certo, sem mudança. (7) Painel uniforme: "Inteira na mesma página" e "Mostrar disciplina/professor(a)" viraram listas Ativado/Desativado; título, subtítulo e instituição ocupam a largura toda. (5) Banco de questões: entrada na lista da esquerda, "Guardar no banco" no menu do botão direito (avisa se houver duplicata), janela com busca sem acentos, filtros por categoria e tipo, inserir uma ou várias e tirar do banco. (4) Faxina: removidos o editor completo antigo (HTML, janela, arrastar e redimensionar, formulário, cartões do enunciado, ações stmt-*, add/remove-option), cerca de 234 linhas de JS e 84 de CSS; teste geral com 15 verificações e sincronização. [Prompt 93](#prompt-93). |
+| 17/12/2026 | 20:13:01 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Excluir uma alternativa específica: × no fim da linha da alternativa, alinhado à direita, que aparece ao passar o mouse com a questão selecionada ou em edição, e "Excluir alternativa X" no menu do botão direito sobre a alternativa. Pede confirmação se a alternativa tiver conteúdo, ajusta letras, gabarito e Nº de alternativas, mantém no mínimo 2 e pode ser desfeito com Ctrl+Z. Durante a edição na folha, a edição continua. [Prompt 94](#prompt-94). |
+| 17/12/2026 | 20:17:43 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Ordem das alternativas por arraste: com a questão selecionada ou em edição, a letra vira alça (cursor de mão). Arrastar mostra uma cópia flutuante, a original apagada e uma linha azul no ponto de entrada (funciona também com alternativas em colunas). Soltar reordena, e o gabarito acompanha porque usa os IDs. Esc cancela, Ctrl+Z desfaz, e o arraste da questão inteira fica bloqueado durante o arraste da alternativa. [Prompt 95](#prompt-95). |
+| 17/12/2026 | 20:22:30 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Alternativa arrastada também pelo texto quando a questão está só selecionada. O arraste começa depois de 4 px de movimento, então clique e duplo clique continuam normais, e o clique logo após soltar é ignorado. Em edição, o arraste segue pela letra, para o texto continuar selecionável. setPointerCapture protegido com try. Conferido que arrastar a questão inteira pela lista continua funcionando. [Prompt 96](#prompt-96). |
+| 17/12/2026 | 20:26:00 | `src/main.js`, `src/render.js`, `src/richtext.js`, `src/image-import.js`, `src/icons.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/richtext.js`, `src/image-import.js`, `src/icons.js`, `src/styles.css`, `README.md` | Setas ↑/↓ no texto em edição passam de um campo para o outro na primeira/última linha (enunciado, linhas de tabela, alternativas, subitens), mantendo a posição horizontal; com a questão só selecionada, trocam de questão. Imagem com 8 alças (cantos proporcionais, laterais só largura, topo/base só altura), Largura/Altura em cm na faixa com Proporção e Restaurar; novo campo `heightScale` e tamanho original guardado na imagem (`width`/`height`; imagens antigas recebem ao primeiro ajuste). Ferramenta Cortar: imagem inteira esmaecida com recorte claro e alças pretas, Enter/clique fora conclui, Esc cancela, escala visível mantida; o corte agora remove de fato a área (antes só escondia, deixando espaço em branco). Hifenização ao vivo durante a edição, com as mesmas regras da folha: hifens opcionais inseridos ao abrir e 250 ms após digitar, cursor preservado, removidos ao salvar e ao copiar/recortar. [Prompt 97](#prompt-97). |
+| 17/12/2026 | 20:44:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Painel da estrutura: avisos por questão (ponto vermelho para erro, laranja para atenção, com as mensagens do Verificar prova no título), títulos de página entre as questões (lidos do rodapé da folha após a paginação, sem o "de N"), destaque da questão à vista ao rolar a folha (barra azul, painel rola junto) e busca por texto sem acentos com Enter para ir à primeira e Esc para limpar; o painel mantém foco da busca e rolagem ao ser redesenhado. [Prompt 98](#prompt-98). |
+| 17/12/2026 | 20:54:00 | `src/header.js`, `src/render.js`, `src/check.js`, `src/main.js`, `src/styles.css` | `src/header.js`, `src/render.js`, `src/check.js`, `src/main.js`, `src/styles.css`, `README.md` | Tipo de documento no cabeçalho (`docType`): Prova, Simulado (sem disciplina/professor), Roteiro de laboratório e Lista de exercícios (sem campo Valor e sem pontos nas questões, só Nota). O tipo aplica predefinições que podem ser ajustadas uma a uma; documentos antigos são lidos como Prova. Novas opções: `showScore` (campo Valor; a grade do cabeçalho se ajusta), `showGradeLabel` (esconde o rótulo "Nota:" mantendo a caixa) e `showQuestionPoints` (pontos ao lado das questões e subitens). Sem campo Valor, o alerta de meta e o erro de soma diferente não aparecem; com Valor e pontos desligados, não há aviso de questão sem pontos. [Prompt 99](#prompt-99). |
+| 17/12/2026 | 21:05:00 | `src/main.js`, `src/render.js` | `src/main.js`, `src/render.js`, `README.md` | Opção por questão "Mostrar valor na questão" (`hidePoints`) no grupo Questão do painel, que esconde o "(x pts)" da questão e dos subitens sem tirar a pontuação do total; fica desativada quando os pontos estão ocultos no documento inteiro. Cartão-resposta mostra só o número da questão, sem "Q.", também na linha das questões discursivas. [Prompt 100](#prompt-100). |
+| 17/12/2026 | 21:13:00 | `src/styles.css` | `src/styles.css` | Imagem selecionada na edição sem a borda laranja do bloco (fica só o contorno azul com as alças; tabelas e fórmulas mantêm a borda). Nome da instituição centralizado acima do título no cabeçalho. [Prompt 101](#prompt-101). |
+| 17/12/2026 | 21:17:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Gabarito marcado clicando na letra da alternativa, com a questão selecionada ou em edição (o primeiro clique numa questão não selecionada só seleciona). Múltipla escolha e verdadeiro/falso: uma correta, clicar de novo desmarca; múltipla resposta: cada clique alterna. O arraste pela letra continua (só vira arraste depois de mover o mouse); dica na letra e contorno verde ao passar o mouse; aviso com o gabarito na barra de status; Ctrl+Z desfaz. [Prompt 102](#prompt-102). |
+| 17/12/2026 | 21:18:00 | `src/main.js`, `src/render.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/styles.css`, `README.md` | Alternativas com figura em questões de múltipla escolha: imagem inserida pela faixa (com o cursor na alternativa), colada com Ctrl+V no texto da alternativa ou arrastada do computador sobre a alternativa; entra depois do texto, alinhada à esquerda, com 40% da largura. Na edição, clicar na figura a seleciona (`inline.optImage`), com as 8 alças, corte, largura/altura em cm, proporção, descrição e botão Remover (ou Delete). As ferramentas de imagem passaram a localizar o bloco tanto no enunciado quanto na alternativa (`blockAt`, `imageKey`). Render marca os blocos não textuais da alternativa com `data-opt-block`. [Prompt 103](#prompt-103). |
+| 17/12/2026 | 21:22:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Aviso de problema no painel da esquerda trocado do ponto colorido por uma exclamação vermelha (!), para erros e avisos; as mensagens continuam ao passar o mouse. [Prompt 104](#prompt-104). |
+| 17/12/2026 | 22:53:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Arrastar figura dentro da questão: com a questão selecionada ou em edição, segurar uma imagem do enunciado ou de uma alternativa e soltar sobre outra alternativa (ou sobre o enunciado) move a figura; vira arraste só depois de 6 px (clique continua selecionando), com miniatura que diz o destino, alternativa destacada em azul, Esc cancela e Ctrl+Z desfaz. Do enunciado para a alternativa a figura fica alinhada à esquerda e com no máximo 40% da largura. Ao soltar um arquivo do computador, a alternativa sob o mouse também fica destacada. [Prompt 105](#prompt-105). |
+| 17/12/2026 | 22:59:00 | `src/models.js`, `src/render.js`, `src/main.js`, `src/styles.css` | `src/models.js`, `src/render.js`, `src/main.js`, `src/styles.css`, `README.md` | Texto motivador dentro da questão: novo bloco de enunciado `support` (caixa com borda à esquerda e fundo claro, texto justificado e hifenizado, editável na folha) com `source` opcional (Fonte, em itálico à direita, editada na faixa). Botão Inserir → Motivador: o primeiro entra na posição 0, logo depois do título, que passa a ficar numa linha própria (`q-heading-line`); os demais entram depois do bloco atual; grupo "Texto motivador" na faixa com Fonte, subir, descer e remover. Correção: foco pedido explicitamente ao inserir um bloco (texto ou motivador) não é mais trocado pelo cursor antigo durante a paginação (`inline.focusLock`). [Prompt 106](#prompt-106). |
+| 17/12/2026 | 23:31:00 | `src/render.js`, `src/main.js`, `src/styles.css` | `src/render.js`, `src/main.js`, `src/styles.css`, `README.md` | Alternativas em colunas passam a contar de cima para baixo, da esquerda para a direita (grade com `grid-auto-flow:column` e número de linhas calculado). Nova opção "Ordem das alternativas" no grupo Gabarito/Alternativas (aparece com 2 ou mais colunas) para voltar à ordem em linhas (`layout.order='row'`). Questões já existentes com colunas passam à nova ordem. [Prompt 107](#prompt-107). |
+| 17/12/2026 | 23:33:00 | `src/render.js`, `src/styles.css` | `src/render.js`, `src/styles.css`, `README.md` | Cartão-resposta na edição mostra o gabarito: as bolinhas das alternativas corretas ficam preenchidas em verde (classe `ac-right`), só na tela fora da pré-visualização; na pré-visualização e na impressão o cartão sai em branco. [Prompt 108](#prompt-108). |
+| 17/12/2026 | 23:34:00 | `src/styles.css` | `src/styles.css`, `README.md` | Gabarito no cartão-resposta (edição) preenchido em preto em vez de verde. [Prompt 109](#prompt-109). |
+| 17/12/2026 | 23:41:00 | `src/main.js` | `src/main.js`, `README.md` | Botão "Gerar gabarito" retirado das Ferramentas no painel da esquerda; o gabarito fica no cartão-resposta preenchido durante a edição. O código do gabarito continua (usado pelas versões A/B). [Prompt 110](#prompt-110). |
+| 17/12/2026 | 23:51:00 | `src/main.js`, `src/render.js`, `src/richtext.js`, `src/styles.css` | `src/main.js`, `src/render.js`, `src/richtext.js`, `src/styles.css`, `README.md` | Janela de edição de fórmula ao lado da questão (`#formula-panel`, posicionada à direita da folha, na altura do texto): modos No texto e Equação abaixo, prévia KaTeX ao vivo, paleta em abas (Estruturas, Gregas, Operadores, Setas, Elétrica) que insere o código no cursor selecionando o marcador, campo LaTeX, Ctrl+Enter/Esc/clique fora. Aberta pelo ƒx da faixa, por Inserir → Fórmula, ao clicar numa equação ou numa fórmula do texto. Na edição, `$LaTeX$` vira um "chip" não editável com a fórmula renderizada (`chipify`/`makeChip`), salvo de volta como `$…$` em `fromEditor`; a hifenização ao vivo ignora os chips. Grupo da equação na faixa passou a ter só "Editar" + mover/remover. Correções: `&lt; &gt; &amp;` dentro de `$…$` voltam a `< > &` antes do KaTeX; cliques na janela não encerram a edição da questão. [Prompt 111](#prompt-111). |
+| 18/12/2026 | 00:00:00 | `src/main.js`, `src/richtext.js`, `src/styles.css` | `src/main.js`, `src/richtext.js`, `src/styles.css`, `README.md` | Prévia da equação em tempo real na própria folha: marcador temporário no ponto do texto (chip com `data-preview`, ignorado ao salvar) ou linha tracejada abaixo do parágrafo; ao editar uma existente, o chip/equação se atualiza enquanto se digita e volta ao original se cancelar; a prévia é refeita se a folha for redesenhada. Posição do cursor guardada como campo + deslocamento (`selectionPos`, `rangeAt`), corrigindo inserção perdida quando a folha era redesenhada com a janela aberta; Esc devolve o cursor ao texto. "Fórmula" trocado por "Equação" na faixa e na janela. Clique numa questão no painel da esquerda rola a folha até ela (`scroll-margin-top`). [Prompt 112](#prompt-112). |
+| 18/12/2026 | 00:10:00 | `src/render.js`, `src/main.js`, `src/styles.css` | `src/render.js`, `src/main.js`, `src/styles.css`, `README.md` | Cartão-resposta sempre seguido de uma folha em branco (`blank-page`) sem número, cabeçalho, rodapé ou legenda, fora da contagem de páginas; aviso só na tela de edição. Arraste generalizado na questão (`imgDrag`): equação no texto (chip) muda de lugar pelo ponto do mouse (`caretRangeFromPoint`), equações, figuras e tabelas do enunciado mudam de posição com linha azul de destino, figuras e equações também vão para alternativas; tabelas na edição pela alça ⠿ (células continuam para digitar), com a questão só selecionada por qualquer parte; miniatura com o tipo, Esc cancela, Ctrl+Z desfaz. [Prompt 113](#prompt-113). |
+| 18/12/2026 | 00:16:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Equações (e tabelas com a questão selecionada) com destaque ao passar o mouse, como as alternativas. Duplo clique numa equação volta a funcionar e já abre a janela de edição (o início do arraste não usa mais `preventDefault`, que bloqueava o mousedown do duplo clique; a seleção de texto é evitada por CSS e limpa ao começar o arraste). Ferramentas do painel da esquerda em grupos recolhíveis (Conteúdo, Montagem da prova, Pontuação, Revisão), com estado lembrado. [Prompt 114](#prompt-114). |
+| 18/12/2026 | 00:18:00 | `src/paste.js`, `src/main.js`, `src/styles.css` | `src/paste.js`, `src/main.js`, `src/styles.css`, `README.md` | Colar questões de texto: a prévia mostra cada questão reconhecida com o enunciado completo e as alternativas com a letra (correta destacada em verde), além de tipo, pontos e gabarito; avisos de enunciado ou alternativa vazia. Importação como texto sem formatação: o leitor remove espaço de largura zero, hífen opcional e marcadores invisíveis e troca espaços especiais por espaço comum. [Prompt 115](#prompt-115). |
+| 18/12/2026 | 00:33:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Equação no texto em edição: um clique põe o cursor antes ou depois dela (conforme o lado clicado), dois cliques abrem o editor. Equação abaixo do texto: um clique só seleciona, dois cliques abrem o editor. Caixa de seleção e destaque justos à equação (bloco com `width:fit-content`, centralizado, margens do KaTeX passadas para o bloco) e alça ⠿ colada à esquerda, centrada na altura. [Prompt 116](#prompt-116). |
+| 18/12/2026 | 07:55:00 | `src/render.js`, `src/main.js`, `src/styles.css`, `vite.config.js` | `src/cardcode.js`, `src/corretor/omr.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `corretor.html`, `public/corretor.webmanifest`, `public/corretor-icon.svg`, `Abrir corretor no celular.bat`, `tests/cardcode.test.js`, `src/render.js`, `src/main.js`, `src/styles.css`, `vite.config.js`, `README.md` | Corretor de cartões no celular (app web instalável). Cartão-resposta ganha código de leitura próprio (30×30 células com moldura, canto de orientação, CRC-16; `cardcode.js`) com identificação e título da prova, gabarito, pontos e geometria das bolinhas normalizada pelas quatro marcas, medida no DOM depois da paginação (`paintCardCodes`). Leitura da foto em JS puro (`omr.js`): limiar adaptativo, regiões ligadas, moldura do código e marcas quadradas (teste de solidez), homografia, fração escura no centro de cada bolinha (marcada ≥ 60%, conferir 30–60%). App: Corrigir (foto pela câmera ou galeria, sobreposição colorida, correção manual por questão, pontos de discursivas, escolha do aluno), Turmas (lista colada), Notas (tabela, média, exportar CSV pt-BR, apagar), cópia de segurança. Editor: ferramenta Correção → Corretor no celular (instruções); atalho .bat abre o corretor na rede local (porta 5174). Build com duas páginas. Testado com fotos simuladas (inclinação, perspectiva, sombra, baixa resolução, foto deitada, caneta azul, X e dupla marcação). [Prompt 117](#prompt-117). |
+| 18/12/2026 | 08:26:00 | `src/cardcode.js`, `src/render.js`, `src/styles.css`, `src/corretor/omr.js` | `src/cardcode.js`, `src/render.js`, `src/styles.css`, `src/corretor/omr.js`, `README.md` | Opção B: cantos do cartão-resposta com marcadores ArUco padrão (DICT_4X4_50, IDs 0–3 = cima/esq., cima/dir., baixo/dir., baixo/esq.), 7,2 mm, em SVG (`arucoSvg`), mantendo o código de leitura com o gabarito. Leitor: lê a grade 6×6 de cada região candidata, confere a moldura (até 2 células erradas) e compara com os IDs nas 4 rotações (até 1 célula errada); com 3 marcadores, estima o quarto; cartões antigos com quadrados continuam lidos. Preto de referência medido na moldura do código; janela do limiar adaptativo maior; margem do cartão e largura útil das colunas ajustadas. Conferido com o detector ArUco do OpenCV e com fotos simuladas, inclusive com um canto coberto. [Prompt 118](#prompt-118). |
+| 18/12/2026 | 09:44:00 | `src/main.js` | `src/main.js`, `README.md` | Borda arredondada do cartão-resposta estendida até o fim da área útil da página (margem inferior) quando o cartão é o último bloco da folha: altura mínima calculada na folha já montada (`stretchCards`), antes de medir as bolinhas para o código de leitura. [Prompt 119](#prompt-119). |
+| 18/12/2026 | 10:07:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Painel da esquerda com opção "Agrupar: Página / Categoria" (lembrada em `prancheta.navGroup`): por categoria, as questões aparecem sob o nome e a cor de cada categoria, na ordem das categorias do documento, com grupos "Sem categoria" e "Outros blocos"; dentro de cada grupo, a ordem da prova. Busca, avisos e questão à vista funcionam nos dois modos. [Prompt 120](#prompt-120). |
+| 18/12/2026 | 10:11:00 | `src/main.js` | `src/main.js`, `README.md` | Agrupar por categoria: cartão-resposta num grupo próprio no topo; o grupo "Outros blocos" deixa de existir e cada bloco que não é questão entra na categoria da questão seguinte na prova (ou da anterior, se não houver seguinte), mantendo a ordem em que aparece. [Prompt 121](#prompt-121). |
+| 18/12/2026 | 10:16:00 | `src/styles.css` | `src/styles.css` | Rodapé da página ("Página 1 de 4") no mesmo tamanho de fonte do texto da prova (antes 80%). [Prompt 122](#prompt-122). |
+| 18/12/2026 | 10:18:00 | `src/styles.css` | `src/styles.css` | Menos espaço entre o cabeçalho e o início da primeira questão: cabeçalho das páginas seguintes (título da prova) com 1,5 mm abaixo da linha (antes 2 mm + 4 mm) e cabeçalho da primeira página com 3 mm (antes 5 mm). [Prompt 123](#prompt-123). |
+| 18/12/2026 | 10:30:00 | `src/styles.css`, `src/render.js` | `src/styles.css`, `src/render.js` | Bolinhas do cartão-resposta com 4 mm de diâmetro (antes 5 mm), letras proporcionais e letras do cabeçalho das colunas alinhadas; cálculo de quantas colunas cabem atualizado. O código de leitura mede as novas posições sozinho. Para a leitura continuar firme com bolinhas menores: código de leitura maior (30 mm), leitura do código tentando alguns limiares em volta do de Otsu (o CRC confirma), e bolinha marcada só com 70% do centro escuro (entre 30% e 70% vai para conferir, como um X). [Prompt 124](#prompt-124). |
+| 18/12/2026 | 11:05:00 | `src/corretor/omr.js`, `src/corretor/app.js` | `src/corretor/omr.js`, `src/corretor/app.js`, `README.md` | Leitura em qualquer orientação da foto: os cantos de cada região (código e marcadores) passaram a ser achados por pontos extremos em 16 direções e pelo quadrilátero de maior área (antes só pelos extremos em x+y e x−y, que falhavam com a foto girada perto de 45°). Testado com fotos giradas 30°, 45°, 135° e 178°. Ordem da leitura: primeiro os marcadores ArUco (definem a orientação do cartão); depois o código, procurado acima dos marcadores e lido já com o canto certo como referência; a busca do código em qualquer rotação ficou só para cartões antigos sem ArUco. Na tela de resultado, o cartão aparece endireitado e de pé (imagem refeita ponto a ponto pela homografia, com a proporção estimada pelos marcadores), com as marcações desenhadas sobre ele. [Prompt 125](#prompt-125). |
+| 18/12/2026 | 14:20:00 | 4 fotos reais do cartão; `src/cardcode.js`, `src/corretor/omr.js`, `src/corretor/app.js` | `src/cardcode.js`, `src/corretor/omr.js`, `src/corretor/app.js`, `src/styles.css`, `tests/cardcode.test.js`, `vite.config.js`, `Abrir corretor no celular.bat`, `README.md` | Teste com 4 fotos reais: duas lidas certas; uma muito borrada e de cabeça para baixo (não lida, tirar de novo); uma reta com o código tremido. Código com tamanho adaptável (14 a 30 células, escolhido pelo conteúdo; o título só entra se não aumentar o código mais de um passo) e impresso com 34 mm, células maiores para fotos tremidas; leitor tenta todos os tamanhos com limiar global e local. Se os marcadores forem achados mas o código não, usa o gabarito da última prova lida e avisa para conferir (a foto reta passou a ser corrigida com as 14 respostas certas). Correção que aparecia e sumia: a leitura atual fica guardada na sessão e volta se a página recarregar; o servidor do .bat (variável `PRANCHETA_CORRETOR`) roda sem recarga automática nem vigia de arquivos, porque o Dropbox mexendo nos arquivos recarregava a página no celular. [Prompt 126](#prompt-126). |
+| 18/12/2026 | 11:30:00 | `src/render.js`, `src/styles.css`, `src/corretor/omr.js` | `src/render.js`, `src/styles.css`, `src/corretor/omr.js`, `README.md` | Código de leitura do cartão-resposta movido do topo para a direita da grade de bolinhas (fora da área dos marcadores ArUco, alinhado ao topo da grade); largura disponível para colunas descontando o código. O leitor procura o código primeiro à direita dos marcadores e, para cartões já impressos, acima deles. Testado com as fotos simuladas e com as fotos reais do cartão antigo. [Prompt 127](#prompt-127). |
+| 18/12/2026 | 11:45:00 | `src/corretor/app.js`, `src/cloud.js`, `supabase.sql` | `src/corretor/sync.js` (novo), `src/corretor/app.js`, `src/corretor/corretor.css`, `src/cloud.js`, `supabase.sql`, `tests/corretor-sync.test.js` (novo), `README.md` | Sincronização online do corretor: login com a conta do editor em Turmas → Conta online; turmas e provas (com notas) viram partes na nova tabela `corretor_items` (separada de `workspace_items` para o editor não apagá-las), com versão por parte e junção em três vias (merge3) aluno a aluno. Sincroniza depois de cada alteração, ao abrir, ao voltar ao app, quando a internet volta e a cada 30 s; não redesenha a tela enquanto se digita. `createClient` aceita a tabela como opção. Teste com servidor simulado (dois aparelhos lançando notas na mesma prova e apagando prova) e teste da tela com Supabase simulado. [Prompt 128](#prompt-128). |
+| 18/12/2026 | 11:32:00 | print do corretor no computador ("Não sincronizou: A tabela de avaliações não foi encontrada") | `src/corretor/app.js` | O erro vinha da tabela `corretor_items` ainda não criada no Supabase (falta rodar o `supabase.sql` de novo). Mensagem do corretor trocada para dizer que a tabela das notas não existe e como criá-la. [Prompt 129](#prompt-129). |
+| 18/12/2026 | 11:40:00 | `src/styles.css` | `src/styles.css` | Código de leitura centralizado na vertical em relação à grade de bolinhas (`.ac-body` com `align-items:center`). Leitura testada de novo com as 13 fotos simuladas. [Prompt 130](#prompt-130). |
+
+## Prompts usados
+
+Os prompts aparecem na ordem do histórico. As duas especificações iniciais estão resumidas.
+
+### Prompt 1
+
+> Especificação inicial anexada — desenvolver um editor web local de avaliações e materiais didáticos.
+
+### Prompt 2
+
+> “vou atualizar o prompt. verifique os arquivos que já foram criados antes de prosseguir” + especificação revisada anexada.
+
+### Prompt 3
+
+> “quero o cabeçalho nesse formato” + imagem de referência.
+
+### Prompt 4
+
+> “não consigo mudar o valor final da avaliação” e “quero que atualize em tempo real, sem ter que pressionar o botão de aplicar alterações”.
+
+### Prompt 5
+
+> “os botões de aplicar alterações ainda existem”.
+
+### Prompt 6
+
+> “eu quero que abra automaticamente as opções de "Dados da avaliação" quando eu clicar em cima do campo”.
+
+### Prompt 7
+
+> “quero poder trocar a imagem do cabeçalho arrastando a imagem para o campo”.
+
+### Prompt 8
+
+> “permita redimensionar a imagem no cabeçalho da prova”.
+
+### Prompt 9
+
+> “importe essa prova pro editor” + imagem `Avaliação Final de Comandos Elétricos.png`.
+
+### Prompt 10
+
+> “no cabeçalho, alinhe Nome e Data na parte de cima. Coloque abaixo de data um campo pra preencher a data no formato ___ / ___  / 2026”.
+
+### Prompt 11
+
+> “alinhe o texto Turma do cabeçalho na parte de cima”.
+
+### Prompt 12
+
+> “permita fazer blocos com uma coluna apenas”.
+
+### Prompt 13
+
+> “permita incluir imagem em cada uma das questões”.
+
+### Prompt 14
+
+> “a barra lateral está ficando presa na parte de cima”.
+
+### Prompt 15
+
+> “texto da questão precisa de hifenização automática e texto justificado”.
+
+### Prompt 16
+
+> “a pontuação de cada questão deve aparecer na frente da questão. o texto da questão deve ser no formato: Questão 1. (em negrito)” e “a pontuação de cada questão deve aparecer na frente do texto Questão 1.”
+
+### Prompt 17
+
+> “use apenas uma casa decimal pra mostrar o valor”.
+
+### Prompt 18
+
+> “reduza o espaço entre as questões”.
+
+### Prompt 19
+
+> “movi o projeto pra pasta C:\Users\phili\Dropbox\\[000] EEEM Arnulho Mattos\2027”.
+
+### Prompt 20
+
+> gere um arquivo log.md para fazer tracking das atualizações e prompts usados
+
+### Prompt 21
+
+> coloque também a data e horário no log
+
+### Prompt 22
+
+> use esse modelo
+
+Modelo anexado: `2026/Conselho de Classe/log.md`.
+
+### Prompt 23
+
+> quero sugestões para meu editor de prova
+
+### Prompt 24
+
+> faça como sugerido então
+
+### Prompt 25
+
+> como eu rodo a página?
+
+### Prompt 26
+
+> faça um bat pra isso
+
+### Prompt 27
+
+> Captura de tela: “Node.js nao encontrado. Instale o Node.js 22 ou superior”.
+
+### Prompt 28
+
+> deixe mais bonito na hora de arrastar as questões pra mudar de ordem
+
+### Prompt 29
+
+> mude o cabeçalho pra esse formato. gere as formas vetorialmente
+
+Imagem de referência anexada.
+
+### Prompt 30
+
+> deixe os campos "disciplina", "professores" e Nome com a mesma altura
+
+### Prompt 31
+
+> adicione o recurso de alterar o tamanho das margens conforme o exemplo da figura
+
+Imagem de referência anexada: menu Margens do Word.
+
+### Prompt 32
+
+> no painel da esquerda, coloque um x pra deletar a questão. Peça confirmação antes
+
+### Prompt 33
+
+> quero a possibilidade de mandar uma questão pra lixeira
+
+### Prompt 34
+
+> quero poder ver a questão inteira ao clicar na lixeira
+
+### Prompt 35
+
+> preciso que no rodapé mostre Pagina x de total de páginas
+
+### Prompt 36
+
+> que tal uma funcionalidade ajustar automaticamente a ordem das questões, para evitar espaços em branco? No final pra completar o espaço em branco pode existir um bloco de rascunho
+
+### Prompt 37
+
+> Quero poder arrastar os painéis laterais
+
+### Prompt 38
+
+> Ao adicionar um questão, quero uma tela nova com mais espaço de visualização. Tem alguma outra sugestão pra melhorar a edição?
+
+### Prompt 39
+
+> ao usar o editor de questão, abra em uma janela, mas permita ver o documento ainda
+
+### Prompt 40
+
+> não preciso de linhas de respostas nas questões de múltipla escolha. na edição da questão, não é necessário o campo 'Como fica na folha", já que é possível ver como está na folha
+
+Captura de tela anexada: janela do editor de questão.
+
+### Prompt 41
+
+> faça Barra de formatação, Colar imagem com Ctrl+V e Mais de um parágrafo ou bloco no enunciado
+
+### Prompt 42
+
+> largura da questão e tipo de questão podem estar lado a lado
+
+### Prompt 43
+
+> não preciso do editor de questão na barra esquerda, já que é possível editar a questão clicando para abrir no editor ampliado
+
+### Prompt 44
+
+> quero que fique em negrito no editor
+
+Captura de tela anexada: enunciado com as marcações `<b>` visíveis.
+
+### Prompt 45
+
+> quero poder colocar categorias nas questões, caso tenha uma prova multidisciplinar. Pra cada categoria, deve aparecer do lado do texto da questão uma bolinha com uma cor pra cada disciplina. A ferramenta de organizar para economizar espaço deve agora organizar apenas dentro de cada categoria e não misturar questões de categorias diferentes
+
+### Prompt 46
+
+> quero a possibilidade de adicionar o campo de rascunho para uma coluna
+
+### Prompt 47
+
+> Na aba de propriedades das questões, quero poder editar a categoria da questão e o gabarito. Em todas as questões, a passar o mouse por cima (hover over), deve ser possível ver o gabarito
+
+Captura de tela anexada: painel de propriedades da questão.
+
+### Prompt 48
+
+> só destacar já tá bom. não preciso desse quadro azul com a mesma informação
+
+Captura de tela anexada: balão do gabarito sobre uma questão objetiva.
+
+### Prompt 49
+
+> ao clicar na letra de uma alternativa, deve aparecer a pergunta se desejo trocar o gabarito. Ao fazer hover, mude a cor de destaque do quadradinho
+
+### Prompt 50
+
+> aqui nas propriedades eu não preciso do texto de cada alternativa. Adicione nas alternativas uma opção de shuffle das alternativas
+
+Captura de tela anexada: gabarito no painel de propriedades.
+
+### Prompt 51
+
+> acho melhor na edição, deixar em negrito a opção correta. Apenas na pré visualização e na hora de exportar o negrito some
+
+### Prompt 52
+
+> deixe a cor verde de destaque permanente na opção correta. Não é necessário mais a opção de mudar o gabarito ao clicar na questão. O hover na alternativa não deve fazer nada
+
+Captura de tela anexada: questão com a alternativa correta em negrito.
+
+### Prompt 53
+
+> não preciso do destaque em azul claro
+
+### Prompt 54
+
+> o gabarito correto não precisa de destaque de fundo azuil
+
+Captura de tela anexada: alternativa correta com fundo destacado.
+
+### Prompt 55
+
+> agrupe algumas dessa opções em categorias
+
+Captura de tela anexada: menu Adicionar ao documento.
+
+### Prompt 56
+
+> ao adicionar um novo bloco, adicione com a mesma largura do bloco anterior. Em propriedades da questão, permita alterar a largura do bloco
+
+### Prompt 57
+
+> coloque largura em cima de categoria em propriedades da questão. Não mostre o enunciado da questão nas propriedades. Diga quais outras propriedades seriam interessantes de aparecer
+
+### Prompt 58
+
+> faça 1, 5,7,8
+
+Itens escolhidos da lista de sugestões: pontuação, manter a questão inteira na mesma página, linhas de resposta e disposição das alternativas em colunas.
+
+### Prompt 59
+
+> o que é "Manter esta pontuação ao distribuir pontos"?
+
+### Prompt 60
+
+> coloque uma descrição ao fazer hover em "Manter esta pontuação ao distribuir pontos". como padrão, mantenha "Manter a questão inteira na mesma página" desativado
+
+### Prompt 61
+
+> por padrão, mantenha ativado Manter a questão inteira na mesma página
+
+### Prompt 62
+
+> qual o tamanho da letra tá sendo usado?
+
+### Prompt 63
+
+> diminua a distância entre a caixa de destaque e o enunciado da questão
+
+Captura de tela anexada: caixa de destaque antes da Questão 10.
+
+### Prompt 64
+
+> pras propriedades do texto de apoio, faça parecido com isso
+
+Captura de tela anexada: barra de formatação e enunciado do editor de questão.
+
+### Prompt 65
+
+> quero poder formatar o texto da caixa de destaque como alinha à direira, centralizado e justificado, além da possibilidade de hifenização automática
+
+### Prompt 66
+
+> por padrão, Hifenização automática deve estar habilitado. Em propriedades da questão, adicione as os alinhamentos e a opção de hifenização
+
+### Prompt 67
+
+> quero poder editar o nome do arquivo aqui
+
+Captura de tela anexada: janela Avaliações salvas.
+
+### Prompt 68
+
+> remova isso aqui: "Em propriedades da questão, adicione as os alinhamentos e a opção de hifenização". Quero isso ao editar a questão
+
+### Prompt 69
+
+> preciso gerar uma capa com cartão de resposta pra preencher. adicione essa opção
+
+### Prompt 70
+
+> coloque o que achar que falta baseado nesse modelo
+
+Imagem de referência anexada: capa de simulado com cartão-resposta.
+
+### Prompt 71
+
+> prefiro com círculos os espaços e dividido em mais de uma coluna
+
+### Prompt 72
+
+> quando tiver mais de 10 questões, utilize dois dígitos nos números das questões
+
+### Prompt 73
+
+> permita mudar o número de colunas no cartão resposta
+
+### Prompt 74
+
+> o cartão resposta não deve contar o número de páginas
+
+### Prompt 75
+
+> permita desabilitar o nome da disciplina e do professor
+
+### Prompt 76
+
+> quero fazer isso online pra meu amigo poder editar provas também
+
+### Prompt 77
+
+> (captura de tela: erro "A tabela de avaliações não foi encontrada" ao entrar)
+
+### Prompt 78
+
+> quero que a edição da questão seja feita direta na janela principal. ao clicar duas vezes, eu quero editar o texto da questão. Coloque as ferramentas de edição de texto em uma barra superior ao documento, igual no word
+
+### Prompt 79
+
+> ao selecionar o texto pra edição, preciso saber no editor na parte de cima, qual o tamanho da letra atual. Só está mostrando Auto
+
+### Prompt 80
+
+> tire o aviso de "Dê dois cliques no texto para editar.". Remova o editor completo. coloque o que está "sobrando" no editor completo e coloque na barra de edição no topo da página
+
+### Prompt 81
+
+> faça 1,2,3,4,5,6,7,8,9,11,13,14,15,16
+
+### Prompt 82
+
+> resolva isso (erro Cannot find module ...\node_modules\vite\bin\vite.js ao abrir o editor em outro computador)
+
+### Prompt 83
+
+> o número de páginas deve começar a contar a partir da página da primeira questão; remova o botão de exportar pro word. Adicione uma transição suave ao clicar em pré visualizar
+
+### Prompt 84
+
+> não consigo copiar e colar a questão
+
+### Prompt 85
+
+> remova isso do painel se já estiver implementado em outro lugar (captura: grupo Questão da faixa com Múltipla escolha, + Alternativa, ×, embaralhar, Correta, Pts)
+
+### Prompt 86
+
+> para entrar no painel de pré-visualizar, faça um fade dos paineis laterais e tome cuidado para não mover a página de lugar. Na edição, quero mudar o painel de propriedades. O novo painel de propriedades deve possuir duas colunas: a da esquerda com o nome da propriedade e a da direita com o valor. O gabarito pode aparecer do jeito que está no final das colunas. A resolução do professor e comentários podem ser mantidos como estão
+
+### Prompt 87
+
+> divida as propriedades em categorias, se possível
+
+### Prompt 88
+
+> no gabarito, retire o botão + alternativa. Deixe fixo o número de questões e permita escolher o número
+
+### Prompt 89
+
+> coloque a opção de número de alternativas dentro da seção do gabarito
+
+### Prompt 90
+
+> permita mudar o tipo de questão diretamente aqui. retire a opção de mudar com o botao direito. mude o texto abaixo para "Manter pontuação ao distribuir pontos automaticamente"
+
+### Prompt 91
+
+> se eu mudar o tipo de questão, quero poder desfazer apertando ctrl z sem ter que clicar na questão. Coloque Manter pontuação ao distribuir pontos automaticamente como uma drop list com opção ativado e desativado (padrão desativado)
+
+### Prompt 92
+
+> no cabeçalho, quero o mesmo comportamento de quando clico em uma questão
+
+### Prompt 93
+
+> Faça 4, 5, 7, 8
+
+### Prompt 94
+
+> Faça 1 e 2, mas eu quero que o x apareça alinhado à direita no final da alternativa
+
+### Prompt 95
+
+> Quero poder trocar a ordem das alternativas arrastando assim como eu faço com as questões
+
+### Prompt 96
+
+> Eu não consigo arrastar segurando pelo texto não?
+
+### Prompt 97
+
+> Quero poder usar as setas do teclado pra poder movimentar pra cima e pra baixo no texto. A caixa de redimensionamento da imagem deve permitir modificar largura e altura como no word. Adicione uma ferramenta de cortar quando a imagem estiver selecionada. A hifenização deve estar ativa enquanto a edição do texto está sendo feita. No momento, a hifenização só aparece quando o texto não está mais sendo editado
+
+### Prompt 98
+
+> Faça 4,5,6,7
+
+### Prompt 99
+
+> Agora eu preciso usar o cabeçalho pra configurar o tipo de documento. Simulado não mostra disciplina nem professor. Prova mostra disciplina e professor, é possível também fazer roteiro de laboratório e lista de exercícios. Permita fazer roteiro de laboratório e lista de exercícios sem o campo de pontuação, somente nota. Permita ocultar o rótulo nota, mas deixar o espaço disponível. Sugira mais melhorias que podem ser implementadas
+
+### Prompt 100
+
+> Quero também poder ocultar o valor das questões. No cartão de resposta, mostre somente o número da questão, sem a letra Q na frente
+
+### Prompt 101
+
+> (imagem da seleção de imagem com borda laranja) Não preciso dessa borda laranja na imagem, No cabeçalho, o nome da instituição deve estar centralizado com o título
+
+### Prompt 102
+
+> quero poder escolher o gabarito da questão clicando na alternativa
+
+### Prompt 103
+
+> Permita alternativas usando figuras em questões de múltipla escolha
+
+### Prompt 104
+
+> para indicar que há algum problema na questão, use uma exclamação vermelha no painel esquerdo
+
+### Prompt 105
+
+> para inserir imagem na alternativa, permita arrastar a imagem para a questão
+
+### Prompt 106
+
+> quero poder colocar o texto motivador dentro da questão. Permita isso. Permita colocar o texto motivador logo depois do título Questão 1
+
+### Prompt 107
+
+> (imagem de questão com alternativas em 2 colunas, A B / C D / E) aqui eu quero que conte de cima pra baixo, da esquerda pra direita
+
+### Prompt 108
+
+> na edição, o cartão resposta deve ser preenchido com as alternativas corretas. O preenchimento deve ser ocultado quando for imprimir ou pré-visualizar
+
+### Prompt 109
+
+> o cartão reposta deve ser preenchido na cor preta
+
+### Prompt 110
+
+> retire a opção de gerar gabarito do menu à esquerda. o cartão resposta preenchido já é suficiente
+
+### Prompt 111
+
+> (imagem de um editor de equações online) o botão de fórmula deve permitir escrever a fórmula direto no meio do texto ou gerar uma equação logo abaixo. Abra uma janela de edição de fórmula ao lado da questão enquanto a equação estiver sendo editada. pode ser algo parecido com a imagem, porém mais simples
+
+### Prompt 112
+
+> a equação deve ter uma pré visualização em tempo real. Troque fórmula por equação na barra de edição. No menu da esquerda, mova a página para a questão quando ela for selecionada
+
+### Prompt 113
+
+> o cartão resposta deve ser seguido sempre de uma folha em branco não numerada. quero mover a equação ao pressionar o mouse em cima dela e arrastar. quero poder mexer também nas tabelas para arrastar
+
+### Prompt 114
+
+> agora eu consigo arrastar a equação, mas ela não fica em destaque com o hover do mesmo jeito que as alternativas. Além disso, ao clicar duas vezes em cima dela, não consigo mais editar a equação. Organime as ferramentas do menu da esquerda em categorias
+
+### Prompt 115
+
+> ao Colar questões de texto, mostre o enunciado e as alternativar reconhecidas. Importe como texto sem formatação
+
+### Prompt 116
+
+> na hora que eu clicar pra editar a equação, permita usar o cursor como na edição de texto. Eu quero clicar duas vezes pra abrir o editor de equações.  Diminua a caixa de seleção da equação prara ficar justa ao texto. O símbolo de mover a equação deve ficar o mais próximo possível da equação, à esquerda
+
+### Prompt 117
+
+> Guarde a parte de publicar online pra mais tarde. Quero fazer agora um aplicativo pra celular que permita corrigir o cartão resposta e atribuir a nota pra um aluno de uma lista
+
+Respostas: app web instalável; gabarito por código no cartão; aluno escolhido na lista depois da leitura; notas exportadas em planilha (CSV).
+
+### Prompt 118
+
+> E se eu quiser usar um marcador tipo o aruco, no lugar do qr code?
+
+> Quero o b
+
+### Prompt 119
+
+> faça a borda arredondada do cartão resposta se estender até o limite da margem inferior da página
+
+### Prompt 120
+
+> quero a possibilidade de agrupar no painel esquerdo por categoria, além da opção de agrupar por página. faça que seja possível escolher entre essas duas opções
+
+### Prompt 121
+
+> coloque a folha do cartão reposta no topo ao organizar por categoria. faça os "outros blocos" estarem em alguma das categorias, na ordem que aparecem
+
+### Prompt 122
+
+> coloque o texto Página 1 de 4 na mesmo tamanho da fonte do texto
+
+### Prompt 123
+
+> (imagem do topo de uma página com o título "Simulado Técnico - 2º Trimestre" e a Questão 01) diminua a distância entre o cabeçalho e o início do texto da questão
+
+### Prompt 124
+
+> o tamanho dos círculos do cartão resposta devem ter o mesmo tamanho usado no enem
+
+(Não há medida oficial publicada pelo Inep.)
+
+> use o diâmetro de 4mm
+
+### Prompt 125
+
+> eu tirei a foto com uma orientação diferente e não foi possível identificar o cartão pelo qr code. Além disso, mesmo que a orientação seja diferente, gire a imagem na hora de mostrar os acertos
+
+> use primeiro o aruco pra definir a orientação e depois leia o qr code
+
+### Prompt 126
+
+> Teste com essas imagens. Mesmo quando ele conseguiu ler, o programa mostrou por um breve momento a correção e depois voltou pra tela inicial
+
+### Prompt 127
+
+> coloque o qr code na direita do gabarito para facilitar visualização do código na foto
+
+### Prompt 128
+
+> por que não consigo ver as notas do corretor quando acesso o mesmo endereço pelo navegador do computador?
+
+> sim
+
+### Prompt 129
+
+> (imagem do corretor no computador: "Não sincronizou: A tabela de avaliações não foi encontrada. Rode o arquivo supabase.sql no Supabase.")
+
+### Prompt 130
+
+> deixe o qr code alinhado no centro com relação as bolinhas

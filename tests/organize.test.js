@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planOrder,sameOrder} from '../src/organize.js';
+
+const q=(id,extra={})=>({id,kind:'question',type:'essay',...extra});
+const b=(id,type='text')=>({id,kind:'block',type});
+const H=obj=>new Map(Object.entries(obj));
+const ids=list=>list.map(i=>i.id).join(' ');
+
+test('preenche cada página e mantém a ordem quando possível',()=>{
+ // Página de 100: na ordem original, 60+50 não cabem e sobram 40 na primeira página.
+ const items=[q('a'),q('b'),q('c'),q('d')];
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:60,b:50,c:40,d:50}));
+ assert.equal(ids(order),'a c b d');
+});
+test('não mexe quando a ordem já é a melhor',()=>{
+ const items=[q('a'),q('b'),q('c')];
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:50,b:50,c:30}));
+ assert.ok(sameOrder(order,items));
+});
+test('respeita quebras de página, títulos iniciais e blocos grudados',()=>{
+ const items=[b('t','title'),q('a'),b('txt'),q('b'),q('c'),b('br','break'),q('d'),q('e')];
+ const order=planOrder(items,{capacity:100,firstCapacity:90,columns:1},H({t:10,a:50,txt:10,b:40,c:30,d:70,e:40}));
+ // primeira página: 90-10(título)=80 → a(50)+c(30) completa; texto segue grudado em b
+ assert.equal(ids(order),'t a c txt b br d e');
+});
+test('retira rascunhos do planejamento',()=>{
+ const items=[q('a'),b('r','draft'),q('b')];
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:40,b:40}));
+ assert.equal(ids(order),'a b');
+});
+test('questão maior que a página vai sozinha',()=>{
+ const items=[q('a'),q('b')];
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:150,b:30}));
+ assert.equal(ids(order),'b a');
+});
+test('não mistura categorias e as mantém juntas na ordem em que aparecem',()=>{
+ const items=[q('m1',{categoryId:'mat'}),q('f1',{categoryId:'fis'}),q('m2',{categoryId:'mat'}),q('f2',{categoryId:'fis'}),q('m3',{categoryId:'mat'})];
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({m1:60,m2:50,m3:40,f1:70,f2:30}));
+ const cats=order.map(i=>i.categoryId);
+ // todas as de matemática primeiro, depois física
+ assert.deepEqual(cats,['mat','mat','mat','fis','fis']);
+ // matemática: 60+40 completam a 1ª página; m2 (50) abre a 2ª e sobra 50,
+ // onde cabe f2 (30) — f1 (70) vai para a 3ª
+ assert.equal(ids(order),'m1 m3 m2 f2 f1');
+});
+test('uma categoria continua na página onde a anterior terminou',()=>{
+ const items=[q('a1',{categoryId:'a'}),q('b1',{categoryId:'b'}),q('b2',{categoryId:'b'})];
+ // a1 ocupa 40; sobram 60: b2 (55) cabe ali, b1 (80) vai para a página seguinte
+ const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a1:40,b1:80,b2:55}));
+ assert.equal(ids(order),'a1 b2 b1');
+});

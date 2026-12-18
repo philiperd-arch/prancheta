@@ -1,0 +1,136 @@
+# Prancheta
+
+Editor local de avaliações e materiais didáticos. A primeira abertura inclui uma avaliação de Comandos Elétricos com duas questões objetivas e uma discursiva.
+
+## Instalação e execução
+
+Requer Node.js 22.12 ou superior e pnpm.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Abra o endereço mostrado pelo Vite. Use sempre o mesmo navegador e endereço para reencontrar as avaliações salvas no IndexedDB. Os campos válidos de **Propriedades** atualizam a folha e são salvos automaticamente, assim como as ações de adicionar ou mover blocos. **Salvar** grava novamente o estado atual.
+
+```sh
+pnpm test
+pnpm build
+pnpm preview
+```
+
+A prévia da compilação pode usar outra porta e, portanto, um armazenamento local diferente.
+
+## Atalhos e produtividade
+
+- **Atalhos:**
+  - Ctrl+S salva.
+  - Ctrl+Z e Ctrl+Y desfazem e refazem a última alteração na prova, mesmo com o foco numa lista do painel (ex.: logo depois de trocar o tipo da questão), e a questão continua selecionada. Dentro de um campo de texto, desfazem a digitação.
+  - Ctrl+C, Ctrl+X e Ctrl+V copiam, recortam e colam a questão ou o bloco selecionado. A cópia entra logo depois do item selecionado e pode ser colada em outra avaliação, levando imagens e categoria. Com o cursor dentro do texto, os atalhos copiam e colam só o texto.
+  - Ctrl+D duplica a questão.
+  - Alt+↑ e Alt+↓ movem a questão.
+  - Delete manda a questão para a lixeira e Enter começa a editar (com o foco na folha ou na lista).
+  - Ctrl+F e Ctrl+H abrem Localizar e substituir.
+  - Esc conclui a edição.
+- **Menu do botão direito** numa questão ou bloco (na folha ou na lista): editar texto, comentar, copiar, recortar, colar depois desta, duplicar, subir, descer e mover para a lixeira. Dentro do texto em edição, o botão direito continua mostrando o menu normal, com o corretor ortográfico.
+- **Páginas ao vivo:** enquanto você digita, a quebra das páginas é refeita a cada pausa, sem perder o cursor.
+- **Números de página:** a contagem "Página X de Y" começa na folha da primeira questão. Capa, cartão-resposta e textos antes dela ficam sem número e fora do total.
+- **Pré-visualizar:** os painéis laterais e a faixa somem com um esmaecimento suave, sem tirar a folha do lugar.
+- **Painel de propriedades** em duas colunas, com o nome à esquerda e o valor à direita (tipo, largura, categoria, pontuação, alternativas ou linhas, manter ao distribuir pontos, inteira na mesma página). Embaixo ficam o gabarito, a resolução do professor e os comentários. Os campos simples dos outros painéis seguem o mesmo formato. As propriedades ficam em grupos que abrem e fecham, e o editor lembra quais você deixou fechados. Questão: **Questão** (tipo, que pode ser trocado ali mesmo, categoria, pontuação e "Manter pontuação ao distribuir pontos automaticamente", uma lista Ativado/Desativado que vem desativada) e **Diagramação** (largura, alternativas ou linhas, inteira na mesma página). Dados da avaliação: **Cabeçalho**, **Avaliação** (valor e categorias da prova) e **Folha** (colunas e orientação).
+- **Imagens:**
+  - Arraste uma imagem do computador para cima de uma questão na folha; ela entra depois do bloco onde foi solta.
+  - Na questão em edição, clique na imagem: aparecem 8 alças, como no Word. Os cantos mudam o tamanho mantendo a proporção; as laterais mudam só a largura e as de cima/baixo só a altura. Na faixa, **Largura** e **Altura** em centímetros, com a opção **Proporção** (ligada: uma acompanha a outra). **Restaurar** desfaz corte e distorção.
+  - **Cortar:** com a imagem selecionada, clique em Cortar na faixa. A imagem inteira aparece esmaecida e a parte que fica, clara, com alças pretas. Arraste as alças (ou o meio, para mover o recorte). Enter ou clicar fora conclui; Esc cancela; Ctrl+Z desfaz. O tamanho visível da imagem se mantém.
+- **Tabelas:** na questão em edição, as células são editadas direto na folha. Enter desce para a célula de baixo. A faixa insere ou exclui linhas e colunas.
+- **Fórmulas:** o campo LaTeX da faixa mostra a prévia na folha enquanto você digita. O botão √x insere fração, raiz, potência, índice e símbolos (Ω, µ, Δ, π, ≤, ≈…); com um trecho selecionado, ele entra dentro da estrutura.
+- **Colar questões de texto** (Ferramentas → Conteúdo): cole questões do Word, de um PDF ou de outra prova. Abaixo do texto aparece cada questão reconhecida com o **enunciado completo e as alternativas com a letra** (a correta em verde), o tipo, os pontos e o gabarito, para conferir antes de adicionar. Tudo entra como **texto sem formatação** (caracteres invisíveis do Word e do PDF são removidos). O editor reconhece:
+  - questões numeradas: 1), 2., Questão 3;
+  - alternativas: a) b) ou (A) (B), inclusive na mesma linha;
+  - pontuação: (2,0 pts);
+  - gabarito: "Resposta: B" ou um * depois da alternativa correta.
+
+  Ao colar esse tipo de texto no enunciado de uma questão, o editor oferece fazer a separação automaticamente.
+- **Banco de questões** (na lista da esquerda, abaixo da Lixeira):
+  - Para guardar, clique com o botão direito numa questão e escolha "Guardar no banco de questões". A cópia leva gabarito, imagens e categoria.
+  - Na janela do banco: busca por palavras (ignora acentos), filtros por categoria e tipo, e "Inserir" (uma ou várias selecionadas), que coloca as questões depois da questão selecionada. A categoria é criada na prova se ainda não existir.
+  - O banco é compartilhado online junto com as avaliações.
+- **Localizar e substituir** (Ferramentas ou Ctrl+H): busca em enunciados, alternativas, subitens, textos e resoluções, com as opções de diferenciar maiúsculas e de palavra inteira. Substitui sem mexer na formatação.
+- **Verificar prova** (Ferramentas): aponta questões sem gabarito, alternativas vazias ou repetidas, enunciados vazios ou repetidos, questões sem pontos, imagens sem descrição e soma de pontos diferente do valor da avaliação. Clique na questão para ir até ela. Ao imprimir, se houver erros, o editor avisa antes.
+- **Comentários:** pelo menu do botão direito ou no painel de propriedades da questão. Questões com comentários abertos mostram um balão 💬 na folha e na lista. Os comentários podem ser resolvidos ou apagados e não saem na impressão.
+- **Histórico de versões** (Ferramentas): restaura uma versão anterior da avaliação (dá para desfazer) ou abre a versão como cópia.
+  - Neste navegador, uma versão é guardada a cada 10 minutos de trabalho, até 40 por avaliação.
+  - Online, o Supabase guarda uma versão a cada 10 minutos por 180 dias.
+
+## Uso online e compartilhado
+
+O editor pode ser publicado no GitHub Pages, com as avaliações guardadas no Supabase. Assim, mais de uma pessoa pode ver e editar as mesmas provas, cada uma com seu e-mail e sua senha. O passo a passo está em [PUBLICAR ONLINE.md](PUBLICAR%20ONLINE.md).
+
+- Com `src/cloud-config.js` preenchido, aparece o botão da conta no topo. A barra de status mostra se está **Sincronizado online** e avisa quando outra pessoa está editando a mesma avaliação.
+- O editor sincroniza logo depois de cada alteração e verifica alterações dos outros a cada 15 segundos. Quando duas pessoas alteram a mesma avaliação, as mudanças são juntadas questão por questão.
+- **Presença:** a questão que outra pessoa está editando aparece com uma etiqueta roxa (✎ nome) na folha e na lista.
+- Sem internet, tudo continua salvo no navegador e é enviado quando a conexão volta. Alterações recebidas de outra pessoa limpam o histórico de Desfazer.
+- Com `src/cloud-config.js` em branco, o editor funciona como antes, só no navegador.
+
+## Backup, impressão e ferramentas
+
+- **Exportar** grava a avaliação atual, com as imagens e os diagramas usados, em um arquivo `.json`. No Chrome e no Edge é possível escolher a pasta, por exemplo no Dropbox. **Importar** abre esse arquivo como uma nova avaliação. A barra de status avisa quando há alterações sem backup em arquivo.
+- **PDF / Imprimir** usa a folha A4 na orientação da avaliação. Para gerar PDF, escolha "Salvar como PDF" no destino da impressão.
+- As **Ferramentas** do painel da esquerda ficam em grupos que abrem e fecham (o editor lembra quais ficaram fechados): **Conteúdo** (colar questões de texto, localizar e substituir), **Montagem da prova** (capa com cartão-resposta, organizar para economizar espaço, versões A/B), **Pontuação** (distribuir pontos, estatísticas) e **Revisão** (verificar prova, histórico de versões).
+- Em **Ferramentas**: **Gerar versões A/B**, que embaralha as questões e as alternativas a partir de um código reproduzível e cria um gabarito único das versões; **Distribuir pontos**, igualmente ou proporcionalmente, em décimos ou centésimos, sem alterar as questões marcadas com "Manter esta pontuação"; e **Estatísticas**. Cada ferramenta cria uma nova avaliação ou pode ser desfeita, e a avaliação original fica preservada.
+- **Capa com cartão-resposta** (em Ferramentas ou Adicionar → Página): insere no início da prova uma capa com o cartão para o aluno preencher, gerado automaticamente a partir das questões objetivas, na mesma numeração. As instruções podem ser editadas nas propriedades do bloco.
+- **Organizar para economizar espaço**, em Ferramentas, muda a ordem das questões para preencher melhor cada página. Quebras de página e títulos do início ficam no lugar, e textos de apoio continuam junto da questão seguinte. A nova ordem só é aplicada se não aumentar o número de páginas. Opcionalmente, coloca um bloco de **Rascunho** no espaço que sobra na última página.
+- O bloco **Rascunho** (em Adicionar bloco) ocupa todo o espaço restante da página em que está e nunca cria uma página nova. Em folhas com 2 ou 3 colunas, **Rascunho (uma coluna)** (ou Largura do bloco = Uma coluna) ocupa só o resto da coluna.
+- **Edição direta na folha:** dois cliques no texto de uma questão ou de um bloco de texto (na folha ou na lista da esquerda) deixam o texto editável ali mesmo, com o cursor onde você clicou. Enunciado, alternativas e subitens viram campos de texto. Enter numa alternativa cria a próxima, e Backspace numa alternativa vazia a apaga. Esc ou um clique fora concluem. Questões e textos novos já abrem assim.
+- **Cabeçalho** funciona como as questões:
+  - Um clique o destaca e mostra "Dados da avaliação" no painel.
+  - Dois cliques num campo editam o texto direto na folha: instituição, título, valor, disciplina, professor(a), turma e subtítulo. Enter ou um clique fora gravam, Esc cancela e Ctrl+Z desfaz.
+  - Dois cliques na data abrem o calendário do painel.
+- **Tipo de documento** (Dados da avaliação → Cabeçalho): **Prova** mostra disciplina, professor, campo Valor e pontos das questões; **Simulado** esconde disciplina e professor; **Roteiro de laboratório** e **Lista de exercícios** tiram o campo Valor e os pontos das questões, deixando só a Nota (sem os avisos de pontuação no Verificar prova). Depois de escolher o tipo, cada item pode ser ligado ou desligado à parte: disciplina, professor, campo Valor, pontos ao lado das questões e o **rótulo "Nota:"**. Desligado, o rótulo some, mas a caixa continua para o professor escrever a nota. Para esconder o valor de **uma questão só**, selecione-a e use **Mostrar valor na questão** (grupo Questão, no painel de propriedades); a pontuação continua contando no total. A borda arredondada do cartão-resposta desce até a margem de baixo da página quando ele é o último bloco da folha. O **cartão-resposta** é sempre seguido de uma **folha em branco**, sem número, cabeçalho ou rodapé (o verso do cartão); na edição ela mostra só um aviso discreto, que não sai na impressão. Na edição, o cartão-resposta aparece com as bolinhas corretas preenchidas em preto (gabarito); o preenchimento some na pré-visualização e na impressão. No cartão-resposta, as linhas mostram só o número da questão (1, 2, 3…), sem o "Q.".
+- **Painel da estrutura (esquerda):** em **Agrupar:** escolha **Página** (as questões agrupadas pela página em que começam, o mesmo número do rodapé) ou **Categoria** (o cartão-resposta no topo; depois as questões agrupadas pela categoria, na ordem das categorias e com "Sem categoria"; textos e outros blocos entram na categoria da questão que vem logo depois deles, na ordem em que aparecem na prova). O editor lembra a escolha. Uma **exclamação vermelha (!)** na linha mostra problemas como falta de gabarito, alternativa vazia, enunciado repetido ou questão sem pontos; passe o mouse para ler. Clicar numa questão no painel **leva a folha até ela**. Ao rolar a folha, a questão **à vista** fica marcada com uma barra azul e o painel acompanha. A **busca** no topo filtra pelo texto do enunciado, alternativas e subitens (sem diferenciar acentos); Enter vai para a primeira encontrada e Esc limpa.
+- **Faixa de ferramentas** acima do documento, como no Word, com altura fixa (em telas estreitas, role a faixa para o lado). **Fonte:** negrito, itálico, sublinhado, subscrito, sobrescrito, fórmula, símbolos e limpar formatação. **Parágrafo:** alinhamentos, hifenização automática e tamanho da letra do item. Em "Auto", o seletor mostra entre parênteses o tamanho real da letra no ponto do cursor. **Inserir:** texto, imagem, tabela e fórmula no enunciado, depois do bloco atual. Imagens também podem ser coladas com Ctrl+V no texto. **Edição:** editar e concluir. O tipo da questão é escolhido no painel de propriedades (grupo Questão). Ao trocar para discursiva e depois voltar para múltipla escolha, as alternativas e o gabarito voltam como estavam. Gabarito, pontos, linhas, embaralhar e o **número de alternativas** (fixo, de 2 a 8, no topo da seção Gabarito) ficam no painel de propriedades. Ao reduzir o número, o editor avisa se alguma alternativa preenchida vai ser apagada. Para excluir uma alternativa específica, passe o mouse sobre ela, com a questão selecionada ou em edição, e clique no **×** no fim da linha, à direita. Também dá pelo botão direito: "Excluir alternativa C". As letras e o gabarito se ajustam, o Ctrl+Z desfaz e a questão mantém no mínimo 2 alternativas. **Equações:** com a questão em edição, o botão **ƒx** (grupo Fonte) ou **Inserir → Equação** abre a **janela de equação ao lado da questão**: escolha **No texto** (a fórmula entra no meio da frase, onde estava o cursor) ou **Equação abaixo** (linha própria, centralizada, depois do parágrafo). A equação aparece **na própria folha enquanto você digita** (prévia em tempo real, com contorno tracejado), além da prévia na janela. A janela tem botões de estruturas (fração, raiz, potência, índice, somatório, integral, limite, matriz…), letras gregas, operadores, setas/lógica e símbolos de elétrica, e o campo LaTeX. Ctrl+Enter conclui, Esc cancela, clicar fora também conclui. Na edição, a fórmula no texto aparece pronta (fundo azul claro). **Um clique** põe o cursor ao lado dela (antes ou depois, conforme o lado clicado), como num texto comum; **dois cliques** abrem o editor de equação. Na equação abaixo do texto, um clique seleciona (a caixa fica justa à equação, com a alça ⠿ colada à esquerda) e dois cliques abrem o editor. **Para mover**, segure e arraste: a equação no meio do texto vai para onde o mouse soltar (no mesmo texto ou em outro campo da questão); equações e figuras do enunciado mudam de posição (uma linha azul mostra onde vão entrar) ou vão para uma alternativa. Equações e tabelas ficam destacadas ao passar o mouse, como as alternativas, e o **duplo clique** numa equação (no texto ou abaixo) abre direto a janela de edição. **Tabelas** se movem pela alça ⠿ que aparece à esquerda ao passar o mouse (com a questão em edição); com a questão só selecionada, dá para segurar em qualquer parte da tabela. Esc cancela e Ctrl+Z desfaz. **Texto motivador:** com a questão em edição, clique em **Inserir → Motivador**. O primeiro texto motivador entra logo depois do título "Questão N" (o título fica numa linha só, acima da caixa); os seguintes entram depois do bloco atual. A caixa tem borda e fundo claro; o campo **Fonte** na faixa coloca o crédito (autor, obra, ano) abaixo, à direita. Use ↑ e ↓ da faixa para mudar a posição e a lixeira para remover. **Alternativas com figura:** com a questão em edição, clique no texto de uma alternativa e use **Inserir → Imagem** (ou cole com Ctrl+V ali, ou arraste a imagem do computador para cima da alternativa). A figura fica abaixo do texto da alternativa, que pode ficar vazio. Uma figura que já está na questão pode ser **arrastada** (com a questão selecionada ou em edição) para outra alternativa ou de volta para o enunciado: a alternativa de destino fica destacada em azul enquanto se arrasta; Esc cancela e Ctrl+Z desfaz. Clique na figura para ver as alças, a faixa "Imagem da alternativa" (cortar, largura, altura, proporção, descrição) e o botão de remover; a tecla Delete também remove. Para figuras lado a lado, use **Alternativas: duas ou mais colunas** no painel. Com 2 ou mais colunas, as alternativas contam **de cima para baixo, da esquerda para a direita** (A, B, C na 1ª coluna; D, E na 2ª). Em **Ordem das alternativas** dá para voltar à ordem em linhas (A, B na 1ª linha). Para **marcar o gabarito na própria folha**, com a questão selecionada ou em edição, clique na **letra** da alternativa correta (fica verde); clicar de novo desmarca. Em múltipla resposta, cada clique marca ou desmarca uma letra. Para **mudar a ordem**, arraste a alternativa até a nova posição. Com a questão selecionada (um clique), dá para segurar em qualquer parte dela, inclusive no texto. Com a questão em edição, segure pela **letra** (A, B, C…), porque arrastar sobre o texto seleciona palavras. uma linha azul mostra onde ela vai entrar. As letras e o gabarito acompanham, Esc cancela e Ctrl+Z desfaz. Na folha, Enter numa alternativa passa para a próxima. No texto em edição, **↑ e ↓** andam linha a linha e, na primeira ou última linha, passam para o campo de cima ou de baixo (enunciado, linhas de tabela, alternativas, subitens), mantendo a posição horizontal. Com a questão só selecionada, ↑ e ↓ passam para a questão anterior ou seguinte. A **hifenização** aparece também enquanto se digita (os hifens são só de exibição e não são salvos nem copiados).
+- Um clique numa imagem, tabela ou fórmula da questão em edição seleciona o bloco (borda laranja) e mostra um grupo próprio na faixa. Imagem: cortar, largura e altura (cm), proporção, restaurar e descrição. Tabela: Editar tabela (ou dois cliques nela). Fórmula: o LaTeX. Todos têm subir, descer e remover. Com o cursor num subitem, aparecem os pontos e as linhas do subitem. A **resolução do professor** fica no painel de propriedades, para qualquer tipo de questão.
+- Com uma questão selecionada, o painel de propriedades mostra um resumo com avisos (resposta não marcada, alternativas em branco, enunciado vazio), permite ajustar **largura**, **categoria**, **pontuação**, **linhas de resposta**, **alternativas em colunas** (1, 2, 4 ou automática) e **manter a questão inteira na mesma página**, editar o **gabarito**, e tem o botão **Editar questão**, que abre o editor.
+- Durante a edição, a alternativa correta fica destacada em verde e em negrito na folha. Nas discursivas e de cálculo, passar o mouse mostra um balão com a resposta esperada. Nada disso aparece na pré-visualização, na impressão ou no PDF.
+- **Categorias** (para provas multidisciplinares): em Dados da avaliação → Categorias da prova, ou no campo Categoria das propriedades da questão. Cada categoria tem nome e cor; a questão mostra uma bolinha com a cor ao lado do texto, e a primeira página pode trazer a legenda. Organizar para economizar espaço agrupa as questões por categoria e só reorganiza dentro de cada uma; as versões A/B também não misturam categorias.
+- As bordas dos painéis laterais podem ser arrastadas para ajustar a largura. O duplo clique na borda volta ao padrão.
+- Em **Abrir**, as avaliações podem ser renomeadas (lápis) ou excluídas. O nome do arquivo é independente do título impresso no cabeçalho e é usado ao exportar o JSON e ao salvar o PDF.
+- Questões e blocos excluídos vão para a **Lixeira**, no painel da esquerda. De lá é possível restaurá-los na posição original, excluí-los definitivamente ou esvaziar a lixeira. A lixeira fica salva neste navegador e não entra no arquivo exportado.
+
+## Arquitetura
+
+- `models.js` define os documentos, as questões e blocos JSON, os exemplos iniciais e os modelos visuais.
+- `state.js` concentra as mutações, o histórico em memória e a fila de gravação.
+- `database.js` abre o banco IndexedDB e grava snapshots do workspace em transações.
+- `render.js` transforma o JSON em HTML/SVG, sanitiza texto rico, compõe as folhas A4 e renderiza KaTeX.
+- `services.js` concentra pontuação, gabaritos, distribuição, embaralhamento e leitura inicial de JSON.
+- `transfer.js` monta os pacotes de exportação, aplica importações e gera gabaritos e versões como novas avaliações.
+- `paste.js` lê questões coladas como texto; `check.js` faz a verificação da prova e o localizar/substituir.
+- `sync.js` divide o espaço de trabalho em partes (uma por avaliação, banco de questões, imagens etc.), junta alterações em três vias e sincroniza com o servidor; `cloud.js` faz o login e as chamadas REST ao Supabase; `supabase.sql` cria a tabela, a lista de editores e as regras de acesso.
+- `main.js` conecta a interface ao estado. `fields.js` e `styles.css` cuidam dos formulários e da apresentação.
+
+## Dados serializáveis
+
+O documento de versão 1 contém `id`, `title`, `institution`, `templateId`, `orientation`, `target` e `items` em ordem de leitura. Cada questão em `items` tem `kind: "question"`, um `id` único, `type`, `statement`, `options` e `answer`. Os arrays de enunciado e de conteúdo das alternativas contêm blocos com `id`, `type` e `content`. A resposta correta de uma questão objetiva usa os IDs de alternativas em `answer.correctOptionIds`. Os valores são armazenados em pontos e convertidos em centésimos inteiros para os cálculos.
+
+Os modelos em `models.js` têm ID próprio. Um modelo define tipografia, cor, margem, espaçamento, colunas, bordas, cabeçalhos e rodapés. A renderização busca o modelo referenciado pelo `templateId` do documento.
+
+O renderizador inicial de diagramas aceita `nodes` com `id`, `symbol`, `x`, `y` e `label`, e `wires` com IDs de origem e destino em `a` e `b`, além das portas em `ap` e `bp`. Os desenhos iniciais ficam em `shapes` em `src/diagrams.js`. Para adicionar um símbolo, use geometria SVG em torno da origem e preserve os terminais em x = −25 e x = 25 para o renderizador atual.
+
+Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para o escopo disponível e as lacunas.
+
+## Corretor de cartões no celular
+
+App web para o celular que corrige o cartão-resposta pela foto e guarda a nota de cada aluno.
+
+- **Código de leitura:** todo cartão-resposta sai com um quadrado de código à direita da grade de bolinhas (fica perto do centro da foto, onde a câmera foca melhor). Ele guarda a prova, o gabarito, os pontos de cada questão e a posição das bolinhas (medida na própria folha). O celular lê tudo da foto, sem internet e sem precisar do computador. **Imprima o cartão depois de fechar o gabarito**; se mudar o gabarito ou os pontos, imprima de novo.
+- **Marcadores dos cantos:** os quatro cantos da grade de bolinhas têm **marcadores ArUco** padrão (dicionário 4×4 do OpenCV, números 0 a 3: cima/esquerda, cima/direita, baixo/direita, baixo/esquerda). O app sabe qual canto é qual mesmo com a foto girada, não confunde bolinha pintada com marcador e funciona mesmo com um canto coberto (estima o quarto pelos outros três). Cartões impressos antes, com quadrados pretos, continuam sendo lidos.
+- **Abrir no celular:** no computador, abra **Abrir corretor no celular.bat**. A janela mostra o endereço (algo como `http://192.168.0.10:5174/corretor.html`). No Chrome do celular, no mesmo Wi-Fi, abra esse endereço e use **Adicionar à tela inicial**. Se o Windows perguntar sobre o Firewall, permita em redes privadas. (Quando o editor for publicado online, o corretor também funciona pelo endereço do site.)
+- **Turmas:** cadastre cada turma colando a lista de nomes, um por linha (números de chamada e colunas extras são ignorados).
+- **Corrigir:** toque em **Fotografar cartão**. A foto pode estar em qualquer orientação (deitada, de cabeça para baixo ou na diagonal). O app acha os marcadores e o código, endireita o cartão e mostra a imagem sempre de pé, com as marcações: verde = certo, vermelho = errado, tracejado = gabarito, laranja = conferir (em branco, dupla marcação ou marcação fraca, como um X). Toque numa questão para corrigir o que foi lido. Se a prova tiver discursivas, dá para somar os pontos delas. Escolha o aluno na lista e **Salvar nota** (quem já foi corrigido aparece com a nota).
+- **Notas:** por prova e turma, com acertos, nota e média; **Exportar planilha (CSV)** abre no Excel (separador `;`, vírgula decimal) com a resposta de cada questão.
+- **Conta online (celular e computador):** em **Turmas → Conta online**, entre com o mesmo e-mail e senha do editor. Turmas e notas passam a ficar também no Supabase e aparecem em todo aparelho conectado à conta: no computador, abra `corretor.html` no mesmo endereço do editor (por exemplo, `http://localhost:5173/corretor.html`) e entre com a mesma conta. A sincronização acontece logo depois de cada alteração, ao abrir o app e a cada 30 segundos; se dois aparelhos lançam notas na mesma prova, elas são juntadas aluno a aluno. Sem internet, tudo continua salvo no aparelho e é enviado depois. As notas ficam na tabela `corretor_items`, criada pelo `supabase.sql` (rode o arquivo de novo no Supabase uma vez; ele não apaga nada). Todos os editores da lista veem as mesmas turmas e notas.
+- **Cópia de segurança:** sem a conta online, turmas e notas ficam só no celular, ligadas ao endereço usado. Em **Turmas → Cópia de segurança**, salve uma cópia de vez em quando (e antes de trocar de celular ou se o endereço do computador mudar) e restaure quando precisar.
+- **Código com células maiores:** o tamanho da grade do código agora se ajusta à prova (menos questões = menos células, cada uma maior) e o quadrado impresso ficou com 34 mm, para a leitura funcionar mesmo com a foto um pouco tremida. Se o título não couber sem aumentar o código, ele é encurtado ou omitido. Cartões impressos antes continuam sendo lidos.
+- **Código ilegível:** se a foto estiver nítida nos marcadores mas o código sair borrado, o app usa o gabarito da última prova lida e avisa em laranja para conferir. Isso facilita corrigir uma pilha de cartões da mesma prova.
+- **A correção não some mais:** a leitura atual fica guardada; se o celular recarregar a página (por falta de memória depois de usar a câmera, por exemplo), o resultado volta. O servidor aberto pelo .bat também não recarrega mais a página quando o Dropbox mexe nos arquivos.
+- O título da prova no app aparece em maiúsculas e sem acentos (é o que cabe no código).

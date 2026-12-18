@@ -1,0 +1,13 @@
+{
+ "name":"Corretor de cartões",
+ "short_name":"Corretor",
+ "description":"Corrige o cartão-resposta pela câmera e guarda a nota de cada aluno.",
+ "start_url":"./corretor.html",
+ "scope":"./",
+ "display":"standalone",
+ "orientation":"portrait",
+ "background_color":"#f3f6f9",
+ "theme_color":"#17466b",
+ "lang":"pt-BR",
+ "icons":[{"src":"./corretor-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
