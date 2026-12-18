@@ -207,7 +207,8 @@ export function itemElement(item,state,t,index,selected,start=0,end){
    const cols=optionColumns(item),byColumn=cols>1&&item.layout?.order!=='row';
    chunks.splice(optionsStart,0,'<div class="option-grid'+(byColumn?' by-column':'')+'" style="--option-cols:'+cols+';--option-rows:'+Math.ceil(options.length/cols)+'">'+options.join('')+'</div>');
   }
-  el.innerHTML=(start?'<div class="continuation"><b class="question-number">Questão '+label+'.</b> Continuação</div>':'')+chunks.join('');
+  // Parte que continua na página seguinte: segue direto, sem repetir "Questão N. Continuação".
+  el.innerHTML=chunks.join('');
   el.dataset.parts=parts.length;
  }else{
   el.innerHTML=item.type==='answer-card'?answerCard(item,t):renderBlock(item,state);
