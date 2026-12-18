@@ -730,9 +730,9 @@ dialog:has(.bank-list.grid){width:min(1100px,calc(100vw - 24px))}
 .bank-hint{margin-right:auto;align-self:center;max-width:300px}
 .nav-bank .badge{background:#dcebf6;color:#123f60}
 
-/* × para excluir a alternativa: flutua à direita, fora do texto (não muda a quebra das linhas ao selecionar) */
+/* × para excluir a alternativa: por cima do fim da linha, dentro da alternativa (não muda a quebra das linhas ao selecionar) */
 #pages .answer-option:has(.opt-delete){position:relative}
-.opt-delete{position:absolute;right:-24px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:50%;background:transparent;color:#9aabb8;font:700 15px/20px system-ui;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s,background-color .12s,color .12s}
+.opt-delete{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#9aabb8;font:700 15px/20px system-ui;text-align:center;cursor:pointer;opacity:0;transition:opacity .12s,background-color .12s,color .12s}
 #pages .answer-option:hover .opt-delete,.opt-delete:focus-visible{opacity:1}
 .opt-delete:hover{background:#fde8e6;color:#b03a2e}
 @media print{.opt-delete{display:none!important}}

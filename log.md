@@ -135,6 +135,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 18/12/2026 | 15:10:00 | `src/main.js`, `src/styles.css` | `src/main.js`, `src/styles.css`, `README.md` | Banco de questões com visualização em **Lista** ou **Quadro** (botões ao lado dos filtros, escolha guardada em `prancheta.bankView`). Quadro: grade de cartões com faixa da cor da categoria, tipo e pontos, enunciado (até 320 caracteres), alternativas com o gabarito em verde, origem/data e botões Inserir/Tirar; janela mais larga. As questões marcadas continuam marcadas ao trocar a visualização. [Prompt 133](#prompt-133). |
 | 18/12/2026 | 15:15:00 | 2 prints da Questão 14 (não selecionada e selecionada) | `src/styles.css` | Ao selecionar uma questão, o botão × de excluir alternativa entrava no fim de cada linha e roubava cerca de 27 px do texto, fazendo as alternativas quebrarem as linhas de outro jeito (parecia perder o alinhamento). Agora o × flutua à direita, fora do texto (`position:absolute`, aparece ao passar o mouse), e a largura das alternativas é a mesma selecionada ou não. [Prompt 134](#prompt-134). |
 | 18/12/2026 | 15:22:00 | `src/render.js` | `src/render.js` | Questão quebrada entre páginas: a parte da página seguinte não repete mais “Questão N. Continuação”; o texto segue direto. [Prompt 135](#prompt-135). |
+| 18/12/2026 | 15:30:00 | print do × fora da alternativa | `src/styles.css` | O × de excluir alternativa volta para dentro da caixa da alternativa (à direita, por cima do fim da linha, com fundo branco), ainda sem ocupar espaço no texto: a quebra das linhas continua igual com a questão selecionada ou não. [Prompt 136](#prompt-136). |
 
 ## Prompts usados
 
@@ -723,3 +724,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 135
 
 > ao quebrar a questão, não é necessário escrever o número da questão e continuação
+
+### Prompt 136
+
+> o x da questão está do lado de fora. Coloque ele do lado de dentro como estava antes
