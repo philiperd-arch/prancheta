@@ -112,8 +112,32 @@ if(client)sync=createSync({
  saveBase:list=>saveStored(list,'cloud-base'),
  seed:seed(),
  onStatus:(state,error)=>{cloudState=state;cloudError=error?.message||'';paintStatus();paintAccount();if(dialog.open&&dialog.dataset.view==='account'&&client.user)showAccount();},
- onAuthLost:()=>{cloudState='signed-out';paintAccount();showAccount();},
+ onAuthLost:()=>{cloudState='signed-out';paintAccount();paintGate();},
  onMeta:()=>paintStatus()
+});
+// Tela de entrada: com a conta online configurada, nada do editor aparece antes do login.
+const gate=document.createElement('div');
+gate.id='login-gate';gate.hidden=true;
+gate.innerHTML='<form class="gate-card" id="gate-form"><div class="gate-brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div>'+
+ '<p class="hint">Entre com o seu e-mail e senha para abrir as avaliações.</p>'+
+ '<label>E-mail<input name="email" type="email" autocomplete="username" required></label>'+
+ '<label>Senha<input name="password" type="password" autocomplete="current-password" required></label>'+
+ '<p class="warning" role="status"></p><button class="primary">Entrar</button></form>';
+document.body.append(gate);
+function paintGate(){
+ const lock=!!client&&!client.user;
+ gate.hidden=!lock;app.inert=lock;document.body.classList.toggle('locked',lock);
+ if(lock){if(dialog.open)dialog.close();requestAnimationFrame(()=>gate.querySelector('input[name="email"]').focus());}
+}
+gate.addEventListener('submit',e=>{
+ e.preventDefault();
+ const form=e.target,data=new FormData(form),warn=form.querySelector('.warning'),submit=form.querySelector('button.primary');
+ submit.disabled=true;warn.textContent='Entrando…';
+ client.signIn(data.get('email'),data.get('password')).then(async()=>{
+  form.reset();warn.textContent='';submit.disabled=false;
+  await sync.reset();paintGate();paintAccount();
+  await sync.run();
+ },error=>{warn.textContent=error.message;submit.disabled=false;});
 });
 const doc=()=>store.data.docs.find(d=>d.id===store.data.active);
 const item=()=>doc().items.find(q=>q.id===selected);
@@ -898,7 +922,7 @@ app.addEventListener('click',e=>{
  }
  if(action==='history-restore'||action==='history-copy')restoreVersion(control.dataset.source,control.dataset.ref,action==='history-copy');
  if(action==='sign-out'&&confirm('Sair da conta?\n\nAs avaliações continuam neste navegador, mas deixam de ser sincronizadas até você entrar de novo.')){
-  client.signOut();cloudState='signed-out';sync.reset();paintAccount();paintStatus();showAccount();
+  client.signOut();cloudState='signed-out';sync.reset();paintAccount();paintStatus();paintGate();
  }
  if(action==='export')exportDocument();
  if(action==='print'){
@@ -3892,7 +3916,8 @@ render();
 store.persist().catch(()=>{});
 if(client){
  paintAccount();
- if(client.user)sync.run();else showAccount();
+ paintGate();
+ if(client.user)sync.run();
  const again=()=>{if(document.visibilityState!=='visible')return;if(client.user&&!dragged&&!inline)sync.run();sendPresence();pollPresence();};
  setInterval(again,15000);
  setInterval(()=>{if(client.user&&document.visibilityState==='visible')pollPresence();},6000);

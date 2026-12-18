@@ -29,7 +29,7 @@ const sync=client?createCorretorSync({
  onStatus(state,e){
   syncState=state;syncError=e?.message||'';
   if(e&&(e.code==='PGRST205'||e.code==='42P01'||/tabela/.test(syncError)))syncError='A tabela das notas (corretor_items) ainda não existe no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.';
-  if(e?.status===401&&!client.user)sync.reset();
+  if(e?.status===401&&!client.user){sync.reset();render();return;}
   const el=document.querySelector('[data-sync-status]');
   if(el)el.outerHTML=syncLine();
  }
@@ -109,6 +109,11 @@ function rememberExam(exam,rows){
 
 // ---------- Telas ----------
 function render(){
+ // Com a conta online configurada, turmas e notas só aparecem depois do login.
+ if(client&&!client.user){
+  app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div></header><main>'+accountCard()+'</main>';
+  return;
+ }
  app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+
   (tab==='corrigir'&&scan?'<button class="ghost" data-act="new-scan">Novo cartão</button>':'')+'</header>'+
   '<main>'+({corrigir:screenScan,turmas:screenClasses,notas:screenGrades}[tab])()+'</main>'+
@@ -243,7 +248,7 @@ function accountCard(){
  if(!client)return '';
  if(client.user)return '<section class="card"><h2>Conta online</h2><p class="muted">Conectado como <b>'+esc(client.user)+'</b>. Turmas e notas aparecem em todo aparelho em que você entrar com esta conta (celular e computador).</p>'+
   syncLine()+'<div class="row"><button class="ghost" data-act="sync-now">Sincronizar agora</button><button class="ghost" data-act="sign-out">Sair</button></div></section>';
- return '<section class="card"><h2>Conta online</h2><p class="muted">Entre com o mesmo e-mail e senha do editor para ver as turmas e notas também no computador.</p>'+
+ return '<section class="card"><h2>Entrar</h2><p class="muted">Entre com o mesmo e-mail e senha do editor. Turmas e notas ficam na sua conta e aparecem no celular e no computador.</p>'+
   '<label class="field"><span>E-mail</span><input type="email" data-f="email" autocomplete="username"></label>'+
   '<label class="field"><span>Senha</span><input type="password" data-f="password" autocomplete="current-password"></label>'+
   (syncError&&syncState==='error'?'<p class="error">'+esc(syncError)+'</p>':'')+

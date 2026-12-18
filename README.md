@@ -65,6 +65,7 @@ A prévia da compilação pode usar outra porta e, portanto, um armazenamento lo
 
 O editor pode ser publicado no GitHub Pages, com as avaliações guardadas no Supabase. Assim, mais de uma pessoa pode ver e editar as mesmas provas, cada uma com seu e-mail e sua senha. O passo a passo está em [PUBLICAR ONLINE.md](PUBLICAR%20ONLINE.md).
 
+- **Tela de entrada:** com `src/cloud-config.js` preenchido, o editor e o corretor abrem numa tela de login e não mostram nenhuma avaliação, turma ou nota antes de entrar. Ao sair da conta, a tela volta. O login fica guardado no navegador, então não é preciso entrar toda vez.
 - Com `src/cloud-config.js` preenchido, aparece o botão da conta no topo. A barra de status mostra se está **Sincronizado online** e avisa quando outra pessoa está editando a mesma avaliação.
 - O editor sincroniza logo depois de cada alteração e verifica alterações dos outros a cada 15 segundos. Quando duas pessoas alteram a mesma avaliação, as mudanças são juntadas questão por questão.
 - **Presença:** a questão que outra pessoa está editando aparece com uma etiqueta roxa (✎ nome) na folha e na lista.

@@ -131,6 +131,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 18/12/2026 | 11:32:00 | print do corretor no computador ("Não sincronizou: A tabela de avaliações não foi encontrada") | `src/corretor/app.js` | O erro vinha da tabela `corretor_items` ainda não criada no Supabase (falta rodar o `supabase.sql` de novo). Mensagem do corretor trocada para dizer que a tabela das notas não existe e como criá-la. [Prompt 129](#prompt-129). |
 | 18/12/2026 | 11:40:00 | `src/styles.css` | `src/styles.css` | Código de leitura centralizado na vertical em relação à grade de bolinhas (`.ac-body` com `align-items:center`). Leitura testada de novo com as 13 fotos simuladas. [Prompt 130](#prompt-130). |
 | 18/12/2026 | 14:15:00 | `.gitignore`; GitHub Desktop (repositório criado, commit falhou pela subpasta `prancheta`) | `.gitignore` | Publicação no GitHub Pages: a subpasta `prancheta` (repositório vazio criado antes pelo GitHub Desktop) impedia o commit; passou a ser ignorada no `.gitignore`. A rotina `.github/workflows/publicar.yml` não existe na pasta e precisa ser criada pelo site do GitHub (copiando `publicar-github-pages.yml`). [Prompt 131](#prompt-131). |
+| 18/12/2026 | 14:55:00 | print do editor publicado com o documento visível atrás do login; `src/main.js`, `src/corretor/app.js` | `src/main.js`, `src/styles.css`, `src/corretor/app.js`, `README.md` | Tela de entrada: com a conta online configurada, o editor mostra uma tela de login opaca (marca Prancheta, e-mail, senha) e esconde todo o editor (`inert` + `visibility:hidden`) até entrar; sem o botão “Agora não”. Volta ao sair da conta ou quando a sessão expira. O corretor também abre só com o cartão de login antes de entrar. Testado com Supabase simulado: nada da prova aparece antes do login e o editor/corretor abrem depois. [Prompt 132](#prompt-132). |
 
 ## Prompts usados
 
@@ -703,3 +704,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 131
 
 > vamos voltar ao procedimento para publicar a página web
+
+### Prompt 132
+
+> tem como não visualizar o documento antes de colocar a senha, ou colocar uma interface fake por trás da tela de login?
