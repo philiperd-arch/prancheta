@@ -130,6 +130,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 18/12/2026 | 11:45:00 | `src/corretor/app.js`, `src/cloud.js`, `supabase.sql` | `src/corretor/sync.js` (novo), `src/corretor/app.js`, `src/corretor/corretor.css`, `src/cloud.js`, `supabase.sql`, `tests/corretor-sync.test.js` (novo), `README.md` | Sincronização online do corretor: login com a conta do editor em Turmas → Conta online; turmas e provas (com notas) viram partes na nova tabela `corretor_items` (separada de `workspace_items` para o editor não apagá-las), com versão por parte e junção em três vias (merge3) aluno a aluno. Sincroniza depois de cada alteração, ao abrir, ao voltar ao app, quando a internet volta e a cada 30 s; não redesenha a tela enquanto se digita. `createClient` aceita a tabela como opção. Teste com servidor simulado (dois aparelhos lançando notas na mesma prova e apagando prova) e teste da tela com Supabase simulado. [Prompt 128](#prompt-128). |
 | 18/12/2026 | 11:32:00 | print do corretor no computador ("Não sincronizou: A tabela de avaliações não foi encontrada") | `src/corretor/app.js` | O erro vinha da tabela `corretor_items` ainda não criada no Supabase (falta rodar o `supabase.sql` de novo). Mensagem do corretor trocada para dizer que a tabela das notas não existe e como criá-la. [Prompt 129](#prompt-129). |
 | 18/12/2026 | 11:40:00 | `src/styles.css` | `src/styles.css` | Código de leitura centralizado na vertical em relação à grade de bolinhas (`.ac-body` com `align-items:center`). Leitura testada de novo com as 13 fotos simuladas. [Prompt 130](#prompt-130). |
+| 18/12/2026 | 14:15:00 | `.gitignore`; GitHub Desktop (repositório criado, commit falhou pela subpasta `prancheta`) | `.gitignore` | Publicação no GitHub Pages: a subpasta `prancheta` (repositório vazio criado antes pelo GitHub Desktop) impedia o commit; passou a ser ignorada no `.gitignore`. A rotina `.github/workflows/publicar.yml` não existe na pasta e precisa ser criada pelo site do GitHub (copiando `publicar-github-pages.yml`). [Prompt 131](#prompt-131). |
 
 ## Prompts usados
 
@@ -698,3 +699,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 130
 
 > deixe o qr code alinhado no centro com relação as bolinhas
+
+### Prompt 131
+
+> vamos voltar ao procedimento para publicar a página web

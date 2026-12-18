@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.log
+# repositório vazio criado antes pelo GitHub Desktop
+prancheta/
