@@ -646,7 +646,8 @@ function render({preserveInspector=false}={}){
  get('[data-action="redo"]').disabled=!store.canRedo;
  get('[data-action="preview"] span').textContent=preview?'Editar':'Pré-visualizar';
  const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
- get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
+ if(preview)get('#document-bar').innerHTML=previewBar(d);
+ else get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
  navigator();
  if(!preserveInspector)inspector();
  paintRibbon();
@@ -657,13 +658,70 @@ function render({preserveInspector=false}={}){
 function togglePreview(){
  if(inline)finishInline({silent:true});
  closeContextMenu();
- // Guarda a rolagem: a folha não deve sair do lugar ao entrar/sair da pré-visualização.
- const canvas=get('#canvas'),top=canvas.scrollTop,left=canvas.scrollLeft;
+ // A mesma folha continua na tela ao entrar/sair da pré-visualização (o zoom muda).
+ const sheet=currentSheet();
  preview=!preview;
  render();
- canvas.scrollTop=top;canvas.scrollLeft=left;
- waitPages().then(()=>{canvas.scrollTop=top;canvas.scrollLeft=left;});
+ waitPages().then(()=>{scrollToSheet(sheet);paintPreviewPage();});
 }
+// ---- Pré-visualização: fundo escuro, folha ajustada à tela, contador de folhas e atalhos ----
+const PAGE_PX={w:210*96/25.4,h:297*96/25.4};
+// Rola a área da folha para que a folha i fique no topo (com uma folga).
+function scrollToSheet(i,smooth=false){
+ const canvas=get('#canvas'),w=pages.querySelectorAll('.sheet-wrap')[i];if(!w)return;
+ const top=canvas.scrollTop+w.getBoundingClientRect().top-canvas.getBoundingClientRect().top-(preview?16:28);
+ canvas.scrollTo({top,behavior:smooth?'smooth':'auto'});
+}
+function previewZoom(){
+ const fit=store.data.settings.previewFit??'page',canvas=get('#canvas');
+ if(typeof fit==='number')return fit/100;
+ const land=doc().orientation==='landscape',w=land?PAGE_PX.h:PAGE_PX.w,h=land?PAGE_PX.w:PAGE_PX.h;
+ const byWidth=(canvas.clientWidth-64)/w,byHeight=(canvas.clientHeight-40)/h;
+ return Math.max(.3,Math.min(2.2,fit==='page'?Math.min(byWidth,byHeight):Math.min(byWidth,1.4)));
+}
+function currentSheet(){
+ const canvas=get('#canvas'),mid=canvas.getBoundingClientRect().top+canvas.clientHeight/2;
+ const wraps=[...pages.querySelectorAll('.sheet-wrap')];
+ let best=0,dist=Infinity;
+ wraps.forEach((w,i)=>{const r=w.getBoundingClientRect();const d=mid<r.top?r.top-mid:mid>r.bottom?mid-r.bottom:0;if(d<dist){dist=d;best=i;}});
+ return best;
+}
+function paintPreviewPage(){
+ const out=get('#pv-page');if(!out)return;
+ const n=pages.querySelectorAll('.sheet-wrap').length;
+ out.textContent='Folha '+(n?currentSheet()+1:0)+' de '+n;
+}
+function goSheet(delta){
+ const n=pages.querySelectorAll('.sheet-wrap').length;
+ scrollToSheet(Math.max(0,Math.min(n-1,currentSheet()+delta)),true);
+}
+function previewBar(d){
+ const fit=store.data.settings.previewFit??'page';
+ const pct=Math.round(previewZoom()*100);
+ return '<div class="pv-title"><div class="crumb">Pré-visualização</div><h1>'+esc(d.title)+'</h1></div>'+
+  '<div class="pv-center">'+button('pv-prev',null,'‹','aria-label="Folha anterior" title="Folha anterior (Page Up)"')+'<output id="pv-page">Folha 1</output>'+button('pv-next',null,'›','aria-label="Próxima folha" title="Próxima folha (Page Down)"')+
+  '<span class="pv-sep"></span>'+button('pv-smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+pct+'%</output>'+button('pv-larger','plus','','aria-label="Aumentar zoom"')+
+  button('pv-fit-width',null,'Largura','class="pv-fit'+(fit==='width'?' on':'')+'" title="Ajustar à largura da tela"')+button('pv-fit-page',null,'Folha inteira','class="pv-fit'+(fit==='page'?' on':'')+'" title="Mostrar a folha inteira"')+'</div>'+
+  '<div class="pv-actions">'+button('print','file','Imprimir / PDF','class="pv-print"')+button('preview','pencil','Voltar a editar','class="primary" title="Voltar a editar (Esc)"')+'</div>';
+}
+function setPreviewFit(fit){
+ const sheet=currentSheet();
+ store.data.settings.previewFit=fit;store.persist?.().catch?.(()=>{});
+ pages.style.setProperty('--zoom',previewZoom());
+ get('#document-bar').innerHTML=previewBar(doc());
+ scrollToSheet(sheet);
+ paintPreviewPage();
+}
+get('#canvas').addEventListener('scroll',()=>{if(preview)paintPreviewPage();},{passive:true});
+addEventListener('resize',()=>{if(preview&&typeof (store.data.settings.previewFit??'page')==='string')setPreviewFit(store.data.settings.previewFit??'page');});
+document.addEventListener('keydown',e=>{
+ if(!preview||dialog.open||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+ if(e.key==='Escape'){e.preventDefault();togglePreview();}
+ else if(e.key==='PageDown'||(e.key===' '&&!e.shiftKey)){e.preventDefault();goSheet(1);}
+ else if(e.key==='PageUp'||(e.key===' '&&e.shiftKey)){e.preventDefault();goSheet(-1);}
+ else if(e.key==='Home'){e.preventDefault();get('#canvas').scrollTo({top:0,behavior:'smooth'});}
+ else if(e.key==='End'){e.preventDefault();get('#canvas').scrollTo({top:get('#canvas').scrollHeight,behavior:'smooth'});}
+});
 let pagesWaiters=[];
 const waitPages=()=>running||dirty?new Promise(r=>pagesWaiters.push(r)):Promise.resolve();
 async function queuePages(){
@@ -685,9 +743,10 @@ async function queuePages(){
     return wrap;
    });
    pages.replaceChildren(...wraps);
-   pages.style.setProperty('--zoom',state.settings.zoom/100);
+   pages.style.setProperty('--zoom',preview?previewZoom():state.settings.zoom/100);
    pages.classList.toggle('show-margins',state.settings.margins);
    pages.classList.toggle('horizontal',d.orientation==='landscape');
+   if(preview)paintPreviewPage();
    if(!preview)for(const el of pages.querySelectorAll('[data-item]'))el.draggable=true;
    flashMoved();
    paintPresence();
@@ -998,6 +1057,11 @@ app.addEventListener('click',e=>{
  }
  if(action==='document'){if(inline)finishInline({silent:true});selectHeader();get('#pages .paper-header')?.scrollIntoView({block:'nearest',behavior:'smooth'});}
  if(action==='preview')togglePreview();
+ if(action==='pv-prev')goSheet(-1);
+ if(action==='pv-next')goSheet(1);
+ if(action==='pv-fit-width')setPreviewFit('width');
+ if(action==='pv-fit-page')setPreviewFit('page');
+ if(action==='pv-smaller'||action==='pv-larger')setPreviewFit(Math.min(220,Math.max(30,Math.round(previewZoom()*100/5)*5+(action==='pv-larger'?10:-10))));
  if(action==='undo'){store.undo();selected=null;render();}
  if(action==='redo'){store.redo();selected=null;render();}
  if(action==='margins'){mutate((_,s)=>{s.settings.margins=!s.settings.margins;});if(marginMenuOpen)openMarginMenu();}

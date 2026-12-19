@@ -1023,3 +1023,27 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .org-progress .bar{flex:1;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}
 .org-progress .bar i{display:block;height:100%;width:0;background:#1f5f8c;transition:width .3s}
 .org-progress span{flex:none;max-width:60%}
+
+/* Pré-visualização: só a prova, em fundo escuro, ajustada à tela */
+.workspace{transition:grid-template-columns .35s ease}
+.preview .workspace{grid-template-columns:0 minmax(0,1fr) 0}
+.preview .ribbon{height:0;padding:0;border:0;overflow:hidden}
+.preview .status{display:none}
+.preview .canvas{background:#4b5056;padding:16px 22px 40px}
+.preview .pages{gap:24px}
+.preview .sheet-wrap .sheet{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.preview .document-bar{background:#2f3439;border-bottom-color:#1f2326;color:#eef2f5;padding:10px 20px}
+.preview .document-bar .crumb{color:#aab6c0}
+.preview .document-bar h1{font-size:17px;color:#fff}
+.pv-title{min-width:0;max-width:calc(50% - 240px)}
+.pv-title h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px}
+.pv-center output{min-width:44px;text-align:center;font-size:13px;color:#eef2f5;font-variant-numeric:tabular-nums}
+.pv-center #pv-page{min-width:92px}
+.pv-sep{width:1px;height:22px;background:#59616a;margin:0 8px}
+.preview .document-bar button{background:#3d434a;border-color:#525a63;color:#eef2f5;padding:.42rem .6rem}
+.preview .document-bar button:hover{background:#4a5159}
+.preview .document-bar button.on{background:#e6eef5;color:#1d3c57;border-color:#e6eef5}
+.preview .document-bar button.primary{background:#5fa8e0;border-color:#5fa8e0;color:#0d2638;font-weight:650}
+.pv-actions{display:flex;gap:8px;margin-left:auto}
+.pv-fit{font-size:12.5px}
