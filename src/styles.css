@@ -947,7 +947,7 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .req-item-row{display:grid;grid-template-columns:1.4fr 1.2fr .6fr 1fr .6fr 1fr auto;gap:6px;align-items:end;padding-bottom:8px;border-bottom:1px dashed #e1e9ef}
 .req-item-row:has(label:nth-of-type(6):not(.wide)){grid-template-columns:1.3fr 1.1fr .6fr 1fr .6fr 1fr}
 .req-item-row .wide{grid-column:1/-2}
-.req-item-row .req-del{align-self:end;margin-bottom:2px}
+.req-item-row .req-del{align-self:end;justify-self:start;margin-bottom:2px}
 .narrow-field{max-width:200px}
 .invite-mail{display:flex;flex-direction:column;gap:9px}
 .invite-mail label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}

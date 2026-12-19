@@ -3325,11 +3325,12 @@ function showRequests(){
  dialog.dataset.view='requests';
 }
 const itemLabelFor=it=>reqItemLabel(it);
+const REQ_COURSES=['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável'];
 function requestRow(){
  const cats=categoriesOf(doc());
  return '<div class="req-item-row">'+
   '<label>Disciplina<input name="discipline" list="req-disciplines" required></label>'+
-  '<label>Curso<input name="course" placeholder="opcional"></label>'+
+  '<label>Curso<select name="course"><option value="">—</option>'+REQ_COURSES.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label>'+
   '<label class="narrow">Quantidade<input name="count" type="number" min="1" max="30" value="1" required></label>'+
   '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
   '<label class="narrow">Pontos cada<input name="points" type="number" min="0" max="100" step="0.1" placeholder="—"></label>'+
