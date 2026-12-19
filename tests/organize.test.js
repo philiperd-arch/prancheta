@@ -50,3 +50,13 @@ test('uma categoria continua na página onde a anterior terminou',()=>{
  const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a1:40,b1:80,b2:55}));
  assert.equal(ids(order),'a1 b2 b1');
 });
+
+test('organizar: ordem das categorias escolhida, sem misturar categorias',()=>{
+ const q=(id,c)=>({id,kind:'question',categoryId:c});
+ const items=[q('a1','A'),q('b1','B'),q('a2','A'),q('c1',''),q('b2','B')];
+ const heights=new Map(items.map(i=>[i.id,30]));
+ const ids=o=>planOrder(items,{capacity:100,firstCapacity:100,columns:1,categoryOrder:o},heights).map(i=>i.id);
+ assert.deepEqual(ids(undefined),['a1','a2','b1','b2','c1']);
+ const order=ids(['B','','A']);
+ assert.deepEqual(order.map(id=>id[0]),['b','b','c','a','a']);
+});

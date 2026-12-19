@@ -197,8 +197,8 @@ export function itemElement(item,state,t,index,selected,start=0,end){
  if(l.border)el.style.border='1px solid var(--primary)';
  if(item.kind==='question'){
   const label=questionNumber(index,t.doc?questionCount(t.doc.items):0);
-  const heading='<span class="question-heading">'+categoryDot((t.categories||[]).find(c=>c.id===item.categoryId))+(t.doc?.showQuestionPoints===false||item.hidePoints?'':'<span class="points '+esc(t.scoreStyle)+'">('+format(score(item),1)+' pts)</span> ')+'<b class="question-number">Questão '+label+'.</b></span>';
-  const parts=questionParts(item,state,heading,t.doc?.showQuestionPoints!==false&&!item.hidePoints);
+  const heading='<span class="question-heading">'+categoryDot((t.categories||[]).find(c=>c.id===item.categoryId))+(t.doc?.showQuestionPoints===false?'':'<span class="points '+esc(t.scoreStyle)+'">('+format(score(item),1)+' pts)</span> ')+'<b class="question-number">Questão '+label+'.</b></span>';
+  const parts=questionParts(item,state,heading,t.doc?.showQuestionPoints!==false);
   const chunks=parts.slice(start,end);
   const optionsStart=chunks.findIndex(part=>part.includes('data-option='));
   if(optionsStart>=0){

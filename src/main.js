@@ -523,8 +523,7 @@ function pointRows(q){
  rows.push(q.subitems.length
   ?propRow('Pontuação',input('pointsTotal',format(score(q),2),'text','disabled title="Soma dos subitens"'))
   :propRow('Pontuação',input('points',q.points,'number','min="0" step="0.01" required')));
- if(!q.subitems.length)rows.push(propRow('Manter pontuação ao distribuir pontos automaticamente',select('pointsLocked',[['0','Desativado'],['1','Ativado']],q.pointsLocked?'1':'0'),'Usado pela ferramenta Distribuir pontos (em Ferramentas): esta questão mantém o valor atual e o restante da nota é repartido entre as outras questões.'));
- rows.push(propRow('Mostrar valor na questão',select('hidePoints',[['0','Ativado'],['1','Desativado']],q.hidePoints?'1':'0').replace('<select ',doc().showQuestionPoints===false?'<select disabled ':'<select '),doc().showQuestionPoints===false?'Os pontos estão ocultos em todo o documento (Dados da avaliação → Pontos ao lado das questões).':'Mostra ou esconde o "(2,0 pts)" desta questão na folha. A pontuação continua valendo no total.'));
+ if(!q.subitems.length)rows.push(propRow('Fixar pontuação',select('pointsLocked',[['0','Desativado'],['1','Ativado']],q.pointsLocked?'1':'0'),'Usado pela ferramenta Distribuir pontos (em Ferramentas): esta questão mantém o valor atual e o restante da nota é repartido entre as outras questões.'));
  return rows.join('');
 }
 function layoutRows(q){
@@ -564,7 +563,7 @@ function questionSummary(q,d){
  if(objective(q))checks.push(q.answer.correctOptionIds.length?['ok','Resposta correta marcada ('+esc(correct(q))+')']:['warn','Nenhuma resposta correta marcada']);
  if(objective(q)&&q.options.some(o=>!plain(o.content.map(b=>b.content).join(''))))checks.push(['warn','Há alternativas em branco']);
  if(!text||text==='Digite o enunciado aqui.')checks.push(['warn','Enunciado ainda não preenchido']);
- return '<div class="q-summary"><div class="q-summary-head"><b>Questão '+questionNumber(number,questionCount(d.items))+'</b><span>'+esc(types[q.type]||'')+' · '+format(score(q),1)+' pts</span></div>'+
+ return '<div class="q-summary"><div class="q-summary-head"><b>Questão '+questionNumber(number,questionCount(d.items))+'</b></div>'+
   (extras.length?'<p class="q-summary-extra">Também tem: '+esc(extras.join(', '))+'</p>':'')+
   summaryForm(q,d)+
   (checks.length?'<ul class="q-summary-checks">'+checks.map(([kind,msg])=>'<li class="'+kind+'">'+msg+'</li>').join('')+'</ul>':'')+
@@ -647,7 +646,7 @@ function render({preserveInspector=false}={}){
  get('[data-action="redo"]').disabled=!store.canRedo;
  get('[data-action="preview"] span').textContent=preview?'Editar':'Pré-visualizar';
  const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
- get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
+ get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
  navigator();
  if(!preserveInspector)inspector();
  paintRibbon();
@@ -939,6 +938,7 @@ app.addEventListener('click',e=>{
  if(action==='check-doc')showCheck();
  if(action==='find')showFind();
  if(action==='paste-questions')showPaste();
+ if(action==='cat-up'||action==='cat-down'){const li=control.closest('li');if(action==='cat-up'&&li.previousElementSibling)li.parentNode.insertBefore(li,li.previousElementSibling);if(action==='cat-down'&&li.nextElementSibling)li.parentNode.insertBefore(li.nextElementSibling,li);}
  if(action==='requests')showRequests();
  if(action==='request-new')showRequestForm();
  if(action==='request-mail')showInviteMail(control.dataset.token);
@@ -1353,9 +1353,19 @@ function trashView(){
    '<div class="trash-actions">'+button('restore-trash','undo','Restaurar','class="primary" data-id="'+esc(entry.id)+'"')+button('purge-trash','close','','class="trash-purge" data-id="'+esc(entry.id)+'" aria-label="Excluir definitivamente" title="Excluir definitivamente"')+'</div>'+(openTrash.has(entry.id)?'<div class="trash-preview" data-trash-preview="'+esc(entry.id)+'"></div>':'')+'</div>';
  }).join('')+'</div><div class="trash-footer"><span class="hint">'+list.length+' '+(list.length===1?'item':'itens')+' na lixeira</span>'+button('empty-trash','trash','Esvaziar lixeira','class="danger"')+'</div>';
 }
+// Ordem das categorias na prova (cada categoria continua junta; muda só qual vem antes).
+function categoryOrderField(){
+ const d=doc(),used=[];
+ for(const q of d.items)if(q.kind==='question'&&!used.includes(q.categoryId||''))used.push(q.categoryId||'');
+ if(used.length<2)return '';
+ return '<fieldset class="cat-order-field"><legend>Ordem das categorias</legend><p class="hint">Use as setas para escolher qual categoria vem primeiro. As questões de uma categoria nunca se misturam com as de outra.</p><ol class="cat-order">'+
+  used.map(id=>{const c=categoryById(d,id);return '<li data-cat="'+esc(id)+'">'+(c?categoryDot(c):'<span class="cat-none"></span>')+'<span class="cat-name">'+esc(c?.name||'Sem categoria')+'</span>'+
+   button('cat-up',null,'↑','class="mini" aria-label="Subir" title="Subir"')+button('cat-down',null,'↓','class="mini" aria-label="Descer" title="Descer"')+'</li>';}).join('')+'</ol></fieldset>';
+}
 function organizeForm(){
  const hasDraft=doc().items.some(i=>i.type==='draft');
  return '<form id="organize-form"><p class="hint">Muda a ordem das questões para preencher melhor cada página e diminuir os espaços em branco. Quebras de página e títulos do início continuam no lugar, e textos de apoio continuam junto da questão que vem depois deles. A nova ordem só é aplicada se não aumentar o número de páginas. Dá para desfazer.</p>'+
+  categoryOrderField()+
   '<label class="check-field"><input type="checkbox" name="draft" checked><span>Preencher o espaço que sobrar na última página com um bloco de Rascunho'+(hasDraft?' (substitui os rascunhos atuais)':'')+'</span></label>'+
   '<p class="hint">Gabaritos e versões gerados antes continuam com a ordem antiga.</p>'+
   '<p class="warning" role="status"></p><button class="primary">Organizar</button></form>';
@@ -1369,7 +1379,8 @@ async function organizeQuestions(form,wantDraft){
   const scratch=document.createElement('div');
   const before=await paginate(d,store.data,t,scratch,null);
   const layout=await measureLayout(base,store.data,t);
-  const planned=planOrder(base.items,layout,layout.heights);
+  const categoryOrder=[...form.querySelectorAll('.cat-order li')].map(li=>li.dataset.cat);
+  const planned=planOrder(base.items,{...layout,categoryOrder},layout.heights);
   const after=await paginate({...base,items:planned},store.data,t,scratch,null);
   const blank=r=>r.free.slice(0,-1).reduce((a,b)=>a+b,0);
   const plainBefore=await paginate(base,store.data,t,scratch,null);
@@ -1377,7 +1388,11 @@ async function organizeQuestions(form,wantDraft){
   // Categorias intercaladas: juntar cada categoria vale mesmo sem ganhar espaço, desde que não aumente as páginas.
   const runs=list=>list.filter(i=>i.kind==='question').map(i=>i.categoryId||'').filter((c,i,a)=>i===0||c!==a[i-1]);
   const grouped=runs(planned).length<runs(base.items).length&&after.count<=plainBefore.count;
-  const better=saves||grouped;
+  // Ordem de categorias diferente da atual: vale se não aumentar as páginas.
+  const changedOrder=categoryOrder.length>1&&runs(planned).join('|')!==runs(base.items).join('|');
+  if(changedOrder&&after.count>plainBefore.count){status.textContent='Com essa ordem de categorias a prova ficaria com mais páginas ('+after.count+' em vez de '+plainBefore.count+'). Nada foi alterado.';submit.disabled=false;return;}
+  const reordered=changedOrder&&after.count<=plainBefore.count;
+  const better=saves||grouped||reordered;
   let items=better?planned:base.items;
   let draftNote='';
   if(wantDraft){
@@ -1392,7 +1407,7 @@ async function organizeQuestions(form,wantDraft){
   mutate(doc=>{doc.items=items;});
   dialog.close();
   const pages=n=>n+' '+(n===1?'página':'páginas');
-  notice=(saves?'Questões reorganizadas: '+pages(before.count)+' → '+pages(after.count)+'.':grouped?'Questões agrupadas por categoria ('+pages(after.count)+').':'A ordem das questões foi mantida.')+draftNote+' Use Desfazer para voltar.';
+  notice=(saves?'Questões reorganizadas: '+pages(before.count)+' → '+pages(after.count)+'.':grouped||reordered?'Questões agrupadas por categoria, na ordem escolhida ('+pages(after.count)+').':'A ordem das questões foi mantida.')+draftNote+' Use Desfazer para voltar.';
   paintStatus();
  }catch(error){
   status.textContent='Não foi possível organizar: '+error.message;submit.disabled=false;
@@ -1634,13 +1649,13 @@ function commitInline(){
  navigator();
  return true;
 }
-function startInline(itemId,{point=null,select=false}={}){
+function startInline(itemId,{point=null,select=false,edge=null}={}){
  const it=doc().items.find(i=>i.id===itemId);
  if(preview||!canInline(it))return;
  if(inline&&inline.id!==itemId)commitInline();
  const hit=point&&document.elementFromPoint(point.x,point.y)?.closest('.statement:not(.statement-text)');
  setTimeout(()=>sendPresence(true));
- inline={id:itemId,point,select,fresh:true,focus:undefined,block:hit?Number(hit.dataset.stmt):null};
+ inline={id:itemId,point,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
  selected=itemId;
  hideAnswerTip();
  render();
@@ -1692,9 +1707,14 @@ function activateInline(){
   f.dataset.original=fromEditor(f.innerHTML);
  }
  inline.height=inlineHeight();
- const {point,select,focus,fresh}=inline;
- inline.point=null;inline.select=false;inline.focus=undefined;inline.fresh=false;inline.focusLock=false;
+ const {point,select,focus,fresh,edge}=inline;
+ inline.point=null;inline.select=false;inline.focus=undefined;inline.fresh=false;inline.focusLock=false;inline.edge=null;
  markBlock();
+ // Veio pelas setas da questão anterior/seguinte: cursor no começo (↓) ou no fim (↑) do texto.
+ if(edge&&fields.length){
+  const f=edge==='start'?fields[0]:fields.at(-1);
+  f.scrollIntoView({block:'nearest'});placeCaret(f,edge==='start'?0:null);paintRibbon();return;
+ }
  if(focus){
   const f=fields.find(f=>fieldKey(f)===focus.key);
   if(f){placeCaret(f,focus.offset);return;}
@@ -1801,7 +1821,16 @@ pages.addEventListener('keydown',e=>{
  if(!edge)return;
  const list=editSurfaces(),here=field.classList.contains('inline-cell')?field.parentElement:field;
  const next=list[list.indexOf(here)+(up?-1:1)];
- if(!next)return;
+ if(!next){
+  // Fim do texto desta questão: continua editando a questão (ou bloco de texto) vizinha.
+  const items=doc().items,i=items.findIndex(x=>x.id===inline.id);
+  let k=i+(up?-1:1);
+  while(items[k]&&!canInline(items[k]))k+=up?-1:1;
+  if(!items[k])return;
+  e.preventDefault();
+  startInline(items[k].id,{edge:up?'end':'start'});
+  return;
+ }
  e.preventDefault();
  let el=next;
  const x=caret.left+1;

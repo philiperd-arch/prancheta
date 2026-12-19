@@ -5,7 +5,8 @@
 // - Blocos que não são questões (títulos, textos, imagens soltas) no início de uma seção ficam no início.
 // - Os demais blocos que não são questões seguem grudados na questão logo depois deles.
 // - Blocos de Rascunho são retirados do planejamento; o chamador decide se coloca um no final.
-// - Questões de categorias diferentes não se misturam: cada categoria fica junta e é organizada por dentro.
+// - Questões de categorias diferentes não se misturam: cada categoria fica junta e é organizada por dentro,
+//   na ordem de categorias pedida (layout.categoryOrder) ou na ordem em que aparecem.
 // - Em cada página (ou coluna), escolhe o conjunto de questões que mais preenche o espaço,
 //   preferindo manter a ordem original quando há empate.
 
@@ -70,7 +71,7 @@ function packRun(groups,cursor){
  return out;
 }
 
-function packSection(items,{capacity,firstCapacity,columns},heights){
+function packSection(items,{capacity,firstCapacity,columns,categoryOrder},heights){
  const {prefix,groups,tail}=groupsOf(items);
  const heightOf=g=>g.items.reduce((sum,item)=>sum+(heights.get(item.id)||0),0);
  const sized=groups.map(g=>({...g,height:heightOf(g)}));
@@ -85,8 +86,11 @@ function packSection(items,{capacity,firstCapacity,columns},heights){
   if(!runs.has(key))runs.set(key,[]);
   runs.get(key).push(g);
  }
+ // Ordem das categorias escolhida pelo usuário (as que não estão na lista vêm depois, na ordem original).
+ const rank=key=>{const i=(categoryOrder||[]).indexOf(key);return i<0?Infinity:i;};
+ const ordered=[...runs.entries()].map(([key,run],i)=>({key,run,i})).sort((a,b)=>rank(a.key)-rank(b.key)||a.i-b.i);
  const result=[...prefix];
- for(const run of runs.values())result.push(...packRun(run,cursor));
+ for(const {run} of ordered)result.push(...packRun(run,cursor));
  return [...result,...tail];
 }
 
