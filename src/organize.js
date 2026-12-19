@@ -139,3 +139,83 @@ export function bestCategoryOrder(items,layout,heights){
 }
 
 export const sameOrder=(a,b)=>a.length===b.length&&a.every((item,i)=>item.id===b[i].id);
+
+// ---------- Ajustes de desenho para encher melhor as páginas ----------
+// Variantes de uma questão: colunas das alternativas (1, 2 ou 4, conforme o tamanho do texto) e
+// imagens do enunciado em 100%, 85% ou 70% da largura atual. A primeira variante é sempre a atual.
+const plainText=html=>String(html??'').replace(/<[^>]*>/g,'').replace(/\$[^$]*\$/g,'xxxxxx').trim();
+export function variantsFor(q,{currentCols=1,images=true,columns=true}={}){
+ const cols=[currentCols];
+ const objective=['multiple_choice','multiple_response','true_false'].includes(q.type)&&q.options?.length>=2&&!q.subitems?.length;
+ if(columns&&objective&&!q.options.some(o=>o.content.some(b=>b.type!=='text'))){
+  const longest=Math.max(0,...q.options.map(o=>plainText(o.content.map(b=>b.content).join(' ')).length));
+  for(const c of [1,2,4]){
+   if(cols.includes(c))continue;
+   if(c===2&&longest>40)continue;
+   if(c===4&&(longest>14||q.options.length<3))continue;
+   cols.push(c);
+  }
+ }
+ const hasImages=images&&(q.statement||[]).some(b=>b.type==='image');
+ const scales=hasImages?[1,.85,.7]:[1];
+ const out=[];
+ for(const scale of scales)for(const c of cols)out.push({cols:c,scale,changed:c!==currentCols||scale!==1});
+ return out;
+}
+export function applyVariant(q,v){
+ if(!v||!v.changed)return q;
+ const copy=structuredClone(q);
+ if(v.cols!=null)copy.layout={...(copy.layout||{}),columns:v.cols};
+ if(v.scale!==1)copy.statement=copy.statement.map(b=>b.type==='image'?{...b,widthPercent:Math.max(15,Math.round((Number(b.widthPercent)||70)*v.scale))}:b);
+ return copy;
+}
+// Escolhe, pela estimativa das alturas, a variante de cada questão: menos páginas, depois mais espaço
+// livre no fim e, em empate, menos mudanças. Devolve também as melhores combinações encontradas no
+// caminho, para serem conferidas na folha montada de verdade.
+export function chooseVariants(items,layout,heights,variants,{categoryOrder}={}){
+ const pick=new Map([...variants.keys()].map(id=>[id,0]));
+ const heightsNow=()=>{const h=new Map(heights);for(const [id,i] of pick)h.set(id,variants.get(id)[i].height);return h;};
+ const score=()=>{
+  const r=plan(items,{...layout,categoryOrder},heightsNow());
+  return [r.bins,-r.room,[...pick.values()].filter(Boolean).length];
+ };
+ const better=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&(a[1]<b[1]-0.5||(Math.abs(a[1]-b[1])<=0.5&&a[2]<b[2])));
+ let best=score();
+ const found=[{pick:new Map(pick),score:best}];
+ for(let pass=0;pass<4;pass++){
+  let improved=false;
+  for(const [id,list] of variants){
+   let cur=pick.get(id);
+   for(let i=0;i<list.length;i++){
+    if(i===cur)continue;
+    pick.set(id,i);
+    const s=score();
+    if(better(s,best)){best=s;cur=i;improved=true;found.push({pick:new Map(pick),score:s});}
+    else pick.set(id,cur);
+   }
+  }
+  if(!improved)break;
+ }
+ return {pick,score:best,found:found.slice(-4),heights:heightsNow()};
+}
+// Grupos que podem trocar de lugar: questão + blocos grudados antes dela (texto de apoio etc.),
+// dentro da mesma seção (entre quebras de página). Os blocos do início da seção ficam fixos.
+export function movableGroups(items){
+ const out=[];
+ let section=0,started=false,pending=[];
+ items.forEach((it,i)=>{
+  if(it.type==='break'){section++;started=false;pending=[];return;}
+  if(isDraft(it))return;
+  if(it.kind!=='question'){if(started)pending.push(i);return;}
+  started=true;
+  out.push({start:pending.length?pending[0]:i,end:i,section,category:it.categoryId||''});
+  pending=[];
+ });
+ return out;
+}
+// Troca dois grupos de lugar (a vem antes de b).
+export function swapGroups(items,a,b){
+ if(a.start>b.start)[a,b]=[b,a];
+ const A=items.slice(a.start,a.end+1),B=items.slice(b.start,b.end+1);
+ return [...items.slice(0,a.start),...B,...items.slice(a.end+1,b.start),...A,...items.slice(b.end+1)];
+}

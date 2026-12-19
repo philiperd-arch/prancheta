@@ -1016,3 +1016,10 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 
 /* Espaço depois do parágrafo (quebra de linha no texto) */
 .pgap{display:block;height:var(--pgap,0pt)}
+.org-options{border:1px solid #e1e9ef;border-radius:8px;padding:6px 12px 8px;margin:8px 0;display:grid;gap:4px}
+.org-options legend{font-weight:650;font-size:13px;color:#25435a;padding:0 4px}
+.org-progress{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4b6274;margin:6px 0}
+.org-progress[hidden]{display:none}
+.org-progress .bar{flex:1;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}
+.org-progress .bar i{display:block;height:100%;width:0;background:#1f5f8c;transition:width .3s}
+.org-progress span{flex:none;max-width:60%}

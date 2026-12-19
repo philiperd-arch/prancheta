@@ -76,3 +76,26 @@ test('organizar: escolhe sozinho a ordem das categorias que ocupa menos espaço'
  // Já compacta: mantém a ordem atual.
  assert.deepEqual(bestCategoryOrder([q('x','X'),q('y','Y')],layout,new Map([['x',50],['y',50]])),['X','Y']);
 });
+
+test('organizar: variantes de colunas e imagens, escolha pela estimativa e troca de grupos',async()=>{
+ const {variantsFor,applyVariant,chooseVariants,movableGroups,swapGroups}=await import('../src/organize.js');
+ const opt=t=>({content:[{type:'text',content:t}]});
+ const short={id:'s',kind:'question',type:'multiple_choice',options:['1 V','2 V','3 V','4 V'].map(opt),statement:[{type:'text',content:'?'}]};
+ const long={id:'l',kind:'question',type:'multiple_choice',options:['texto bem comprido que não cabe em duas colunas sem quebrar várias vezes','b'].map(opt),statement:[{type:'image',widthPercent:80}]};
+ assert.deepEqual(variantsFor(short).map(v=>v.cols),[1,2,4]);
+ const lv=variantsFor(long);
+ assert.deepEqual(lv.map(v=>[v.cols,v.scale]),[[1,1],[1,.85],[1,.7]]);
+ assert.equal(applyVariant(long,lv[2]).statement[0].widthPercent,56);
+ assert.equal(applyVariant(short,variantsFor(short)[1]).layout.columns,2);
+ // Página de 100: a=60 e b=50 não cabem juntas; com b em 2 colunas (40), cabem numa página só.
+ const items=[{id:'a',kind:'question'},{id:'b',kind:'question'}];
+ const heights=new Map([['a',60],['b',50]]);
+ const variants=new Map([['b',[{height:50},{height:40}]]]);
+ const r=chooseVariants(items,{capacity:100,firstCapacity:100,columns:1},heights,variants);
+ assert.equal(r.pick.get('b'),1);assert.equal(r.score[0],1);
+ // Grupos: o texto de apoio anda junto com a questão seguinte; título do início fica fixo.
+ const list=[{id:'t',type:'title'},{id:'q1',kind:'question',categoryId:'A'},{id:'apoio',type:'text'},{id:'q2',kind:'question',categoryId:'A'}];
+ const g=movableGroups(list);
+ assert.deepEqual(g.map(x=>[x.start,x.end]),[[1,1],[2,3]]);
+ assert.deepEqual(swapGroups(list,g[0],g[1]).map(x=>x.id),['t','apoio','q2','q1']);
+});
