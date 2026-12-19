@@ -2,7 +2,7 @@
 const SESSION='prancheta.cloud.session';
 const TABLE='/rest/v1/workspace_items';
 const INVITES='/rest/v1/question_invites',REQUESTS='/rest/v1/question_requests';
-const REQUEST_FIELDS='id,invite_token,doc_id,doc_title,items,message,due,status,submitted_at,imported_at,created_at,created_by';
+const REQUEST_FIELDS='id,invite_token,doc_id,doc_title,items,message,due,status,review,submitted_at,imported_at,created_at,created_by';
 
 export class CloudError extends Error{
  constructor(message,status=0,code=''){super(message);this.status=status;this.code=code;}
@@ -86,10 +86,11 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
   historyVersion:hid=>rest('GET','?id=eq.'+Number(hid)+'&select=data',undefined,undefined,'/rest/v1/workspace_history').then(r=>r[0]?.data),
   remove:(k,version)=>rest('DELETE','?key=eq.'+eq(k)+'&version=eq.'+version,undefined,'return=representation').then(r=>r[0]||null),
   // Pedidos de questões a outros professores (tabelas question_invites e question_requests).
-  listInvites:()=>rest('GET','?select=token,name,email,active,created_at&order=name',undefined,undefined,INVITES),
+  listInvites:()=>rest('GET','?select=token,name,email,active,created_at,sent_at,first_access_at,last_access_at,editing_at,expires_at&order=name',undefined,undefined,INVITES),
   saveInvite:invite=>rest('POST','?on_conflict=token',invite,'resolution=merge-duplicates,return=representation',INVITES).then(r=>r[0]),
+  updateInvite:(token,patch)=>rest('PATCH','?token=eq.'+eq(token),patch,'return=representation',INVITES).then(r=>r[0]||null),
   listRequests:()=>rest('GET','?select='+REQUEST_FIELDS+'&order=created_at.desc&limit=500',undefined,undefined,REQUESTS),
-  getRequest:rid=>rest('GET','?id=eq.'+eq(rid)+'&select='+REQUEST_FIELDS+',submission',undefined,undefined,REQUESTS).then(r=>r[0]||null),
+  getRequest:rid=>rest('GET','?id=eq.'+eq(rid)+'&select='+REQUEST_FIELDS+',submission,history',undefined,undefined,REQUESTS).then(r=>r[0]||null),
   createRequest:req=>rest('POST','',req,'return=representation',REQUESTS).then(r=>r[0]),
   updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null)
  };

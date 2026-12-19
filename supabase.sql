@@ -159,6 +159,12 @@ create table if not exists public.question_invites (
   created_at timestamptz not null default now()
 );
 create unique index if not exists question_invites_email on public.question_invites (lower(email));
+-- Situação do convite: enviado (o editor abriu o e-mail ou copiou o link), acessado, em elaboração, validade.
+alter table public.question_invites add column if not exists sent_at timestamptz;
+alter table public.question_invites add column if not exists first_access_at timestamptz;
+alter table public.question_invites add column if not exists last_access_at timestamptz;
+alter table public.question_invites add column if not exists editing_at timestamptz;
+alter table public.question_invites add column if not exists expires_at date;
 create table if not exists public.question_requests (
   id uuid primary key default gen_random_uuid(),
   invite_token text not null references public.question_invites (token) on delete cascade on update cascade,
@@ -175,6 +181,14 @@ create table if not exists public.question_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Revisão por questão (aprovada, rejeitada, correção pedida, corrigida, importada) e versões anteriores do envio.
+alter table public.question_requests add column if not exists review jsonb not null default '{}';
+alter table public.question_requests add column if not exists history jsonb not null default '[]';
+-- Situações: open (aguardando), submitted (recebido, falta revisar), reviewed (em revisão),
+-- correction (correção pedida), imported (finalizado), cancelled.
+alter table public.question_requests drop constraint if exists question_requests_status_check;
+alter table public.question_requests add constraint question_requests_status_check
+  check (status in ('open', 'submitted', 'reviewed', 'correction', 'imported', 'cancelled'));
 create index if not exists question_requests_doc on public.question_requests (doc_id);
 create index if not exists question_requests_invite on public.question_requests (invite_token);
 create or replace function public.question_requests_stamp()
@@ -196,52 +210,122 @@ create policy "editores pedidos" on public.question_requests for all to authenti
 revoke all on public.question_invites, public.question_requests from anon;
 grant select, insert, update, delete on public.question_invites, public.question_requests to authenticated;
 
--- Página do convidado: lê os pedidos da pessoa (sem os de outras pessoas e sem nada das provas).
+-- Página do convidado: lê os pedidos da pessoa (sem os de outras pessoas e sem nada das provas)
+-- e registra o acesso. Link revogado: nada; link vencido: só o aviso de validade.
+drop function if exists public.invite_get(text);
 create or replace function public.invite_get(p_token text)
-returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object(
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare i public.question_invites;
+begin
+  select * into i from public.question_invites where token = p_token and active and length(p_token) >= 32;
+  if not found then return null; end if;
+  if i.expires_at is not null and i.expires_at < current_date then
+    return jsonb_build_object('expired', true, 'expiresAt', i.expires_at, 'name', i.name);
+  end if;
+  update public.question_invites
+    set first_access_at = coalesce(first_access_at, now()), last_access_at = now()
+    where token = i.token;
+  return jsonb_build_object(
     'name', i.name,
+    'expiresAt', i.expires_at,
     'requests', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', r.id, 'docTitle', r.doc_title, 'items', r.items, 'message', r.message, 'due', r.due,
         'status', r.status, 'submission', r.submission, 'submittedAt', r.submitted_at, 'createdAt', r.created_at,
-        'requestedBy', r.created_by
+        'review', r.review, 'requestedBy', r.created_by
       ) order by r.created_at)
       from public.question_requests r
       where r.invite_token = i.token and r.status <> 'cancelled'
-        and (r.status <> 'imported' or r.imported_at > now() - interval '60 days')
-    ), '[]'::jsonb))
-  from public.question_invites i
-  where i.token = p_token and i.active and length(p_token) >= 32;
+        and (r.status <> 'imported' or r.updated_at > now() - interval '60 days')
+    ), '[]'::jsonb));
+end $$;
+
+-- Página do convidado: a pessoa começou a escrever (situação "Em elaboração" para o editor).
+create or replace function public.invite_touch(p_token text)
+returns void language sql security definer set search_path = public as $$
+  update public.question_invites set editing_at = coalesce(editing_at, now()), last_access_at = now()
+  where token = p_token and active and length(p_token) >= 32
+    and (expires_at is null or expires_at >= current_date);
 $$;
 
--- Página do convidado: envia (ou reenvia, até o editor importar) as questões de um pedido.
+-- Página do convidado: envia as questões de um pedido. Depois do envio, tudo fica travado; quando o
+-- editor pede correção de alguma questão, só ela pode mudar (as outras precisam chegar iguais).
 create or replace function public.invite_submit(p_token text, p_request uuid, p_submission jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r public.question_requests;
+declare
+  r public.question_requests;
+  it jsonb; q jsonb; qi bigint; k text;
+  fixing text[];
+  n_old integer; n_new integer;
 begin
-  if p_submission is null or jsonb_typeof(p_submission) <> 'object' then
+  if p_submission is null or jsonb_typeof(p_submission) <> 'object' or jsonb_typeof(p_submission->'items') <> 'array' then
     raise exception 'Envio vazio.';
   end if;
   if pg_column_size(p_submission) > 15000000 then
     raise exception 'O envio ficou grande demais. Use imagens menores.';
   end if;
-  select q.* into r from public.question_requests q
-    join public.question_invites i on i.token = q.invite_token
-    where q.id = p_request and i.token = p_token and i.active and length(p_token) >= 32;
+  select q2.* into r from public.question_requests q2
+    join public.question_invites i on i.token = q2.invite_token
+    where q2.id = p_request and i.token = p_token and i.active and length(p_token) >= 32
+    for update of q2;
   if not found then raise exception 'Pedido não encontrado.'; end if;
-  if r.status not in ('open', 'submitted') then
+  if exists (select 1 from public.question_invites where token = p_token and expires_at < current_date) then
+    raise exception 'Este link venceu. Peça ao professor para prorrogar a validade.';
+  end if;
+
+  if r.status = 'open' then
+    update public.question_requests
+      set submission = p_submission, status = 'submitted', submitted_at = now(), review = '{}'::jsonb
+      where id = r.id;
+  elsif r.status = 'correction' then
+    select coalesce(array_agg(key), '{}') into fixing from jsonb_each(r.review) where value->>'status' = 'correction';
+    for it in select value from jsonb_array_elements(coalesce(r.submission->'items', '[]'::jsonb)) loop
+      for q, qi in select value, ordinality from jsonb_array_elements(coalesce(it->'questions', '[]'::jsonb)) with ordinality loop
+        k := coalesce(q->>'id', (it->>'itemId') || ':' || (qi - 1));
+        if not (k = any(fixing)) and not (p_submission @> jsonb_build_object('items',
+            jsonb_build_array(jsonb_build_object('itemId', it->>'itemId', 'questions', jsonb_build_array(q))))) then
+          raise exception 'Só as questões devolvidas para correção podem ser alteradas.';
+        end if;
+      end loop;
+    end loop;
+    select count(*) into n_old from jsonb_path_query(r.submission, '$.items[*].questions[*]');
+    select count(*) into n_new from jsonb_path_query(p_submission, '$.items[*].questions[*]');
+    if n_old <> n_new then raise exception 'Na correção, o número de questões não pode mudar.'; end if;
+    update public.question_requests
+      set history = history || jsonb_build_array(jsonb_build_object('at', r.submitted_at, 'submission', r.submission)),
+          submission = p_submission, status = 'submitted', submitted_at = now(),
+          review = coalesce((select jsonb_object_agg(key, case when value->>'status' = 'correction'
+                     then value || '{"status":"resubmitted"}'::jsonb else value end) from jsonb_each(r.review)), '{}'::jsonb)
+      where id = r.id;
+  elsif r.status in ('submitted', 'reviewed') then
+    raise exception 'Estas questões já foram enviadas e estão em revisão.';
+  else
     raise exception 'Este pedido não aceita mais envios.';
   end if;
-  update public.question_requests
-    set submission = p_submission, status = 'submitted', submitted_at = now()
-    where id = r.id;
   return jsonb_build_object('submittedAt', now());
 end $$;
+-- Página do convidado: envia de uma vez os pedidos de várias provas ({"id do pedido": envio, ...}).
+-- Tudo numa transação só: se um falhar, nenhum é gravado.
+create or replace function public.invite_submit_many(p_token text, p_all jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare e record; n integer := 0;
+begin
+  if p_all is null or jsonb_typeof(p_all) <> 'object' then raise exception 'Envio vazio.'; end if;
+  if pg_column_size(p_all) > 30000000 then raise exception 'O envio ficou grande demais. Use imagens menores.'; end if;
+  for e in select key, value from jsonb_each(p_all) loop
+    perform public.invite_submit(p_token, e.key::uuid, e.value);
+    n := n + 1;
+  end loop;
+  return jsonb_build_object('submittedAt', now(), 'count', n);
+end $$;
 revoke all on function public.invite_get(text) from public;
+revoke all on function public.invite_touch(text) from public;
 revoke all on function public.invite_submit(text, uuid, jsonb) from public;
+revoke all on function public.invite_submit_many(text, jsonb) from public;
 grant execute on function public.invite_get(text) to anon, authenticated;
+grant execute on function public.invite_touch(text) to anon, authenticated;
 grant execute on function public.invite_submit(text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.invite_submit_many(text, jsonb) to anon, authenticated;
 
 -- ▼▼▼ TROQUE PELOS E-MAILS DE VOCÊS (os mesmos usados para entrar no editor) ▼▼▼
 insert into public.editors (email) values

@@ -53,3 +53,49 @@ test('pedidos: envio vira questões do editor com imagens, gabarito e categoria;
  assert.equal(q.categoryId,'c1');assert.equal(q.points,1);assert.equal(q.disciplineId,'Eletrônica');
  assert.equal(questions[1].type,'essay');assert.equal(questions[1].answer.explanation,'Resposta esperada');
 });
+
+test('pedidos: revisão por questão define a situação do pedido e guarda a versão anterior',async()=>{
+ const {sentQuestions,statusAfterReview,previousVersion,correctionMail,submissionToEditor}=await import('../src/requests.js');
+ const sub={items:[{itemId:'a',questions:[{id:'q1',statement:'um'},{statement:'legado'}]}]};
+ const r={id:'r',docTitle:'Prova',items:[{id:'a',discipline:'Eletrônica',count:2}],submission:sub,review:{},status:'submitted',
+  history:[{at:'2026-12-01',submission:{items:[{itemId:'a',questions:[{id:'q1',statement:'um antigo'},{statement:'legado'}]}]}}]};
+ assert.deepEqual(sentQuestions(r).map(x=>x.key),['q1','a:1']);
+ assert.equal(statusAfterReview(r),'submitted');
+ r.review={q1:{status:'approved'},'a:1':{status:'rejected'}};assert.equal(statusAfterReview(r),'reviewed');
+ r.review={q1:{status:'correction',note:'Troque a alternativa C.'},'a:1':{status:'imported'}};assert.equal(statusAfterReview(r),'correction');
+ r.review={q1:{status:'imported'},'a:1':{status:'rejected'}};assert.equal(statusAfterReview(r),'imported');
+ assert.equal(previousVersion(r,'q1').q.statement,'um antigo');
+ assert.equal(previousVersion(r,'a:1'),null);
+ r.review={q1:{status:'correction',note:'Troque a alternativa C.'}};
+ assert.match(correctionMail({name:'Ana Lima',email:'a@x'},r,'L').body,/Questão 1 de Eletrônica: Troque a alternativa C\./);
+ const {questions}=submissionToEditor(r,sub,{only:['a:1']});
+ assert.equal(questions.length,1);assert.equal(questions[0].requestInfo.key,'a:1');
+});
+
+test('pedidos: formatação e equações do convidado viram o formato do editor',async()=>{
+ const {parseMarked,inlineRich,statementBlocks,submissionToEditor}=await import('../src/requests.js');
+ assert.equal(inlineRich('**Lei** de _Ohm_: V = R·I, P em W^2^, H~2~O e $V_{CC} < 5$'),'<b>Lei</b> de <i>Ohm</i>: V = R·I, P em W<sup>2</sup>, H<sub>2</sub>O e $V_{CC} &lt; 5$');
+ assert.equal(inlineRich('arquivo_nome_x e 2*3'),'arquivo_nome_x e 2*3');
+ assert.deepEqual(statementBlocks('Calcule:\n$$P = V \\cdot I$$\nem watts.'),[{type:'text',content:'Calcule:'},{type:'math',content:'P = V \\cdot I'},{type:'text',content:'em watts.'}]);
+ // **negrito** no fim da alternativa não é confundido com a marca de correta (*)
+ const qs=parseMarked('1) Qual?\na) texto **forte**\nb) certa *');
+ assert.deepEqual(qs[0].options.map(o=>[o.text,o.correct]),[['texto **forte**',false],['certa',true]]);
+ const r={id:'r',items:[{id:'a',count:1}]};
+ const {questions}=submissionToEditor(r,{items:[{itemId:'a',questions:[{type:'multiple_choice',statement:'Veja:\n$$x^2$$',options:[{text:'**sim**',correct:true},{text:'$\\alpha$',correct:false}]}]}]});
+ const q=questions[0];
+ assert.deepEqual(q.statement.map(b=>[b.type,b.content,b.inline]),[['text','Veja:',undefined],['math','x^2',false]]);
+ assert.equal(q.options[0].content[0].content,'<b>sim</b>');assert.equal(q.options[1].content[0].content,'$\\alpha$');
+});
+
+test('pedidos: situação do convite',async()=>{
+ const {inviteStatus}=await import('../src/requests.js');
+ const inv={token:'t',active:true};
+ const reqs=[{invite_token:'t',status:'open'},{invite_token:'t',status:'submitted'}];
+ assert.equal(inviteStatus(inv,reqs),'created');
+ assert.equal(inviteStatus({...inv,sent_at:'x'},reqs),'sent');
+ assert.equal(inviteStatus({...inv,sent_at:'x',first_access_at:'y'},reqs),'accessed');
+ assert.equal(inviteStatus({...inv,editing_at:'z'},reqs),'editing');
+ assert.equal(inviteStatus(inv,[{invite_token:'t',status:'submitted'},{invite_token:'t',status:'imported'}]),'done');
+ assert.equal(inviteStatus({...inv,expires_at:'2026-01-01'},reqs,'2026-12-18'),'expired');
+ assert.equal(inviteStatus({...inv,active:false},reqs),'revoked');
+});

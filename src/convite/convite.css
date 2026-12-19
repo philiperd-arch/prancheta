@@ -57,3 +57,32 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .primary{border:0;border-radius:10px;background:#1f5f8c;color:#fff;font:inherit;font-weight:650;font-size:16px;padding:11px 22px;cursor:pointer}
 .primary:disabled{background:#a9bccb;cursor:not-allowed}
 @media (max-width:560px){.card{padding:14px}.thumb img{max-width:160px}}
+.item.sent{gap:8px}
+.q.locked{border-left-color:#9fb3c3;background:#fafcfd}
+.qchip{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:#e8eef3;color:#4b6274}
+.qchip.approved,.qchip.imported{background:#e6f4ea;color:#1c6b3b}
+.qchip.rejected{background:#eceff2;color:#6b7a86}
+.qchip.resubmitted{background:#efe9fb;color:#55409a}
+.q-head{align-items:center}
+.static-img{display:block;max-width:220px;max-height:140px;border:1px solid #d6e0e8;border-radius:6px;margin:4px 0}
+.opts .static-img{max-width:110px;max-height:64px;margin:0 0 0 auto}
+.letter.static{display:inline-grid;place-items:center;cursor:default}
+.fix-box{border:2px solid #e0a03c;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fffdf8}
+.chip.correction{background:#fff1df;color:#8a5200}.chip.reviewed{background:#e3eefb;color:#173d5e}
+/* Progresso, formatação, excluir questão e envio único */
+.overall{display:flex;flex-direction:column;gap:6px;background:#f4f8fb;border-radius:10px;padding:10px 12px}
+.progress{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4b6274}
+.progress .bar{flex:1;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}
+.progress .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e0a03c,#2f8a52);transition:width .25s}
+.progress span{flex:none;font-weight:700;min-width:52px;text-align:right}
+.fmt{display:flex;flex-wrap:wrap;gap:4px}
+.fmt button{border:1px solid #cbd7e1;background:#fff;border-radius:7px;padding:4px 9px;font:inherit;font-size:13px;color:#25435a;cursor:pointer}
+.fmt button:hover{background:#eef4f9}
+.del-q{margin-left:auto;border:0;background:none;color:#b03a2e;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 6px;border-radius:6px}
+.del-q:hover{background:#fdecea}
+.eq{margin:6px 0;overflow-x:auto}
+.send-all{border:2px solid #1f5f8c}
+.summary{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.summary ul{margin:2px 0;padding-left:16px}
+.summary li.ok{color:#1c6b3b}
+.summary .total{list-style:none;margin-left:-18px;margin-top:4px;font-size:15px}

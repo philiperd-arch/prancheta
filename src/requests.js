@@ -6,10 +6,90 @@
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected }
 import {question,option,block,id} from './models.js';
 import {esc,safeImage} from './util.js';
+import {parseQuestions} from './paste.js';
 
 export const REQUEST_TYPES={multiple_choice:'Múltipla escolha',essay:'Discursiva',any:'Qualquer tipo'};
-export const STATUS={open:'Aguardando',submitted:'Recebido',imported:'Importado',cancelled:'Cancelado'};
+export const STATUS={open:'Aguardando',submitted:'Recebido',reviewed:'Em revisão',correction:'Correção pedida',imported:'Finalizado',cancelled:'Cancelado'};
+// Situação de cada questão enviada (campo review do pedido, por chave da questão).
+export const Q_STATUS={pending:'Para revisar',resubmitted:'Corrigida',approved:'Aprovada',rejected:'Rejeitada',correction:'Correção pedida',imported:'Importada'};
+// Chave estável da questão: o id dado pela página do convidado (ou item:posição, nos envios antigos).
+export const questionKey=(q,itemId,index)=>q?.id||itemId+':'+index;
+// Todas as questões de um envio, com a chave e o item de origem.
+export function sentQuestions(request){
+ const out=[];
+ for(const s of request?.submission?.items||[])(s.questions||[]).forEach((q,i)=>out.push({key:questionKey(q,s.itemId,i),itemId:s.itemId,index:i,q}));
+ return out;
+}
+export const reviewOf=(request,key)=>request?.review?.[key]?.status||'pending';
+// Situação do pedido a partir da revisão das questões (a página do convidado só destrava o que foi devolvido).
+export function statusAfterReview(request){
+ const states=sentQuestions(request).map(x=>reviewOf(request,x.key));
+ if(!states.length)return request.status;
+ if(states.some(s=>s==='correction'))return 'correction';
+ if(states.every(s=>s==='imported'||s==='rejected'))return 'imported';
+ if(states.some(s=>s==='pending'||s==='resubmitted'))return 'submitted';
+ return 'reviewed';
+}
+// Versão anterior de uma questão (a mais recente do histórico em que ela era diferente).
+export function previousVersion(request,key){
+ const now=JSON.stringify(sentQuestions(request).find(x=>x.key===key)?.q);
+ for(const h of [...(request?.history||[])].reverse()){
+  const old=sentQuestions({submission:h.submission}).find(x=>x.key===key);
+  if(old&&JSON.stringify(old.q)!==now)return {at:h.at,q:old.q,images:h.submission?.images||{}};
+ }
+ return null;
+}
+// E-mail avisando que há questões devolvidas para correção.
+export function correctionMail({name,email},request,link){
+ const first=String(name||'').trim().split(/\s+/)[0]||'';
+ const back=sentQuestions(request).filter(x=>reviewOf(request,x.key)==='correction');
+ const items=new Map((request.items||[]).map(it=>[it.id,it]));
+ const lines=['Olá'+(first?', '+first:'')+'!','','Obrigado pelas questões para “'+(request.docTitle||request.doc_title||'a avaliação')+'”. Pedi uma correção em '+(back.length===1?'uma delas':back.length+' delas')+':',''];
+ for(const x of back){
+  const it=items.get(x.itemId);
+  lines.push('• Questão '+(x.index+1)+(it?' de '+(it.discipline||'')+(it.course?' – '+it.course:''):'')+': '+(request.review?.[x.key]?.note||'veja a observação no link'));
+ }
+ lines.push('','As outras questões continuam como estão. Pelo mesmo link, só as devolvidas ficam abertas para edição:','',link,'','Obrigado!');
+ const subject='Correção de questões – '+(request.docTitle||request.doc_title||'');
+ return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
+}
 const LETTERS='ABCDEFGH';
+
+// ---------- Formatação e equações escritas pelo convidado ----------
+// **negrito**, _itálico_, ^sobrescrito^, ~subscrito~, $equação no meio do texto$ e, numa linha só,
+// $$equação centralizada$$. Vira o mesmo formato do editor (HTML simples com <b>, <i>, <sup>, <sub>
+// e a equação entre $...$; a equação centralizada vira um bloco de equação).
+const PB='\u0001',PE='\u0002';
+// O leitor de "colar questões" usa * no fim da alternativa para marcar a correta: protege o **negrito**.
+export function parseMarked(text){
+ const back=t=>String(t||'').replace(/\u0001/g,'**').replace(/\u0002/g,'**');
+ return parseQuestions(String(text||'').replace(/\*\*([^*\n]+?)\*\*/g,PB+'$1'+PE))
+  .map(q=>({...q,statement:back(q.statement),options:q.options.map(o=>({...o,text:back(o.text)}))}));
+}
+function formatPlain(t){
+ return esc(t)
+  .replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>')
+  .replace(/(^|[\s(\[{"'“])_([^_\n]*?[^_\s])_(?=$|[\s.,;:!?)\]}"'”])/g,'$1<i>$2</i>')
+  .replace(/\^([^\^\s][^\^\n]{0,40}?)\^/g,'<sup>$1</sup>')
+  .replace(/~([^~\s][^~\n]{0,40}?)~/g,'<sub>$1</sub>')
+  .replace(/\r?\n/g,'<br>');
+}
+// Texto de uma linha ou parágrafo → formato do editor (equações $...$ ficam como estão, escapadas).
+export function inlineRich(text){
+ return String(text||'').replace(/\$\$([^$\n]+)\$\$/g,'$$$1$$').split(/(\$[^$\n]+\$)/g)
+  .map((p,i)=>i%2?'$'+esc(p.slice(1,-1))+'$':formatPlain(p)).join('');
+}
+// Enunciado → blocos: texto formatado e, para linhas $$...$$, blocos de equação.
+export function statementBlocks(text){
+ const out=[];let buf=[];
+ const flush=()=>{const t=buf.join('\n').replace(/^\n+|\n+$/g,'');if(t)out.push({type:'text',content:inlineRich(t)});buf=[];};
+ for(const line of String(text||'').split(/\r?\n/)){
+  const m=line.match(/^\s*\$\$(.+)\$\$\s*$/);
+  if(m){flush();out.push({type:'math',content:m[1].trim()});}else buf.push(line);
+ }
+ flush();
+ return out;
+}
 
 // Chave do convite: 32 bytes aleatórios em base64 de URL (43 caracteres).
 export function newToken(){
@@ -72,7 +152,7 @@ export function checkSubmission(request,submission){
 }
 
 // Converte o envio em questões do editor. Todo texto vindo do convidado entra como texto puro.
-export function submissionToEditor(request,submission){
+export function submissionToEditor(request,submission,{only=null}={}){
  const pics=submission?.images||{},assets=[],made=new Map();
  const asset=ref=>{
   if(!ref)return null;
@@ -83,17 +163,20 @@ export function submissionToEditor(request,submission){
   assets.push(a);made.set(ref,a);return a;
  };
  const imageBlock=(a,inOption)=>({...block('image'),assetId:a.id,alt:'',widthPercent:inOption?40:60,...(inOption?{alignment:'left'}:{})});
- const text=t=>esc(String(t||'').slice(0,20000)).replace(/\r?\n/g,'<br>');
- const questions=[];
+  const questions=[];
  for(const it of request.items||[]){
   const sent=(submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
-  for(const p of sent.slice(0,50)){
+  for(const [index,p] of sent.slice(0,50).entries()){
+   const key=questionKey(p,it.id,index);
+   if(only&&!only.includes(key))continue;
    const type=['multiple_choice','multiple_response','true_false','essay'].includes(p.type)?p.type:'multiple_choice';
-   const q=question(type==='true_false'?'multiple_choice':type,text(p.statement));
+   const q=question(type==='true_false'?'multiple_choice':type,'');
+   const parts=statementBlocks(String(p.statement||'').slice(0,20000));
+   q.statement=parts.length?parts.map(b=>b.type==='math'?{...block('math',b.content),inline:false}:block('text',b.content)):[block('text','')];
    for(const ref of (p.images||[]).slice(0,10)){const a=asset(ref);if(a)q.statement.push(imageBlock(a,false));}
    if(type!=='essay'){
     q.options=(p.options||[]).slice(0,LETTERS.length).map(o=>{
-     const opt=option(text(o.text));
+     const opt=option(inlineRich(String(o.text||'').slice(0,5000)));
      const a=asset(o.image);if(a)opt.content.push(imageBlock(a,true));
      return opt;
     });
@@ -103,9 +186,23 @@ export function submissionToEditor(request,submission){
    if(it.points)q.points=Number(it.points)||q.points;
    if(it.discipline)q.disciplineId=it.discipline;
    if(it.categoryId)q.categoryId=it.categoryId;
-   q.requestInfo={requestId:request.id,itemId:it.id,from:request.inviteName||''};
+   q.requestInfo={requestId:request.id,itemId:it.id,key,from:request.inviteName||''};
    questions.push(q);
   }
  }
  return {questions,assets};
+}
+
+// Situação do convite de uma pessoa (para o editor).
+export const INVITE_STATUS={created:'Criado',sent:'Enviado',accessed:'Acessado',editing:'Em elaboração',done:'Concluído',expired:'Expirado',revoked:'Revogado'};
+export function inviteStatus(inv,requests,today=new Date().toISOString().slice(0,10)){
+ if(!inv)return 'created';
+ if(inv.active===false)return 'revoked';
+ if(inv.expires_at&&String(inv.expires_at).slice(0,10)<today)return 'expired';
+ const mine=(requests||[]).filter(r=>r.invite_token===inv.token&&r.status!=='cancelled');
+ if(mine.length&&mine.every(r=>r.status!=='open'&&r.status!=='correction'))return 'done';
+ if(inv.editing_at)return 'editing';
+ if(inv.first_access_at)return 'accessed';
+ if(inv.sent_at)return 'sent';
+ return 'created';
 }
