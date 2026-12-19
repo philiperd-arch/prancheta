@@ -91,11 +91,15 @@ function packSection(items,{capacity,firstCapacity,columns,categoryOrder},height
  const ordered=[...runs.entries()].map(([key,run],i)=>({key,run,i})).sort((a,b)=>rank(a.key)-rank(b.key)||a.i-b.i);
  const result=[...prefix];
  for(const {run} of ordered)result.push(...packRun(run,cursor));
- return [...result,...tail];
+ return {items:[...result,...tail],bins:cursor.bin+1,room:cursor.room};
 }
 
 // items: itens do documento; layout: {capacity, firstCapacity, columns}; heights: Map id → altura.
 export function planOrder(items,layout,heights){
+ return plan(items,layout,heights).items;
+}
+// Mesmo planejamento, com o espaço usado: colunas/páginas ocupadas e o que sobra na última.
+function plan(items,layout,heights){
  const plain=items.filter(item=>!isDraft(item));
  const sections=[[]];
  for(const item of plain){
@@ -103,13 +107,35 @@ export function planOrder(items,layout,heights){
   else sections.at(-1).push(item);
  }
  const out=[];
- let firstSection=true;
+ let firstSection=true,bins=0,room=0;
  for(const section of sections){
   if(section.length===1&&section[0].type==='break'){out.push(section[0]);continue;}
-  out.push(...packSection(section,{...layout,firstCapacity:firstSection?layout.firstCapacity:layout.capacity},heights));
+  const r=packSection(section,{...layout,firstCapacity:firstSection?layout.firstCapacity:layout.capacity},heights);
+  out.push(...r.items);bins+=r.bins;room=r.room;
   firstSection=false;
  }
- return out;
+ return {items:out,bins,room};
+}
+
+// Ordem das categorias que ocupa menos espaço: testa todas as ordens (até 7 categorias) e fica com a
+// que usa menos colunas/páginas e, em empate, deixa mais espaço livre no fim. Em empate total, a
+// ordem atual (ou a mais próxima dela) é mantida.
+export function bestCategoryOrder(items,layout,heights){
+ const keys=[];
+ for(const it of items)if(it.kind==='question'&&!keys.includes(it.categoryId||''))keys.push(it.categoryId||'');
+ if(keys.length<2)return keys;
+ if(keys.length>7)return keys;
+ let best=null;
+ const tryOrder=order=>{
+  const r=plan(items,{...layout,categoryOrder:order},heights);
+  if(!best||r.bins<best.bins||(r.bins===best.bins&&r.room>best.room+0.5))best={order:[...order],bins:r.bins,room:r.room};
+ };
+ const permute=(rest,acc)=>{
+  if(!rest.length){tryOrder(acc);return;}
+  rest.forEach((k,i)=>permute([...rest.slice(0,i),...rest.slice(i+1)],[...acc,k]));
+ };
+ permute(keys,[]);
+ return best.order;
 }
 
 export const sameOrder=(a,b)=>a.length===b.length&&a.every((item,i)=>item.id===b[i].id);

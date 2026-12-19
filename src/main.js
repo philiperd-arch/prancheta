@@ -6,7 +6,7 @@ import {block,blockTypes,clone,documentModel,format,id,levels,option,question,sc
 import {openWorkspace} from './state.js';
 import {documentTypes} from './header.js';
 import {DEFAULT_CARD_INSTRUCTIONS,cardColumnsFit,categoryColor,categoryDot,esc,hyphenateText,imageFrame,itemElement,mathHtml,measureLayout,paginate,renderBlock} from './render.js';
-import {planOrder,sameOrder} from './organize.js';
+import {bestCategoryOrder,planOrder,sameOrder} from './organize.js';
 import {codeSvg,encodeCard,hash16} from './cardcode.js';
 import {icon} from './icons.js';
 import {area,input,label,select} from './fields.js';
@@ -1358,7 +1358,9 @@ function categoryOrderField(){
  const d=doc(),used=[];
  for(const q of d.items)if(q.kind==='question'&&!used.includes(q.categoryId||''))used.push(q.categoryId||'');
  if(used.length<2)return '';
- return '<fieldset class="cat-order-field"><legend>Ordem das categorias</legend><p class="hint">Use as setas para escolher qual categoria vem primeiro. As questões de uma categoria nunca se misturam com as de outra.</p><ol class="cat-order">'+
+ return '<fieldset class="cat-order-field"><legend>Ordem das categorias</legend><p class="hint">As questões de uma categoria nunca se misturam com as de outra.</p>'+
+  '<label class="check-field"><input type="checkbox" name="autoOrder" checked><span>Escolher a ordem automaticamente: a que ocupa menos espaço</span></label>'+
+  '<ol class="cat-order auto">'+
   used.map(id=>{const c=categoryById(d,id);return '<li data-cat="'+esc(id)+'">'+(c?categoryDot(c):'<span class="cat-none"></span>')+'<span class="cat-name">'+esc(c?.name||'Sem categoria')+'</span>'+
    button('cat-up',null,'↑','class="mini" aria-label="Subir" title="Subir"')+button('cat-down',null,'↓','class="mini" aria-label="Descer" title="Descer"')+'</li>';}).join('')+'</ol></fieldset>';
 }
@@ -1379,7 +1381,10 @@ async function organizeQuestions(form,wantDraft){
   const scratch=document.createElement('div');
   const before=await paginate(d,store.data,t,scratch,null);
   const layout=await measureLayout(base,store.data,t);
-  const categoryOrder=[...form.querySelectorAll('.cat-order li')].map(li=>li.dataset.cat);
+  // Ordem automática: testa as ordens possíveis das categorias e fica com a que ocupa menos espaço.
+  const auto=form.querySelector('[name="autoOrder"]')?.checked;
+  const categoryOrder=auto?bestCategoryOrder(base.items,layout,layout.heights):[...form.querySelectorAll('.cat-order li')].map(li=>li.dataset.cat);
+  const orderNote=auto&&categoryOrder.length>1?' Ordem das categorias: '+categoryOrder.map(id=>categoryById(d,id)?.name||'Sem categoria').join(' → ')+'.':'';
   const planned=planOrder(base.items,{...layout,categoryOrder},layout.heights);
   const after=await paginate({...base,items:planned},store.data,t,scratch,null);
   const blank=r=>r.free.slice(0,-1).reduce((a,b)=>a+b,0);
@@ -1407,7 +1412,7 @@ async function organizeQuestions(form,wantDraft){
   mutate(doc=>{doc.items=items;});
   dialog.close();
   const pages=n=>n+' '+(n===1?'página':'páginas');
-  notice=(saves?'Questões reorganizadas: '+pages(before.count)+' → '+pages(after.count)+'.':grouped||reordered?'Questões agrupadas por categoria, na ordem escolhida ('+pages(after.count)+').':'A ordem das questões foi mantida.')+draftNote+' Use Desfazer para voltar.';
+  notice=(saves?'Questões reorganizadas: '+pages(before.count)+' → '+pages(after.count)+'.':grouped||reordered?'Questões agrupadas por categoria, na ordem escolhida ('+pages(after.count)+').':'A ordem das questões foi mantida.')+orderNote+draftNote+' Use Desfazer para voltar.';
   paintStatus();
  }catch(error){
   status.textContent='Não foi possível organizar: '+error.message;submit.disabled=false;
@@ -3430,6 +3435,8 @@ function showRequestForm(edit=null){
  dialog.dataset.view='request-new';
  if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
 }
+// Ordem automática ligada: as setas ficam apagadas (a ordem é escolhida ao organizar).
+get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
 get('#dialog').addEventListener('change',e=>{
  const form=e.target.closest('#request-form');if(!form)return;
  if(e.target.name==='who')form.querySelector('.new-person').hidden=e.target.value!=='__new';

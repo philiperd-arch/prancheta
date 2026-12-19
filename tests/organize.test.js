@@ -60,3 +60,19 @@ test('organizar: ordem das categorias escolhida, sem misturar categorias',()=>{
  const order=ids(['B','','A']);
  assert.deepEqual(order.map(id=>id[0]),['b','b','c','a','a']);
 });
+
+test('organizar: escolhe sozinho a ordem das categorias que ocupa menos espaço',async()=>{
+ const {bestCategoryOrder}=await import('../src/organize.js');
+ const q=(id,c)=>({id,kind:'question',categoryId:c});
+ // Página de 100. Na ordem A, B, C: A=70 deixa 30 sobrando (B=40 não cabe) → 3 páginas.
+ // Pondo C (30) logo depois de A, a primeira página fecha em 100 → 2 páginas.
+ const items=[q('a','A'),q('b','B'),q('c','C')];
+ const heights=new Map([['a',70],['b',40],['c',30]]);
+ const layout={capacity:100,firstCapacity:100,columns:1};
+ const order=bestCategoryOrder(items,layout,heights);
+ const planned=planOrder(items,{...layout,categoryOrder:order},heights).map(i=>i.id).join('');
+ assert.equal(planned,'acb');
+ assert.deepEqual(order,['A','C','B']);
+ // Já compacta: mantém a ordem atual.
+ assert.deepEqual(bestCategoryOrder([q('x','X'),q('y','Y')],layout,new Map([['x',50],['y',50]])),['X','Y']);
+});

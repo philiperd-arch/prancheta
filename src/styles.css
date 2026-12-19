@@ -1011,3 +1011,5 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .cat-order .cat-name{flex:1}
 .cat-order .cat-none{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px dashed #9fb3c3}
 .cat-order li:first-child [data-action=cat-up],.cat-order li:last-child [data-action=cat-down]{visibility:hidden}
+.cat-order.auto [data-action=cat-up],.cat-order.auto [data-action=cat-down]{display:none}
+.cat-order.auto{opacity:.75}
