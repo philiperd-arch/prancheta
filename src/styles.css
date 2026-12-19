@@ -110,6 +110,10 @@ dialog:has(.stats){width:min(640px,calc(100vw - 24px))}
 .paper-column{display:flow-root;min-width:0}
 .sheet-item{position:relative;margin-bottom:var(--sheet-gap);padding:2mm 0;overflow-wrap:anywhere}
 .question:has(+.question){margin-bottom:calc(var(--sheet-gap)/2)}
+/* O último bloco de uma coluna ou da página não precisa de espaço embaixo: sem isso, a margem
+   impedia que mais uma alternativa coubesse no fim da folha. O espaço entre linhas fica na própria linha. */
+.paper-column>.sheet-item:last-child,.paper-body>.sheet-item:last-child{margin-bottom:0}
+.paper-row:not(:last-child){margin-bottom:var(--sheet-gap)}
 .sheet-item.selected{outline:1px solid #5695bd;outline-offset:3px;border-radius:3px}
 .show-margins .sheet:after{content:"";position:absolute;inset:var(--m-top,16mm) var(--m-right,16mm) var(--m-bottom,16mm) var(--m-left,16mm);border:1px dashed #588bb287;pointer-events:none}
 .framed .question{padding:3mm;border:1px solid var(--primary);border-radius:var(--sheet-radius)}
