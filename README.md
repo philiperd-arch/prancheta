@@ -73,6 +73,18 @@ O editor pode ser publicado no GitHub Pages, com as avaliações guardadas no Su
 - Sem internet, tudo continua salvo no navegador e é enviado quando a conexão volta. Alterações recebidas de outra pessoa limpam o histórico de Desfazer.
 - Com `src/cloud-config.js` em branco, o editor funciona como antes, só no navegador.
 
+## Pedir questões a outros professores
+
+Em **Ferramentas → Conteúdo → Pedir questões** (com a conta online ligada):
+
+1. **Novo pedido:** escolha a pessoa (ou cadastre nome e e-mail) e diga o que precisa, em uma ou mais linhas: disciplina, curso, quantidade, tipo (múltipla escolha, discursiva ou qualquer), pontos de cada questão, categoria da prova e observações. Mensagem e prazo são opcionais.
+2. **Convite:** o editor monta o e-mail com o link pessoal da pessoa (`…/convite.html#chave`). Abra no Gmail (ou em outro programa) e envie, ou copie a mensagem ou o link para mandar por WhatsApp. **O link é um só por pessoa** e mostra todos os pedidos em aberto feitos a ela, de todas as provas; um pedido novo para a mesma pessoa aparece no mesmo link.
+3. **A pessoa responde sem criar conta:** na página do link, escreve ou cola as questões no mesmo formato de “Colar questões de texto”, confere a prévia, toca na letra correta, põe imagens no enunciado ou nas alternativas (botões **+ Imagem** ou arrastando a imagem; fotos grandes são reduzidas) e, nas discursivas, pode escrever a resposta esperada. O rascunho fica no navegador dela. O botão **Enviar** só libera quando todas as questões pedidas estão completas e com gabarito. Dá para corrigir e reenviar até você importar.
+4. **Aviso na prova:** quando chegam questões, aparece o botão vermelho **Questões recebidas** ao lado do título, um número em **Pedir questões** e um aviso na barra de baixo (o editor confere a cada minuto e quando você volta para a janela).
+5. **Revisar e importar:** veja as questões com imagens e gabarito e clique em **Importar**. Elas entram depois da questão selecionada (ou no fim), com os pontos e a categoria do pedido; marque **Guardar também no banco de questões** se quiser. O pedido passa a **Importado**. Um pedido em aberto pode ser cancelado.
+
+Segurança: quem tem o link só consegue ler os próprios pedidos e enviar questões para eles (funções `invite_get` e `invite_submit` do banco, que conferem a chave de 43 caracteres). As tabelas `question_invites` e `question_requests` só abrem para os editores. Para ativar, rode o `supabase.sql` de novo no Supabase. O link usa o endereço de onde o editor está aberto: crie os pedidos pelo site publicado (GitHub Pages), não pelo `localhost`.
+
 ## Backup, impressão e ferramentas
 
 - **Exportar** grava a avaliação atual, com as imagens e os diagramas usados, em um arquivo `.json`. No Chrome e no Edge é possível escolher a pasta, por exemplo no Dropbox. **Importar** abre esse arquivo como uma nova avaliação. A barra de status avisa quando há alterações sem backup em arquivo.

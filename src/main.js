@@ -19,6 +19,8 @@ import cloudConfig from './cloud-config.js';
 import {createClient} from './cloud.js';
 import {createSync} from './sync.js';
 import {looksLikeQuestions,parseQuestions} from './paste.js';
+import {REQUEST_TYPES,STATUS as REQ_STATUS,dateBR,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,submissionToEditor} from './requests.js';
+import {safeImage} from './util.js';
 import {checkDocument,findMatches,finder,replaceAll} from './check.js';
 import {load as loadStored,save as saveStored} from './database.js';
 import {seed} from './models.js';
@@ -382,6 +384,7 @@ function paintNav(){
   // Ferramentas por categoria; cada grupo abre e fecha e o editor lembra quais ficaram fechados.
   toolGroup('Conteúdo',
    button('paste-questions','upload','Colar questões de texto','class="tool"')+
+   button('requests','mail','Pedir questões'+(reqReceived().length?'<em class="badge alert">'+reqReceived().length+'</em>':''),'class="tool"')+
    button('find','search','Localizar e substituir','class="tool" title="Localizar e substituir (Ctrl+H)"'))+
   toolGroup('Montagem da prova',
    button('answer-card','check','Capa com cartão-resposta','class="tool"')+
@@ -644,7 +647,7 @@ function render({preserveInspector=false}={}){
  get('[data-action="redo"]').disabled=!store.canRedo;
  get('[data-action="preview"] span').textContent=preview?'Editar':'Pré-visualizar';
  const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
- get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'</div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
+ get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
  navigator();
  if(!preserveInspector)inspector();
  paintRibbon();
@@ -799,6 +802,7 @@ app.addEventListener('input',e=>{
 app.addEventListener('submit',e=>{
  e.preventDefault();
  if(e.target.id==='paste-form'){addPastedQuestions(e.target);return;}
+ if(e.target.id==='request-form'){createRequestFrom(e.target);return;}
  if(e.target.id==='find-form'){paintFindResults();return;}
  if(e.target.id==='table-form'){
   const index=Number(e.target.dataset.index),value=new FormData(e.target).get('table');
@@ -935,6 +939,16 @@ app.addEventListener('click',e=>{
  if(action==='check-doc')showCheck();
  if(action==='find')showFind();
  if(action==='paste-questions')showPaste();
+ if(action==='requests')showRequests();
+ if(action==='request-new')showRequestForm();
+ if(action==='request-mail')showInviteMail(control.dataset.token);
+ if(action==='request-review')showRequestReview(control.dataset.id);
+ if(action==='request-import')importRequest(control.dataset.id);
+ if(action==='request-cancel')cancelRequest(control.dataset.id);
+ if(action==='request-add-row')get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow());
+ if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1)control.closest('.req-item-row').remove();}
+ if(action==='copy-invite')copyToClipboard(get('#invite-body')?.value||'','Mensagem copiada.');
+ if(action==='copy-link')copyToClipboard(control.dataset.link,'Link copiado.');
  if(action==='go-item'){dialog.close();goToItem(control.dataset.id);}
  if(action==='replace-all')doReplaceAll();
  if(action==='answer-key')show('Gerar gabarito',keyForm());
@@ -3251,6 +3265,208 @@ function doReplaceAll(){
 }
 get('#dialog').addEventListener('input',e=>{if(e.target.closest('#find-form'))paintFindResults();});
 
+// ---- Pedidos de questões a outros professores ----
+// O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
+// que mostra todos os pedidos dela. Quando ela envia, a prova mostra o aviso e as questões podem ser importadas.
+let reqCache={invites:[],requests:[],loaded:false,error:''},reviewCache=null;
+const REQ_SEEN='prancheta.requestsSeen';
+const reqForDoc=()=>{const d=doc();return d?reqCache.requests.filter(r=>r&&r.doc_id===d.id&&r.status!=='cancelled'):[];};
+const reqReceived=()=>reqForDoc().filter(r=>r.status==='submitted');
+const inviteOf=t=>reqCache.invites.find(i=>i.token===t);
+const toInvitee=r=>({id:r.id,docTitle:r.doc_title,items:r.items||[],message:r.message,due:r.due,status:r.status});
+const reqWhen=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const receivedPill=()=>{const n=reqReceived().length;return n?button('requests','mail',n===1?'Questões recebidas':n+' pedidos com questões recebidas','class="received-pill" title="Revisar e importar as questões enviadas"'):'';};
+function paintReceived(){const slot=get('#received-slot');if(slot)slot.innerHTML=receivedPill();}
+async function loadRequests(){
+ if(!client?.user)return;
+ try{
+  const [invites,requests]=await Promise.all([client.listInvites(),client.listRequests()]);
+  const before=reqReceived().map(r=>r.id+r.status).join();
+  reqCache={invites,requests,loaded:true,error:''};
+  const now=reqReceived();
+  if(now.map(r=>r.id+r.status).join()!==before){paintNav();paintReceived();}
+  // Aviso uma vez por envio (reenvios contam de novo).
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(REQ_SEEN)||'[]');}catch{}
+  const fresh=now.filter(r=>!seen.includes(r.id+'@'+r.submitted_at));
+  if(fresh.length){
+   const who=[...new Set(fresh.map(r=>inviteOf(r.invite_token)?.name||'Um professor'))].join(', ');
+   notice=who+(fresh.length>1?' enviaram':' enviou')+' questões para esta prova. Clique em “Questões recebidas”, no topo, para revisar e importar.';
+   paintStatus();
+   try{localStorage.setItem(REQ_SEEN,JSON.stringify([...seen,...fresh.map(r=>r.id+'@'+r.submitted_at)].slice(-300)));}catch{}
+  }
+ }catch(e){
+  reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
+ }
+ if(dialog.open&&dialog.dataset.view==='requests')showRequests();
+}
+function showRequests(){
+ if(!client?.user){show('Pedir questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
+ if(!reqCache.loaded&&!reqCache.error)loadRequests();
+ const list=reqForDoc();
+ const row=r=>{
+  const inv=inviteOf(r.invite_token)||{};
+  return '<div class="req-row"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small></div>'+
+   '<ul>'+(r.items||[]).map(it=>'<li>'+esc(itemLabelFor(it))+'</li>').join('')+'</ul>'+
+   '<small>'+(r.due?'Prazo '+dateBR(r.due)+' · ':'')+(r.status==='submitted'?'Recebido em '+reqWhen(r.submitted_at):r.status==='imported'?'Importado em '+reqWhen(r.imported_at):'Pedido em '+reqWhen(r.created_at))+'</small></div>'+
+   '<span class="req-chip '+esc(r.status)+'">'+esc(REQ_STATUS[r.status]||r.status)+'</span>'+
+   '<div class="req-actions">'+(r.status==='submitted'?button('request-review','check','Revisar e importar','class="mini primary" data-id="'+esc(r.id)+'"'):'')+
+   (r.status!=='imported'?button('request-mail','mail','Convite','class="mini" data-token="'+esc(r.invite_token)+'" title="Mensagem com o link para enviar à pessoa"'):'')+
+   (r.status==='open'?button('request-cancel','close','Cancelar','class="mini danger" data-id="'+esc(r.id)+'"'):'')+'</div></div>';
+ };
+ const people=reqCache.invites;
+ const openCount=t=>reqCache.requests.filter(r=>r.invite_token===t&&(r.status==='open'||r.status==='submitted')).length;
+ show('Pedidos de questões','<div class="requests">'+
+  '<p class="hint">Peça questões a outros professores: cada pessoa recebe um link pessoal (sem precisar de conta) com todos os pedidos feitos a ela, escreve ou cola as questões, com imagens, e envia. Quando chegam, esta prova avisa e você revisa antes de importar.</p>'+
+  (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
+  '<h3>Nesta avaliação</h3>'+(list.length?list.map(row).join(''):'<p class="hint">Nenhum pedido feito para esta avaliação.</p>')+
+  '<div class="account-actions">'+button('request-new','plus','Novo pedido','class="primary"'+(reqCache.error?' disabled':''))+'</div>'+
+  (people.length?'<details class="req-people"><summary>Pessoas convidadas ('+people.length+')</summary>'+people.map(p=>'<div class="req-person"><span><b>'+esc(p.name)+'</b> <small>'+esc(p.email)+' · '+openCount(p.token)+' em aberto</small></span>'+button('request-mail','mail','Convite','class="mini" data-token="'+esc(p.token)+'"')+'</div>').join('')+'</details>':'')+
+  '</div>');
+ dialog.dataset.view='requests';
+}
+const itemLabelFor=it=>reqItemLabel(it);
+function requestRow(){
+ const cats=categoriesOf(doc());
+ return '<div class="req-item-row">'+
+  '<label>Disciplina<input name="discipline" list="req-disciplines" required></label>'+
+  '<label>Curso<input name="course" placeholder="opcional"></label>'+
+  '<label class="narrow">Quantidade<input name="count" type="number" min="1" max="30" value="1" required></label>'+
+  '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
+  '<label class="narrow">Pontos cada<input name="points" type="number" min="0" max="100" step="0.1" placeholder="—"></label>'+
+  (cats.length?'<label>Categoria na prova<select name="categoryId"><option value="">—</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></label>':'')+
+  '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…"></label>'+
+  button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
+}
+function showRequestForm(){
+ const people=reqCache.invites.filter(i=>i.active!==false);
+ const names=[...new Set([...categoriesOf(doc()).map(c=>c.name),...(store.data.disciplines||[])])];
+ show('Novo pedido de questões','<form id="request-form" class="request-form">'+
+  '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who">'+people.map(p=>'<option value="'+esc(p.token)+'">'+esc(p.name)+' – '+esc(p.email)+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
+  '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>'+
+  '<fieldset><legend>Questões pedidas para “'+esc(doc().title)+'”</legend><div id="req-rows">'+requestRow()+'</div>'+button('request-add-row','plus','Outra disciplina ou curso','class="mini"')+'</fieldset>'+
+  '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre."></textarea></label>'+
+  '<label class="narrow-field">Prazo (opcional)<input name="due" type="date"></label>'+
+  '<datalist id="req-disciplines">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
+  '<p class="warning" role="status"></p>'+
+  '<div class="account-actions"><button class="primary">Criar pedido</button>'+button('requests',null,'Voltar')+'</div></form>');
+ dialog.dataset.view='request-new';
+}
+get('#dialog').addEventListener('change',e=>{
+ const form=e.target.closest('#request-form');if(!form)return;
+ if(e.target.name==='who')form.querySelector('.new-person').hidden=e.target.value!=='__new';
+ // Disciplina com o mesmo nome de uma categoria da prova: já escolhe a categoria.
+ if(e.target.name==='discipline'){
+  const sel=e.target.closest('.req-item-row').querySelector('[name="categoryId"]');
+  const cat=categoriesOf(doc()).find(c=>c.name.trim().toLowerCase()===e.target.value.trim().toLowerCase());
+  if(sel&&cat&&!sel.value)sel.value=cat.id;
+ }
+});
+async function createRequestFrom(form){
+ const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
+ const items=[...form.querySelectorAll('.req-item-row')].map(row=>{
+  const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
+  return {id:crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',points:v('points')===''?null:Number(v('points')),categoryId:v('categoryId')||null,notes:v('notes').trim()};
+ }).filter(it=>it.discipline);
+ if(!items.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
+ let token=data.get('who');
+ btn.disabled=true;warn.textContent='Salvando…';
+ try{
+  if(token==='__new'){
+   const name=String(data.get('name')||'').trim(),email=String(data.get('email')||'').trim().toLowerCase();
+   if(!name||!/^\S+@\S+\.\S+$/.test(email)){warn.textContent='Preencha o nome e um e-mail válido.';btn.disabled=false;return;}
+   const existing=reqCache.invites.find(i=>i.email.toLowerCase()===email);
+   if(existing)token=existing.token;
+   else{const inv=await client.saveInvite({token:newToken(),name,email,created_by:client.user});reqCache.invites.push(inv);token=inv.token;}
+  }
+  const r=await client.createRequest({invite_token:token,doc_id:doc().id,doc_title:doc().title,items,message:String(data.get('message')||'').trim(),due:data.get('due')||null});
+  reqCache.requests.unshift(r);
+  showInviteMail(token,'Pedido criado. Agora envie o convite para a pessoa:');
+ }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
+}
+function showInviteMail(token,lead=''){
+ const inv=inviteOf(token);if(!inv)return;
+ const link=inviteLink(location.href,token);
+ const m=inviteMail(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee),link);
+ const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email)+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+ show('Convite para '+inv.name,'<div class="invite-mail">'+(lead?'<p class="req-ok">'+esc(lead)+'</p>':'')+
+  '<p class="hint">O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.</p>'+
+  '<label>Para<input readonly value="'+esc(inv.email)+'"></label>'+
+  '<label>Assunto<input readonly value="'+esc(m.subject)+'"></label>'+
+  '<label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
+  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a>'+
+  '<a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+
+  button('copy-invite',null,'Copiar mensagem')+button('copy-link',null,'Copiar link','data-link="'+esc(link)+'"')+button('requests',null,'Voltar')+'</div></div>');
+ dialog.dataset.view='invite';
+}
+function copyToClipboard(text,ok){
+ navigator.clipboard?.writeText(text).then(()=>{notice=ok;paintStatus();},()=>{prompt('Copie o texto:',text);});
+}
+async function showRequestReview(rid){
+ show('Questões recebidas','<p class="hint">Carregando as questões…</p>');dialog.dataset.view='request-review';
+ try{
+  const r=await client.getRequest(rid);
+  if(!r?.submission){show('Questões recebidas','<p class="hint">Este pedido ainda não tem questões enviadas.</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');return;}
+  const inv=inviteOf(r.invite_token)||{};
+  const {questions,assets}=submissionToEditor({...toInvitee(r),inviteName:inv.name},r.submission);
+  reviewCache={r,questions,assets,inv};
+  const pic=id=>{const a=assets.find(x=>x.id===id);return a?'<img class="req-pic" src="'+esc(safeImage(a.url))+'" alt="">':'';};
+  const blocks=list=>list.map(b=>b.type==='image'?pic(b.assetId):'<span>'+b.content+'</span>').join('');
+  const html=(r.items||[]).map(it=>{
+   const qs=questions.filter(q=>q.requestInfo.itemId===it.id);
+   return '<h3 class="req-item-title">'+esc(reqItemLabel(it))+'</h3>'+qs.map((q,i)=>'<div class="paste-q"><div class="paste-q-head"><b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small></div>'+
+    '<div class="paste-stmt">'+blocks(q.statement)+'</div>'+
+    (q.options.length?'<ol class="paste-opts">'+q.options.map((o,k)=>'<li class="'+(q.answer.correctOptionIds.includes(o.id)?'is-right':'')+'"><span class="letter">'+'ABCDEFGH'[k]+'</span><span>'+blocks(o.content)+'</span></li>').join('')+'</ol>':'')+
+    (q.answer.explanation?'<p class="hint">Resposta esperada: '+esc(q.answer.explanation)+'</p>':'')+'</div>').join('');
+  }).join('');
+  show('Questões de '+(inv.name||'convidado'),'<div class="req-review"><p class="hint">Enviadas em '+reqWhen(r.submitted_at)+' para “'+esc(r.doc_title)+'”. Elas entram depois da questão selecionada (ou no fim), com a pontuação e a categoria do pedido. Depois você pode editar à vontade.</p>'+html+
+   '<label class="req-bank"><input type="checkbox" id="req-bank"> Guardar também no banco de questões</label>'+
+   '<div class="account-actions">'+button('request-import','download','Importar '+questions.length+(questions.length===1?' questão':' questões'),'class="primary" data-id="'+esc(rid)+'"'+(r.doc_id!==doc().id?' disabled':''))+button('requests',null,'Voltar')+'</div>'+
+   (r.doc_id!==doc().id?'<p class="warning">Este pedido é de outra avaliação. Abra “'+esc(r.doc_title)+'” para importar.</p>':'')+'</div>');
+  dialog.dataset.view='request-review';
+ }catch(e){show('Questões recebidas','<p class="warning">'+esc(e.message)+'</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');}
+}
+async function importRequest(rid){
+ const rc=reviewCache;
+ if(!rc||rc.r.id!==rid||rc.r.doc_id!==doc().id)return;
+ const toBank=dialog.querySelector('#req-bank')?.checked;
+ const current=item();
+ dialog.close();
+ if(inline)finishInline({silent:true});
+ store.change(s=>{
+  const d=s.docs.find(x=>x.id===s.active);
+  s.assets??=[];s.assets.push(...rc.assets);
+  const at=current?d.items.findIndex(i=>i.id===current.id):-1;
+  d.items.splice(at<0?d.items.length:at+1,0,...rc.questions);
+  if(toBank){
+   s.bank??=[];
+   for(const q of rc.questions){
+    const copy=cloneWithNewIds(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
+    delete copy.categoryId;
+    copy.bankMeta={savedAt:new Date().toISOString(),from:d.title,by:rc.inv.name||'',category:cat?{name:cat.name,color:cat.color}:null};
+    s.bank.unshift(copy);
+   }
+  }
+ });
+ selected=rc.questions[0]?.id||selected;
+ render();
+ if(rc.questions[0])goToItem(rc.questions[0].id);
+ notice=rc.questions.length+(rc.questions.length===1?' questão importada':' questões importadas')+' de '+(rc.inv.name||'convidado')+'.';
+ reviewCache=null;
+ try{
+  const u=await client.updateRequest(rid,{status:'imported',imported_at:new Date().toISOString()});
+  if(u)reqCache.requests=reqCache.requests.map(r=>r.id===rid?u:r);
+ }catch(e){notice+=' Não foi possível marcar o pedido como importado ('+e.message+').';}
+ paintNav();paintReceived();paintStatus();
+}
+async function cancelRequest(rid){
+ if(!confirm('Cancelar este pedido? A pessoa deixa de vê-lo no link dela.'))return;
+ try{
+  const u=await client.updateRequest(rid,{status:'cancelled'});
+  if(u)reqCache.requests=reqCache.requests.map(r=>r.id===rid?u:r);
+  paintNav();paintReceived();showRequests();
+ }catch(e){alert(e.message);}
+}
+
 // ---- Colar questões de texto ----
 function showPaste(text=''){
  show('Colar questões de texto','<form id="paste-form" class="paste-form">'+
@@ -3940,7 +4156,9 @@ store.persist().catch(()=>{});
 if(client){
  paintAccount();
  paintGate();
- if(client.user)sync.run();
+ if(client.user){sync.run();loadRequests();}
+ setInterval(()=>{if(client.user&&document.visibilityState==='visible')loadRequests();},60000);
+ window.addEventListener('focus',()=>{if(client.user)loadRequests();});
  const again=()=>{if(document.visibilityState!=='visible')return;if(client.user&&!dragged&&!inline)sync.run();sendPresence();pollPresence();};
  setInterval(again,15000);
  setInterval(()=>{if(client.user&&document.visibilityState==='visible')pollPresence();},6000);

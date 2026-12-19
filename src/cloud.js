@@ -1,6 +1,8 @@
 // Acesso ao Supabase pela API REST (sem bibliotecas extras).
 const SESSION='prancheta.cloud.session';
 const TABLE='/rest/v1/workspace_items';
+const INVITES='/rest/v1/question_invites',REQUESTS='/rest/v1/question_requests';
+const REQUEST_FIELDS='id,invite_token,doc_id,doc_title,items,message,due,status,submitted_at,imported_at,created_at,created_by';
 
 export class CloudError extends Error{
  constructor(message,status=0,code=''){super(message);this.status=status;this.code=code;}
@@ -82,6 +84,29 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
   // Histórico de versões (tabela workspace_history, preenchida pelo banco a cada gravação).
   history:key=>rest('GET','?key=eq.'+eq(key)+'&select=id,version,updated_by,updated_at&order=updated_at.desc&limit=150',undefined,undefined,'/rest/v1/workspace_history'),
   historyVersion:hid=>rest('GET','?id=eq.'+Number(hid)+'&select=data',undefined,undefined,'/rest/v1/workspace_history').then(r=>r[0]?.data),
-  remove:(k,version)=>rest('DELETE','?key=eq.'+eq(k)+'&version=eq.'+version,undefined,'return=representation').then(r=>r[0]||null)
+  remove:(k,version)=>rest('DELETE','?key=eq.'+eq(k)+'&version=eq.'+version,undefined,'return=representation').then(r=>r[0]||null),
+  // Pedidos de questões a outros professores (tabelas question_invites e question_requests).
+  listInvites:()=>rest('GET','?select=token,name,email,active,created_at&order=name',undefined,undefined,INVITES),
+  saveInvite:invite=>rest('POST','?on_conflict=token',invite,'resolution=merge-duplicates,return=representation',INVITES).then(r=>r[0]),
+  listRequests:()=>rest('GET','?select='+REQUEST_FIELDS+'&order=created_at.desc&limit=500',undefined,undefined,REQUESTS),
+  getRequest:rid=>rest('GET','?id=eq.'+eq(rid)+'&select='+REQUEST_FIELDS+',submission',undefined,undefined,REQUESTS).then(r=>r[0]||null),
+  createRequest:req=>rest('POST','',req,'return=representation',REQUESTS).then(r=>r[0]),
+  updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null)
  };
+}
+
+// Funções abertas a quem não tem conta (página do convidado): só a chave pública do projeto.
+export async function publicRpc({url,key},name,args,{fetch:http=(...a)=>globalThis.fetch(...a)}={}){
+ let root=String(url||'').trim();
+ try{root=new URL(root).origin;}catch{root=root.replace(/\/+$/,'');}
+ let res;
+ try{res=await http(root+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(args)});}
+ catch{throw new CloudError('Sem conexão com o servidor. Confira a internet e tente de novo.',0,'offline');}
+ const data=res.status===204?null:await res.json().catch(()=>null);
+ if(!res.ok){
+  const msg=String(data?.message||'');
+  if(res.status===404||data?.code==='PGRST202')throw new CloudError('O sistema de pedidos ainda não foi ativado. Avise quem enviou o link.',404,data?.code||'');
+  throw new CloudError(/^[A-ZÁÉÍÓÚ]/.test(msg)&&!/[{}]/.test(msg)?msg:explain(res.status,data),res.status,data?.code||'');
+ }
+ return data;
 }
