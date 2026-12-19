@@ -1013,3 +1013,6 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .cat-order li:first-child [data-action=cat-up],.cat-order li:last-child [data-action=cat-down]{visibility:hidden}
 .cat-order.auto [data-action=cat-up],.cat-order.auto [data-action=cat-down]{display:none}
 .cat-order.auto{opacity:.75}
+
+/* Espaço depois do parágrafo (quebra de linha no texto) */
+.pgap{display:block;height:var(--pgap,0pt)}

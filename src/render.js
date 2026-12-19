@@ -30,7 +30,9 @@ export const hyphenateText=text=>hyphenateSync(text,{minWordLength:6});
 export function rich(value,hyphenate=false){
  const parts=String(value??'').split(/(\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
  const text=hyphenate?hyphenatedRich:safeRich;
- return parts.map((p,i)=>i%2?math(unescapeTex(p.startsWith('\\(')?p.slice(2,-2):p.slice(1,-1)),false):text(p)).join('');
+ // Fim de parágrafo (quebra de linha seguida de texto): marca invisível que recebe o espaço depois do
+ // parágrafo (variável --pgap, definida em cada questão ou bloco de texto).
+ return parts.map((p,i)=>i%2?math(unescapeTex(p.startsWith('\\(')?p.slice(2,-2):p.slice(1,-1)),false):text(p).replace(/\n(?=[^\n])/g,'\n<span class="pgap"></span>')).join('');
 }
 const paragraphStyle=b=>['center','right','justify'].includes(b.textAlign)?' style="text-align:'+b.textAlign+'"':'';
 export function renderBlock(b,state){
@@ -193,6 +195,7 @@ export function itemElement(item,state,t,index,selected,start=0,end){
  el.style.fontSize=l.size?clamp(l.size,7,45)+'pt':'';
  el.style.marginBottom=l.spacing!=null?clamp(l.spacing,0,40)+'mm':'';
  if(l.color)el.style.color=l.color;
+ if(item.kind==='question'||['text','callout','support'].includes(item.type))el.style.setProperty('--pgap',(item.paraSpace??6)+'pt');
  if(l.background)el.style.backgroundColor=l.background;
  if(l.border)el.style.border='1px solid var(--primary)';
  if(item.kind==='question'){

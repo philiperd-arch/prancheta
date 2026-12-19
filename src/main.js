@@ -3933,7 +3933,9 @@ function paintRibbon(){
  paintRibbon.lastWhere=[focusedOptionId(),currentStatementIndex(),focusedSubitem()].join('|');
  const para=Object.entries(alignments).map(([key,[title,lines]])=>ribbonButton('rb-align',alignIcon(lines),title,'data-value="'+key+'" '+off(paragraph),paragraph&&align===key)).join('')+
   '<span class="rb-sep"></span>'+ribbonButton('rb-hyphen','<span class="rb-text">hi‑fen</span>','Hifenização automática',off(paragraph),paragraph&&it.hyphenate!==false)+
-  '<label class="rb-field" title="Tamanho da letra deste item'+(pt?' (no cursor: '+ptText(pt)+')':'')+'"><span class="rb-a">A<small>A</small></span><select id="rb-size" '+off(editable)+'>'+sizes.map(([v,t])=>'<option value="'+v+'"'+(v===size?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+  '<label class="rb-field" title="Tamanho da letra deste item'+(pt?' (no cursor: '+ptText(pt)+')':'')+'"><span class="rb-a">A<small>A</small></span><select id="rb-size" '+off(editable)+'>'+sizes.map(([v,t])=>'<option value="'+v+'"'+(v===size?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+  // Espaço depois de cada parágrafo (Enter) do texto deste item.
+  '<label class="rb-field" title="Espaço depois de cada parágrafo"><span class="rb-a">¶</span><select id="rb-para" '+off(paragraph)+'>'+[[0,'Sem espaço'],[3,'3 pt'],[6,'6 pt'],[12,'12 pt']].map(([v,t])=>'<option value="'+v+'"'+(paragraph&&(it.paraSpace??6)===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
  const edit=(inline?ribbonButton('rb-done',icon('check')+'<span>Concluir</span>','Concluir a edição do texto (Esc)','data-primary'):ribbonButton('rb-edit',icon('pencil')+'<span>Editar</span>','Editar o texto direto na folha (ou dê dois cliques)',off(editable)))+
   '';
  bar.innerHTML=rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+contextGroups(it)+rbGroup('Inserir',insertGroup(isQuestion))+rbGroup('Edição',edit);
@@ -4031,6 +4033,7 @@ get('#ribbon').addEventListener('change',e=>{
  if(e.target.id==='rb-math'&&at!=null)mutateItem(q=>{q.statement[at].content=e.target.value;});
  if(e.target.id==='rb-sub-points'&&sub!=null)mutateItem(q=>{q.subitems[sub].points=Math.max(0,Number(e.target.value)||0);});
  if(e.target.id==='rb-sub-lines'&&sub!=null)mutateItem(q=>{q.subitems[sub].lines=Math.max(0,Math.min(35,Math.round(Number(e.target.value)||0)));});
+ if(e.target.id==='rb-para')mutateItem(x=>{const v=Number(e.target.value);if(v===6)delete x.paraSpace;else x.paraSpace=v;});
  if(e.target.id==='rb-size')mutateItem(x=>{x.layout={...(x.layout||{})};if(e.target.value)x.layout.size=Number(e.target.value);else delete x.layout.size;});
 });
 // ---- Barra de formatação ----
