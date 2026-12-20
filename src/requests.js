@@ -1,7 +1,7 @@
 // Pedidos de questões a outros professores: regras usadas pelo editor e pela página do convidado.
 //
 // Pedido (question_requests): { id, docTitle, items:[Item], message, due, status, submission }
-//   Item: { id, discipline, course, count, type:'multiple_choice'|'essay'|'any', points, categoryId, notes }
+//   Item: { id, discipline, course, year, count, type:'multiple_choice'|'essay'|'any', points, categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected }
 import {question,option,block,id} from './models.js';
@@ -102,7 +102,8 @@ export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 export function itemLabel(it){
  const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
- return what+' de '+(it.discipline||'disciplina a combinar')+(it.course?' – '+it.course:'')+(it.points?', '+String(it.points).replace('.',',')+' pt cada':'');
+ const where=[it.course,it.year].filter(Boolean).join(' · ');
+ return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'')+(it.points?', '+String(it.points).replace('.',',')+' pt cada':'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 
@@ -116,7 +117,9 @@ export function inviteMail({name,email},requests,link,from=''){
   for(const it of r.items||[])lines.push('   – '+itemLabel(it)+(it.notes?'. '+it.notes:''));
   if(r.message)lines.push('   '+r.message);
  }
- lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. Não precisa criar conta:','',link,'','O link é pessoal: por favor, não repasse.','','Obrigado!'+(from?'\n'+from:''));
+ const total=open.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
+ if(total)lines.push('','Total: '+plural(total,'questão','questões')+'.');
+ lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. O link é individual e não exige cadastro nem senha:','',link,'','Por favor, não repasse o link.','','Obrigado!'+(from?'\n'+from:''));
  const subject='Pedido de questões'+(open.length===1?' – '+(open[0].docTitle||''):'');
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
@@ -151,6 +154,25 @@ export function checkSubmission(request,submission){
  return {ok:items.length>0&&items.every(i=>i.ok),items};
 }
 
+// Envio com as edições do editor (review[chave].edited) no lugar das questões originais.
+// O original continua guardado em submission; só a cópia usada para revisar e importar muda.
+export function withEdits(request){
+ const sub=structuredClone(request?.submission||{items:[]});
+ for(const s of sub.items||[])(s.questions||[]).forEach((q,i)=>{
+  const ed=request?.review?.[questionKey(q,s.itemId,i)]?.edited;
+  if(ed)s.questions[i]={...ed,id:q.id};
+ });
+ return sub;
+}
+// Questão do envio → texto no formato de colar questões (alternativa correta com *), para editar.
+export const sentQuestionText=q=>'1) '+(q.statement||'')+(q.options||[]).map((o,k)=>'\n'+'abcdefgh'[k]+') '+(o.text||'')+(o.correct?' *':'')).join('');
+// Texto editado → questão do envio. Imagens e resposta esperada continuam as da questão original.
+export function editedQuestion(original,text){
+ const p=parseMarked(text)[0];
+ if(!p)return null;
+ const options=(p.options||[]).map((o,k)=>({text:o.text,correct:!!o.correct,image:original?.options?.[k]?.image||null}));
+ return {type:options.length?(options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice'):'essay',statement:p.statement,images:[...(original?.images||[])],options,expected:original?.expected||''};
+}
 // Converte o envio em questões do editor. Todo texto vindo do convidado entra como texto puro.
 export function submissionToEditor(request,submission,{only=null}={}){
  const pics=submission?.images||{},assets=[],made=new Map();
@@ -187,6 +209,8 @@ export function submissionToEditor(request,submission,{only=null}={}){
    if(it.discipline)q.disciplineId=it.discipline;
    if(it.categoryId)q.categoryId=it.categoryId;
    q.requestInfo={requestId:request.id,itemId:it.id,key,from:request.inviteName||''};
+   // Autoria: quem escreveu a questão (fica nas propriedades da questão, não sai na prova).
+   if(request.inviteName||request.inviteEmail)q.author={name:request.inviteName||'',email:request.inviteEmail||'',at:request.submittedAt||null};
    questions.push(q);
   }
  }

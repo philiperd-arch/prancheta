@@ -1,0 +1,143 @@
+// Simulados colaborativos: cadastros (cursos, anos, turmas, disciplinas, professores com vínculos),
+// montagem do simulado, sugestão de professores, contadores e ordem de importação.
+// Tudo aqui é lógica pura (sem tela), usada pelo editor e testada em tests/simulado.test.js.
+//
+// Cadastro (store.data.catalog, sincronizado como as outras partes compartilhadas):
+//   { courses:[{id,name}], years:[{id,name}], classes:[{id,name,courseId,yearId}],
+//     disciplines:[{id,name,color}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId}]}] }
+// Plano do simulado (doc.plan): { parts:[{id, disciplineId, count, teacherId, categoryId, requestId, itemId}] }
+//   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
+
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+export const DEFAULT_COURSES=['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável'];
+export const DEFAULT_YEARS=['1º ano','2º ano','3º ano'];
+const PALETTE=['#1f6fd1','#e8590c','#2b8a3e','#c2255c','#7048e8','#0c8599','#e67700','#5c940d','#a61e4d','#364fc7'];
+
+// Cadastro inicial. Os códigos são fixos (c-, y-, d- + nome) para dois navegadores criarem o mesmo cadastro sem duplicar.
+export function defaultCatalog(disciplineNames=[]){
+ return {
+  courses:DEFAULT_COURSES.map(name=>({id:'c-'+slug(name),name})),
+  years:DEFAULT_YEARS.map(name=>({id:'y-'+slug(name),name})),
+  classes:[],
+  disciplines:[...new Set(disciplineNames.map(n=>String(n).trim()).filter(Boolean))].map((name,i)=>({id:'d-'+slug(name),name,color:PALETTE[i%PALETTE.length]})),
+  teachers:[]
+ };
+}
+// Completa um cadastro antigo ou parcial (listas que faltam).
+export function normalizeCatalog(c,disciplineNames=[]){
+ const base=defaultCatalog(disciplineNames);
+ if(!c||typeof c!=='object')return base;
+ const out={...c};
+ for(const k of Object.keys(base))if(!Array.isArray(out[k]))out[k]=base[k];
+ out.teachers=out.teachers.map(t=>({...t,links:Array.isArray(t.links)?t.links:[]}));
+ return out;
+}
+export const byId=(list,id)=>(list||[]).find(x=>x.id===id)||null;
+export const nameOf=(list,id)=>byId(list,id)?.name||'';
+// Ano curto para tabelas e e-mails: "3º ano" → "3º".
+export const shortYear=name=>String(name||'').replace(/\s*ano$/i,'');
+export const newId=prefix=>prefix+'-'+Math.random().toString(36).slice(2,10);
+export const nextColor=used=>PALETTE.find(c=>!used.includes(c))||PALETTE[used.length%PALETTE.length];
+
+// Item cadastrado que ainda é usado em algum lugar (para não apagar sem querer).
+export function usage(catalog,kind,id){
+ const t=catalog.teachers||[];
+ if(kind==='courses')return t.filter(x=>x.links.some(l=>l.courseId===id)).length+(catalog.classes||[]).filter(c=>c.courseId===id).length;
+ if(kind==='years')return t.filter(x=>x.links.some(l=>l.yearId===id)).length+(catalog.classes||[]).filter(c=>c.yearId===id).length;
+ if(kind==='disciplines')return t.filter(x=>x.links.some(l=>l.disciplineId===id)).length;
+ return 0;
+}
+
+// Professores sugeridos para uma disciplina: primeiro quem tem o vínculo exato (curso, ano e disciplina),
+// depois quem dá a disciplina no mesmo curso, depois em qualquer curso.
+export function suggestTeachers(catalog,{courseId,yearId,disciplineId}){
+ const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).map(l=>(l.courseId===courseId?2:0)+(l.yearId===yearId?1:0)+1));
+ return (catalog.teachers||[]).map(t=>({t,s:score(t)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.t.name.localeCompare(b.t.name,'pt-BR')).map(x=>({...x.t,exact:x.s===4}));
+}
+// Disciplinas vinculadas a um curso e ano (as que entram por padrão num simulado novo).
+export function disciplinesFor(catalog,courseId,yearId){
+ const ids=new Set((catalog.teachers||[]).flatMap(t=>t.links).filter(l=>l.courseId===courseId&&l.yearId===yearId).map(l=>l.disciplineId));
+ return (catalog.disciplines||[]).filter(d=>ids.has(d.id));
+}
+export const planTotal=plan=>(plan?.parts||[]).reduce((a,p)=>a+(Math.max(0,Number(p.count)||0)),0);
+
+// Pedidos que o plano gera: um por professor (com uma linha por disciplina), só das partes ainda não pedidas.
+export function requestsFromPlan(plan,catalog,{courseId,yearId}){
+ const course=nameOf(catalog.courses,courseId),year=nameOf(catalog.years,yearId);
+ const by=new Map();
+ for(const p of plan?.parts||[]){
+  if(p.requestId||!p.teacherId||!(Number(p.count)>0))continue;
+  const t=byId(catalog.teachers,p.teacherId);if(!t)continue;
+  if(!by.has(t.id))by.set(t.id,{teacher:t,items:[]});
+  by.get(t.id).items.push({partId:p.id,item:{id:p.itemId||newId('i'),discipline:nameOf(catalog.disciplines,p.disciplineId),course,year,count:Math.min(30,Number(p.count)),type:p.type||'multiple_choice',points:p.points??null,categoryId:p.categoryId||null,notes:p.notes||''}});
+ }
+ return [...by.values()];
+}
+
+// ---------- Central de convites ----------
+// Pedido ainda não avisado: criado depois do último envio do convite (ou o convite nunca foi enviado).
+export const pendingSend=(r,inv)=>r.status==='open'&&(!inv?.sent_at||String(r.created_at||'')>String(inv.sent_at));
+export function groupByTeacher(requests,invites,{onlyPending=true}={}){
+ const out=[];
+ for(const inv of invites||[]){
+  if(inv.active===false)continue;
+  const mine=(requests||[]).filter(r=>r.invite_token===inv.token&&r.status!=='cancelled'&&(onlyPending?pendingSend(r,inv):r.status==='open'));
+  if(!mine.length)continue;
+  const lines=mine.flatMap(r=>(r.items||[]).map(it=>({request:r,item:it})));
+  out.push({invite:inv,requests:mine,lines,total:lines.reduce((a,l)=>a+(Number(l.item.count)||0),0)});
+ }
+ return out.sort((a,b)=>a.invite.name.localeCompare(b.invite.name,'pt-BR'));
+}
+
+// ---------- Contadores ----------
+// Por linha de pedido: solicitadas, elaboradas (prontas no portal, ainda não enviadas), recebidas, aprovadas, importadas.
+export function itemCounters(request,item){
+ const want=Math.max(0,Number(item.count)||0);
+ const sent=(request.submission?.items||[]).find(s=>s.itemId===item.id)?.questions;
+ const keys=sent?sent.map((q,i)=>q?.id||item.id+':'+i):Object.keys(request.review||{}).filter(k=>(request.review[k]?.itemId||'')===item.id);
+ const received=['submitted','reviewed','correction','imported'].includes(request.status)?(sent?sent.length:Number(request.received?.[item.id]??want)):0;
+ const st=k=>request.review?.[k]?.status||'pending';
+ const approved=keys.filter(k=>['approved','imported'].includes(st(k))).length;
+ const imported=keys.filter(k=>st(k)==='imported').length;
+ const drafted=request.status==='open'?Math.min(want,Number(request.progress?.[item.id])||0):received;
+ return {requested:want,drafted,received,approved,imported};
+}
+export function sumCounters(list){
+ const z={requested:0,drafted:0,received:0,approved:0,imported:0};
+ for(const c of list)for(const k in z)z[k]+=c[k]||0;
+ return z;
+}
+// Situação de uma linha: Pendente, Em elaboração, Recebido (e as da revisão).
+export function partStatus(request,item,invite){
+ if(!request)return 'unrequested';
+ if(request.status==='cancelled')return 'cancelled';
+ if(request.status==='open'){
+  const c=itemCounters(request,item);
+  return c.drafted>0||invite?.editing_at?'editing':'pending';
+ }
+ return request.status==='correction'?'correction':request.status==='imported'?'imported':'received';
+}
+export const PART_STATUS={unrequested:'Sem pedido',pending:'Pendente',editing:'Em elaboração',received:'Recebido',correction:'Correção pedida',imported:'Importado',cancelled:'Cancelado'};
+
+// ---------- Importação em lote ----------
+// Junta as questões novas à lista da prova.
+//  group: cada questão entra logo depois da última questão da mesma categoria (ou no fim, na ordem das disciplinas);
+//  interleave: as novas entram no fim, alternando as disciplinas (1ª de cada, 2ª de cada…);
+//  manual: as novas entram no fim, na ordem em que chegaram (depois é só arrastar).
+export function placeImported(items,fresh,mode='group'){
+ const out=[...items];
+ if(mode==='interleave'){
+  const groups=new Map();
+  for(const q of fresh){const k=q.categoryId||q.requestInfo?.itemId||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q);}
+  const lists=[...groups.values()],max=Math.max(0,...lists.map(l=>l.length));
+  for(let i=0;i<max;i++)for(const l of lists)if(l[i])out.push(l[i]);
+  return out;
+ }
+ if(mode==='manual')return [...out,...fresh];
+ for(const q of fresh){
+  let at=-1;
+  if(q.categoryId)for(let i=out.length-1;i>=0;i--)if(out[i].kind==='question'&&out[i].categoryId===q.categoryId){at=i;break;}
+  if(at<0)out.push(q);else out.splice(at+1,0,q);
+ }
+ return out;
+}

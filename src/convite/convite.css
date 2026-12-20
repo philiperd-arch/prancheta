@@ -86,3 +86,32 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .summary ul{margin:2px 0;padding-left:16px}
 .summary li.ok{color:#1c6b3b}
 .summary .total{list-style:none;margin-left:-18px;margin-top:4px;font-size:15px}
+/* Progresso geral grande (7/15) e situação */
+.overall-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.overall .big{font-size:28px;line-height:1;color:#173d5e}
+.chip.pending{background:#e8eef3;color:#4b6274}.chip.editing{background:#fff1df;color:#8a5200}.chip.done{background:#e6f4ea;color:#1c6b3b}
+/* Cartões das solicitações: curso · ano, disciplina e contagem */
+.contrib h2{margin:0 0 10px}
+.contrib-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.contrib-card{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;background:#fff;border:1px solid #d6e0e8;border-radius:10px;padding:10px 64px 10px 12px;cursor:pointer;color:#1c2b36}
+.contrib-card:hover{border-color:#9fb8cc}
+.contrib-card.on{border-color:#1f6fd1;box-shadow:0 0 0 2px rgba(31,111,209,.18)}
+.contrib-card small{color:#647b8e;font-size:12px}
+.contrib-card b{font-size:15px}
+.contrib-card .count{position:absolute;top:10px;right:10px}
+.count.zero{background:#e8eef3;color:#4b6274}.count.part{background:#fff1df;color:#8a5200}
+/* Linha escolhida: questões adicionadas e o quadro para colar */
+.editor .added-title{margin:16px 0 6px;font-size:15px}
+.q-tools{margin-left:auto;display:flex;gap:2px}
+.q-tools .del-q{margin-left:0}
+.edit-q{border:0;background:none;color:#1f6fd1;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 6px;border-radius:6px}
+.edit-q:hover{background:#e3eefb}
+.composer{margin-top:16px;border-top:1px solid #e3eaf0;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.composer.editing{background:#f4f8fb;border:1px solid #9fb8cc;border-radius:10px;padding:12px}
+.composer textarea{width:100%;box-sizing:border-box}
+.compose-preview{border:1px dashed #c9d6e0;border-radius:10px;padding:8px 10px;background:#fbfdfe}
+.compose-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.compose-actions button{font:inherit;border:1px solid #c9d6e0;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+.compose-actions button.primary{background:#1f6fd1;border-color:#1f6fd1;color:#fff;font-weight:700}
+.compose-actions button[aria-pressed="true"]{background:#e3eefb;border-color:#9fb8cc}
+.muted.small{font-size:12.5px;margin:0}

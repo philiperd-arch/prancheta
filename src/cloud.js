@@ -2,7 +2,7 @@
 const SESSION='prancheta.cloud.session';
 const TABLE='/rest/v1/workspace_items';
 const INVITES='/rest/v1/question_invites',REQUESTS='/rest/v1/question_requests';
-const REQUEST_FIELDS='id,invite_token,doc_id,doc_title,items,message,due,status,review,submitted_at,imported_at,created_at,created_by';
+const REQUEST_FIELDS='id,invite_token,doc_id,doc_title,items,message,due,status,review,progress,received,submitted_at,imported_at,created_at,created_by';
 
 export class CloudError extends Error{
  constructor(message,status=0,code=''){super(message);this.status=status;this.code=code;}

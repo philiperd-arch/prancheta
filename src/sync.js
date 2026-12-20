@@ -3,7 +3,7 @@
 // Cada parte tem uma versão no servidor; quando os dois lados mudam a mesma parte,
 // as alterações são juntadas item a item (questões, blocos, alternativas) pelo ID.
 
-export const SHARED=['bank','templates','assets','diagrams','disciplines','topics','trash'];
+export const SHARED=['bank','templates','assets','diagrams','disciplines','topics','trash','catalog'];
 const json=v=>v===undefined?undefined:JSON.stringify(v);
 const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const idList=a=>Array.isArray(a)&&a.every(x=>isObj(x)&&typeof x.id==='string');

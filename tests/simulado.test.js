@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage} from '../src/simulado.js';
+import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
+
+const cat=()=>{
+ const c=defaultCatalog(['Comandos Elétricos','Eletrônica de Potência','Eletricidade Básica']);
+ const [ele,aut]=c.courses,[,y2,y3]=c.years,[cmd,pot,bas]=c.disciplines;
+ c.teachers=[
+  {id:'tA',name:'Professor A',email:'a@x.br',links:[{id:'l1',courseId:ele.id,yearId:y3.id,disciplineId:cmd.id},{id:'l2',courseId:aut.id,yearId:y2.id,disciplineId:bas.id}]},
+  {id:'tB',name:'Professor B',email:'b@x.br',links:[{id:'l3',courseId:aut.id,yearId:y3.id,disciplineId:cmd.id}]},
+  {id:'tC',name:'Professor C',email:'c@x.br',links:[{id:'l4',courseId:ele.id,yearId:y3.id,disciplineId:pot.id}]}
+ ];
+ return {c,ele,aut,y2,y3,cmd,pot,bas};
+};
+
+test('cadastro inicial: cursos, anos e disciplinas com códigos fixos; completa cadastros parciais',()=>{
+ const a=defaultCatalog(['Comandos Elétricos']),b=defaultCatalog(['Comandos Elétricos']);
+ assert.deepEqual(a,b);
+ assert.deepEqual(a.courses.map(x=>x.name),['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável']);
+ assert.deepEqual(a.years.map(x=>x.name),['1º ano','2º ano','3º ano']);
+ assert.equal(a.disciplines[0].id,'d-comandos-eletricos');
+ const n=normalizeCatalog({courses:[{id:'x',name:'Mecânica'}],teachers:[{id:'t',name:'T'}]});
+ assert.equal(n.courses.length,1);assert.equal(n.years.length,3);assert.deepEqual(n.teachers[0].links,[]);
+});
+
+test('sugestão de professor: vínculo exato primeiro, depois mesmo curso, depois só a disciplina',()=>{
+ const {c,ele,aut,y3,cmd,pot}=cat();
+ const s=suggestTeachers(c,{courseId:ele.id,yearId:y3.id,disciplineId:cmd.id});
+ assert.deepEqual(s.map(t=>t.name),['Professor A','Professor B']);
+ assert.equal(s[0].exact,true);assert.equal(s[1].exact,false);
+ assert.deepEqual(suggestTeachers(c,{courseId:aut.id,yearId:y3.id,disciplineId:cmd.id}).map(t=>t.name),['Professor B','Professor A']);
+ assert.deepEqual(suggestTeachers(c,{courseId:aut.id,yearId:y3.id,disciplineId:pot.id}).map(t=>t.name),['Professor C']);
+ assert.deepEqual(disciplinesFor(c,ele.id,y3.id).map(d=>d.name),['Comandos Elétricos','Eletrônica de Potência']);
+ assert.equal(usage(c,'disciplines',cmd.id),2);
+});
+
+test('plano: total automático e um pedido por professor, só das partes ainda não pedidas',()=>{
+ const {c,ele,y3,cmd,pot}=cat();
+ const plan={parts:[{id:'p1',disciplineId:cmd.id,count:5,teacherId:'tA'},{id:'p2',disciplineId:pot.id,count:4,teacherId:'tA'},{id:'p3',disciplineId:pot.id,count:3,teacherId:'tC',requestId:'r9'},{id:'p4',disciplineId:cmd.id,count:2,teacherId:''}]};
+ assert.equal(planTotal(plan),14);
+ const g=requestsFromPlan(plan,c,{courseId:ele.id,yearId:y3.id});
+ assert.equal(g.length,1);assert.equal(g[0].teacher.name,'Professor A');
+ assert.deepEqual(g[0].items.map(x=>[x.partId,x.item.discipline,x.item.course,x.item.year,x.item.count]),[['p1','Comandos Elétricos','Eletrotécnica','3º ano',5],['p2','Eletrônica de Potência','Eletrotécnica','3º ano',4]]);
+});
+
+test('central: pedidos agrupados por professor, de provas, cursos e anos diferentes; só os não avisados',()=>{
+ const inv=[{token:'A',name:'Professor A',sent_at:'2026-12-10T00:00:00Z'},{token:'B',name:'Professor B'},{token:'C',name:'Professor C',active:false}];
+ const req=[
+  {id:'1',invite_token:'A',status:'open',created_at:'2026-12-01T00:00:00Z',items:[{id:'i',count:5}]},
+  {id:'2',invite_token:'A',status:'open',created_at:'2026-12-15T00:00:00Z',doc_id:'s2',items:[{id:'i',count:5,course:'Automação Industrial',year:'2º ano'},{id:'j',count:5}]},
+  {id:'3',invite_token:'B',status:'open',created_at:'2026-12-15T00:00:00Z',items:[{id:'i',count:4}]},
+  {id:'4',invite_token:'B',status:'submitted',created_at:'2026-12-15T00:00:00Z',items:[{id:'i',count:4}]},
+  {id:'5',invite_token:'C',status:'open',items:[{id:'i',count:1}]}
+ ];
+ assert.equal(pendingSend(req[0],inv[0]),false);assert.equal(pendingSend(req[1],inv[0]),true);
+ const g=groupByTeacher(req,inv);
+ assert.deepEqual(g.map(x=>[x.invite.name,x.lines.length,x.total]),[['Professor A',2,10],['Professor B',1,4]]);
+});
+
+test('contadores: solicitadas, elaboradas, recebidas, aprovadas e importadas; situação da linha',()=>{
+ const it={id:'i1',count:5};
+ const open={status:'open',items:[it],progress:{i1:3},review:{}};
+ assert.deepEqual(itemCounters(open,it),{requested:5,drafted:3,received:0,approved:0,imported:0});
+ assert.equal(partStatus(open,it,{}),'editing');
+ assert.equal(partStatus({...open,progress:{}},it,{}),'pending');
+ const got={status:'reviewed',items:[it],received:{i1:5},review:{a:{status:'approved',itemId:'i1'},b:{status:'imported',itemId:'i1'},c:{status:'rejected',itemId:'i1'},d:{status:'approved',itemId:'i2'}}};
+ assert.deepEqual(itemCounters(got,it),{requested:5,drafted:5,received:5,approved:2,imported:1});
+ assert.equal(partStatus(got,it),'received');
+ assert.deepEqual(sumCounters([itemCounters(open,it),itemCounters(got,it)]),{requested:10,drafted:8,received:5,approved:2,imported:1});
+});
+
+test('importação: agrupar por disciplina, intercalar e manual',()=>{
+ const q=(id,cat)=>({id,kind:'question',categoryId:cat});
+ const items=[{id:'t',type:'title'},q('a1','A'),q('b1','B'),q('x','X')];
+ const fresh=[q('a2','A'),q('a3','A'),q('b2','B'),q('c1','C'),q('c2','C')];
+ assert.deepEqual(placeImported(items,fresh,'group').map(x=>x.id),['t','a1','a2','a3','b1','b2','x','c1','c2']);
+ assert.deepEqual(placeImported(items,fresh,'interleave').map(x=>x.id),['t','a1','b1','x','a2','b2','c1','a3','c2']);
+ assert.deepEqual(placeImported(items,fresh,'manual').map(x=>x.id),['t','a1','b1','x','a2','a3','b2','c1','c2']);
+ assert.equal(items.length,4);
+});
+
+test('e-mail do convite: curso, ano, disciplina, quantidade e total',()=>{
+ assert.equal(itemLabel({discipline:'Comandos Elétricos',course:'Eletrotécnica',year:'3º ano',count:5,type:'any'}),'5 questões de Comandos Elétricos – Eletrotécnica · 3º ano');
+ const m=inviteMail({name:'Ana Lima',email:'a@x.br'},[{docTitle:'Simulado',status:'open',items:[{discipline:'Comandos Elétricos',course:'Eletrotécnica',year:'3º ano',count:5,type:'any'},{discipline:'Eletricidade Básica',course:'Automação Industrial',year:'2º ano',count:5,type:'any'}]}],'https://x/convite.html#t');
+ assert.match(m.body,/Eletrotécnica · 3º ano/);assert.match(m.body,/Total: 10 questões\./);assert.match(m.body,/não exige cadastro nem senha/);
+});
+
+test('edição do editor: guarda o original, usa a versão editada e mantém imagens; autoria na importação',()=>{
+ const q={id:'q1',type:'multiple_choice',statement:'Qual é 2+2?',images:['img1'],options:[{text:'3',correct:false},{text:'5',correct:true,image:'img2'}],expected:''};
+ const text=sentQuestionText(q);
+ assert.equal(text,'1) Qual é 2+2?\na) 3\nb) 5 *');
+ const ed=editedQuestion(q,'1) Quanto é 2+2?\na) 3\nb) 4 *\nc) 5');
+ assert.equal(ed.statement,'Quanto é 2+2?');assert.deepEqual(ed.options.map(o=>[o.text,o.correct,o.image]),[['3',false,null],['4',true,'img2'],['5',false,null]]);
+ assert.deepEqual(ed.images,['img1']);
+ const r={id:'r1',items:[{id:'i1',count:1,discipline:'Matemática'}],submission:{items:[{itemId:'i1',questions:[q]}],images:{}},review:{q1:{status:'approved',edited:ed}}};
+ const sub=withEdits(r);
+ assert.equal(sub.items[0].questions[0].statement,'Quanto é 2+2?');assert.equal(sub.items[0].questions[0].id,'q1');
+ assert.equal(r.submission.items[0].questions[0].statement,'Qual é 2+2?');
+ const {questions}=submissionToEditor({...r,inviteName:'Ana',inviteEmail:'a@x.br',submittedAt:'2026-12-01T10:00:00Z'},sub);
+ assert.deepEqual(questions[0].author,{name:'Ana',email:'a@x.br',at:'2026-12-01T10:00:00Z'});
+});

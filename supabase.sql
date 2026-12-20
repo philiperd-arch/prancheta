@@ -189,6 +189,9 @@ alter table public.question_requests add column if not exists history jsonb not 
 alter table public.question_requests drop constraint if exists question_requests_status_check;
 alter table public.question_requests add constraint question_requests_status_check
   check (status in ('open', 'submitted', 'reviewed', 'correction', 'imported', 'cancelled'));
+-- Contagens para o painel do simulado: questões prontas no portal (ainda não enviadas) e recebidas, por linha do pedido.
+alter table public.question_requests add column if not exists progress jsonb not null default '{}';
+alter table public.question_requests add column if not exists received jsonb not null default '{}';
 create index if not exists question_requests_doc on public.question_requests (doc_id);
 create index if not exists question_requests_invite on public.question_requests (invite_token);
 create or replace function public.question_requests_stamp()
@@ -248,6 +251,32 @@ returns void language sql security definer set search_path = public as $$
     and (expires_at is null or expires_at >= current_date);
 $$;
 
+-- Quantas questões vieram em cada linha do pedido: {"id da linha": n}.
+create or replace function public.invite_counts(p_submission jsonb)
+returns jsonb language sql immutable as $$
+  select coalesce(jsonb_object_agg(it->>'itemId', jsonb_array_length(coalesce(it->'questions', '[]'::jsonb))), '{}'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(p_submission->'items') = 'array' then p_submission->'items' else '[]'::jsonb end) it
+  where it->>'itemId' is not null;
+$$;
+-- Página do convidado: quantas questões já estão prontas em cada linha ({"id do pedido": {"id da linha": n}}).
+-- Só vale para pedidos em aberto da própria pessoa; o editor vê "Em elaboração" e as elaboradas no painel.
+create or replace function public.invite_progress(p_token text, p_progress jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare e record; clean jsonb;
+begin
+  if p_progress is null or jsonb_typeof(p_progress) <> 'object' or pg_column_size(p_progress) > 20000 then return; end if;
+  if not exists (select 1 from public.question_invites where token = p_token and active and length(p_token) >= 32
+                 and (expires_at is null or expires_at >= current_date)) then return; end if;
+  update public.question_invites set editing_at = coalesce(editing_at, now()), last_access_at = now() where token = p_token;
+  for e in select key, value from jsonb_each(p_progress) loop
+    if jsonb_typeof(e.value) <> 'object' or e.key !~ '^[0-9a-f-]{36}$' then continue; end if;
+    select coalesce(jsonb_object_agg(k.key, least(greatest((k.value#>>'{}')::numeric, 0), 50)::int), '{}'::jsonb) into clean
+      from jsonb_each(e.value) k where jsonb_typeof(k.value) = 'number';
+    update public.question_requests set progress = clean
+      where id = e.key::uuid and invite_token = p_token and status = 'open';
+  end loop;
+end $$;
+
 -- Página do convidado: envia as questões de um pedido. Depois do envio, tudo fica travado; quando o
 -- editor pede correção de alguma questão, só ela pode mudar (as outras precisam chegar iguais).
 create or replace function public.invite_submit(p_token text, p_request uuid, p_submission jsonb)
@@ -275,7 +304,8 @@ begin
 
   if r.status = 'open' then
     update public.question_requests
-      set submission = p_submission, status = 'submitted', submitted_at = now(), review = '{}'::jsonb
+      set submission = p_submission, status = 'submitted', submitted_at = now(), review = '{}'::jsonb,
+          received = public.invite_counts(p_submission)
       where id = r.id;
   elsif r.status = 'correction' then
     select coalesce(array_agg(key), '{}') into fixing from jsonb_each(r.review) where value->>'status' = 'correction';
@@ -294,6 +324,7 @@ begin
     update public.question_requests
       set history = history || jsonb_build_array(jsonb_build_object('at', r.submitted_at, 'submission', r.submission)),
           submission = p_submission, status = 'submitted', submitted_at = now(),
+          received = public.invite_counts(p_submission),
           review = coalesce((select jsonb_object_agg(key, case when value->>'status' = 'correction'
                      then value || '{"status":"resubmitted"}'::jsonb else value end) from jsonb_each(r.review)), '{}'::jsonb)
       where id = r.id;
@@ -320,10 +351,12 @@ begin
 end $$;
 revoke all on function public.invite_get(text) from public;
 revoke all on function public.invite_touch(text) from public;
+revoke all on function public.invite_progress(text, jsonb) from public;
 revoke all on function public.invite_submit(text, uuid, jsonb) from public;
 revoke all on function public.invite_submit_many(text, jsonb) from public;
 grant execute on function public.invite_get(text) to anon, authenticated;
 grant execute on function public.invite_touch(text) to anon, authenticated;
+grant execute on function public.invite_progress(text, jsonb) to anon, authenticated;
 grant execute on function public.invite_submit(text, uuid, jsonb) to anon, authenticated;
 grant execute on function public.invite_submit_many(text, jsonb) to anon, authenticated;
 
