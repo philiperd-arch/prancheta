@@ -1,6 +1,7 @@
 // Exporta a avaliação para Word (.docx) sem bibliotecas externas: monta o XML do Word e o compacta em ZIP.
 import {questionNumber,questionCount} from './util.js';
 import {score,format} from './models.js';
+import {splitMath} from './mathtext.js';
 
 // ---- ZIP (sem compressão) ----
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -46,11 +47,9 @@ function runs(html,base={}){
  const emit=(text,extra={})=>{
   if(!text)return;
   // $…$ dentro do texto: fórmula em itálico
-  const parts=String(text).split(/(\$[^$]+\$)/);
-  for(const part of parts){
-   if(!part)continue;
-   const math=/^\$[^$]+\$$/.test(part);
-   const t=math?latexText(part.slice(1,-1)):part;
+  for(const part of splitMath(text)){
+   const math=part.tex!=null;
+   const t=math?latexText(part.tex):part.text;
    const pr=[(base.b||st.b)?'<w:b/>':'',(math||base.i||st.i)?'<w:i/>':'',(base.u||st.u)?'<w:u w:val="single"/>':'',st.sub?'<w:vertAlign w:val="subscript"/>':st.sup?'<w:vertAlign w:val="superscript"/>':'',base.size?'<w:sz w:val="'+base.size+'"/>':'',base.color?'<w:color w:val="'+base.color+'"/>':''].join('');
    out.push('<w:r>'+(pr?'<w:rPr>'+pr+'</w:rPr>':'')+'<w:t xml:space="preserve">'+xml(t)+'</w:t></w:r>');
   }

@@ -30,7 +30,7 @@ function serialize(node,lineBreak){
   if(tag==='BR'){out+='\n';return;}
   // Fórmula no meio do texto (editada como um bloco só): volta a ser $LaTeX$.
   if(child.dataset?.preview!=null)return;// prévia temporária da janela de equação
-  if(child.dataset?.tex!=null){out+='$'+escapeText(child.dataset.tex)+'$';return;}
+  if(child.dataset?.tex!=null){const d=child.dataset.display!=null?'$$':'$';out+=d+escapeText(child.dataset.tex)+d;return;}
   if(['SCRIPT','STYLE','META','TITLE','XML'].includes(tag))return;
   let inner=serialize(child,lineBreak);
   const tags=[...new Set([KEEP[tag],...styledTags(child)].filter(Boolean))];

@@ -8,6 +8,7 @@ import {diagramSvg} from './diagrams.js';
 import schoolCrest from './assets/brasao-arnulpho-mattos.png';
 import {clamp,esc,questionCount,questionNumber,safeImage} from './util.js';
 import {institutionalHeader as headerMarkup} from './header.js';
+import {splitMath} from './mathtext.js';
 import {pageMargins,pageSize,resolveMargins} from './margins.js';
 export {clamp,esc,safeImage};
 const safeRich = value => DOMPurify.sanitize(value||'',{ALLOWED_TAGS:['b','strong','i','em','u','br','ul','ol','li','sub','sup','p','div','span'],ALLOWED_ATTR:[]});
@@ -28,11 +29,11 @@ function hyphenatedRich(value){
 // Usada também durante a edição, para a hifenização aparecer enquanto se digita.
 export const hyphenateText=text=>hyphenateSync(text,{minWordLength:6});
 export function rich(value,hyphenate=false){
- const parts=String(value??'').split(/(\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
  const text=hyphenate?hyphenatedRich:safeRich;
+ // $…$ é fórmula no meio da frase; $$…$$, fórmula centralizada numa linha própria (dentro do mesmo texto).
  // Fim de parágrafo (quebra de linha seguida de texto): marca invisível que recebe o espaço depois do
  // parágrafo (variável --pgap, definida em cada questão ou bloco de texto).
- return parts.map((p,i)=>i%2?math(unescapeTex(p.startsWith('\\(')?p.slice(2,-2):p.slice(1,-1)),false):text(p).replace(/\n(?=[^\n])/g,'\n<span class="pgap"></span>')).join('');
+ return splitMath(value).map(p=>p.tex!=null?(p.display?'<span class="math-display">'+math(unescapeTex(p.tex),true)+'</span>':math(unescapeTex(p.tex),false)):text(p.text).replace(/\n(?=[^\n])/g,'\n<span class="pgap"></span>')).join('');
 }
 const paragraphStyle=b=>['center','right','justify'].includes(b.textAlign)?' style="text-align:'+b.textAlign+'"':'';
 export function renderBlock(b,state){
