@@ -21,11 +21,31 @@ const navMatches=(q,name,filter)=>(name+' '+searchText(q)).toLowerCase().normali
 const issueIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.3 21H1.7Z" fill="#ffc915" stroke="#c98a00" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.6v5.2M12 17.9v.1" fill="none" stroke="#3b2a00" stroke-width="2.5" stroke-linecap="round"/></svg>';
 export function paintIssueMarks(issues=navIssues()){
  for(const el of pages.querySelectorAll('.issue-mark'))el.remove();
- if(ui.preview)return;
+ if(ui.preview){closeIssue();return;}
  for(const [itemId,issue] of issues){
-  const heading=pages.querySelector('[data-item="'+CSS.escape(itemId)+'"] .question-heading');
-  heading?.insertAdjacentHTML('afterbegin','<span class="issue-mark" contenteditable="false" role="img" title="'+esc(issue.texts.join('\n'))+'" aria-label="Pendência: '+esc(issue.texts.join(' '))+'">'+issueIcon+'</span>');
+  const art=pages.querySelector('[data-item="'+CSS.escape(itemId)+'"]');
+  if(!art)continue;
+  // Fora da caixa: à esquerda; na última coluna, à direita, para não cobrir o texto da coluna vizinha.
+  const col=art.closest('.paper-column'),cols=col?[...col.parentElement.children].filter(c=>c.classList.contains('paper-column')):[];
+  const right=cols.length>1&&col===cols.at(-1);
+  art.insertAdjacentHTML('beforeend','<button type="button" class="issue-mark'+(right?' at-right':'')+'" data-issue="'+esc(itemId)+'" contenteditable="false" tabindex="-1" title="Clique para ver o que falta" aria-label="Pendência: '+esc(issue.texts.join(' '))+'">'+issueIcon+'</button>');
  }
+}
+// Balão com o motivo da pendência, aberto pelo triângulo da folha ou da lista.
+let issuePop=null;
+export function closeIssue(){if(!issuePop)return false;issuePop.remove();issuePop=null;return true;}
+function showIssue(mark){
+ const itemId=mark.dataset.issue,again=issuePop?.dataset.for===itemId;
+ closeIssue();
+ const issue=navIssues().get(itemId);
+ if(again||!issue)return;
+ const r=mark.getBoundingClientRect(),el=document.createElement('div');
+ el.className='issue-pop';el.dataset.for=itemId;el.setAttribute('role','alert');
+ el.innerHTML='<b>'+issueIcon+esc(itemLabel(itemId))+': o que falta resolver</b><ul>'+issue.texts.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
+ document.body.append(el);issuePop=el;
+ const below=r.bottom+6,h=el.offsetHeight;
+ el.style.left=Math.max(8,Math.min(innerWidth-el.offsetWidth-8,r.left))+'px';
+ el.style.top=(below+h<=innerHeight-8?below:Math.max(8,r.top-h-6))+'px';
 }
 function navIssues(){
  const map=new Map();
@@ -127,7 +147,7 @@ export function paintNav(){
    }
    const hidden=filter&&!navMatches(q,name,filter);
    const issue=issues.get(q.id);
-   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
+   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue" data-issue="'+esc(q.id)+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
   }
   return html+(filter?'<p class="outline-empty"'+(doc().items.some(q=>navMatches(q,itemLabel(q.id),filter))?' hidden':'')+'>Nada encontrado.</p>':'');
  })()+'</div>':'')+button('add','plus','Adicionar bloco','class="add-outline"');
@@ -136,6 +156,18 @@ export function paintNav(){
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initOutline(){
+ // Antes dos outros cliques: o triângulo só mostra o motivo, sem selecionar nem mudar a questão em edição.
+ document.addEventListener('mousedown',e=>{
+  if(e.target.closest?.('[data-issue]')){e.preventDefault();e.stopImmediatePropagation();return;}
+  if(!e.target.closest?.('.issue-pop'))closeIssue();
+ },true);
+ document.addEventListener('click',e=>{
+  const mark=e.target.closest?.('[data-issue]');
+  if(!mark)return;
+  e.preventDefault();e.stopImmediatePropagation();showIssue(mark);
+ },true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&closeIssue()){e.preventDefault();e.stopImmediatePropagation();}},true);
+ get('#canvas').addEventListener('scroll',closeIssue,{passive:true});
  get('#nav').addEventListener('click',e=>{
   const b=e.target.closest('[data-nav-group]');
   if(!b)return;

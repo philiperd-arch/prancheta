@@ -164,6 +164,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 10:38:42 | botão de fechar edição; arrastar a questão pelo rótulo “Questão 1” durante a edição | `src/editor/inline-edit.js`, `src/editor/reorder.js`, `src/styles.css`, `README.md` | A questão ou o texto em edição mostra um × azul no canto que fecha a edição e guarda o que foi digitado (não aparece na pré-visualização nem na impressão). O rótulo “Questão 1” arrasta a questão durante a edição, que continua aberta no lugar novo. [Prompt 166](#prompt-166). |
 | 23/12/2026 | 10:53:58 | equações só no editor visual; pendência com triângulo amarelo na lista e na folha; valor igual e automático na prova de múltipla escolha sem pontos à mostra | `src/editor/math-inline.js`, `src/editor/formula-panel.js`, `src/editor/math-visual-editor.js`, `src/editor/inline-edit.js`, `src/editor/outline.js`, `src/editor/sheet.js`, `src/editor/inspector.js`, `src/editor/document-tools.js`, `src/services.js`, `src/styles.css`, `tests/tools.test.js`, `README.md` | O LaTeX não aparece mais no meio do texto: clique, setas e `$` abrem o editor visual, e o código fica só na janela dele. Pendências aparecem como exclamação num triângulo amarelo na lista e ao lado do número da questão. Com todas as questões objetivas e os pontos ocultos, o valor da avaliação é repartido por igual automaticamente, e a pontuação da questão fica em cinza, sem edição. [Prompt 167](#prompt-167). |
 | 23/12/2026 | 11:55:56 | janela do editor de equações à direita da equação em edição | `src/editor/formula-panel.js`, `README.md` | A janela abre logo à direita da equação, em uma ou duas colunas, e se afasta quando a equação cresce. Sem espaço à direita, fica abaixo ou acima, sem cobrir a equação. Continua podendo ser arrastada pelo título. [Prompt 168](#prompt-168). |
+| 23/12/2026 | 11:58:37 | triângulo de pendência maior, fora da caixa da questão e com o motivo ao clicar | `src/editor/outline.js`, `src/styles.css`, `README.md` | O triângulo da folha ficou maior e fora da caixa: à esquerda da questão ou, na última coluna, à direita, para não cobrir o texto vizinho. Um clique nele (na folha ou na lista) abre um balão com tudo o que falta resolver, sem mudar a seleção nem a edição. [Prompt 169](#prompt-169). |
 
 ## Prompts usados
 
@@ -894,3 +895,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 168
 
 > faça o editor de equações aparecer no lado direito da equação ques está sendo editada
+
+### Prompt 169
+
+> (print da questão com o aviso) A exclamação que indica erro na questão deve ser maior. Faça ela aparecer fora da caixa que mostra a questão. Ao clicar nesse símbolo, deve aparecer a informação explicando o motivo do warning
