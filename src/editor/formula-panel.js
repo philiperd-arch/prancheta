@@ -6,8 +6,8 @@ import {paintStatus} from './account.js';
 import {commitInline,fieldKey,inlineFields,inlineItem} from './inline-edit.js';
 import {mutateItem} from './selection.js';
 import {previewMath} from './ribbon.js';
-import {makeChip} from './math-inline.js';
-import {mvClick,mvInsertCode,mvKey,mvMount,mvPaint} from './math-visual-editor.js';
+import {makeChip,openVisual} from './math-inline.js';
+import {mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvPaint} from './math-visual-editor.js';
 
 const formulaGroups=[
  ['Estruturas',[['\\frac{a}{b}','a⁄b','Fração'],['\\sqrt{x}','√x','Raiz quadrada'],['\\sqrt[n]{x}','ⁿ√x','Raiz de índice n'],['x^{2}','x²','Potência'],['x_{i}','xᵢ','Índice'],['x_{i}^{2}','xᵢ²','Índice e potência'],['\\sum_{i=1}^{n}','Σ','Somatório'],['\\int_{a}^{b}','∫','Integral'],['\\lim_{x \\to 0}','lim','Limite'],['\\left( x \\right)','( )','Parênteses que crescem'],['\\left| x \\right|','|x|','Módulo'],['\\overline{x}','x̄','Barra'],['\\vec{v}','v⃗','Vetor'],['\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}','[ ]','Matriz 2×2'],['\\text{ texto}','T','Texto dentro da fórmula']]],
@@ -61,11 +61,9 @@ function selectionPos(){
  if(!f||f!==fieldOf(r.endContainer)||!f.isConnected)return null;
  return {key:fieldKey(f),start:textPos(f,r.startContainer,r.startOffset),end:textPos(f,r.endContainer,r.endOffset)};
 }
-const chipIndex=chip=>[...fieldOf(chip).querySelectorAll('.math-chip:not([data-preview])')].indexOf(chip);
-function formulaChip(f=formula){
- const field=f?.chipKey&&fieldByKey(f.chipKey);
- return field?.querySelectorAll('.math-chip:not([data-preview])')[f.chipAt]||null;
-}
+export const chipIndex=chip=>[...fieldOf(chip).querySelectorAll('.math-chip:not([data-preview])')].indexOf(chip);
+export const chipAt=(key,at)=>fieldByKey(key)?.querySelectorAll('.math-chip:not([data-preview])')[at]||null;
+const formulaChip=(f=formula)=>f?.chipKey?chipAt(f.chipKey,f.chipAt):null;
 export function openFormula(opts){
  closeFormula(false);
  let pos=null,tex='';
@@ -87,14 +85,11 @@ export function openFormula(opts){
  panel.innerHTML='<div class="fx-head"><b>Equação</b>'+
   (isNew?'<div class="fx-mode" role="radiogroup"><button type="button" data-mode="inline"'+(pos?'':' disabled title="Clique antes num texto da questão"')+'>No texto</button><button type="button" data-mode="block">Equação abaixo</button></div>':'<span class="fx-kind">'+(chip?'No texto':'Equação abaixo')+'</span>')+
   '<button type="button" class="fx-close" title="Cancelar (Esc)" aria-label="Cancelar">×</button></div>'+
-  '<div class="fx-views" role="tablist"><button type="button" data-view="visual" title="Montar a equação com caixas, como no Word">Visual</button><button type="button" data-view="latex" title="Escrever em LaTeX">LaTeX</button></div>'+
   '<div class="mv-editor" tabindex="0" role="textbox" aria-label="Equação (editor visual)"></div>'+
   '<p class="mv-help">Digite direto. <kbd>^</kbd> potência · <kbd>_</kbd> índice · <kbd>/</kbd> fração · <kbd>\\</kbd>nome + espaço (\\alpha, \\sqrt…) · setas e <kbd>Tab</kbd> andam entre as caixas · <kbd>Enter</kbd> conclui</p>'+
-  '<div class="fx-preview" aria-live="polite"></div>'+
   '<div class="fx-tabs">'+formulaGroups.map(([name],i)=>'<button type="button" data-tab="'+i+'"'+(i?'':' class="on"')+'>'+name+'</button>').join('')+'</div>'+
   '<div class="fx-palette"></div>'+
-  '<textarea class="fx-tex" spellcheck="false" rows="3" placeholder="Digite em LaTeX, por exemplo: P = \\frac{V^2}{R}"></textarea>'+
-  '<p class="mv-code-line">LaTeX: <code class="mv-code"></code></p>'+
+  '<label class="fx-code">LaTeX<textarea class="fx-tex" spellcheck="false" rows="2" placeholder="Digite em LaTeX, por exemplo: P = \\frac{V^2}{R}"></textarea></label>'+
   '<div class="fx-foot"><small>A equação na folha muda enquanto você edita · Enter ou clicar fora conclui · Esc cancela</small>'+(isNew?'':'<button type="button" class="fx-remove">Remover</button>')+'<button type="button" class="fx-ok primary">Concluir</button></div>';
  document.body.append(panel);
  formula.panel=panel;
@@ -103,7 +98,7 @@ export function openFormula(opts){
  if(formula.mode==='inline'&&!pos&&!chip)formula.mode='block';
  setFormulaMode(formula.mode);
  paintPalette(0);
- setFormulaView(opts.view||store.data.settings.fxView||'visual',false);
+ mountVisual();
  placeFormulaPanel();
 }
 // A folha foi redesenhada (o texto em volta mudou): o editor visual volta para a equação nova, com o mesmo estado.
@@ -113,33 +108,24 @@ export function reattachInplace(){
  if(!host)return;
  host.classList.add('mv-host');host.innerHTML='';host.append(formula.inplace);
  mvPaint(false);
- formula.inplace.focus({preventScroll:true});
+ (formula.inTex?formula.panel.querySelector('.fx-tex'):formula.inplace).focus({preventScroll:true});
 }
-// Visual (caixas, como no Word) ou LaTeX. A escolha fica guardada para a próxima vez.
-function setFormulaView(view,remember=true){
- if(!formula)return;
- const p=formula.panel,ta=p.querySelector('.fx-tex');
- p.dataset.view=view;
- for(const b of p.querySelectorAll('.fx-views button'))b.classList.toggle('on',b.dataset.view===view);
- if(remember)store.data.settings.fxView=view;
- formula.inplace=null;p.classList.remove('inplace');
- if(view==='visual'){
-  updateFormulaPreview();
-  // Na própria equação: a fórmula da folha vira o editor visual (caixas), sem quadro à parte.
-  const host=formulaChip()||(formula.live?.classList.contains('math-chip')?formula.live:null);
-  let el=p.querySelector('.mv-editor');
-  if(host){
-   el=document.createElement('span');
-   el.className='mv-editor mv-inplace';el.tabIndex=0;el.setAttribute('role','textbox');el.setAttribute('aria-label','Equação (editor visual)');
-   host.classList.add('mv-host');host.innerHTML='';host.append(el);
-   formula.inplace=el;p.classList.add('inplace');
-  }
-  mvMount(el,ta.value);
-  ui.mv.el.focus({preventScroll:true});
- }else{
-  ui.mv=null;
-  ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+// Monta o editor visual. O LaTeX fica num campo embaixo dos botões; os dois mudam juntos.
+function mountVisual(){
+ const p=formula.panel;
+ formula.inplace=null;formula.inTex=false;p.classList.remove('inplace');
+ updateFormulaPreview();
+ // Na própria equação: a fórmula da folha vira o editor visual (caixas), sem quadro à parte.
+ const host=formulaChip()||(formula.live?.classList.contains('math-chip')?formula.live:null);
+ let el=p.querySelector('.mv-editor');
+ if(host){
+  el=document.createElement('span');
+  el.className='mv-editor mv-inplace';el.tabIndex=0;el.setAttribute('role','textbox');el.setAttribute('aria-label','Equação (editor visual)');
+  host.classList.add('mv-host');host.innerHTML='';host.append(el);
+  formula.inplace=el;p.classList.add('inplace');
  }
+ mvMount(el,p.querySelector('.fx-tex').value);
+ ui.mv.el.focus({preventScroll:true});
  updateFormulaPreview();
  placeFormulaPanel();
 }
@@ -159,9 +145,6 @@ export function updateFormulaPreview(){
  const html=t=>{try{return mathHtml(t,false);}catch{return esc(t);}};
  const disp=t=>{try{return mathHtml(t,true);}catch{return esc(t);}};
  const empty='<span class="fx-empty">equação</span>';
- const box=formula.panel.querySelector('.fx-preview');
- box.classList.toggle('empty',!tex.trim());
- box.innerHTML=tex.trim()?(formula.mode==='inline'&&!formula.chipKey||formula.chipKey&&formulaChip()?.dataset.display==null?html(tex):disp(tex)):'Prévia da equação';
   if(formula.inplace?.isConnected)return;
   if(formula.chipKey){const c=formulaChip();if(c){c.classList.remove('mv-host');c.classList.add('editing');c.innerHTML=tex.trim()?(c.dataset.display!=null?disp(tex):html(tex)):empty;}return;}
  if(formula.edit!=null){
@@ -249,7 +232,7 @@ function insertCode(code){
  const m=/\{([a-z]|n|i=1|x \\to 0|a & b \\\\ c & d)\}/i.exec(text);
  if(m&&!sel){const at=start+m.index+1;ta.setSelectionRange(at,at+m[1].length);}
  else ta.setSelectionRange(start+caret+pad.length,start+caret+pad.length);
- ta.focus();updateFormulaPreview();
+ ta.focus();mvLoad(ta.value);updateFormulaPreview();
 }
 export function closeFormula(apply){
  if(!formula)return;
@@ -258,7 +241,8 @@ export function closeFormula(apply){
  formula=null;ui.mv=null;
  for(const h of pages.querySelectorAll('.mv-host'))h.classList.remove('mv-host');
  for(const h of pages.querySelectorAll('.fx-target'))h.classList.remove('fx-target');
- const tex=f.panel.querySelector('.fx-tex').value.trim();
+ // Sem quebra de linha nem $ solto: eles fechariam a fórmula no meio do texto.
+ const tex=f.panel.querySelector('.fx-tex').value.replace(/\s*\n\s*/g,' ').replace(/(^|[^\\])\$+/g,'$1').trim();
  f.panel.remove();
  const chip=formulaChip(f);
  chip?.classList.remove('editing');
@@ -332,14 +316,12 @@ export function initFormulaPanel(){
   const p=formula.panel;
   if(!p.contains(e.target))return;
   if(e.target.closest('.mv-editor')){mvClick(e);return;}
-  const view=e.target.closest('.fx-views [data-view]');
-  if(view){setFormulaView(view.dataset.view);return;}
   const code=e.target.closest('[data-code]');
-  if(code){if(ui.mv)mvInsertCode(code.dataset.code);else insertCode(code.dataset.code);return;}
+  if(code){if(formula.inTex)insertCode(code.dataset.code);else mvInsertCode(code.dataset.code);return;}
   const tab=e.target.closest('[data-tab]');
   if(tab){paintPalette(Number(tab.dataset.tab));return;}
   const mode=e.target.closest('.fx-mode button');
-  if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);if(p.dataset.view==='visual')setFormulaView('visual',false);else p.querySelector('.fx-tex').focus();return;}
+  if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);mountVisual();return;}
   if(e.target.closest('.fx-close'))closeFormula(false);
   else if(e.target.closest('.fx-ok'))closeFormula(true);
   else if(e.target.closest('.fx-remove')){
@@ -348,18 +330,29 @@ export function initFormulaPanel(){
    else if(f.edit!=null){closeFormula(false);ui.inline.block=null;mutateItem(q=>{q.statement.splice(f.edit,1);if(!q.statement.length)q.statement.push(block('text',''));},null);}
   }
  });
- document.addEventListener('input',e=>{if(formula&&e.target.classList?.contains('fx-tex'))updateFormulaPreview();});
+ document.addEventListener('input',e=>{if(formula&&e.target.classList?.contains('fx-tex')){mvLoad(e.target.value);updateFormulaPreview();}});
+ // Onde se está escrevendo: no LaTeX ou nas caixas. Os botões da paleta inserem ali.
+ document.addEventListener('focusin',e=>{if(formula&&e.target.closest?.('.fx-tex,.mv-editor'))formula.inTex=e.target.classList.contains('fx-tex');});
  document.addEventListener('keydown',e=>{
   if(!formula||!(formula.panel.contains(e.target)||e.target.closest?.('.mv-inplace')))return;
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFormula(false);}
-  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();closeFormula(true);}
+  else if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||e.target.classList.contains('fx-tex'))){e.preventDefault();e.stopPropagation();closeFormula(true);}
   else{if(ui.mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
  },true);
  // Clicar fora da janela (e fora da faixa) conclui a fórmula.
  document.addEventListener('pointerdown',e=>{
   if(!formula)return;
   if(e.target.closest?.('.mv-inplace')){e.preventDefault();return;}
-  if(!formula.panel.contains(e.target)&&!e.target.closest('#ribbon'))closeFormula(true);
+  if(formula.panel.contains(e.target)||e.target.closest('#ribbon'))return;
+  // Outra equação da mesma questão: conclui esta e segue no editor visual, agora na outra.
+  const other=e.button===0&&e.target.closest?.('.inline-field .math-chip:not([data-preview])');
+  const key=other&&fieldKey(fieldOf(other)),at=other&&chipIndex(other);
+  // Sem isto, o navegador levaria o teclado para o texto em volta.
+  if(other)e.preventDefault();
+  closeFormula(true);
+  // Concluir pode redesenhar a folha: procura a equação de novo.
+  const next=other&&(other.isConnected?other:chipAt(key,at));
+  if(next&&ui.inline)openVisual(next);
  },true);
  // Clique dentro da equação em edição (editor visual na folha): move o cursor entre as caixas.
  document.addEventListener('click',e=>{

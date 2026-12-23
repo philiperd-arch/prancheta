@@ -12,6 +12,14 @@ export function mvMount(el,tex){
  ui.mv.caret={row:ui.mv.root,i:ui.mv.root.length};
  mvPaint(false);
 }
+// LaTeX digitado no campo da janela: as caixas acompanham.
+export function mvLoad(tex){
+ if(!ui.mv)return;
+ mvSnap();
+ ui.mv.root=mvParse(tex);
+ ui.mv.caret={row:ui.mv.root,i:ui.mv.root.length};
+ mvPaint(false);
+}
 export function mvPaint(sync=true){
  if(!ui.mv)return;
  const ids=new Map(),rows=[];
@@ -19,9 +27,7 @@ export function mvPaint(sync=true){
  ui.mv.el.innerHTML=mvHtml(ui.mv.root,{caret:ui.mv.caret,rid,raw:t=>{try{return mathHtml(t,false);}catch{return esc(t);}}});
  ui.mv.el.classList.toggle('empty',!ui.mv.root.length);
  ui.mv.rows=rows;
- const latex=mvLatex(ui.mv.root);
- const code=formula?.panel.querySelector('.mv-code');if(code)code.textContent=latex;
- if(sync&&formula){formula.panel.querySelector('.fx-tex').value=latex;updateFormulaPreview();}
+ if(sync&&formula){formula.panel.querySelector('.fx-tex').value=mvLatex(ui.mv.root);updateFormulaPreview();}
 }
 function mvSnap(){ui.mv.undo.push(mvLatex(ui.mv.root));if(ui.mv.undo.length>200)ui.mv.undo.shift();}
 function mvInsert(nodes){

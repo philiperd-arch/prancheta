@@ -159,6 +159,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 09:49:59 | `src/main.js` | `src/main.js`, `src/editor/`, `README.md` | O `main.js` (5.645 linhas) foi separado em 39 arquivos na pasta `src/editor/`, um por assunto (folha, faixa, equações, pedidos, banco, imagens…), sem mudar o funcionamento. O estado compartilhado ficou em `src/editor/core.js` (`ui`), e o `main.js` só liga as partes, na mesma ordem de antes. Versão antiga e nova comparadas no Chrome, passo a passo, com a mesma tela e os mesmos dados. [Prompt 161](#prompt-161). |
 | 23/12/2026 | 09:54:13 | `src/editor/` | `src/editor/` | Corrigidos os botões **Copiar link** e **Copiar mensagem** dos convites, o **Colar** do menu do botão direito (questões copiadas como texto) e a cópia do texto da questão pelo mesmo menu. A função `navigator()`, que desenha o painel da esquerda, escondia o `navigator` do navegador; passou a se chamar `paintOutline()`. [Prompt 162](#prompt-162). |
 | 23/12/2026 | 10:07:29 | print do editor visual; pedido de abrir assim ao clicar duas vezes em qualquer equação | `src/editor/math-inline.js`, `src/editor/inline-edit.js`, `README.md` | Dois cliques numa equação abrem direto o editor visual na própria equação: no meio do texto, centralizada, abaixo do texto e nas alternativas, com a questão já em edição ou não. Um clique continua abrindo o LaTeX, e dois cliques num LaTeX já aberto continuam selecionando a palavra. A equação solta dentro de uma alternativa, que não era editável na folha, passou a ser. [Prompt 163](#prompt-163). |
+| 23/12/2026 | 10:17:21 | prints: ao clicar em outra equação da mesma questão, a edição voltava para o LaTeX; tirar a aba LaTeX e deixar o código editável abaixo dos botões | `src/editor/formula-panel.js`, `src/editor/math-inline.js`, `src/editor/math-visual-editor.js`, `src/editor/inline-edit.js`, `src/styles.css`, `README.md` | Com o editor visual aberto, clicar em outra equação da questão (um ou dois cliques) conclui a atual e abre o editor visual na outra, com o teclado já nela. As abas Visual/LaTeX saíram: o LaTeX fica num campo editável abaixo dos botões, as caixas e o código mudam juntos, e os botões inserem onde está o cursor. [Prompt 164](#prompt-164). |
 
 ## Prompts usados
 
@@ -869,3 +870,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 163
 
 > (print do editor visual) ao editar equações, por padrão eu quero que a interface seja assim ao clicar duas vezes, inclusive para equações no meio do texto
+
+### Prompt 164
+
+> (dois prints) na primeira vez que clico duas vezes, abre corretamente as opções de edição. se eu clico em outra equação na mesma questão a edição volta pro jeito antigo. Além disso, o editor visual não precisa de uma aba escrito latex. Coloque a equação editável em látex editável abaixo dos botões do editor visual

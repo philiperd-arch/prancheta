@@ -442,7 +442,7 @@ export function initInlineEdit(){
   document.activeElement?.blur?.();
   markBlock();paintRibbon();
   // Equação abaixo do texto: um clique seleciona; dois cliques abrem o editor.
-  if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='math')openFormula({mode:'block',edit:ui.inline.block,view:'visual'});
+  if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='math')openFormula({mode:'block',edit:ui.inline.block});
   if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='table')tableDialog(ui.inline.block);
  });
  pages.addEventListener('focusout',e=>{

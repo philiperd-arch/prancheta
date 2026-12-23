@@ -868,8 +868,6 @@ body.img-drag-active,body.img-drag-active *{cursor:grabbing!important;user-selec
 #formula-panel .fx-mode button.on{background:#e3eefb;color:#173d5e;font-weight:650}
 #formula-panel .fx-mode button:disabled{color:#a9b8c4;cursor:not-allowed}
 #formula-panel .fx-close{margin-left:auto;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#6d8396;padding:0 4px}
-#formula-panel .fx-preview{min-height:58px;display:grid;place-items:center;border:1px dashed #cdd9e3;border-radius:7px;padding:8px;overflow:auto;font-size:15px;background:#fbfcfd}
-#formula-panel .fx-preview.empty{color:#9aabb8;font-style:italic;font-size:12.5px}
 #formula-panel .fx-tabs{display:flex;gap:2px;flex-wrap:wrap}
 #formula-panel .fx-tabs button{border:0;background:none;padding:3px 7px;border-radius:5px;font:inherit;font-size:12px;color:#4f6a80;cursor:pointer}
 #formula-panel .fx-tabs button.on{background:#eef3f8;color:#173d5e;font-weight:650}
@@ -877,6 +875,7 @@ body.img-drag-active,body.img-drag-active *{cursor:grabbing!important;user-selec
 #formula-panel .fx-palette button{height:30px;border:1px solid #dde6ee;background:#fff;border-radius:5px;cursor:pointer;font:15px 'Cambria Math','Times New Roman',serif;color:#203a4e;white-space:nowrap;overflow:hidden;padding:0 2px}
 #formula-panel .fx-palette button:hover{background:#eef5fc;border-color:#9cc0e6}
 #formula-panel .fx-tex{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #cdd9e3;border-radius:7px;padding:7px 8px;font:13px/1.4 Consolas,'Courier New',monospace;color:#203a4e}
+#formula-panel .fx-code{display:grid;gap:3px;font-size:11.5px;font-weight:600;color:#647b8e}
 #formula-panel .fx-tex:focus{outline:2px solid #9cc0e6;border-color:#9cc0e6}
 #formula-panel .fx-foot{display:flex;align-items:center;gap:6px}
 #formula-panel .fx-foot small{color:#7a90a2;margin-right:auto}
@@ -1181,11 +1180,6 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .math-menu .mm-hint{margin:4px 6px 2px;font-size:11px;color:#647b8e;border-top:1px solid #edf2f6;padding-top:4px}
 
 /* ---- Editor visual de equações (como o do Word) ---- */
-#formula-panel .fx-views{display:inline-flex;border:1px solid #c9d6e0;border-radius:8px;overflow:hidden;align-self:flex-start}
-#formula-panel .fx-views button{border:0;border-radius:0;background:#fff;padding:4px 12px;font-size:12.5px;font-weight:600;color:#4b6274}
-#formula-panel .fx-views button.on{background:#1f6fd1;color:#fff}
-#formula-panel[data-view=visual] .fx-tex,#formula-panel[data-view=visual] .fx-preview{display:none}
-#formula-panel[data-view=latex] .mv-editor,#formula-panel[data-view=latex] .mv-help,#formula-panel[data-view=latex] .mv-code-line{display:none}
 .mv-editor{min-height:64px;padding:14px 12px;border:1px solid #9fb8cc;border-radius:8px;background:#fff;font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:22px;line-height:1.2;text-align:center;cursor:text;overflow-x:auto;white-space:nowrap;outline:none}
 .mv-editor:focus{border-color:#1f6fd1;box-shadow:0 0 0 3px rgba(31,111,209,.15)}
 .mv-editor.empty::before{content:"Digite a equação";color:#9aabb8;font-family:system-ui,sans-serif;font-size:14px}
@@ -1225,8 +1219,6 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .mv-raw{display:inline-block;font-size:.8em}
 .mv-help{margin:0;font-size:11.5px;color:#647b8e;line-height:1.5}
 .mv-help kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef3f7;border:1px solid #d6e0e8;border-radius:3px;padding:0 3px}
-.mv-code-line{margin:0;font-size:11.5px;color:#647b8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-code{font-family:ui-monospace,Consolas,monospace;color:#25435a}
 /* Prévia enquanto se edita o LaTeX no texto */
 .math-peek{position:fixed;z-index:55;max-width:min(520px,calc(100vw - 16px));background:#fff;border:1px solid #c9d6e0;border-radius:9px;box-shadow:0 10px 26px rgba(16,42,67,.18);padding:8px 10px 6px}
 .math-peek[hidden]{display:none}

@@ -2,8 +2,8 @@
 import {pages,ui} from './core.js';
 import {esc,mathHtml} from '../render.js';
 import {autoReplace,insideMath,latexOf,splitMath,suggest,typedMath} from '../mathtext.js';
-import {caretRect} from './inline-edit.js';
-import {openFormula} from './formula-panel.js';
+import {caretRect,fieldKey} from './inline-edit.js';
+import {chipAt,chipIndex,fieldOf,openFormula} from './formula-panel.js';
 
 // ---- Fórmulas: no meio do texto (bloco único no campo) ou equação abaixo, com janela de edição ao lado ----
 // ---- Matemática direto no texto ----
@@ -103,7 +103,7 @@ function paintPeek(){
 export function openVisual(chip){
  if(!chip?.isConnected||chip.classList.contains('mv-host'))return;
  if(peek)peek.hidden=true;
- openFormula({mode:'inline',chip,view:'visual'});
+ openFormula({mode:'inline',chip});
 }
 // Fórmula que o primeiro clique abriu em LaTeX: se vier o segundo, ela vai para o editor visual.
 let clicked=null;
@@ -112,7 +112,7 @@ function openVisualFromSrc(from=null){
  if(!span)return;
  const chip=collapseSrc(span);
  if(peek)peek.hidden=true;
- if(chip)openFormula({mode:'inline',chip,view:'visual'});
+ if(chip)openFormula({mode:'inline',chip});
 }
 let lastAuto=null;
 // Ctrl+Z logo depois de uma troca automática: volta o que foi digitado.
@@ -285,7 +285,7 @@ export function initMathInline(){
   if(e.altKey&&(e.key==='='||e.code==='Equal')){
    e.preventDefault();e.stopPropagation();
    if(srcOf(getSelection().focusNode))openVisualFromSrc();
-   else openFormula({mode:'inline',field:e.target.closest('.inline-field'),view:'visual'});
+   else openFormula({mode:'inline',field:e.target.closest('.inline-field')});
    return;
   }
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
@@ -303,15 +303,19 @@ export function initMathInline(){
   e.preventDefault();e.stopPropagation();
   if(e.detail>1){openVisual(chip);return;}
   const r=chip.getBoundingClientRect();
-  clicked={span:expandChip(chip,e.clientX<r.left+r.width/2?'start':'end'),time:Date.now()};
+  clicked={key:fieldKey(fieldOf(chip)),at:chipIndex(chip),time:Date.now(),x:e.clientX,y:e.clientY};
+  clicked.span=expandChip(chip,e.clientX<r.left+r.width/2?'start':'end');
  },true);
- // Segundo clique: vale mesmo que o LaTeX, mais largo ou mais estreito que a fórmula, tenha saído de baixo do mouse.
+ // Segundo clique: vale mesmo que o LaTeX, mais largo ou mais estreito que a fórmula, tenha saído de baixo do mouse,
+ // ou que a folha tenha sido redesenhada entre os dois (depois de uma alteração).
  // Num LaTeX já aberto antes, dois cliques continuam selecionando a palavra.
  document.addEventListener('mousedown',e=>{
   const c=clicked;clicked=null;
-  if(!c||e.button!==0||e.detail!==2||Date.now()-c.time>600||!c.span.isConnected)return;
+  if(!c||e.button!==0||Date.now()-c.time>600||Math.hypot(e.clientX-c.x,e.clientY-c.y)>8)return;
+  const chip=c.span.isConnected?null:chipAt(c.key,c.at);
+  if(!chip&&!c.span.isConnected)return;
   e.preventDefault();e.stopPropagation();
-  openVisualFromSrc(c.span);
+  if(chip)openVisual(chip);else openVisualFromSrc(c.span);
  },true);
  addEventListener('scroll',()=>closeMathMenu(),true);
 }
