@@ -7,6 +7,7 @@ import {icon} from '../icons.js';
 import {readImage} from '../image-import.js';
 import {paintStatus} from './account.js';
 import {move,render} from './sheet.js';
+import {commitInline} from './inline-edit.js';
 
 const dragTarget=e=>e.target.closest('[data-item],[data-select]');
 const targetId=node=>node?.dataset.item||node?.dataset.select;
@@ -85,6 +86,7 @@ export function initReorder(){
   const node=dragTarget(e);
   ui.dragged=targetId(node);
   if(!ui.dragged)return;
+  if(ui.inline)commitInline();
   e.dataTransfer.setData('text/plain',ui.dragged);
   e.dataTransfer.effectAllowed='move';
   const chip=document.createElement('div');

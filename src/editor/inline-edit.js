@@ -188,7 +188,12 @@ export function activateInline(){
  }
  if(ui.inline.block!=null&&it.statement?.[ui.inline.block]?.type==='math')ui.inline.block=null;
  const fields=articles.flatMap(a=>[...a.querySelectorAll('[data-edit]')]);
- for(const a of articles){a.draggable=false;a.classList.add('inline-editing');}
+ for(const a of articles){
+  a.draggable=false;a.classList.add('inline-editing');
+  // O texto serve para selecionar palavras; o rótulo "Questão 1" arrasta a questão inteira.
+  for(const h of a.querySelectorAll('.question-heading')){h.draggable=true;h.title='Segure e arraste para mudar a questão de lugar';}
+  a.insertAdjacentHTML('beforeend','<button type="button" class="edit-close" contenteditable="false" tabindex="-1" title="Fechar edição (Esc)" aria-label="Fechar edição">×</button>');
+ }
  // Tabelas do enunciado: cada célula vira um campo.
  if(it.kind==='question')for(const st of articles.flatMap(a=>[...a.querySelectorAll('.statement[data-stmt]')])){
   const b=it.statement[Number(st.dataset.stmt)],table=st.querySelector('table');
@@ -499,6 +504,11 @@ export function initInlineEdit(){
  // Usa o mousedown porque a folha pode ser redesenhada entre os dois cliques.
  document.addEventListener('mousedown',e=>{
   switching=null;
+  if(e.target.closest?.('.edit-close')){
+   e.preventDefault();ui.lastDown={};
+   if(e.button===0)finishInline({defer:true});
+   return;
+  }
   // Barra de rolagem da folha: rolar não encerra a edição.
   if(e.target.id==='canvas'){const r=e.target.getBoundingClientRect();if(e.clientX>=r.left+e.target.clientLeft+e.target.clientWidth||e.clientY>=r.top+e.target.clientTop+e.target.clientHeight)return;}
   // Cabeçalho: dois cliques editam o texto do campo direto na folha.

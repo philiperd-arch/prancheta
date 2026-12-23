@@ -559,6 +559,12 @@ dialog:has(#categories-form){width:min(520px,calc(100vw - 24px))}
 
 /* Texto em edição direta na folha */
 .sheet-item.inline-editing{outline:2px solid #4a90c2;outline-offset:3px;cursor:text}
+#app:not(.preview) #pages .inline-editing .question-heading{cursor:grab;user-select:none;-webkit-user-select:none}
+.edit-close{position:absolute;top:-14px;right:-14px;z-index:4;width:24px;height:24px;padding:0;border:2px solid #fff;border-radius:50%;background:#1f6fd1;color:#fff;font:700 16px/20px system-ui;text-align:center;cursor:pointer;box-shadow:0 1px 4px #0a283b55}
+.edit-close:hover{background:#174f96}
+.inline-editing .comment-tag{right:16px}
+.is-dragging .edit-close{display:none}
+@media print{.edit-close{display:none!important}}
 .inline-field{outline:none;cursor:text;border-radius:2px;transition:background .15s}
 .inline-field:hover{background:rgba(74,144,194,.06)}
 .inline-field:focus{background:rgba(74,144,194,.1);box-shadow:0 0 0 1px rgba(74,144,194,.45)}
