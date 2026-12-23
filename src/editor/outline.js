@@ -40,7 +40,7 @@ export function updateNavPages(){
  });
  const same=next.size===navPages.size&&[...next].every(([k,v])=>navPages.get(k)===v);
  navPages=next;
- if(!same)navigator();
+ if(!same)paintOutline();
 }
 // Destaca no painel a questão que está à vista na folha.
 let spyFrame=0;
@@ -81,7 +81,7 @@ function applyNavFilter(){
  if(filter&&!empty){get('#nav .outline-items')?.insertAdjacentHTML('beforeend','<p class="outline-empty">Nada encontrado.</p>');empty=get('#nav .outline-empty');}
  if(empty)empty.hidden=!filter||any;
 }
-export function navigator(){
+export function paintOutline(){
  const search=document.activeElement?.id==='nav-search'?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
  const navScroll=get('#nav').scrollTop;
  paintNav();
@@ -130,7 +130,7 @@ export function initOutline(){
   if(!b)return;
   navGroup=b.dataset.navGroup;
   try{localStorage.setItem('prancheta.navGroup',navGroup);}catch{}
-  navigator();
+  paintOutline();
  });
  get('#canvas').addEventListener('scroll',()=>{if(!spyFrame)spyFrame=requestAnimationFrame(spyInView);},{passive:true});
  get('#nav').addEventListener('input',e=>{if(e.target.id==='nav-search'){navFilter=e.target.value;applyNavFilter();}});

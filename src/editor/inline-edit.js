@@ -4,7 +4,7 @@ import {block} from '../models.js';
 import {esc,hyphenateText} from '../render.js';
 import {fromEditor,toEditor} from '../richtext.js';
 import {splitMath} from '../mathtext.js';
-import {navigator} from './outline.js';
+import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
 import {markBlock,startHeaderEdit} from './selection.js';
 import {pageScale} from './image-tools.js';
@@ -133,7 +133,7 @@ export function commitInline(){
  for(const [,value,f] of changes)f.dataset.original=value;
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
- navigator();
+ paintOutline();
  return true;
 }
 export function startInline(itemId,{point=null,select=false,edge=null}={}){

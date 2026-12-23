@@ -3,7 +3,6 @@ import {dialog,doc,store,ui} from './core.js';
 import {looksLikeQuestions} from '../paste.js';
 import {mutate,render} from './sheet.js';
 import {paintStatus} from './account.js';
-import {navigator} from './outline.js';
 import {categoryById} from './categories.js';
 import {askTrash} from './trash.js';
 import {finishInline} from './inline-edit.js';

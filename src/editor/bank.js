@@ -4,7 +4,7 @@ import {format,id,score,types} from '../models.js';
 import {esc} from '../render.js';
 import {mutate,render,show} from './sheet.js';
 import {paintStatus} from './account.js';
-import {navigator} from './outline.js';
+import {paintOutline} from './outline.js';
 import {categoryById} from './categories.js';
 import {plain} from './trash.js';
 import {commitInline,finishInline} from './inline-edit.js';
@@ -31,7 +31,7 @@ export function saveToBank(itemId){
  delete copy.categoryId;
  copy.bankMeta={savedAt:new Date().toISOString(),from:doc().title,by:client?.user||'',category:cat?{name:cat.name,color:cat.color}:null};
  store.change(s=>{s.bank??=[];s.bank.unshift(copy);});
- navigator();
+ paintOutline();
  ui.notice=itemLabel(itemId)+' guardada no banco de questões.';paintStatus();
 }
 export function showBank(){

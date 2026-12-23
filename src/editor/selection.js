@@ -2,7 +2,7 @@
 import {get,item,pages,ui} from './core.js';
 import {mutate} from './sheet.js';
 import {paintStatus} from './account.js';
-import {navigator} from './outline.js';
+import {paintOutline} from './outline.js';
 import {inspector} from './inspector.js';
 import {commitInline,currentFocus,finishInline,inlineItem} from './inline-edit.js';
 import {imageKey,paintImageSize,startCropView} from './image-tools.js';
@@ -18,7 +18,7 @@ export function paintHeaderSelection(){
 export function selectHeader(){
  if(ui.inline)finishInline({silent:true});
  ui.selected=null;headerSelected=true;
- navigator();inspector();paintRibbon();paintStatus();
+ paintOutline();inspector();paintRibbon();paintStatus();
  for(const el of pages.querySelectorAll('.sheet-item.selected'))el.classList.remove('selected');
  paintHeaderSelection();
  paintOptionDelete();
@@ -68,7 +68,7 @@ export function startHeaderEdit(fieldEl,point){
 export function selectItem(itemId){
  if(itemId)headerSelected=false;
  ui.selected=itemId;
- navigator();
+ paintOutline();
  inspector();
  paintRibbon();
  paintStatus();

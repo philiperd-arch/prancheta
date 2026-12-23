@@ -5,7 +5,7 @@ import {icon} from '../icons.js';
 import {INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteLink,inviteMail,inviteStatus,itemLabel as reqItemLabel,newToken,previousVersion,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {safeImage} from '../util.js';
 import {paintStatus} from './account.js';
-import {navigator,paintNav} from './outline.js';
+import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';

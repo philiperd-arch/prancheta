@@ -4,7 +4,7 @@ import {format,total} from '../models.js';
 import {esc,paginate} from '../render.js';
 import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
-import {navigator,spyInView,updateNavPages} from './outline.js';
+import {paintOutline,spyInView,updateNavPages} from './outline.js';
 import {inspector} from './inspector.js';
 import {activateInline,commitInline,currentFocus,finishInline} from './inline-edit.js';
 import {paintHeaderSelection} from './selection.js';
@@ -29,7 +29,7 @@ export function render({preserveInspector=false}={}){
  const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
  if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
  else get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!ui.preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
- navigator();
+ paintOutline();
  if(!preserveInspector)inspector();
  paintRibbon();
  paintStatus();queuePages();

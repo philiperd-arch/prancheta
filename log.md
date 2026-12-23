@@ -157,6 +157,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 04:01:00 | print do quadro do editor visual; pedido de editar na própria equação, janela na coluna ao lado e arrastável, e agrupamento por categoria na ordem da prova | `src/main.js`, `src/styles.css`, `README.md` | No modo Visual, o editor monta dentro da própria equação na folha (contorno azul), sem o quadro separado na janela; continua lá quando a folha é redesenhada, e clicar nele põe o cursor no ponto mais próximo. A janela fica na coluna vizinha à da equação (prova em duas colunas), ao lado da folha ou perto da equação, e pode ser arrastada pelo título. No painel esquerdo, Agrupar por Categoria mostra os grupos na ordem em que aparecem na prova e as questões de cada grupo na ordem da prova. [Prompt 159](#prompt-159). |
 | 23/12/2026 | 04:20:00 | prints do editor visual abrindo no canto direito; pedido de abrir perto do texto e de marcar a equação em edição | `src/main.js`, `src/styles.css`, `README.md` | Clicar em **Editor visual** no balão de prévia encerrava a edição do texto antes de abrir o editor; sem a equação na folha, a janela caía no canto direito, com o quadro separado. O balão agora não encerra a edição: o editor abre na própria equação e a janela vai para a coluna vizinha ou ao lado da folha. A equação em edição ganha contorno azul e a etiqueta "✎ Editando" (fora do fluxo do texto e da impressão). [Prompt 160](#prompt-160). |
 | 23/12/2026 | 09:49:59 | `src/main.js` | `src/main.js`, `src/editor/`, `README.md` | O `main.js` (5.645 linhas) foi separado em 39 arquivos na pasta `src/editor/`, um por assunto (folha, faixa, equações, pedidos, banco, imagens…), sem mudar o funcionamento. O estado compartilhado ficou em `src/editor/core.js` (`ui`), e o `main.js` só liga as partes, na mesma ordem de antes. Versão antiga e nova comparadas no Chrome, passo a passo, com a mesma tela e os mesmos dados. [Prompt 161](#prompt-161). |
+| 23/12/2026 | 09:54:13 | `src/editor/` | `src/editor/` | Corrigidos os botões **Copiar link** e **Copiar mensagem** dos convites, o **Colar** do menu do botão direito (questões copiadas como texto) e a cópia do texto da questão pelo mesmo menu. A função `navigator()`, que desenha o painel da esquerda, escondia o `navigator` do navegador; passou a se chamar `paintOutline()`. [Prompt 162](#prompt-162). |
 
 ## Prompts usados
 
@@ -859,3 +860,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 161
 
 > Organizar o código: separar o arquivo principal, que está muito grande, em partes menores, sem mudar nada para quem usa.
+
+### Prompt 162
+
+> Corrigir e enviar

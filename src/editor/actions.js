@@ -13,7 +13,7 @@ import {disciplinesFor,newId} from '../simulado.js';
 import {checkDocument} from '../check.js';
 import {paintAccount,paintGate,paintStatus,showAccount} from './account.js';
 import {baseTypes,goSheet,move,mutate,previewZoom,render,setPreviewFit,show,togglePreview} from './sheet.js';
-import {navigator} from './outline.js';
+import {paintOutline} from './outline.js';
 import {isRich} from './rich-field.js';
 import {categoryRow,nextCategoryColor,openCategories,saveCategories} from './categories.js';
 import {changeQuestionType} from './inspector.js';
@@ -241,7 +241,7 @@ export function initActions(){
    const entry=(store.data.bank||[]).find(q=>q.id===control.dataset.id);
    if(entry&&confirm('Tirar esta questão do banco?\n\n'+bankText(entry).slice(0,120)+'\n\nAs avaliações que já usam a questão não mudam.')){
     store.change(s=>{s.bank=(s.bank||[]).filter(q=>q.id!==entry.id);});
-    navigator();paintBank();
+    paintOutline();paintBank();
    }
   }
   if(action==='history-restore'||action==='history-copy')restoreVersion(control.dataset.source,control.dataset.ref,action==='history-copy');

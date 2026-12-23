@@ -1,7 +1,7 @@
 // Presença: quem está editando o quê.
 import {client,doc,pages,ui} from './core.js';
 import {esc} from '../render.js';
-import {navigator} from './outline.js';
+import {paintOutline} from './outline.js';
 import {shortName} from './comments.js';
 
 // ---- Presença: quem está editando o quê (online) ----
@@ -22,7 +22,7 @@ export async function pollPresence(){
   const next=rows.filter(r=>r.email&&r.email.toLowerCase()!==mine&&r.item_id&&Date.now()-new Date(r.updated_at)<90000);
   const changed=JSON.stringify(next.map(r=>[r.email,r.item_id]))!==JSON.stringify(presence.map(r=>[r.email,r.item_id]));
   presence=next;
-  if(changed){navigator();paintPresence();}
+  if(changed){paintOutline();paintPresence();}
  }catch(e){if(e.status===404||e.code==='PGRST205')presenceOk=false;}
 }
 const editingBy=itemId=>presence.filter(r=>r.item_id===itemId&&r.doc_id===doc()?.id).map(r=>shortName(r.email));
