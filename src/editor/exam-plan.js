@@ -1,6 +1,6 @@
 // Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
 import {button,client,dialog,doc,get,store,ui} from './core.js';
-import {id} from '../models.js';
+import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
@@ -10,7 +10,6 @@ import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {cloneWithNewIds} from './shortcuts.js';
 import {importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
 
 // ---- Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote ----
@@ -339,7 +338,7 @@ export async function importBatch(form){
   if(toBank){
    s.bank??=[];
    for(const q of fresh){
-    const copy=cloneWithNewIds(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
+    const copy=freshItem(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
     delete copy.categoryId;delete copy.requestInfo;
     copy.bankMeta={savedAt:new Date().toISOString(),from:d.title,by:q.author?.name||'',category:cat?{name:cat.name,color:cat.color}:null};
     s.bank.unshift(copy);

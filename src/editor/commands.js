@@ -19,7 +19,7 @@ const prop=(tab,group,field)=>()=>openProp(tab,group,field);
 const tab=name=>()=>openRibbonTab(name);
 // [nome, onde fica, ícone, outras palavras que também acham o comando, o que faz]
 const commands=[
- ['Verificar avaliação','Revisão','shield','conferir erros pendencias problemas prova',act('check-doc')],
+ ['Verificar avaliação','Revisão','clipboardCheck','central revisao grafico gabarito distribuicao conferir erros pendencias problemas prova',act('check-doc')],
  ['Distribuir pontos','Avaliação','wand','nota valor pontuacao repartir',act('distribute')],
  ['Margens personalizadas','Página','ruler','margem espelhada',act('custom-margins')],
  ['Importar questões','Inserir','upload','colar texto word pdf',act('paste-questions')],
@@ -61,6 +61,11 @@ const commands=[
  ['Mostrar ou esconder as propriedades','Exibir','panel','painel direito',act('view-right')],
  ['Ajustar zoom à largura','Exibir','fitWidth','aumentar',act('zoom-fit')],
  ['Zoom 100%','Exibir','search','tamanho real',act('zoom-100')],
+ ['Modo página','Exibir','file','folha a4 normal',act('mode',{mode:'page'})],
+ ['Modo questões','Exibir','rows','continuo sem quebra lista edicao',act('mode',{mode:'questions'})],
+ ['Modo páginas','Exibir','layoutGrid','miniaturas folhas reorganizar',act('mode',{mode:'pages'})],
+ ['Modo tabela','Exibir','table','massa planilha disciplinas pontos gabarito',act('mode',{mode:'table'})],
+ ['Salvar como modelo','Arquivo','bookmark','reutilizar padrao',act('save-model')],
  ['Desfazer','Barra superior','undo','voltar',act('undo')],
  ['Refazer','Barra superior','redo','',act('redo')]
 ].map(([name,where,ic,words,run])=>({name,where,ic,run,key:plain(name),text:plain(name+' '+where+' '+words)}));

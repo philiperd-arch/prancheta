@@ -14,7 +14,8 @@ import {paintBlockProps,tableDialog} from './inspector.js';
 import {objective} from './sheet.js';
 import {duplicateItem} from './shortcuts.js';
 import {askTrash} from './trash.js';
-import {view} from './view.js';
+import {mode,modes,view} from './view.js';
+import {paintItemTools} from './item-tools.js';
 import {reqReceived} from './requests-dialog.js';
 
 // Grupos que aparecem conforme o que está selecionado: bloco do enunciado ou subitem.
@@ -147,7 +148,7 @@ export function paintRibbon(){
  const toggle=(action,ic,label,title,on)=>big(action,ic,label,title,'aria-pressed="'+Boolean(on)+'"');
  const fresh=reqReceived().length;
  const panels={
-  file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma das suas avaliações')+big('save','save','Salvar','Salvar agora'))+
+  file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma das suas avaliações')+big('save','save','Salvar','Salvar agora')+big('save-model','bookmark','Salvar como modelo','Guardar esta avaliação como ponto de partida para outras'))+
    rbGroup('Arquivo .json',big('import','upload','Importar','Abrir uma avaliação salva em arquivo .json')+big('export','download','Exportar','Salvar esta avaliação em arquivo .json (backup)'))+
    rbGroup('Saída',big('print','printer','Gerar PDF','Imprimir ou salvar como PDF'))+
    rbGroup('Versões',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
@@ -159,9 +160,9 @@ export function paintRibbon(){
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas')),
   collab:rbGroup('Simulado colaborativo',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores, convites, painel e cadastros'))+
    rbGroup('Online',big('account','users','Conta e sincronização','Entrar, sair e sincronizar as avaliações')),
-  review:rbGroup('Conferência',big('check-doc','shield','Verificar avaliação','Procurar problemas na avaliação')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
+  review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
    rbGroup('Correção',big('phone-grader','phone','Corrigir pelo celular','Corrigir os cartões-resposta com a câmera do celular')),
-  view:rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
+  view:rbGroup('Modo de trabalho',modes.map(([m,ic,name,title])=>big('mode',ic,name,title,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'"')).join(''))+rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
    rbGroup('Zoom',big('zoom-fit','fitWidth','Ajustar à largura','Ajustar o zoom à largura da área da folha')+big('zoom-100','zoomIn','100%','Tamanho real'))+
    rbGroup('Ferramentas',toggle('view-compact','minus','Faixa compacta','Deixar esta faixa mais baixa',view.compact)+toggle('margins','ruler','Guias de margem','Mostrar as margens na folha',store.data.settings.margins)),
   ctx:ctx+(ui.inline?rbGroup('Edição',edit):'')
@@ -173,7 +174,7 @@ export function paintRibbon(){
  bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
   '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+icon(collapsed?'chevron':'chevronUp')+'</button></div>'+
   '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+questionGroup(it)+'</div>';
- markBlock();paintBlockProps();
+ markBlock();paintBlockProps();paintItemTools();
 }
 export function openRibbonTab(name){
  paintRibbon.tab=store.data.settings.ribbonTab=name;
@@ -181,6 +182,69 @@ export function openRibbonTab(name){
  paintRibbon();
 }
 
+// O que cada botão rb-… faz. Usado pela faixa e pelas ferramentas ao lado do elemento na folha.
+export function ribbonAction(btn){
+ const action=btn.dataset.action;
+ const it=ui.inline?inlineItem():item();
+ if(action==='rb-edit'&&it)startInline(it.id);
+ if(action==='rb-q-copy'&&it)duplicateItem(it.id);
+ if(action==='rb-q-delete'&&it){if(ui.inline)finishInline({silent:true});askTrash(it.id);}
+ if(action==='rb-q-key')mutateItem(q=>{
+  const picked=btn.dataset.option,list=q.answer.correctOptionIds,on=list.includes(picked);
+  q.answer.correctOptionIds=on?list.filter(x=>x!==picked):q.type==='multiple_response'?[...list,picked]:[picked];
+  q.updatedAt=new Date().toISOString();
+ });
+ if(action==='rb-done')finishInline();
+ const stmtIndex=currentStatementIndex();
+ if(action==='rb-insert'&&it?.kind==='question'){
+  const type=btn.dataset.type;
+  // O primeiro texto motivador vai logo depois do título da questão.
+  const at=type==='support'&&!it.statement.some(b=>b.type==='support')?0:(stmtIndex??it.statement.length-1)+1;
+  if(type==='math'){const f=document.activeElement?.classList?.contains('inline-field')?document.activeElement:null;openFormula({mode:'block',at,field:f});return;}
+  if(type==='image'){const opt=focusedOptionId()||(ui.inline?.optImage?it.options[ui.inline.optImage.o]?.id:null);commitInline();ui.pendingImageAt=at;ui.pendingImageOption=opt;get('#question-image-files').click();return;}
+  const fresh=block(type,statementDefaults[type]??'');
+  const textual=type==='text'||type==='support';
+  if(ui.inline)ui.inline.block=textual?null:at;
+  mutateItem(q=>{q.statement.splice(at,0,fresh);},textual?{key:'statement::'+fresh.id+':',offset:0}:null);
+  if(type==='table')tableDialog(at);
+ }
+ if(['rb-stmt-up','rb-stmt-down','rb-stmt-remove'].includes(action)&&stmtIndex!=null){
+  if(action==='rb-stmt-remove'&&!confirm('Remover este bloco do enunciado?'))return;
+  const to=stmtIndex+(action==='rb-stmt-up'?-1:1);
+  if(ui.inline)ui.inline.block=action==='rb-stmt-remove'?null:(['text','support'].includes(it.statement[stmtIndex].type)?null:to);
+  mutateItem(q=>{
+   if(action==='rb-stmt-remove'){if(q.statement.length>1)q.statement.splice(stmtIndex,1);return;}
+   if(to<0||to>=q.statement.length)return;
+   [q.statement[stmtIndex],q.statement[to]]=[q.statement[to],q.statement[stmtIndex]];
+  });
+ }
+ if(action==='rb-edit-table'&&stmtIndex!=null)tableDialog(stmtIndex);
+ if(action==='rb-table'&&stmtIndex!=null&&it.statement[stmtIndex]?.type==='table'){
+  commitInline();
+  const rows=tableRows(inlineItem().statement[stmtIndex].content);
+  const width=Math.max(...rows.map(r=>r.length),1);
+  for(const r of rows)while(r.length<width)r.push('');
+  const at=ui.lastCell||{r:rows.length-1,c:width-1},op=btn.dataset.op;
+  if(op==='row+')rows.splice(at.r+1,0,Array(width).fill(''));
+  if(op==='col+')rows.forEach(r=>r.splice(at.c+1,0,''));
+  if(op==='row-'&&rows.length>1)rows.splice(at.r,1);
+  if(op==='col-'&&width>1)rows.forEach(r=>r.splice(at.c,1));
+  ui.lastCell=op==='row+'?{r:at.r+1,c:at.c}:op==='col+'?{r:at.r,c:at.c+1}:{r:Math.max(0,Math.min(at.r,rows.length-1)),c:Math.max(0,Math.min(at.c,(rows[0]?.length||1)-1))};
+  ui.pendingCell=ui.lastCell;
+  ui.inline.block=stmtIndex;
+  mutateItem(q=>{q.statement[stmtIndex].content=rows.map(r=>r.join(' | ')).join('\n');},null);
+ }
+ if(action==='rb-align')mutateItem(x=>{
+  const v=btn.dataset.value;
+  if(x.kind==='question'){if(v==='justify')delete x.textAlign;else x.textAlign=v;}
+  else if(v==='left')delete x.textAlign;else x.textAlign=v;
+ });
+ if(action==='rb-math-edit'){const at=currentStatementIndex();if(at!=null)openFormula({mode:'block',edit:at});}
+ if(action==='rb-crop')toggleCrop();
+ if(action==='rb-opt-img-remove')removeOptionImage();
+ if(action==='rb-img-reset'){const cur=currentImage();if(cur){const size=naturalSize(cur.asset,cur.pic),f=cropFractions(cur.b);mutateImage(cur.at,x=>{x.widthPercent=Math.min(100,Math.round((Number(x.widthPercent)||70)/(1-f.l-f.r)*10)/10);for(const k of ['cropTop','cropRight','cropBottom','cropLeft','heightScale'])delete x[k];},size);}}
+ if(action==='rb-hyphen')mutateItem(x=>{x.hyphenate=x.hyphenate===false;});
+}
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initRibbon(){
  // Troca de aba (um clique) e recolher/mostrar a faixa (duplo clique numa aba ou a setinha).
@@ -216,67 +280,7 @@ export function initRibbon(){
  get('#ribbon').addEventListener('click',e=>{
   const btn=e.target.closest('[data-action^="rb-"]');
   if(!btn||btn.disabled)return;
-  e.stopPropagation();
-  const action=btn.dataset.action;
-  const it=ui.inline?inlineItem():item();
-  if(action==='rb-edit'&&it)startInline(it.id);
-  if(action==='rb-q-copy'&&it)duplicateItem(it.id);
-  if(action==='rb-q-delete'&&it){if(ui.inline)finishInline({silent:true});askTrash(it.id);}
-  if(action==='rb-q-key')mutateItem(q=>{
-   const picked=btn.dataset.option,list=q.answer.correctOptionIds,on=list.includes(picked);
-   q.answer.correctOptionIds=on?list.filter(x=>x!==picked):q.type==='multiple_response'?[...list,picked]:[picked];
-   q.updatedAt=new Date().toISOString();
-  });
-  if(action==='rb-done')finishInline();
-  const stmtIndex=currentStatementIndex();
-  if(action==='rb-insert'&&it?.kind==='question'){
-   const type=btn.dataset.type;
-   // O primeiro texto motivador vai logo depois do título da questão.
-   const at=type==='support'&&!it.statement.some(b=>b.type==='support')?0:(stmtIndex??it.statement.length-1)+1;
-   if(type==='math'){const f=document.activeElement?.classList?.contains('inline-field')?document.activeElement:null;openFormula({mode:'block',at,field:f});return;}
-   if(type==='image'){const opt=focusedOptionId()||(ui.inline?.optImage?it.options[ui.inline.optImage.o]?.id:null);commitInline();ui.pendingImageAt=at;ui.pendingImageOption=opt;get('#question-image-files').click();return;}
-   const fresh=block(type,statementDefaults[type]??'');
-   const textual=type==='text'||type==='support';
-   if(ui.inline)ui.inline.block=textual?null:at;
-   mutateItem(q=>{q.statement.splice(at,0,fresh);},textual?{key:'statement::'+fresh.id+':',offset:0}:null);
-   if(type==='table')tableDialog(at);
-  }
-  if(['rb-stmt-up','rb-stmt-down','rb-stmt-remove'].includes(action)&&stmtIndex!=null){
-   if(action==='rb-stmt-remove'&&!confirm('Remover este bloco do enunciado?'))return;
-   const to=stmtIndex+(action==='rb-stmt-up'?-1:1);
-   if(ui.inline)ui.inline.block=action==='rb-stmt-remove'?null:(['text','support'].includes(it.statement[stmtIndex].type)?null:to);
-   mutateItem(q=>{
-    if(action==='rb-stmt-remove'){if(q.statement.length>1)q.statement.splice(stmtIndex,1);return;}
-    if(to<0||to>=q.statement.length)return;
-    [q.statement[stmtIndex],q.statement[to]]=[q.statement[to],q.statement[stmtIndex]];
-   });
-  }
-  if(action==='rb-edit-table'&&stmtIndex!=null)tableDialog(stmtIndex);
-  if(action==='rb-table'&&stmtIndex!=null&&it.statement[stmtIndex]?.type==='table'){
-   commitInline();
-   const rows=tableRows(inlineItem().statement[stmtIndex].content);
-   const width=Math.max(...rows.map(r=>r.length),1);
-   for(const r of rows)while(r.length<width)r.push('');
-   const at=ui.lastCell||{r:rows.length-1,c:width-1},op=btn.dataset.op;
-   if(op==='row+')rows.splice(at.r+1,0,Array(width).fill(''));
-   if(op==='col+')rows.forEach(r=>r.splice(at.c+1,0,''));
-   if(op==='row-'&&rows.length>1)rows.splice(at.r,1);
-   if(op==='col-'&&width>1)rows.forEach(r=>r.splice(at.c,1));
-   ui.lastCell=op==='row+'?{r:at.r+1,c:at.c}:op==='col+'?{r:at.r,c:at.c+1}:{r:Math.max(0,Math.min(at.r,rows.length-1)),c:Math.max(0,Math.min(at.c,(rows[0]?.length||1)-1))};
-   ui.pendingCell=ui.lastCell;
-   ui.inline.block=stmtIndex;
-   mutateItem(q=>{q.statement[stmtIndex].content=rows.map(r=>r.join(' | ')).join('\n');},null);
-  }
-  if(action==='rb-align')mutateItem(x=>{
-   const v=btn.dataset.value;
-   if(x.kind==='question'){if(v==='justify')delete x.textAlign;else x.textAlign=v;}
-   else if(v==='left')delete x.textAlign;else x.textAlign=v;
-  });
-  if(action==='rb-math-edit'){const at=currentStatementIndex();if(at!=null)openFormula({mode:'block',edit:at});}
-  if(action==='rb-crop')toggleCrop();
-  if(action==='rb-opt-img-remove')removeOptionImage();
-  if(action==='rb-img-reset'){const cur=currentImage();if(cur){const size=naturalSize(cur.asset,cur.pic),f=cropFractions(cur.b);mutateImage(cur.at,x=>{x.widthPercent=Math.min(100,Math.round((Number(x.widthPercent)||70)/(1-f.l-f.r)*10)/10);for(const k of ['cropTop','cropRight','cropBottom','cropLeft','heightScale'])delete x[k];},size);}}
-  if(action==='rb-hyphen')mutateItem(x=>{x.hyphenate=x.hyphenate===false;});
+  e.stopPropagation();ribbonAction(btn);
  });
  get('#ribbon').addEventListener('input',e=>{if(e.target.id==='rb-math')previewMath(e.target.value);});
  get('#ribbon').addEventListener('mousedown',e=>{

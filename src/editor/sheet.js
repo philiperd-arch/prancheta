@@ -3,12 +3,15 @@ import {app,button,dialog,doc,get,pages,store,ui} from './core.js';
 import {documentTypes} from '../header.js';
 import {format,total} from '../models.js';
 import {applyEvenPoints} from '../services.js';
-import {esc,paginate} from '../render.js';
+import {continuous,esc,paginate} from '../render.js';
 import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
 import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
 import {docTypeOf,inspector} from './inspector.js';
-import {applyView} from './view.js';
+import {applyView,mode,modes,view} from './view.js';
+import {paintItemTools} from './item-tools.js';
+import {paintTable} from './table-view.js';
+import {paintThumbs} from './page-thumbs.js';
 import {paintScore} from './score-meter.js';
 import {activateInline,commitInline,currentFocus,finishInline} from './inline-edit.js';
 import {paintHeaderSelection} from './selection.js';
@@ -34,14 +37,16 @@ export function render({preserveInspector=false}={}){
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
  if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
- else get('#document-bar').innerHTML='<div class="db-left"><div class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom" title="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom" title="Aumentar zoom"')+button('zoom-fit','fitWidth','','aria-label="Ajustar à largura" title="Ajustar o zoom à largura"')+'</div><span id="received-slot">'+receivedPill()+'</span></div>'+
-  '<div class="db-center">'+button('pv-prev','chevronLeft','','aria-label="Página anterior" title="Página anterior"')+'<output id="page-now"></output>'+button('pv-next','chevronRight','','aria-label="Próxima página" title="Próxima página"')+'</div>'+
+ else get('#document-bar').innerHTML='<div class="db-left"><div class="mode-switch" role="group" aria-label="Modo de trabalho">'+modes.map(([m,ic,name,title])=>button('mode',ic,name,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'" title="'+title+'" aria-label="'+title+'"')).join('')+'</div><span id="received-slot">'+receivedPill()+'</span></div>'+
   '<div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+button('view-focus','focus','','id="focus-button" aria-label="Modo foco" aria-pressed="false" title="Modo foco: esconder os painéis (Ctrl+Shift+F)"')+button('add','plus','Inserir elemento','class="primary"')+'</div>';
+ // Barra de baixo: página atual, quantidade de folhas e zoom.
+ get('#status-nav').innerHTML='<span class="db-center">'+button('pv-prev','chevronLeft','','aria-label="Página anterior" title="Página anterior"')+'<output id="page-now"></output>'+button('pv-next','chevronRight','','aria-label="Próxima página" title="Próxima página"')+'</span><output id="sheet-count"></output>'+
+  '<span class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom" title="Diminuir zoom"')+'<output>'+(mode()==='pages'?view.thumb:store.data.settings.zoom)+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom" title="Aumentar zoom"')+button('zoom-fit','fitWidth','','aria-label="Ajustar à largura" title="Ajustar o zoom à largura"')+'</span>';
  paintOutline();
  if(!preserveInspector)inspector();
  paintRibbon();
  paintStatus();queuePages();
- applyView();paintPageNow();
+ applyView();paintPageNow();paintTable();
 }
 // Pré-visualizar com transição suave: painéis deslizam para fora e a folha se ajusta.
 export function togglePreview(){
@@ -79,13 +84,15 @@ function currentSheet(){
 function paintPageNow(){
  const out=get('#page-now');if(!out)return;
  const n=pages.querySelectorAll('.sheet-wrap').length;
- out.textContent=n?'Página '+(currentSheet()+1)+' de '+n:'Página —';
+ const at=mode(),questions=doc().items.filter(i=>i.kind==='question').length;
+ out.textContent=at!=='page'?questions+(questions===1?' questão':' questões'):n?'Página '+(currentSheet()+1)+' de '+n:'Página —';
 }
 function paintPreviewPage(){
  const out=get('#pv-page');if(!out)return;
  const n=pages.querySelectorAll('.sheet-wrap').length;
  out.textContent='Folha '+(n?currentSheet()+1:0)+' de '+n;
 }
+export const goToSheet=i=>scrollToSheet(i);
 export function goSheet(delta){
  const n=pages.querySelectorAll('.sheet-wrap').length;
  scrollToSheet(Math.max(0,Math.min(n-1,currentSheet()+delta)),true);
@@ -107,6 +114,23 @@ export function setPreviewFit(fit){
  scrollToSheet(sheet);
  paintPreviewPage();
 }
+// Modo questões: a folha única cresce com o conteúdo, inclusive enquanto se digita.
+let flowWatcher=null;
+function followHeight(wrap,zoom){
+ flowWatcher?.disconnect();flowWatcher=null;
+ if(!wrap)return;
+ const sheet=wrap.firstElementChild,fit=()=>{wrap.style.height=sheet.offsetHeight*zoom+'px';};
+ fit();flowWatcher=new ResizeObserver(fit);flowWatcher.observe(sheet);
+}
+// Monta as folhas de verdade para imprimir ou conferir, e depois volta ao modo em que a pessoa estava.
+export async function withPages(run){
+ if(ui.inline)finishInline({silent:true});
+ if(mode()==='page'){render();await waitPages();return run();}
+ const canvas=get('#canvas'),top=canvas.scrollTop;
+ ui.forcePages=true;render();await waitPages();
+ try{return await run();}
+ finally{ui.forcePages=false;render();waitPages().then(()=>{canvas.scrollTop=top;});}
+}
 let pagesWaiters=[];
 export const waitPages=()=>ui.running||ui.dirty?new Promise(r=>pagesWaiters.push(r)):Promise.resolve();
 async function queuePages(){
@@ -116,9 +140,10 @@ async function queuePages(){
  try{
   while(ui.dirty){
    ui.dirty=false;
-   const state=store.data,d=doc(),t=state.templates.find(t=>t.id===d.templateId)||state.templates[0];
+   const state=store.data,d=doc(),t=state.templates.find(t=>t.id===d.templateId)||state.templates.find(t=>t.kind!=='model');
    const stage=document.createElement('div');
-   const result=await paginate(d,state,t,stage,ui.preview?null:ui.selected);
+   const at=mode(),flow=at==='questions';
+   const result=await (flow?continuous:paginate)(d,state,t,stage,ui.preview?null:ui.selected);
    if(ui.dirty)continue;
    if(ui.inline){commitInline();if(ui.inline.focus!==null&&!ui.inline.focusLock){const f=currentFocus();if(f)ui.inline.focus=f;}}
    const wraps=[...stage.children].map(sheet=>{
@@ -128,7 +153,9 @@ async function queuePages(){
     return wrap;
    });
    pages.replaceChildren(...wraps);
-   pages.style.setProperty('--zoom',ui.preview?previewZoom():state.settings.zoom/100);
+   const zoom=ui.preview?previewZoom():at==='pages'?view.thumb/100:state.settings.zoom/100;
+   pages.style.setProperty('--zoom',zoom);
+   followHeight(flow?wraps[0]:null,zoom);
    pages.classList.toggle('show-margins',state.settings.margins);
    pages.classList.toggle('horizontal',d.orientation==='landscape');
    if(ui.preview)paintPreviewPage();else paintPageNow();
@@ -139,12 +166,14 @@ async function queuePages(){
    paintHeaderSelection();
    paintOptionDelete();
    activateInline();
-   stretchCards();
+   if(!flow)stretchCards();
    paintCardCodes();
-   updateNavPages();spyInView();
+   if(!flow)updateNavPages();
+   spyInView();paintThumbs();paintItemTools();
    // A folha foi redesenhada com a janela de equação aberta: refaz a prévia na folha.
    if(formula){formula.live=null;updateFormulaPreview();reattachInplace();placeFormulaPanel();}
-   ui.pageCount=result.count;ui.pageStatus=result.warnings.join(' ');
+   if(!flow)ui.pageCount=result.count;
+   ui.pageStatus=result.warnings.join(' ');
    paintStatus();
   }
  }catch(error){ui.pageStatus='Falha ao compor as páginas: '+error.message;paintStatus();}
@@ -165,7 +194,7 @@ export function initSheet(){
  get('#canvas').addEventListener('scroll',()=>{if(ui.preview)paintPreviewPage();else paintPageNow();},{passive:true});
  // Clique num espaço vazio da folha: o painel da direita mostra as opções da página.
  get('#canvas').addEventListener('click',e=>{
-  if(ui.preview||!e.target.closest('.sheet')||e.target.closest('[data-item],[data-document-field],button'))return;
+  if(ui.preview||mode()==='pages'||!e.target.closest('.sheet')||e.target.closest('[data-item],[data-document-field],button'))return;
   ui.propTab='page';inspector();
  });
  addEventListener('resize',()=>{if(ui.preview&&typeof (store.data.settings.previewFit??'page')==='string')setPreviewFit(store.data.settings.previewFit??'page');});

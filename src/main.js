@@ -40,6 +40,10 @@ import {initDocumentList} from './editor/document-list.js';
 import {initReorder} from './editor/reorder.js';
 import {initView} from './editor/view.js';
 import {initCommands} from './editor/commands.js';
+import {initItemTools} from './editor/item-tools.js';
+import {initMultiSelect} from './editor/multi-select.js';
+import {initTableView} from './editor/table-view.js';
+import {initPageThumbs} from './editor/page-thumbs.js';
 import {snapshotLocal} from './editor/history.js';
 
 onStore.status=paintStatus;
@@ -67,6 +71,10 @@ if(client)ui.sync=createSync({
 // A ordem importa: a mesma tecla ou clique pode interessar a mais de uma parte, e a primeira ligada responde antes.
 initAccount();
 initOutline();
+initMultiSelect();
+initTableView();
+initPageThumbs();
+initItemTools();
 initRichField();
 initInspector();
 initSheet();

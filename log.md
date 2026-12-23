@@ -169,6 +169,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 12:14:40 | interface reorganizada conforme o modelo: menus, nomes, painéis, cores e melhorias de uso | `src/editor/view.js`, `src/editor/commands.js`, `src/editor/score-meter.js`, `src/editor/core.js`, `src/editor/ribbon.js`, `src/editor/outline.js`, `src/editor/inspector.js`, `src/editor/account.js`, `src/editor/answer-card.js`, `src/render.js`, `src/styles.css`, `README.md` | Abas Arquivo, Formatação, Inserir, Avaliação, Colaboração, Revisão e Exibir; nomes novos; barra de ícones; estrutura com pontos e situação de cada questão; propriedades em Avaliação, Questão e Página; indicador de pontuação; busca de comandos; modo foco; faixa compacta; um só indicador de salvamento; capa separada do cartão-resposta. [Prompt 171](#prompt-171). |
 | 23/12/2026 | 12:33:58 | brasão vetorizado no cabeçalho, turma no cartão-resposta do simulado e assinatura do aluno | `src/assets/brasao-arnulpho-mattos.svg`, `src/render.js`, `src/header.js`, `src/editor/inspector.js`, `src/styles.css`, `README.md` | O brasão passou de imagem pequena para desenho vetorial, nítido em qualquer tamanho. No simulado, a turma fica na linha de "Cartão-resposta", com a mesma letra. Campo de assinatura abaixo do gabarito, entre os quatro marcadores. Leitura pelo celular conferida com 4, 20 e 45 questões. [Prompt 172](#prompt-172). |
 | 23/12/2026 | 12:36:36 | corrigir o nome padrão da escola | `src/models.js`, `public/examples/avaliacao-final-comandos-eletricos.json` | Avaliações novas e a de exemplo saem com "EEEM Arnulpho Mattos". As já salvas não foram alteradas. [Prompt 173](#prompt-173). |
+| 23/12/2026 | 14:16:10 | ferramentas ao lado da questão, seleção múltipla, central de revisão, modos de trabalho, modelos e ajustes de aparência | `src/editor/item-tools.js`, `src/editor/multi-select.js`, `src/editor/table-view.js`, `src/editor/page-thumbs.js`, `src/review.js`, `src/document-models.js`, `src/editor/outline.js`, `src/editor/check-find.js`, `src/editor/sheet.js`, `src/editor/view.js`, `src/styles.css`, `tests/`, `README.md` | Seções 2 a 6 da proposta e os itens de prioridade alta da seção 7. Ficaram de fora: biblioteca de cabeçalhos, avaliações adaptadas, comparação entre versões e tema escuro. [Prompt 174](#prompt-174). |
 
 ## Prompts usados
 
@@ -921,3 +922,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 173
 
 > Corrigir o nome
+
+### Prompt 174
+
+> (seis imagens, sem texto: seções 2 a 7 de uma proposta de melhorias — edição contextual na folha, estrutura das questões, central de revisão, modos de trabalho, ajustes estéticos e funcionalidades por prioridade)

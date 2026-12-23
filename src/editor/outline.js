@@ -12,6 +12,7 @@ import {letters} from '../services.js';
 import {objective} from './sheet.js';
 import {reqReceived} from './requests-dialog.js';
 import {view} from './view.js';
+import {pick,pickBar,picked,prunePicks} from './multi-select.js';
 
 // ---- Painel da estrutura: avisos, páginas, questão visível e busca ----
 let navPages=new Map(),navInView=null,navFilter='';
@@ -22,6 +23,25 @@ function searchText(q){
  return [q.content,q.title,q.navTitle,...blocks.map(b=>b.content),...(q.subitems||[]).map(s=>s.content)].map(plainOf).join(' ');
 }
 const navMatches=(q,name,filter)=>(name+' '+searchText(q)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(filter);
+// Texto curto que identifica a questão: o título dela ou o começo do enunciado, sem as marcas de fórmula.
+export function contentSummary(q){
+ if(q.navTitle)return q.navTitle;
+ const box=document.createElement('template');
+ box.innerHTML=(q.kind==='question'?(q.statement||[]).filter(b=>b.type==='text').map(b=>b.content).join(' '):typeof q.content==='string'?q.content:'').replace(/<(br|\/p|\/div)[^>]*>/gi,' ');
+ const text=box.content.textContent.replace(/\$+([^$]*)\$+/g,(_,tex)=>tex.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,'$1/$2').replace(/\\(text|mathrm)\b/g,'').replace(/\\([a-zA-Z]+)/g,'$1').replace(/[{}\\]/g,'')).replace(/\s+/g,' ').trim();
+ return /^digite o (enunciado|texto)/i.test(text)?'':text.slice(0,140);
+}
+// Filtros e opção de mostrar o conteúdo.
+const filters={open:false,category:'',issues:false};
+let showContent=(()=>{try{return localStorage.getItem('prancheta.navContent')!=='0';}catch{return true;}})(),lastIssues=new Map();
+const filtering=()=>Boolean(navFilterText()||filters.category||filters.issues);
+function passes(q){
+ const text=navFilterText();
+ if(text&&!navMatches(q,itemLabel(q.id),text))return false;
+ if(filters.issues&&!lastIssues.has(q.id))return false;
+ return !filters.category||(q.kind==='question'&&(categoryById(doc(),q.categoryId)?.id||'-')===filters.category);
+}
+const filterBox=()=>!filters.open?'':'<div class="nav-filter"><select data-nav-category aria-label="Filtrar por disciplina"><option value="">Todas as disciplinas</option>'+[...categoriesOf(doc()),{id:'-',name:'Sem categoria'}].map(c=>'<option value="'+esc(c.id)+'"'+(filters.category===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select><label><input type="checkbox" data-nav-issues'+(filters.issues?' checked':'')+'> Só com pendências</label></div>';
 // Pendência: exclamação dentro de um triângulo amarelo, na lista e ao lado da questão na folha.
 const issueIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.3 21H1.7Z" fill="#ffc915" stroke="#c98a00" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.6v5.2M12 17.9v.1" fill="none" stroke="#3b2a00" stroke-width="2.5" stroke-linecap="round"/></svg>';
 export function paintIssueMarks(issues=navIssues()){
@@ -52,7 +72,7 @@ function showIssue(mark){
  el.style.left=Math.max(8,Math.min(innerWidth-el.offsetWidth-8,r.left))+'px';
  el.style.top=(below+h<=innerHeight-8?below:Math.max(8,r.top-h-6))+'px';
 }
-function navIssues(){
+export function navIssues(){
  const map=new Map();
  for(const i of checkDocument(doc(),{assets:store.data.assets})){
   if(!i.itemId||i.level==='info')continue;
@@ -102,12 +122,12 @@ export function spyInView(){
  }
 }
 function applyNavFilter(){
- const filter=navFilterText(),items=doc().items;
+ const filter=filtering(),items=doc().items;
  let any=false;
  get('#nav').classList.toggle('searching',Boolean(filter));// na busca, os grupos recolhidos aparecem
  for(const row of get('#nav').querySelectorAll('.outline-row')){
   const q=items.find(x=>x.id===row.dataset.row);
-  const ok=!filter||(q&&navMatches(q,itemLabel(q.id),filter));
+  const ok=!filter||(q&&passes(q));
   row.classList.toggle('filtered-out',!ok);any||=ok;
  }
  // Esconde o título da página quando nenhuma questão dela aparece.
@@ -137,7 +157,7 @@ function paintRail(){
   entry('document','gear','Configurações da avaliação',0,'class="rail-end"');
 }
 // Situação da questão: pendência, pronta (com gabarito) ou sem a resposta esperada escrita.
-function statusIcon(q,issue){
+export function statusIcon(q,issue){
  if(issue)return '<em class="nav-issue" data-issue="'+esc(q.id)+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>';
  if(q.kind!=='question')return '';
  const key=objective(q)?q.options.flatMap((o,i)=>q.answer.correctOptionIds.includes(o.id)?[q.type==='true_false'?['Verdadeiro','Falso'][i]:letters(i)]:[]).join(', '):'';
@@ -145,10 +165,11 @@ function statusIcon(q,issue){
  return '<em class="nav-ok'+(done?'':' empty')+'" title="'+esc(text)+'" aria-label="'+esc(text)+'">'+icon(done?'circleCheck':'circle')+'</em>';
 }
 export function paintNav(){
- paintRail();
- get('#nav').innerHTML='<div class="nav-top"><div class="nav-title"><h2>Estrutura da avaliação</h2>'+button('view-left','panelLeft','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+(doc().items.length?navSearchBox():'')+'</div>'+
+ paintRail();prunePicks();lastIssues=navIssues();
+ get('#nav').classList.toggle('picking',picked.size>0);
+ get('#nav').innerHTML='<div class="nav-top"><div class="nav-title"><h2>Estrutura da avaliação</h2>'+(doc().items.length?'<button type="button" data-nav-filter aria-expanded="'+filters.open+'" class="'+(filters.category||filters.issues?'on':'')+'" aria-label="Filtrar a lista" title="Filtrar por disciplina ou pendência">'+icon('funnel')+'</button>':'')+button('view-left','panelLeft','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+(doc().items.length?navSearchBox()+filterBox()+'<label class="nav-switch"><span>Exibir conteúdo das questões</span><input type="checkbox" role="switch" data-nav-content'+(showContent?' checked':'')+'></label>':'')+'</div>'+
   button('document','gear','Configurações da avaliação','class="outline nav-doc '+(!ui.selected?'active':'')+'"')+(doc().items.length?'<div class="outline-items">'+(()=>{
-  const issues=navIssues(),filter=navFilterText();
+  const issues=lastIssues,filter=filtering();
   let lastPage=null,html='',folded=false;
   const showPoints=doc().showScore!==false||doc().showQuestionPoints!==false;
   // Agrupamento: pela página onde cada item começa, ou pela categoria da questão.
@@ -173,14 +194,14 @@ export function paintNav(){
     const cat=byCat&&cats.find(c=>c.name===page);
     const n=items.filter(x=>x.kind==='question'&&(byCat?groupOf(x):navPages.get(x.id))===page).length;
     folded=foldedGroups.has(groupKey(page));
-    html+='<button type="button" class="outline-page'+(byCat?' by-cat':'')+'" data-page-label="'+esc(page)+'" aria-expanded="'+!folded+'">'+icon('chevron')+(cat?categoryDot(cat):'')+'<span>'+esc(page)+'</span>'+(n?'<small>'+n+'</small>':'')+'</button>';lastPage=page;
+    html+='<button type="button" class="outline-page'+(byCat?' by-cat':'')+'" data-page-label="'+esc(page)+'" aria-expanded="'+!folded+'">'+icon('chevron')+(cat?categoryDot(cat):'')+'<span>'+esc(page)+'</span>'+(n?'<small>'+n+(n===1?' questão':' questões')+'</small>':'')+'</button>';lastPage=page;
    }
-   const hidden=filter&&!navMatches(q,name,filter);
+   const hidden=filter&&!passes(q),mark=picked.has(q.id),content=showContent?contentSummary(q):q.navTitle||'';
    const issue=issues.get(q.id);
-   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+(folded?' folded':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span class="nav-name">'+esc(name)+(q.navTitle?'<small>'+esc(q.navTitle)+'</small>':'')+'</span>'+navBadges(q)+(q.kind==='question'&&showPoints?'<span class="nav-points">'+format(score(q))+' pt'+(score(q)===100?'':'s')+'</span>':'')+statusIcon(q,issue)+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
+   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+(folded?' folded':'')+(mark?' picked':'')+'" data-row="'+esc(q.id)+'">'+(['answer-card','cover'].includes(q.type)?'':'<input type="checkbox" class="nav-check" data-nav-pick tabindex="-1" aria-label="Marcar '+esc(name)+'"'+(mark?' checked':'')+'>')+'<button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span class="nav-name">'+esc(name)+(content?'<small title="'+esc(content)+'">'+esc(content)+'</small>':'')+'</span>'+navBadges(q)+(q.kind==='question'&&showPoints?'<span class="nav-points">'+format(score(q))+' pt'+(score(q)===100?'':'s')+'</span>':'')+statusIcon(q,issue)+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
   }
-  return html+(filter?'<p class="outline-empty"'+(doc().items.some(q=>navMatches(q,itemLabel(q.id),filter))?' hidden':'')+'>Nada encontrado.</p>':'');
- })()+'</div>':'<p class="nav-empty">Esta avaliação ainda não tem questões.</p>')+'<div class="nav-foot">'+button('add-question','plus','Nova questão','class="primary"')+'</div>';
+  return html+(filter?'<p class="outline-empty"'+(doc().items.some(passes)?' hidden':'')+'>Nada encontrado.</p>':'');
+ })()+'</div>':'<p class="nav-empty">Esta avaliação ainda não tem questões.</p>')+'<div class="nav-foot">'+pickBar()+button('add-question','plus','Nova questão','class="primary"')+'</div>';
  paintIssueMarks();
 }
 
@@ -190,6 +211,8 @@ export function initOutline(){
  document.addEventListener('mousedown',e=>{
   if(e.target.closest?.('[data-issue]')){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.target.closest?.('.issue-pop'))closeIssue();
+  // Marcar questões não muda a questão selecionada nem a edição em andamento.
+  if(e.target.closest?.('#nav .nav-check')||(e.target.closest?.('#nav [data-select]')&&(e.ctrlKey||e.metaKey||e.shiftKey))){ui.lastDown={};if(e.shiftKey)e.preventDefault();e.stopImmediatePropagation();}
  },true);
  document.addEventListener('click',e=>{
   const mark=e.target.closest?.('[data-issue]');
@@ -199,6 +222,16 @@ export function initOutline(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&closeIssue()){e.preventDefault();e.stopImmediatePropagation();}},true);
  get('#canvas').addEventListener('scroll',closeIssue,{passive:true});
  get('#nav').addEventListener('click',e=>{
+  const row=e.target.closest('.outline-row'),box=e.target.closest('.nav-check');
+  if(row&&(box||((e.ctrlKey||e.metaKey||e.shiftKey)&&e.target.closest('[data-select]')))){
+   e.stopPropagation();
+   const order=[...get('#nav').querySelectorAll('.outline-row:not(.filtered-out)')].map(r=>r.dataset.row);
+   // Ctrl+clique com nada marcado: a questão já selecionada entra no grupo.
+   if(!box&&!picked.size&&ui.selected&&ui.selected!==row.dataset.row)pick(ui.selected,{order});
+   pick(row.dataset.row,{range:e.shiftKey,order});
+   return;
+  }
+  if(e.target.closest('[data-nav-filter]')){filters.open=!filters.open;if(!filters.open){filters.category='';filters.issues=false;}paintOutline();return;}
   const head=e.target.closest('.outline-page');
   if(head){const k=groupKey(head.dataset.pageLabel);if(!foldedGroups.delete(k))foldedGroups.add(k);paintOutline();return;}
   const b=e.target.closest('[data-nav-group]');
@@ -208,6 +241,11 @@ export function initOutline(){
   paintOutline();
  });
  get('#canvas').addEventListener('scroll',()=>{if(!spyFrame)spyFrame=requestAnimationFrame(spyInView);},{passive:true});
+ get('#nav').addEventListener('change',e=>{
+  if(e.target.matches('[data-nav-category]')){filters.category=e.target.value;paintOutline();}
+  if(e.target.matches('[data-nav-issues]')){filters.issues=e.target.checked;paintOutline();}
+  if(e.target.matches('[data-nav-content]')){showContent=e.target.checked;try{localStorage.setItem('prancheta.navContent',showContent?'1':'0');}catch{}paintOutline();}
+ });
  get('#nav').addEventListener('input',e=>{if(e.target.id==='nav-search'){navFilter=e.target.value;applyNavFilter();}});
  get('#nav').addEventListener('keydown',e=>{
   if(e.target.id!=='nav-search')return;

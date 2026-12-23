@@ -40,6 +40,18 @@ export function seed(){
  return {active:doc.id,docs:[{...doc,items:[a,b,c].map(copyQuestion)}],bank:[a,b,c],templates:clone(templates),assets:[],diagrams:[diagram],disciplines:[...disciplines],topics:[['Comandos Elétricos','Motores elétricos','Corrente nominal'],['Comandos Elétricos','Controle lógico','Ladder']],settings:{zoom:85,margins:false}};
 }
 export const copyQuestion = q => ({...clone(q),id:id(),sourceId:q.sourceId||q.id});
+// Cópia de uma questão ou bloco com identificação própria (inclusive das alternativas).
+export function freshItem(source){
+ const copy=structuredClone(source);
+ copy.id=id();
+ const optionMap=new Map();
+ for(const b of copy.statement||[])b.id=id();
+ for(const o of copy.options||[]){const n=id();optionMap.set(o.id,n);o.id=n;for(const b of o.content||[])b.id=id();}
+ if(copy.answer?.correctOptionIds)copy.answer.correctOptionIds=copy.answer.correctOptionIds.map(x=>optionMap.get(x)||x);
+ delete copy.comments;
+ if(copy.kind==='question')copy.createdAt=copy.updatedAt=new Date().toISOString();
+ return copy;
+}
 export const cents = points => Math.round((Number(points)||0)*100);
 export const score = q => q.subitems?.length ? q.subitems.reduce((sum,s)=>sum+cents(s.points),0) : cents(q.points);
 export const total = d => d.items.filter(i=>i.kind==='question').reduce((sum,q)=>sum+score(q),0);

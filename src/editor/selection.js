@@ -8,6 +8,7 @@ import {commitInline,currentFocus,finishInline,inlineItem} from './inline-edit.j
 import {imageKey,paintImageSize,startCropView} from './image-tools.js';
 import {paintOptionDelete} from './options.js';
 import {paintRibbon} from './ribbon.js';
+import {markTableRow} from './table-view.js';
 
 // Cabeçalho selecionado (destacado) e editado na folha, como as questões.
 export let headerSelected=false;
@@ -76,6 +77,7 @@ export function selectItem(itemId){
  if(itemId)for(const el of pages.querySelectorAll('[data-item="'+CSS.escape(itemId)+'"]'))el.classList.add('selected');
  paintHeaderSelection();
  paintOptionDelete();
+ markTableRow();
 }
 export function focusedOptionId(){
  const f=document.activeElement;

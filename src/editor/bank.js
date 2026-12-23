@@ -1,6 +1,6 @@
 // Banco de questões.
 import {button,client,dialog,doc,get,store,ui} from './core.js';
-import {format,id,score,types} from '../models.js';
+import {format,id,score,types,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {mutate,render,show} from './sheet.js';
 import {paintStatus} from './account.js';
@@ -8,7 +8,6 @@ import {paintOutline} from './outline.js';
 import {categoryById} from './categories.js';
 import {plain} from './trash.js';
 import {commitInline,finishInline} from './inline-edit.js';
-import {cloneWithNewIds} from './shortcuts.js';
 import {goToItem} from './check-find.js';
 import {itemLabel} from './reorder.js';
 
@@ -26,7 +25,7 @@ export function saveToBank(itemId){
  if((store.data.bank||[]).some(b=>bankText(b)===text&&text)){
   if(!confirm('Já existe uma questão com o mesmo enunciado no banco. Guardar outra cópia?'))return;
  }
- const copy=cloneWithNewIds(q);
+ const copy=freshItem(q);
  const cat=q.categoryId?categoryById(doc(),q.categoryId):null;
  delete copy.categoryId;
  copy.bankMeta={savedAt:new Date().toISOString(),from:doc().title,by:client?.user||'',category:cat?{name:cat.name,color:cat.color}:null};
@@ -89,7 +88,7 @@ export function insertFromBank(ids){
  if(!entries.length)return;
  dialog.close();
  if(ui.inline)finishInline({silent:true});
- const copies=entries.map(e=>{const c=cloneWithNewIds(e);delete c.bankMeta;return {c,cat:e.bankMeta?.category};});
+ const copies=entries.map(e=>{const c=freshItem(e);delete c.bankMeta;return {c,cat:e.bankMeta?.category};});
  const after=ui.selected;
  mutate(d=>{
   d.categories??=[];

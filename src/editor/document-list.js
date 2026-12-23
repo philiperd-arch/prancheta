@@ -2,6 +2,9 @@
 import {app,button,dialog,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {parseDocument} from '../services.js';
+import {input,label} from '../fields.js';
+import {documentTypes} from '../header.js';
+import {modelsOf} from '../document-models.js';
 import {mutate,render,show} from './sheet.js';
 
 export const docName=d=>d.fileName||d.title||'Avaliação sem nome';
@@ -16,9 +19,22 @@ function commitRename(field,save){
  }
  show('Minhas avaliações',docList());
 }
+// Nova avaliação: em branco, a partir de um tipo pronto ou de um modelo salvo.
+export function newDocumentForm(from=''){
+ const opt=(value,name)=>'<option value="'+esc(value)+'"'+(value===from?' selected':'')+'>'+esc(name)+'</option>',models=modelsOf(store.data);
+ return '<form id="create-document">'+label('Título',input('title','','text','required autofocus'))+
+  label('Começar com','<select name="from">'+opt('','Avaliação em branco')+'<optgroup label="Tipos prontos">'+documentTypes.map(([k,n])=>opt('type:'+k,k==='simulado'?n+' (com capa e cartão-resposta)':n)).join('')+'</optgroup>'+
+   (models.length?'<optgroup label="Meus modelos">'+models.map(m=>opt('model:'+m.id,m.name+(m.withQuestions?' (com questões)':''))).join('')+'</optgroup>':'')+'</select>')+
+  (models.length?'':'<p class="hint">Para criar os seus modelos, abra uma avaliação e use <b>Arquivo → Salvar como modelo</b>.</p>')+
+  '<button class="primary">Criar avaliação</button></form>';
+}
+const modelList=()=>{
+ const models=modelsOf(store.data);
+ return models.length?'<h3>Modelos</h3>'+models.map(m=>'<div class="doc-row">'+button('model-use','bookmark',esc(m.name),'class="model-use" data-id="'+esc(m.id)+'" title="Criar uma avaliação com este modelo"')+button('model-delete','close','','class="model-delete" data-id="'+esc(m.id)+'" aria-label="Excluir o modelo '+esc(m.name)+'" title="Excluir o modelo"')+'</div>').join(''):'';
+};
 export function docList(){
  return '<div class="doc-list">'+store.data.docs.map(d=>'<div class="doc-row" data-row="'+esc(d.id)+'">'+button('open-doc','file',esc(docName(d)),'data-id="'+esc(d.id)+'"'+(d.id===store.data.active?' aria-current="true"':'')+(d.fileName&&d.fileName!==d.title?' title="Título no cabeçalho: '+esc(d.title)+'"':''))+button('rename-doc','pencil','','class="doc-rename-btn" data-id="'+esc(d.id)+'" aria-label="Renomear '+esc(docName(d))+'" title="Renomear"')+(store.data.docs.length>1?button('delete-doc','close','','data-id="'+esc(d.id)+'" aria-label="Excluir '+esc(d.title)+'" title="Excluir avaliação"'):'')+'</div>').join('')+
-  (!store.data.docs.some(d=>d.sourceImage==='avaliacao-final-comandos-eletricos')?button('import-final','upload','Importar Avaliação Final de Comandos Elétricos'):'')+'<p role="status" id="import-status"></p></div>';
+  (!store.data.docs.some(d=>d.sourceImage==='avaliacao-final-comandos-eletricos')?button('import-final','upload','Importar Avaliação Final de Comandos Elétricos'):'')+modelList()+'<p role="status" id="import-status"></p></div>';
 }
 export async function importFinalAssessment(control){
  control.disabled=true;

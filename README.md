@@ -78,7 +78,7 @@ O que aconteceu em cada rodada fica em `%LOCALAPPDATA%\Prancheta\atualizar.log`.
   - Na janela do banco: busca por palavras (ignora acentos), filtros por categoria e tipo, e "Inserir" (uma ou várias selecionadas), que coloca as questões depois da questão selecionada. A categoria é criada na prova se ainda não existir.
   - O banco é compartilhado online junto com as avaliações.
 - **Localizar e substituir** (aba **Formatação** ou Ctrl+H): busca em enunciados, alternativas, subitens, textos e resoluções, com as opções de diferenciar maiúsculas e de palavra inteira. Substitui sem mexer na formatação.
-- **Verificar avaliação** (aba **Revisão**): aponta questões sem gabarito, alternativas vazias ou repetidas, enunciados vazios ou repetidos, questões sem pontos, imagens sem descrição e soma de pontos diferente do valor da avaliação. Clique na questão para ir até ela. Ao imprimir, se houver erros, o editor avisa antes.
+- **Verificar avaliação** (aba **Revisão**) abre a central de revisão: questões, pontuação e folhas; uma lista de conferência (pontuação, numeração, textos, gabaritos, repetições, disciplinas, imagens, conteúdo que não cabe na folha e cartão-resposta); e o gráfico com quantas vezes cada letra é a resposta certa, com aviso quando a distribuição é desigual. Clique numa pendência para ir até a questão; **Voltar à revisão**, na barra de baixo, reabre a lista. Clicar numa barra do gráfico mostra as questões daquela letra. Ao gerar o PDF, a revisão aparece se houver erros.
 - **Comentários:** pelo menu do botão direito ou no painel de propriedades da questão. Questões com comentários abertos mostram um balão 💬 na folha e na lista. Os comentários podem ser resolvidos ou apagados e não saem na impressão.
 - **Histórico de versões** (aba **Arquivo**): restaura uma versão anterior da avaliação (dá para desfazer) ou abre a versão como cópia.
   - Neste navegador, uma versão é guardada a cada 10 minutos de trabalho, até 40 por avaliação.
@@ -137,6 +137,12 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
 - **Barra superior:** título da avaliação (o lápis muda), desfazer e refazer, **busca de comandos** (Ctrl+K: digite "gabarito", "margens", "distribuir pontos"…), **pontuação** (soma e meta, em laranja quando não batem; o clique abre o ajuste), **situação do salvamento** (um só indicador; o clique mostra navegador, online e cópia em arquivo), Visualizar e Gerar PDF.
 - **Barra de ícones** (à esquerda): Estrutura da avaliação, Minhas avaliações, Banco de questões, Solicitar questões, Lixeira e Configurações da avaliação.
 - **Estrutura da avaliação:** busca, agrupamento por **Disciplinas** ou **Páginas** (cada grupo abre e fecha) e, em cada questão, o título curto, os pontos e a situação: ✓ verde (sem pendências), círculo cinza (falta escrever a resposta esperada) ou triângulo amarelo (pendência).
+  - **Exibir conteúdo das questões** mostra o título curto ou o começo do enunciado. O funil filtra por disciplina e por pendências.
+  - **Várias questões de uma vez:** marque as caixinhas, ou use Ctrl+clique e Shift+clique. A barra que aparece move, duplica, exclui ou muda a disciplina do grupo. Arrastar uma das marcadas leva todas. Esc desmarca.
+- **Modos de trabalho** (acima da folha ou aba Exibir): **Página** (a folha como será impressa), **Questões** (edição contínua, sem quebras), **Páginas** (miniaturas; as setas trocam a folha de lugar e dois cliques abrem) e **Tabela** (disciplina, pontos e gabarito em massa). O PDF sai igual em qualquer modo.
+- **Ferramentas ao lado do elemento:** a questão selecionada mostra arrastar, editar, duplicar, subir, descer, excluir e mais opções, além de **Inserir questão aqui**. Alternativas, imagens, tabelas, equações e o cabeçalho têm as suas. Nada disso sai no PDF.
+- **Modelos de avaliação:** **Arquivo → Salvar como modelo** guarda a estrutura (com ou sem as questões). Em **Novo**, escolha em **Começar com** um modelo seu ou um tipo pronto. Para excluir um modelo, abra **Abrir → Modelos**.
+- **Barra de baixo:** página atual, quantidade de folhas e zoom.
 - **Faixa com abas, como no Word**, com a mesma altura em todas: **Arquivo** (Novo, Abrir, Salvar, Importar, Exportar, Gerar PDF, Histórico de versões), **Formatação** (Fonte, Parágrafo, Editar/Concluir, Localizar), **Inserir** (blocos da questão, Nova questão, Inserir elemento, Importar questões, Banco de questões), **Avaliação** (Capa, Cartão-resposta, Otimizar páginas, Gerar versões, Disciplinas, Distribuir pontos, Análise da avaliação), **Colaboração** (Solicitar questões, com o número de entregas novas na própria aba, e Conta e sincronização), **Revisão** (Verificar avaliação, Pré-visualizar, Corrigir pelo celular) e **Exibir** (painéis, modo foco, zoom, faixa compacta, guias de margem). Com uma questão selecionada, o fim da faixa mostra **Duplicar, Excluir, Pontos e Gabarito**. Ao selecionar uma equação, tabela, imagem ou texto de apoio do enunciado, aparece uma aba laranja com as ferramentas dele. Ao começar a digitar, a faixa volta para **Formatação** se estiver numa aba de ferramentas. **Duplo clique** numa aba (ou a setinha à direita) recolhe a faixa; um clique numa aba mostra de novo.
 - **Modo foco** (Ctrl+Shift+F, ou o botão acima da folha): esconde os painéis e deixa só a faixa e a folha.
 - Na aba **Avaliação**: **Gerar versões**, que embaralha as questões e as alternativas a partir de um código reproduzível e cria um gabarito único das versões; **Distribuir pontos**, igualmente ou proporcionalmente, em décimos ou centésimos, sem alterar as questões marcadas com "Manter esta pontuação"; e **Análise da avaliação**. Cada ferramenta cria uma nova avaliação ou pode ser desfeita, e a avaliação original fica preservada.
@@ -182,7 +188,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
 - `editor/core.js` monta a janela, abre os dados salvos e guarda em `ui` o estado que mais de uma parte altera (questão selecionada, texto em edição, avisos…). Não importa nenhuma outra parte de `editor/`.
 - As outras partes de `src/editor/`:
   - `panels.js` — Painéis laterais com largura ajustável.
-  - `view.js` — Painéis à mostra, modo foco, faixa compacta e zoom ajustado.
+  - `view.js` — Modos de trabalho, painéis à mostra, modo foco, faixa compacta e zoom ajustado.
   - `commands.js` — Busca de comandos (Ctrl+K).
   - `score-meter.js` — Indicador da soma dos pontos e da meta.
   - `account.js` — Conta online: tela de entrada, situação da sincronização e janela da conta.
@@ -211,7 +217,12 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
   - `options.js` — Alternativas na folha: excluir, marcar a correta e arrastar pela letra.
   - `block-drag.js` — Arrastar figuras, equações e tabelas dentro da questão.
   - `context-menu.js` — Menu do botão direito.
-  - `check-find.js` — Verificar avaliação; localizar e substituir.
+  - `check-find.js` — Central de revisão (janela e gráfico); localizar e substituir. As regras ficam em `src/review.js`.
+  - `item-tools.js` — Ferramentas ao lado do que está selecionado na folha.
+  - `multi-select.js` — Seleção de várias questões e ações em grupo.
+  - `table-view.js` — Modo tabela.
+  - `page-thumbs.js` — Modo páginas (miniaturas).
+  - Os modelos de avaliação ficam em `src/document-models.js`, guardados na lista `templates` com `kind: 'model'`.
   - `requests-dialog.js` — Pedidos de questões a outros professores: convites, revisão e importação.
   - `exam-plan.js` — Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
   - `paste-dialog.js` — Importar questões.

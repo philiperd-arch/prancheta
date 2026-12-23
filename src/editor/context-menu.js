@@ -16,7 +16,7 @@ import {itemLabel} from './reorder.js';
 // Menu do botão direito
 export const ctxMenu=document.createElement('div');
 export function closeContextMenu(){ctxMenu.hidden=true;}
-function openContextMenu(itemId,x,y,optionIndex=null){
+export function openContextMenu(itemId,x,y,optionIndex=null){
  const it=doc().items.find(i=>i.id===itemId);
  if(!it)return;
  const items=doc().items,index=items.indexOf(it);

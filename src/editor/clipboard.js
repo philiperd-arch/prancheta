@@ -1,4 +1,5 @@
 // Copiar, recortar e colar questões e blocos.
+import {freshItem} from '../models.js';
 import {dialog,doc,store,ui} from './core.js';
 import {looksLikeQuestions} from '../paste.js';
 import {mutate,render} from './sheet.js';
@@ -6,7 +7,7 @@ import {paintStatus} from './account.js';
 import {categoryById} from './categories.js';
 import {askTrash} from './trash.js';
 import {finishInline} from './inline-edit.js';
-import {cloneWithNewIds,typingIn} from './shortcuts.js';
+import {typingIn} from './shortcuts.js';
 import {goToItem} from './check-find.js';
 import {showPaste} from './paste-dialog.js';
 import {itemLabel} from './reorder.js';
@@ -41,7 +42,7 @@ export function copyItem(itemId,clipboardData){
 function pastePayload(payload){
  if(!payload?.items?.length)return;
  if(ui.inline)finishInline({silent:true});
- const copies=payload.items.map(cloneWithNewIds);
+ const copies=payload.items.map(freshItem);
  const after=ui.selected;
  mutate((d,s)=>{
   // imagens que ainda não existem neste espaço de trabalho

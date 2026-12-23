@@ -1,6 +1,6 @@
 // Atalhos de teclado, duplicar e mover.
 import {dialog,doc,get,pages,store,ui} from './core.js';
-import {id} from '../models.js';
+import {freshItem} from '../models.js';
 import {move,mutate,render} from './sheet.js';
 import {paintStatus} from './account.js';
 import {askTrash} from './trash.js';
@@ -12,22 +12,11 @@ import {showFind} from './check-find.js';
 import {itemLabel} from './reorder.js';
 
 // ---- Atalhos de teclado, duplicar e menu do botão direito ----
-export function cloneWithNewIds(source){
- const copy=structuredClone(source);
- copy.id=id();
- const optionMap=new Map();
- for(const b of copy.statement||[])b.id=id();
- for(const o of copy.options||[]){const n=id();optionMap.set(o.id,n);o.id=n;for(const b of o.content||[])b.id=id();}
- if(copy.answer?.correctOptionIds)copy.answer.correctOptionIds=copy.answer.correctOptionIds.map(x=>optionMap.get(x)||x);
- delete copy.comments;
- if(copy.kind==='question')copy.createdAt=copy.updatedAt=new Date().toISOString();
- return copy;
-}
 export function duplicateItem(itemId){
  const source=doc().items.find(i=>i.id===itemId);
  if(!source||source.type==='answer-card')return;
  if(ui.inline)finishInline({silent:true});
- const copy=cloneWithNewIds(source);
+ const copy=freshItem(source);
  ui.selected=copy.id;
  mutate(d=>{const i=d.items.findIndex(x=>x.id===itemId);d.items.splice(i+1,0,copy);});
  ui.notice=itemLabel(copy.id)+' criada como cópia.';paintStatus();

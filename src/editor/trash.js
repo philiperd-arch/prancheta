@@ -16,18 +16,26 @@ export function trashTitle(entry){
  const text=plain(it.statement.filter(b=>b.type==='text').map(b=>b.content).join(' '));
  return text||types[it.type]||'Questão';
 }
+// Tira os itens da avaliação e guarda na lixeira (um só passo do Desfazer).
+export function trashItems(ids){
+ const names=new Map(ids.map(x=>[x,itemLabel(x)]));
+ if(ids.includes(ui.selected))ui.selected=null;
+ mutate((d,s)=>{
+  s.trash??=[];
+  for(const itemId of ids){
+   const index=d.items.findIndex(q=>q.id===itemId);
+   if(index<0)continue;
+   const [removed]=d.items.splice(index,1);
+   s.trash.unshift({id:id(),item:removed,label:names.get(itemId),docId:d.id,docTitle:d.title,index,deletedAt:new Date().toISOString()});
+  }
+ });
+}
 export function askTrash(itemId,{silent=false}={}){
  const target=doc().items.find(q=>q.id===itemId);
  if(!target)return;
  const name=itemLabel(itemId);
  if(!silent&&!confirm('Mover '+(target.kind==='question'?'a '+name:'o bloco “'+name+'”')+' para a lixeira?\n\nVocê pode restaurar depois em Lixeira, no painel da esquerda.'))return;
- if(ui.selected===itemId)ui.selected=null;
- mutate((d,s)=>{
-  const index=d.items.findIndex(q=>q.id===itemId);
-  const [removed]=d.items.splice(index,1);
-  s.trash??=[];
-  s.trash.unshift({id:id(),item:removed,label:name,docId:d.id,docTitle:d.title,index,deletedAt:new Date().toISOString()});
- });
+ trashItems([itemId]);
  ui.notice=(target.kind==='question'?name+' enviada':'Bloco “'+name+'” enviado')+' para a lixeira.';paintStatus();
 }
 export function restoreTrash(entryId){
@@ -51,7 +59,7 @@ export const openTrash=new Set();
 // Mostra a questão como na folha, com a resposta e a resolução logo abaixo.
 function fillTrashPreview(box,entry){
  const d=store.data.docs.find(d=>d.id===entry.docId)||doc();
- const t={...(store.data.templates.find(t=>t.id===d.templateId)||store.data.templates[0]),categories:categoriesOf(d)};
+ const t={...(store.data.templates.find(t=>t.id===d.templateId)||store.data.templates.find(t=>t.kind!=='model')),categories:categoriesOf(d)};
  for(const [k,v] of Object.entries({primary:t.primary,secondary:t.secondary,'sheet-font':t.font,'sheet-size':t.size+'pt','sheet-gap':t.gap+'mm'}))box.style.setProperty('--'+k,v);
  const number=Number(/\d+/.exec(entry.label||'')?.[0])||1;
  let el;

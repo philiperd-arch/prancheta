@@ -7,6 +7,7 @@ import {splitMath} from '../mathtext.js';
 import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
 import {markBlock,selectItem,startHeaderEdit} from './selection.js';
+import {mode,setMode} from './view.js';
 import {pageScale} from './image-tools.js';
 import {chipify,openVisual} from './math-inline.js';
 import {closeFormula,formula,openFormula} from './formula-panel.js';
@@ -143,6 +144,8 @@ const articlesOf=itemId=>[...pages.querySelectorAll('[data-item="'+CSS.escape(it
 export function startInline(itemId,{point=null,select=false,edge=null,from=null,anchor=null}={}){
  const it=doc().items.find(i=>i.id===itemId);
  if(ui.preview||!canInline(it))return;
+ if(mode()==='pages'&&point)return;// na miniatura, dois cliques abrem a folha
+ if(['pages','table'].includes(mode()))setMode('page');
  if(ui.inline&&ui.inline.id!==itemId)commitInline();
  const under=point&&(from||document.elementFromPoint(point.x,point.y));
  let hit=under?.closest?.('.statement:not(.statement-text)');
@@ -511,12 +514,12 @@ export function initInlineEdit(){
    return;
   }
   // Espaço vazio da folha: sai da edição e tira a seleção.
-  if(!picked&&!ui.preview&&e.button===0&&ui.selected&&e.target.closest?.('#canvas')&&!e.target.closest('button,a,input,select,textarea,[data-action],#ribbon,dialog,.fmt-more,#formula-panel')){
+  if(!picked&&!ui.preview&&e.button===0&&ui.selected&&e.target.closest?.('#canvas')&&!e.target.closest('button,a,input,select,textarea,[data-action],#ribbon,dialog,.fmt-more,#formula-panel,.item-tools,#table-view,.thumb-bar')){
    finishInline({defer:true});selectItem(null);
    ui.lastDown={};
    return;
   }
-  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props'))finishInline({defer:true});
+  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props,.item-tools'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();
   if(ui.lastDown.id===picked&&now-ui.lastDown.time<450&&canInline(doc().items.find(i=>i.id===picked))){

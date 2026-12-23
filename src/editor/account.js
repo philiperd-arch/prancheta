@@ -82,7 +82,9 @@ export function paintStatus(){
  chip.title='Situação do salvamento: clique para ver os detalhes';
  chip.innerHTML=icon(symbol)+'<span>'+text+'</span>';
  paintSaveDetails();
- get('#status').innerHTML='<span role="status">'+esc([localFailed()?ui.saveStatus:'',ui.notice,ui.pageStatus].filter(Boolean).join(' '))+'</span>'+otherEditor()+'<span>A4 · '+(ui.pageCount||'—')+' '+(ui.pageCount===1?'página':'páginas')+'</span>';
+ get('#status').innerHTML='<span role="status">'+esc([localFailed()?ui.saveStatus:'',ui.notice,ui.pageStatus].filter(Boolean).join(' '))+'</span>'+otherEditor()+(ui.backToReview?button('check-doc','clipboardCheck','Voltar à revisão','class="back-review"'):'');
+ const sheets=get('#sheet-count');
+ if(sheets)sheets.textContent='A4 · '+(ui.pageCount||'—')+(ui.pageCount===1?' folha':' folhas');
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.

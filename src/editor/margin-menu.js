@@ -5,7 +5,7 @@ import {icon} from '../icons.js';
 import {input,label} from '../fields.js';
 import {cm,marginPresets,pageSize,resolveMargins,sameMargins} from '../margins.js';
 
-export const templateOf=d=>store.data.templates.find(t=>t.id===d.templateId)||store.data.templates[0];
+export const templateOf=d=>store.data.templates.find(t=>t.id===d.templateId)||store.data.templates.find(t=>t.kind!=='model');
 function marginIcon(m,highlight=false){
  const {width,height}=pageSize('portrait'),w=width/10,h=height/10;
  const sheetAt=(x,mm)=>'<rect x="'+(x+.4)+'" y=".4" width="'+(w-.8)+'" height="'+(h-.8)+'" class="mi-page"/>'+

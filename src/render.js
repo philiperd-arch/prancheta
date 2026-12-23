@@ -310,6 +310,28 @@ export async function measureLayout(doc,state,t){
 async function ready(zone){
  await Promise.all([document.fonts.ready,...Array.from(zone.querySelectorAll('img'),img=>img.decode().catch(()=>{}))]);
 }
+// Modo questões: tudo numa folha só, em uma coluna, sem quebras de página. Só para editar na tela.
+export async function continuous(doc,state,t,target,selected){
+ t={...t,categories:doc.categories||[],doc};
+ const zone=document.createElement('div');
+ zone.className='measure';
+ document.body.append(zone);
+ try{
+  const sheet=page(doc,state,t,1,true),body=sheet.querySelector('.paper-body');
+  sheet.classList.add('continuous');sheet.querySelector('.paper-footer')?.remove();
+  zone.append(sheet);
+  let number=0;
+  for(const item of doc.items){
+   if(item.kind==='question')number++;
+   const el=itemElement(item,state,t,number,selected);
+   if(item.type==='break'){el.classList.add('flow-break');el.innerHTML='<span>Quebra de página</span>';}
+   body.append(el);
+  }
+  await ready(zone);
+  target.replaceChildren(...zone.children);
+  return {count:0,warnings:[],free:[]};
+ }finally{zone.remove();}
+}
 export async function paginate(doc,state,t,target,selected){
  t={...t,categories:doc.categories||[],doc};
  const zone=document.createElement('div');

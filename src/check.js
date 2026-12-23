@@ -6,9 +6,10 @@ const PLACEHOLDER=/^digite o (enunciado|texto)/i;
 
 export function checkDocument(d,{assets=[]}={}){
  const issues=[];
- const add=(level,itemId,text)=>issues.push({level,itemId,text});
+ // code: a que item da central de revisão o aviso pertence.
+ const add=(level,itemId,text,code='text')=>issues.push({level,itemId,text,code});
  const questions=d.items.filter(i=>i.kind==='question');
- if(!questions.length)add('warn',null,'A avaliação ainda não tem questões.');
+ if(!questions.length)add('warn',null,'A avaliação ainda não tem questões.','other');
  const seen=new Map();
  questions.forEach(q=>{
   const text=plain((q.statement||[]).filter(b=>b.type==='text').map(b=>b.content).join(' '));
@@ -17,38 +18,38 @@ export function checkDocument(d,{assets=[]}={}){
   else if(PLACEHOLDER.test(text))add('error',q.id,'Enunciado ainda com o texto de exemplo.');
   if(text.length>20){
    const key=text.toLowerCase();
-   if(seen.has(key))add('warn',q.id,'Enunciado igual ao de outra questão.');
+   if(seen.has(key))add('warn',q.id,'Enunciado igual ao de outra questão.','repeat');
    else seen.set(key,q.id);
   }
   const objective=['multiple_choice','multiple_response','true_false'].includes(q.type);
   if(objective){
    const correct=(q.answer?.correctOptionIds||[]).filter(x=>q.options.some(o=>o.id===x));
-   if(!correct.length)add('error',q.id,'Sem resposta correta marcada no gabarito.');
-   if(q.type==='multiple_choice'&&correct.length>1)add('warn',q.id,'Mais de uma alternativa marcada como correta.');
+   if(!correct.length)add('error',q.id,'Sem resposta correta marcada no gabarito.','key');
+   if(q.type==='multiple_choice'&&correct.length>1)add('warn',q.id,'Mais de uma alternativa marcada como correta.','key');
    const texts=q.options.map(o=>plain((o.content||[]).filter(b=>b.type==='text').map(b=>b.content).join(' ')));
    q.options.forEach((o,i)=>{
     const hasImage=(o.content||[]).some(b=>b.type!=='text');
     if(!texts[i]&&!hasImage)add('error',q.id,'Alternativa '+'ABCDEFGH'[i]+' está vazia.');
    });
    const dup=texts.filter((t,i)=>t&&texts.indexOf(t)!==i);
-   if(dup.length)add('warn',q.id,'Há alternativas repetidas.');
+   if(dup.length)add('warn',q.id,'Há alternativas repetidas.','repeat');
    if(q.options.length<2)add('error',q.id,'Precisa de ao menos duas alternativas.');
-  }else if(!q.subitems?.length&&!Number(q.responseLines??3)&&!hasOther)add('info',q.id,'Questão discursiva sem linhas de resposta.');
+  }else if(!q.subitems?.length&&!Number(q.responseLines??3)&&!hasOther)add('info',q.id,'Questão discursiva sem linhas de resposta.','other');
   // Listas e roteiros sem pontuação não precisam de pontos.
-  if(!score(q)&&!(d.showScore===false&&d.showQuestionPoints===false))add('warn',q.id,'Questão sem pontuação (0 pontos).');
+  if(!score(q)&&!(d.showScore===false&&d.showQuestionPoints===false))add('warn',q.id,'Questão sem pontuação (0 pontos).','score');
   for(const b of q.statement||[]){
    if(b.type==='image'){
     const asset=assets.find(a=>a.id===b.assetId);
-    if(!asset)add('error',q.id,'Imagem do enunciado não encontrada (foi removida?).');
-    else if(!String(b.alt||'').trim())add('info',q.id,'Imagem sem descrição (ajuda quem usa leitor de tela).');
+    if(!asset)add('error',q.id,'Imagem do enunciado não encontrada (foi removida?).','image');
+    else if(!String(b.alt||'').trim())add('info',q.id,'Imagem sem descrição (ajuda quem usa leitor de tela).','image');
    }
    if(b.type==='table'&&!plain(b.content))add('warn',q.id,'Tabela vazia.');
    if(b.type==='math'&&!String(b.content||'').trim())add('warn',q.id,'Fórmula vazia.');
   }
  });
  const sum=total(d),target=Math.round((Number(d.target)||0)*100);
- if(target&&sum!==target&&d.showScore!==false)add('error',null,'A soma dos pontos ('+format(sum)+') é diferente do valor da avaliação ('+format(target)+'). Use Distribuir pontos para acertar.');
- if(!String(d.title||'').trim())add('warn',null,'A avaliação está sem título.');
+ if(target&&sum!==target&&d.showScore!==false)add('error',null,'A soma dos pontos ('+format(sum)+') é diferente do valor da avaliação ('+format(target)+'). Use Distribuir pontos para acertar.','score');
+ if(!String(d.title||'').trim())add('warn',null,'A avaliação está sem título.','other');
  return issues;
 }
 

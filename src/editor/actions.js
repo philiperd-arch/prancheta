@@ -1,9 +1,9 @@
 // Formulários e botões: o que cada data-action faz.
 import {app,button,client,dialog,doc,get,item,pages,store,ui} from './core.js';
-import {block,blockTypes,documentModel,id,option,question,types} from '../models.js';
+import {block,blockTypes,id,option,question,types} from '../models.js';
 import {documentTypes} from '../header.js';
 import {esc} from '../render.js';
-import {input,label} from '../fields.js';
+import {input,label,select} from '../fields.js';
 import {distribute,letters} from '../services.js';
 import {checkMargins,marginPresets} from '../margins.js';
 import {fromEditor} from '../richtext.js';
@@ -12,7 +12,7 @@ import {editedQuestion,reviewOf,sentQuestions} from '../requests.js';
 import {disciplinesFor,newId} from '../simulado.js';
 import {checkDocument} from '../check.js';
 import {paintAccount,paintGate,paintStatus,showAccount,toggleSaveDetails} from './account.js';
-import {baseTypes,goSheet,move,mutate,previewZoom,render,setPreviewFit,show,togglePreview} from './sheet.js';
+import {baseTypes,goSheet,move,mutate,previewZoom,render,setPreviewFit,show,togglePreview,withPages} from './sheet.js';
 import {paintOutline} from './outline.js';
 import {isRich} from './rich-field.js';
 import {categoryRow,nextCategoryColor,openCategories,saveCategories} from './categories.js';
@@ -31,9 +31,10 @@ import {catalog,catalogAction,importBatch,paintPlanForm,planDraft,plural,savePla
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
-import {docList,docName,importFinalAssessment} from './document-list.js';
+import {docList,docName,importFinalAssessment,newDocumentForm} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
-import {setZoom,toggleView,zoomToWidth} from './view.js';
+import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
+import {documentFrom,makeModel,modelsOf} from '../document-models.js';
 import {openProp} from './inspector.js';
 
 
@@ -147,12 +148,22 @@ export function initActions(){
   }
   if(e.target.id==='create-document'){
    const data=new FormData(e.target);
-   const next=documentModel(data.get('title').trim()||'Nova avaliação');
+   const next=documentFrom(data.get('from'),data.get('title').trim()||'Nova avaliação',store.data);
    ui.selected=null;ui.preview=false;
    mutate((_,s)=>{s.docs.push(next);s.active=next.id;});
    dialog.close();
   }
   const data=new FormData(e.target);
+  if(e.target.id==='model-form'){
+   const name=data.get('name').trim(),old=modelsOf(store.data).find(m=>m.name.toLowerCase()===name.toLowerCase());
+   if(!name||(old&&!confirm('Já existe o modelo “'+old.name+'”. Trocar pelo novo?')))return;
+   store.change(s=>{
+    const d=s.docs.find(x=>x.id===s.active),model=makeModel(d,{name,withQuestions:data.get('withQuestions')==='1'});
+    s.templates=[...s.templates.filter(t=>t.id!==old?.id),model];
+   });
+   dialog.close();ui.notice='Modelo “'+name+'” salvo. Ele aparece em Arquivo → Novo.';paintStatus();
+   return;
+  }
   if(e.target.id==='key-form'){
    const key=answerKey(doc(),data.get('commented')==='1');
    ui.selected=null;ui.preview=false;
@@ -217,12 +228,20 @@ export function initActions(){
    selectItem(picked);
    // Clique no painel da esquerda: leva a folha até a questão.
    if(control.dataset.select){
-    const go=()=>pages.querySelector('[data-item="'+CSS.escape(picked)+'"]')?.scrollIntoView({block:'start',behavior:'smooth'});
+    const go=()=>mode()==='table'?get('#table-view tr[data-q="'+CSS.escape(picked)+'"]')?.scrollIntoView({block:'nearest',behavior:'smooth'}):pages.querySelector('[data-item="'+CSS.escape(picked)+'"]')?.scrollIntoView({block:'start',behavior:'smooth'});
     requestAnimationFrame(go);
    }
    return;
   }
-  if(action==='new')show('Nova avaliação','<form id="create-document">'+label('Título',input('title','','text','required autofocus'))+'<button class="primary">Criar avaliação</button></form>');
+  if(action==='new')show('Nova avaliação',newDocumentForm());
+  if(action==='mode')setMode(control.dataset.mode);
+  if(action==='save-model')show('Salvar como modelo','<form id="model-form"><p class="hint">Guarda o cabeçalho, as disciplinas, a pontuação, as margens e a diagramação desta avaliação, para começar outras a partir dela.</p>'+
+   label('Nome do modelo',input('name',docName(doc()),'text','required maxlength="80" autofocus'))+label('O que guardar',select('withQuestions',[['0','Só a estrutura, sem as questões'],['1','A estrutura e as questões']],'0'))+'<button class="primary">Salvar modelo</button></form>');
+  if(action==='model-use')show('Nova avaliação',newDocumentForm('model:'+control.dataset.id));
+  if(action==='model-delete'){
+   const m=modelsOf(store.data).find(t=>t.id===control.dataset.id);
+   if(m&&confirm('Excluir o modelo “'+m.name+'”?\n\nAs avaliações criadas com ele não mudam. Dá para desfazer com Ctrl+Z.')){store.change(s=>{s.templates=s.templates.filter(t=>t.id!==m.id);});render();show('Minhas avaliações',docList());}
+  }
   if(action==='open')show('Minhas avaliações',docList());
   if(action==='save-details')toggleSaveDetails();
   if(action==='score-details')openProp('doc','Pontuação','target');
@@ -264,7 +283,7 @@ export function initActions(){
    const errors=checkDocument(doc(),{assets:store.data.assets}).filter(i=>i.level==='error');
    if(errors.length&&!control.dataset.force){showCheck(true);return;}
    dialog.open&&dialog.close();
-   window.print();
+   withPages(()=>window.print());
   }
   if(action==='check-doc')showCheck();
   if(action==='find')showFind();
@@ -330,7 +349,7 @@ export function initActions(){
   if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1)control.closest('.req-item-row').remove();}
   if(action==='copy-invite'){copyToClipboard(get('#invite-body')?.value||'','Mensagem copiada.');if(control.dataset.token)markInviteSent(control.dataset.token);}
   if(action==='copy-link'){copyToClipboard(control.dataset.link,'Link copiado.');markInviteSent(control.dataset.token);}
-  if(action==='go-item'){dialog.close();goToItem(control.dataset.id);}
+  if(action==='go-item'){dialog.close();goToItem(control.dataset.id);ui.backToReview=Boolean(control.dataset.review);paintStatus();}
   if(action==='replace-all')doReplaceAll();
   if(action==='answer-key')show('Gerar gabarito',keyForm());
   if(action==='versions')show('Gerar versões',versionsForm());
@@ -378,7 +397,8 @@ export function initActions(){
    mutate(d=>{if(value)d.margins={...value};else delete d.margins;});
   }
   if(action==='custom-margins'){closeMarginMenu();show('Margens personalizadas',marginsForm());}
-  if(['smaller','larger'].includes(action))mutate((_,s)=>{s.settings.zoom=Math.min(150,Math.max(35,s.settings.zoom+(action==='larger'?10:-10)));});
+  if(['smaller','larger'].includes(action)&&mode()==='pages')setZoom(view.thumb+(action==='larger'?5:-5));
+  else if(['smaller','larger'].includes(action))mutate((_,s)=>{s.settings.zoom=Math.min(150,Math.max(35,s.settings.zoom+(action==='larger'?10:-10)));});
   if(action==='rename-doc'){
    const target=store.data.docs.find(d=>d.id===control.dataset.id);
    const row=control.closest('.doc-row');

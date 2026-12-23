@@ -8,12 +8,13 @@ import {readImage} from '../image-import.js';
 import {paintStatus} from './account.js';
 import {move,render} from './sheet.js';
 import {commitInline} from './inline-edit.js';
+import {moveGroupTo,picked} from './multi-select.js';
 
 const dragTarget=e=>e.target.closest('[data-item],[data-select]');
 const targetId=node=>node?.dataset.item||node?.dataset.select;
 const imageTarget=e=>ui.preview?null:e.target.closest('[data-header-image]');
 const imageImports=new Map();
-async function replaceHeaderImage(file,documentId){
+export async function replaceHeaderImage(file,documentId){
  const request=readImage(file);
  imageImports.set(documentId,request);
  try{
@@ -91,7 +92,7 @@ export function initReorder(){
   e.dataTransfer.effectAllowed='move';
   const chip=document.createElement('div');
   chip.className='drag-chip';
-  chip.innerHTML=icon('grip')+'<span>'+esc(itemLabel(ui.dragged))+'</span>';
+  chip.innerHTML=icon('grip')+'<span>'+esc(picked.size>1&&picked.has(ui.dragged)?picked.size+' itens':itemLabel(ui.dragged))+'</span>';
   document.body.append(chip);
   e.dataTransfer.setDragImage(chip,14,chip.offsetHeight/2);
   setTimeout(()=>chip.remove(),0);
@@ -136,6 +137,8 @@ export function initReorder(){
   const mark=dropMark,moving=ui.dragged;
   endDrag();
   if(!mark)return;
+  // Arrastar um dos itens marcados leva o grupo inteiro.
+  if(picked.size>1&&picked.has(moving)){moveGroupTo(mark.id,mark.after);return;}
   const index=id=>doc().items.findIndex(q=>q.id===id);
   const from=index(moving);
   let to=index(mark.id)+(mark.after?1:0);

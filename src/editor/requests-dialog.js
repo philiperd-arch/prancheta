@@ -1,4 +1,5 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
+import {freshItem} from '../models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
@@ -9,7 +10,6 @@ import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {cloneWithNewIds} from './shortcuts.js';
 import {catalog,needLogin,reqTabs,showCatalog,showCentral,showPanel} from './exam-plan.js';
 
 // ---- Pedidos de questões a outros professores ----
@@ -321,7 +321,7 @@ export function importKeys(keys){
   if(toBank){
    s.bank??=[];
    for(const q of questions){
-    const copy=cloneWithNewIds(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
+    const copy=freshItem(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
     delete copy.categoryId;delete copy.requestInfo;
     copy.bankMeta={savedAt:new Date().toISOString(),from:d.title,by:inv.name||'',category:cat?{name:cat.name,color:cat.color}:null};
     s.bank.unshift(copy);
