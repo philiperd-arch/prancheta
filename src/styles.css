@@ -1144,13 +1144,13 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .paste-q-head .rq-chip+.rq-chip{margin-left:6px}
 
 /* ---- Matemática direto no texto ---- */
-.math-display{display:block;text-align:center;margin:.25em 0}
+.math-display{display:inline-block;width:100%;text-align:center;margin:.15em 0;text-indent:0}
 .math-display .katex-display{margin:0}
-.math-chip.display{display:block;text-align:center;margin:.25em 0;padding:2px 0}
+.math-chip.display{display:inline-block;width:100%;box-sizing:border-box;text-align:center;margin:.15em 0;padding:2px 0}
 .math-chip.display .katex-display{margin:0}
 /* Fórmula aberta para editar: o LaTeX aparece no próprio texto */
 .math-src{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.9em;background:#fff4d6;color:#6b4a00;border-radius:3px;padding:0 2px;box-shadow:inset 0 -1px 0 #e0b84f;white-space:pre-wrap;hyphens:manual}
-.math-src.display{display:block;text-align:center}
+.math-src.display{display:inline-block;width:100%;box-sizing:border-box;text-align:center}
 .math-menu{position:fixed;z-index:60;width:290px;max-height:300px;overflow:auto;background:#fff;border:1px solid #c9d6e0;border-radius:9px;box-shadow:0 10px 28px rgba(16,42,67,.18);padding:4px;font-size:13px}
 .math-menu[hidden]{display:none}
 .math-menu button{display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto auto;column-gap:8px;width:100%;text-align:left;justify-content:stretch;align-items:center;border:0;border-radius:6px;padding:4px 8px;background:none;white-space:normal}
@@ -1159,3 +1159,63 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .math-menu .mm-name{font-family:ui-monospace,Consolas,monospace;color:#173d5e}
 .math-menu small{color:#647b8e;font-size:11.5px}
 .math-menu .mm-hint{margin:4px 6px 2px;font-size:11px;color:#647b8e;border-top:1px solid #edf2f6;padding-top:4px}
+
+/* ---- Editor visual de equações (como o do Word) ---- */
+#formula-panel .fx-views{display:inline-flex;border:1px solid #c9d6e0;border-radius:8px;overflow:hidden;align-self:flex-start}
+#formula-panel .fx-views button{border:0;border-radius:0;background:#fff;padding:4px 12px;font-size:12.5px;font-weight:600;color:#4b6274}
+#formula-panel .fx-views button.on{background:#1f6fd1;color:#fff}
+#formula-panel[data-view=visual] .fx-tex,#formula-panel[data-view=visual] .fx-preview{display:none}
+#formula-panel[data-view=latex] .mv-editor,#formula-panel[data-view=latex] .mv-help,#formula-panel[data-view=latex] .mv-code-line{display:none}
+.mv-editor{min-height:64px;padding:14px 12px;border:1px solid #9fb8cc;border-radius:8px;background:#fff;font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:22px;line-height:1.2;text-align:center;cursor:text;overflow-x:auto;white-space:nowrap;outline:none}
+.mv-editor:focus{border-color:#1f6fd1;box-shadow:0 0 0 3px rgba(31,111,209,.15)}
+.mv-editor.empty::before{content:"Digite a equação";color:#9aabb8;font-family:system-ui,sans-serif;font-size:14px}
+.mv-editor:not(:focus) .mv-caret{visibility:hidden}
+.mv-row{display:inline;padding:0 1px}
+.mv-row.on{background:rgba(31,111,209,.07);border-radius:3px}
+.mv-c{display:inline}
+.mv-c.var{font-style:italic}
+.mv-c.bin{margin:0 .2em}
+.mv-c.fn{font-style:normal;margin-right:.15em}
+.mv-text{font-style:normal;font-family:system-ui,sans-serif;font-size:.8em;white-space:pre}
+.mv-ph{display:inline-block;width:.6em;height:.85em;border:1px dashed #8aa3b8;border-radius:2px;vertical-align:-.1em;background:#f4f8fb}
+.mv-caret{display:inline-block;width:0;height:1.05em;border-left:1.5px solid #1f6fd1;margin:0 -0.75px;vertical-align:-.2em;animation:mvblink 1s steps(1) infinite}
+@keyframes mvblink{50%{opacity:0}}
+.mv-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em;font-size:.9em}
+.mv-num,.mv-den{display:block;text-align:center;padding:0 .2em;line-height:1.15}
+.mv-den{border-top:1.5px solid currentColor;margin-top:1px;padding-top:2px}
+.mv-sqrt{display:inline-block;position:relative;white-space:nowrap;margin:0 .05em;padding-left:.62em}
+.mv-radic{position:absolute;left:0;top:0;bottom:-.05em;width:.62em}
+.mv-radic svg{display:block;width:100%;height:100%}
+.mv-rad{display:inline-block;border-top:1.4px solid currentColor;padding:.12em .12em 0;line-height:1.1}
+.mv-idx{position:absolute;left:-.1em;top:-.1em;font-size:.5em}
+.mv-sqrt:has(.mv-idx){margin-left:.35em}
+.mv-sup,.mv-sub{display:inline-block;font-size:.65em}
+.mv-sup{vertical-align:.8em}
+.mv-sub{vertical-align:-.35em}
+.mv-op{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em}
+.mv-op .mv-opsym{font-size:1.5em;line-height:1}
+.mv-op.word .mv-opsym{font-size:1em;font-style:normal}
+.mv-hi,.mv-lo{display:block;font-size:.6em;text-align:center}
+.mv-paren{display:inline-block;white-space:nowrap}
+.mv-delim{display:inline-block;font-size:1.25em;line-height:1;font-style:normal;padding:0 .05em;vertical-align:-.1em}
+.mv-acc{display:inline-block;position:relative;padding-top:.3em}
+.mv-accsym{position:absolute;left:0;right:0;top:-.15em;text-align:center;font-size:.6em;line-height:1;font-style:normal}
+.mv-acc.over{border-top:1.5px solid currentColor;padding-top:1px;margin-top:.15em}
+.mv-acc.under{border-bottom:1.5px solid currentColor}
+.mv-raw{display:inline-block;font-size:.8em}
+.mv-help{margin:0;font-size:11.5px;color:#647b8e;line-height:1.5}
+.mv-help kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef3f7;border:1px solid #d6e0e8;border-radius:3px;padding:0 3px}
+.mv-code-line{margin:0;font-size:11.5px;color:#647b8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-code{font-family:ui-monospace,Consolas,monospace;color:#25435a}
+/* Prévia enquanto se edita o LaTeX no texto */
+.math-peek{position:fixed;z-index:55;max-width:min(520px,calc(100vw - 16px));background:#fff;border:1px solid #c9d6e0;border-radius:9px;box-shadow:0 10px 26px rgba(16,42,67,.18);padding:8px 10px 6px}
+.math-peek[hidden]{display:none}
+.math-peek .peek-math{text-align:center;font-size:17px;overflow-x:auto;padding:2px 4px}
+.math-peek .peek-math .katex-display{margin:0}
+.math-peek .peek-err{font-size:12.5px;color:#a04a00}
+.math-peek .peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;border-top:1px solid #edf2f6;padding-top:4px}
+.math-peek small{color:#647b8e;font-size:11px}
+.math-peek button{font-size:12px;padding:2px 8px}
+/* Equação abaixo do texto em edição: campo como o texto */
+.statement-mathfield .mathblock-field{min-height:1.4em}
+.statement-mathfield .mathblock-field:empty::before{content:attr(data-placeholder);color:#9aabb8}

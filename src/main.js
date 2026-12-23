@@ -24,6 +24,7 @@ import {PART_STATUS,byId,disciplinesFor,groupByTeacher,itemCounters,nameOf,newId
 import {safeImage} from './util.js';
 import {checkDocument,findMatches,finder,replaceAll} from './check.js';
 import {splitMath,typedMath,autoReplace,suggest,latexOf,insideMath} from './mathtext.js';
+import {parse as mvParse,toLatex as mvLatex,toHtml as mvHtml,indexRows,slots as mvSlots,structure as mvStructure,firstEmpty,termBefore,clearPlaceholders,OPS as MV_OPS} from './mathvisual.js';
 import {load as loadStored,save as saveStored} from './database.js';
 import {seed} from './models.js';
 
@@ -1819,11 +1820,25 @@ function fieldText(it,el){
  if(kind==='option')return it.options?.find(o=>o.id===el.dataset.optionId)?.content.find(b=>b.id===el.dataset.block)?.content;
  if(kind==='subitem')return it.subitems?.[Number(el.dataset.index)]?.content;
  if(kind==='table')return it.statement?.find(b=>b.id===el.dataset.block)?.content;
+ // Equação abaixo do texto: vira um campo com a fórmula centralizada, navegável como o texto.
+ if(kind==='mathblock'){const c=it.statement?.find(b=>b.id===el.dataset.block)?.content??'';return c?'$$'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'$$':'';}
 }
 function setFieldText(it,key,value){
  const [kind,optionId,blockId,index]=key.split(':');
  if(kind==='block'){it.content=value;return;}
  if(kind==='statement'||kind==='table'){const b=it.statement.find(b=>b.id===blockId);if(b)b.content=value;return;}
+ if(kind==='mathblock'){
+  const i=it.statement.findIndex(b=>b.id===blockId),b=it.statement[i];
+  if(!b)return;
+  if(b.type!=='math'){b.content=value;return;}
+  const parts=splitMath(value.replace(/\u00ad/g,'')).filter(p=>p.tex!=null||p.text.trim());
+  const un=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  if(!parts.length){it.statement.splice(i,1);if(!it.statement.length)it.statement.push(block('text',''));return;}
+  if(parts.length===1&&parts[0].tex!=null){b.content=un(parts[0].tex);return;}
+  // Escreveu texto ao lado da equação: o bloco vira texto (com a equação centralizada dentro).
+  b.type='text';b.content=value;
+  return;
+ }
  if(kind==='option'){const b=it.options.find(o=>o.id===optionId)?.content.find(b=>b.id===blockId);if(b)b.content=value;return;}
  if(kind==='subitem'){const sub=it.subitems[Number(index)];if(sub)sub.content=value;}
 }
@@ -1880,7 +1895,8 @@ function startInline(itemId,{point=null,select=false,edge=null}={}){
  const it=doc().items.find(i=>i.id===itemId);
  if(preview||!canInline(it))return;
  if(inline&&inline.id!==itemId)commitInline();
- const hit=point&&document.elementFromPoint(point.x,point.y)?.closest('.statement:not(.statement-text)');
+ let hit=point&&document.elementFromPoint(point.x,point.y)?.closest('.statement:not(.statement-text)');
+ if(hit&&it.statement?.[Number(hit.dataset.stmt)]?.type==='math')hit=null;
  setTimeout(()=>sendPresence(true));
  inline={id:itemId,point,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
  selected=itemId;
@@ -1906,6 +1922,13 @@ function activateInline(){
  const it=inlineItem();
  if(!it){inline=null;paintRibbon();return;}
  const articles=[...pages.querySelectorAll('[data-item="'+CSS.escape(inline.id)+'"]')];
+ if(it.kind==='question')for(const st of articles.flatMap(a=>[...a.querySelectorAll('.statement[data-stmt]')])){
+  const b=it.statement[Number(st.dataset.stmt)];
+  if(b?.type!=='math'||b.inline)continue;
+  st.classList.add('statement-mathfield');
+  st.innerHTML='<div class="rich mathblock-field" data-edit="mathblock" data-block="'+esc(b.id)+'" data-placeholder="Equação"></div>';
+ }
+ if(inline.block!=null&&it.statement?.[inline.block]?.type==='math')inline.block=null;
  const fields=articles.flatMap(a=>[...a.querySelectorAll('[data-edit]')]);
  for(const a of articles){a.draggable=false;a.classList.add('inline-editing');}
  // Tabelas do enunciado: cada célula vira um campo.
@@ -1956,11 +1979,9 @@ function activateInline(){
  // Duplo clique numa equação (no texto ou abaixo dele): já abre a janela de edição.
  if(fresh&&point){
   const chip=document.elementFromPoint(point.x,point.y)?.closest?.('.inline-field .math-chip');
-  const blk=inline.block,isMath=blk!=null&&it.statement?.[blk]?.type==='math';
-  if(chip||isMath)setTimeout(()=>{
+  if(chip)setTimeout(()=>{
    if(!inline)return;
    if(chip?.isConnected){const r=chip.getBoundingClientRect();expandChip(chip,point.x<r.left+r.width/2?'start':'end');}
-   else if(isMath)openFormula({mode:'block',edit:blk});
   });
  }
  // Depois de uma mudança feita pela faixa, o cursor não volta para o texto.
@@ -2019,6 +2040,28 @@ function caretRect(){
  }
  return rect;
 }
+// Retângulo do cursor mesmo quando o navegador não dá um (fim de linha, antes de quebra): usa o caractere ao lado.
+function caretBox(){
+ const sel=getSelection();if(!sel.rangeCount)return null;
+ const n=sel.focusNode,o=sel.focusOffset;
+ const r=document.createRange();r.setStart(n,o);r.collapse(true);
+ let b=[...r.getClientRects()].pop();
+ if(b&&b.height)return b;
+ if(n.nodeType===3){
+  const t=n.data;
+  for(const [a,z] of [[o-1,o],[o,o+1]]){
+   if(a<0||z>t.length||t.slice(a,z)==='\n')continue;
+   r.setStart(n,a);r.setEnd(n,z);b=r.getBoundingClientRect();
+   if(b.height)return b;
+  }
+ }
+ // Encostado numa fórmula ou outro elemento: a linha dele.
+ const skip=(x,d)=>{while(x?.nodeType===3&&!x.data.replace(/\u00ad/g,''))x=d<0?x.previousSibling:x.nextSibling;return x;};
+ let el=n.nodeType===3?(o===0?skip(n.previousSibling,-1):null)||(o===n.data.length?skip(n.nextSibling,1):null):n.childNodes[o-1]||n.childNodes[o];
+ if(el?.nodeType===3){const t=el.data,rr=document.createRange();const a=el===skip(n.previousSibling,-1)?Math.max(0,t.length-1):0;rr.setStart(el,a);rr.setEnd(el,Math.min(t.length,a+1));const e=rr.getBoundingClientRect();if(e.height)return e;}
+ if(el?.nodeType===1){const e=el.getBoundingClientRect();if(e.height)return e;}
+ return null;
+}
 const editSurfaces=()=>inlineFields().flatMap(f=>f.tagName==='TABLE'?[...f.rows]:[f]);
 function caretAt(el,x,y){
  const r=document.caretRangeFromPoint?.(x,y);
@@ -2044,10 +2087,49 @@ pages.addEventListener('keydown',e=>{
  const cs=getComputedStyle(field),fr=field.getBoundingClientRect(),k=pageScale(field);
  const line=(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3)*k;
  const up=e.key==='ArrowUp';
+ // Saindo de uma equação centralizada aberta: vai para a linha de cima/de baixo do mesmo texto.
+ const open=srcOf(sel.focusNode);
+ if(open?.classList.contains('display')){
+  let sib=up?open.previousSibling:open.nextSibling;
+  while(sib?.nodeType===3&&!sib.data)sib=up?sib.previousSibling:sib.nextSibling;
+  if(sib){
+   e.preventDefault();
+   const chip=collapseSrc(open)||null;
+   let n=chip?(up?chip.previousSibling:chip.nextSibling):null;
+   while(n?.nodeType===3&&!n.data&&(up?n.previousSibling:n.nextSibling))n=up?n.previousSibling:n.nextSibling;
+   if(!up&&n?.nodeType===3&&n.data==='\n'&&n.nextSibling?.nodeType===3)n=n.nextSibling,n.data.startsWith('\n')||(n._skip=true);
+   if(n?.nodeType===3){
+    const at=up?(n.data.endsWith('\n')?n.data.length-1:n.data.length):(!n._skip&&n.data.startsWith('\n')?1:0);
+    setCaret(n,at);
+    // O navegador ajusta a seleção depois de redesenhar a linha: confirma a posição no quadro seguinte.
+    requestAnimationFrame(()=>{if(n.isConnected)setCaret(n,Math.min(at,n.data.length));});
+   }
+   else if(chip){const m=document.createTextNode('');chip[up?'before':'after'](m);setCaret(m,0);}
+   return;
+  }
+ }
+ // Equação centralizada logo acima/abaixo, dentro do mesmo texto: o cursor entra nela (mostra o LaTeX).
+ if(!open){
+  const box=caretBox()||caret;
+  let best=null,gap=Infinity;
+  for(const c of field.querySelectorAll('.math-chip.display:not([data-preview])')){
+   const r=c.getBoundingClientRect(),d=up?box.top-r.bottom:r.top-box.bottom;
+   if(d>-2&&d<gap){gap=d;best=c;}
+  }
+  if(best&&gap<line*1.1){e.preventDefault();expandChip(best,up?'end':'start');return;}
+ }
  const edge=up?caret.top-(fr.top+parseFloat(cs.paddingTop)*k)<line*.7:(fr.bottom-parseFloat(cs.paddingBottom)*k)-caret.bottom<line*.7;
  if(!edge)return;
  const list=editSurfaces(),here=field.classList.contains('inline-cell')?field.parentElement:field;
  const next=list[list.indexOf(here)+(up?-1:1)];
+ // Equação abaixo do texto: o cursor entra direto no LaTeX dela.
+ if(next?.dataset?.edit==='mathblock'){
+  e.preventDefault();
+  next.scrollIntoView({block:'nearest'});
+  const chip=next.querySelector('.math-chip');
+  if(chip)expandChip(chip,up?'end':'start');else placeCaret(next,0);
+  return;
+ }
  if(!next){
   // Fim do texto desta questão: continua editando a questão (ou bloco de texto) vizinha.
   const items=doc().items,i=items.findIndex(x=>x.id===inline.id);
@@ -2574,8 +2656,10 @@ function expandChip(chip,where='end'){
 function collapseSrc(span){
  const parts=splitMath(span.textContent.replace(/\u00ad/g,''));
  const frag=document.createDocumentFragment();
- for(const p of parts)frag.append(p.tex?makeChip(p.tex,p.display):document.createTextNode(p.text??''));
+ let first=null;
+ for(const p of parts){const n=p.tex?makeChip(p.tex,p.display):document.createTextNode(p.text??'');if(p.tex&&!first)first=n;frag.append(n);}
  span.replaceWith(frag);
+ return first;
 }
 const srcOf=node=>(node?.nodeType===1?node:node?.parentElement)?.closest?.('.math-src')||null;
 // Fórmula encostada no cursor: antes (dir<0) ou depois (dir>0).
@@ -2602,15 +2686,50 @@ document.addEventListener('selectionchange',()=>{
  if(here&&sel.isCollapsed){
   const r=document.createRange();r.selectNodeContents(here);r.setEnd(sel.focusNode,sel.focusOffset);
   const pos=r.toString().length,whole=here.textContent,parts=splitMath(whole.replace(/\u00ad/g,''));
-  if(parts.length===1&&parts[0].tex&&(pos===whole.length||pos===0)){
+  // Entre os dois $ de $$ também conta como fora (não dá para escrever ali).
+  const d=parts[0]?.display?2:1,atStart=pos<=d-1,atEnd=pos>=whole.length-(d-1);
+  if(parts.length===1&&parts[0].tex&&(atStart||atEnd)){
    const mark=document.createTextNode('');
-   here[pos===0?'before':'after'](mark);
+   here[atStart?'before':'after'](mark);
    collapseSrc(here);setCaret(mark,0);here=null;
   }
  }
  for(const span of pages.querySelectorAll('.inline-field .math-src'))if(span!==here)collapseSrc(span);
- paintMathMenu();
+ paintMathMenu();paintPeek();
 });
+// ---- Prévia da fórmula enquanto se edita o LaTeX no texto ----
+let peek=null;
+function paintPeek(){
+ const sel=getSelection(),span=inline?srcOf(sel.focusNode):null;
+ if(!span||!span.isConnected){if(peek)peek.hidden=true;return;}
+ if(!peek){
+  peek=document.createElement('div');peek.className='math-peek';peek.setAttribute('aria-live','polite');
+  peek.addEventListener('mousedown',e=>e.preventDefault());
+  peek.addEventListener('click',e=>{if(e.target.closest('[data-peek=visual]'))openVisualFromSrc();});
+  document.body.append(peek);
+ }
+ const text=span.textContent.replace(/\u00ad/g,''),parts=splitMath(text);
+ const p=parts.length===1&&parts[0].tex!=null?parts[0]:null;
+ let body;
+ if(p&&p.tex){try{body=mathHtml(p.tex.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'),p.display);}catch(err){body='<span class="peek-err">'+esc(err.message)+'</span>';}}
+ else body='<span class="peek-err">'+(text.replace(/\$/g,'').trim()?'Feche a fórmula com '+(text.startsWith('$$')?'$$':'$'):'Fórmula vazia')+'</span>';
+ peek.innerHTML='<div class="peek-math">'+body+'</div><div class="peek-foot"><small>Prévia · sai pelo $ do fim ou com ↑ ↓</small><button type="button" data-peek="visual" title="Montar com botões, sem LaTeX (Alt+=)">Editor visual</button></div>';
+ peek.hidden=false;
+ const r=span.getBoundingClientRect(),h=peek.offsetHeight,w=peek.offsetWidth;
+ let top=r.top-h-8;if(top<70)top=r.bottom+8;
+ peek.style.top=top+'px';
+ peek.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+}
+addEventListener('scroll',()=>{if(peek&&!peek.hidden)paintPeek();},true);
+// Do LaTeX no texto para o editor visual (para quem não conhece LaTeX).
+function openVisualFromSrc(){
+ const span=srcOf(getSelection().focusNode)||pages.querySelector('.inline-field .math-src');
+ if(!span)return;
+ const chip=collapseSrc(span);
+ if(peek)peek.hidden=true;
+ if(chip)openFormula({mode:'inline',chip,view:'visual'});
+}
+
 let lastAuto=null;
 pages.addEventListener('input',e=>{
  const f=e.target.closest?.('.inline-field');
@@ -2619,7 +2738,7 @@ pages.addEventListener('input',e=>{
  if(!sel.isCollapsed||sel.focusNode?.nodeType!==3){paintMathMenu();return;}
  let node=sel.focusNode,off=sel.focusOffset;
  lastAuto=null;
- if(srcOf(node)||node.parentElement.closest('.math-chip')){paintMathMenu();return;}
+ if(srcOf(node)||node.parentElement.closest('.math-chip')){paintMathMenu();paintPeek();return;}
  if(e.inputType==='insertText'&&e.data){
   // Hifens opcionais da hifenização ao vivo atrapalham as contas: saem deste trecho (voltam sozinhos).
   if(node.data.includes('\u00ad')){off=node.data.slice(0,off).replace(/\u00ad/g,'').length;node.data=node.data.replace(/\u00ad/g,'');setCaret(node,off);}
@@ -2662,6 +2781,13 @@ pages.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();mathMenu.dismissed=mathMenu.key;closeMathMenu();return;}
  }
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&lastAuto){if(undoAuto()){e.preventDefault();e.stopPropagation();}return;}
+ // Alt+= (como no Word): editor visual de equação, para a fórmula em edição ou uma nova no cursor.
+ if(e.altKey&&(e.key==='='||e.code==='Equal')){
+  e.preventDefault();e.stopPropagation();
+  if(srcOf(getSelection().focusNode))openVisualFromSrc();
+  else openFormula({mode:'inline',field:e.target.closest('.inline-field'),view:'visual'});
+  return;
+ }
  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
  const dir={ArrowLeft:-1,Backspace:-1,ArrowRight:1,Delete:1}[e.key];
  if(!dir||e.shiftKey)return;
@@ -2753,6 +2879,175 @@ const formulaGroups=[
  ['Setas',[['\\rightarrow','→'],['\\leftarrow','←'],['\\Rightarrow','⇒'],['\\Leftrightarrow','⇔'],['\\uparrow','↑'],['\\downarrow','↓'],['\\land','∧'],['\\lor','∨'],['\\neg','¬'],['\\overline{A}','Ā'],['\\oplus','⊕'],['\\forall','∀'],['\\exists','∃'],['\\in','∈']]],
  ['Elétrica',[['\\Omega','Ω'],['\\mu','µ'],['^{\\circ}','°'],['\\angle','∠'],['\\text{ V}','V'],['\\text{ A}','A'],['\\text{ W}','W'],['\\text{ k}\\Omega','kΩ'],['\\text{ Hz}','Hz'],['V_{RMS}','Vrms'],['P = V \\cdot I','P=VI'],['V = R \\cdot I','V=RI'],['\\cos\\varphi','cos φ'],['\\sqrt{3}','√3']]]
 ];
+// ---- Editor visual de equações (como o do Word): caixas para preencher, sem precisar de LaTeX ----
+// Digite normalmente; ^ abre a potência, _ o índice, / transforma o que vem antes em fração,
+// \nome + espaço vira símbolo ou estrutura. Setas e Tab andam entre as caixas. Tudo vira LaTeX.
+let mv=null;
+function mvMount(el,tex){
+ mv={el,root:mvParse(tex),undo:[]};
+ mv.caret={row:mv.root,i:mv.root.length};
+ mvPaint(false);
+}
+function mvPaint(sync=true){
+ if(!mv)return;
+ const ids=new Map(),rows=[];
+ const rid=r=>{if(!ids.has(r)){ids.set(r,rows.length);rows.push(r);}return ids.get(r);};
+ mv.el.innerHTML=mvHtml(mv.root,{caret:mv.caret,rid,raw:t=>{try{return mathHtml(t,false);}catch{return esc(t);}}});
+ mv.el.classList.toggle('empty',!mv.root.length);
+ mv.rows=rows;
+ const latex=mvLatex(mv.root);
+ const code=formula?.panel.querySelector('.mv-code');if(code)code.textContent=latex;
+ if(sync&&formula){formula.panel.querySelector('.fx-tex').value=latex;updateFormulaPreview();}
+}
+function mvSnap(){mv.undo.push(mvLatex(mv.root));if(mv.undo.length>200)mv.undo.shift();}
+function mvInsert(nodes){
+ mvSnap();
+ const {row,i}=mv.caret;
+ row.splice(i,0,...nodes);
+ const empty=firstEmpty(nodes);
+ mv.caret=empty?{row:empty,i:0}:{row,i:i+nodes.length};
+ mvPaint();
+}
+function mvInsertCode(code){
+ if(!mv)return;
+ mv.el.focus();
+ if(code==='x^{2}')return mvInsert([mvStructure('sup')]);
+ if(code==='x_{i}')return mvInsert([mvStructure('sub')]);
+ if(code==='x_{i}^{2}')return mvInsert([mvStructure('sub'),mvStructure('sup')]);
+ if(code.startsWith('\\text{')){
+  const t=prompt('Texto dentro da fórmula:',code.slice(6,-1).trim());
+  if(t!=null&&t.trim())mvInsert([{t:'text',v:(code.startsWith('\\text{ ')?' ':'')+t.trim()}]);
+  return;
+ }
+ mvInsert(clearPlaceholders(mvParse(code)));
+}
+// Movimento do cursor entre as caixas.
+function mvLeft(){
+ const {row,i}=mv.caret;
+ if(i>0){
+  const n=row[i-1],sl=mvSlots(n);
+  if(sl.length){const r=n[sl.at(-1)];mv.caret={row:r,i:r.length};}else mv.caret={row,i:i-1};
+  return;
+ }
+ const info=indexRows(mv.root).get(row);if(!info)return;
+ const sl=mvSlots(info.node),k=sl.indexOf(info.slot);
+ if(k>0){const r=info.node[sl[k-1]];mv.caret={row:r,i:r.length};}
+ else mv.caret={row:info.parent,i:info.at};
+}
+function mvRight(){
+ const {row,i}=mv.caret;
+ if(i<row.length){
+  const n=row[i],sl=mvSlots(n);
+  if(sl.length)mv.caret={row:n[sl[0]],i:0};else mv.caret={row,i:i+1};
+  return;
+ }
+ mvExit(1);
+}
+// Sai da caixa atual: para a próxima caixa da mesma estrutura ou para depois dela.
+function mvExit(dir){
+ const {row}=mv.caret,info=indexRows(mv.root).get(row);
+ if(!info){mv.caret={row,i:dir>0?row.length:0};return;}
+ const sl=mvSlots(info.node),k=sl.indexOf(info.slot),j=k+dir;
+ if(j>=0&&j<sl.length){const r=info.node[sl[j]];mv.caret={row:r,i:dir>0?0:r.length};}
+ else mv.caret={row:info.parent,i:info.at+(dir>0?1:0)};
+}
+function mvVertical(up){
+ const info=indexRows(mv.root).get(mv.caret.row);if(!info)return false;
+ const n=info.node,pairs={frac:['a','b'],op:['hi','lo'],sqrt:['n','a']}[n.t];
+ if(pairs){
+  const [top,bottom]=pairs,to=up?top:bottom;
+  if(info.slot!==to&&n[to]){mv.caret={row:n[to],i:Math.min(mv.caret.i,n[to].length)};return true;}
+ }
+ if((n.t==='sup'&&!up)||(n.t==='sub'&&up)){mv.caret={row:info.parent,i:info.at+1};return true;}
+ return false;
+}
+function mvBackspace(){
+ const {row,i}=mv.caret;
+ if(i>0){
+  const n=row[i-1],sl=mvSlots(n);
+  if(sl.length&&sl.some(s=>n[s].length)){const r=n[sl.at(-1)];mv.caret={row:r,i:r.length};mvPaint(false);return;}
+  mvSnap();row.splice(i-1,1);mv.caret={row,i:i-1};mvPaint();return;
+ }
+ const info=indexRows(mv.root).get(row);if(!info)return;
+ const n=info.node;
+ if(mvSlots(n).every(s=>!n[s].length)){mvSnap();info.parent.splice(info.at,1);mv.caret={row:info.parent,i:info.at};mvPaint();return;}
+ mv.caret={row:info.parent,i:info.at};mvPaint(false);
+}
+function mvDelete(){
+ const {row,i}=mv.caret;
+ if(i>=row.length)return;
+ const n=row[i],sl=mvSlots(n);
+ if(sl.length&&sl.some(s=>n[s].length)){mv.caret={row:n[sl[0]],i:0};mvPaint(false);return;}
+ mvSnap();row.splice(i,1);mvPaint();
+}
+// "\nome" digitado logo antes do cursor: vira estrutura ou símbolo.
+function mvCommand(){
+ const {row,i}=mv.caret;
+ let j=i;
+ while(j>0&&row[j-1].t==='c'&&/[a-zA-Z]/.test(row[j-1].v))j--;
+ if(j===i||j===0||row[j-1].t!=='c'||row[j-1].v!=='\\')return false;
+ const name=row.slice(j,i).map(n=>n.v).join('');
+ const st=mvStructure(name);
+ const nodes=st?[st]:[{t:'cmd',v:'\\'+name}];
+ mvSnap();
+ row.splice(j-1,i-j+1,...nodes);
+ const empty=firstEmpty(nodes);
+ mv.caret=empty?{row:empty,i:0}:{row,i:j-1+nodes.length};
+ mvPaint();
+ return true;
+}
+function mvType(ch){
+ const {row,i}=mv.caret;
+ if(ch===' '){mvCommand();return;}
+ if(!/[a-zA-Z]/.test(ch))mvCommand();
+ if(ch==='^'||ch==='_'){mvInsert([mvStructure(ch==='^'?'sup':'sub')]);return;}
+ if(ch==='/'){
+  const c=mv.caret;
+  mvSnap();
+  const j=termBefore(c.row,c.i),num=c.row.splice(j,c.i-j),f={t:'frac',a:num,b:[]};
+  c.row.splice(j,0,f);
+  mv.caret={row:num.length?f.b:f.a,i:0};
+  mvPaint();return;
+ }
+ mvInsert([{t:'c',v:ch==='*'?'·':ch}]);
+}
+function mvKey(e){
+ if(!mv)return;
+ const k=e.key;
+ if(e.ctrlKey||e.metaKey){
+  if(k.toLowerCase()==='z'){e.preventDefault();const prev=mv.undo.pop();if(prev!=null){mv.root=mvParse(prev);mv.caret={row:mv.root,i:mv.root.length};mvPaint();}}
+  return;
+ }
+ const moves={ArrowLeft:mvLeft,ArrowRight:mvRight,Home:()=>{mv.caret.i=0;},End:()=>{mv.caret.i=mv.caret.row.length;},Tab:()=>mvExit(e.shiftKey?-1:1)};
+ if(moves[k]){e.preventDefault();moves[k]();mvPaint(false);return;}
+ if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();if(mvVertical(k==='ArrowUp'))mvPaint(false);return;}
+ if(k==='Backspace'){e.preventDefault();mvBackspace();return;}
+ if(k==='Delete'){e.preventDefault();mvDelete();return;}
+ if(k==='Enter'){e.preventDefault();mvCommand();closeFormula(true);return;}
+ if(k.length===1&&!e.altKey){e.preventDefault();mvType(k);}
+}
+function mvClick(e){
+ mv.el.focus();
+ const t=e.target.closest('[data-r]');
+ if(!t||!mv.el.contains(t)){mv.caret={row:mv.root,i:mv.root.length};mvPaint(false);return;}
+ const row=mv.rows[Number(t.dataset.r)];
+ if(!row)return;
+ if(t.dataset.i==null)mv.caret={row,i:row.length};
+ else if(t.classList.contains('mv-ph'))mv.caret={row,i:0};
+ else{
+  const i=Number(t.dataset.i),r=t.getBoundingClientRect();
+  // Dois cliques num texto da fórmula: muda o texto.
+  if(e.detail===2&&row[i]?.t==='text'){const v=prompt('Texto dentro da fórmula:',row[i].v.trim());if(v!=null){mvSnap();row[i].v=(row[i].v.startsWith(' ')?' ':'')+v.trim();mvPaint();}return;}
+  mv.caret={row,i:e.clientX>r.left+r.width/2?i+1:i};
+ }
+ mvPaint(false);
+}
+document.addEventListener('paste',e=>{
+ if(!mv||!e.target.closest?.('.mv-editor'))return;
+ e.preventDefault();
+ const t=e.clipboardData.getData('text/plain').trim().replace(/^\$+|\$+$/g,'');
+ if(t)mvInsert(mvParse(t));
+});
 let formula=null,lastFieldPos=null;
 // Posições guardadas como "campo + deslocamento no texto", porque a folha pode ser redesenhada
 // enquanto a janela está aberta (um Range do navegador ficaria apontando para o lugar errado).
@@ -2826,10 +3121,14 @@ function openFormula(opts){
  panel.innerHTML='<div class="fx-head"><b>Equação</b>'+
   (isNew?'<div class="fx-mode" role="radiogroup"><button type="button" data-mode="inline"'+(pos?'':' disabled title="Clique antes num texto da questão"')+'>No texto</button><button type="button" data-mode="block">Equação abaixo</button></div>':'<span class="fx-kind">'+(chip?'No texto':'Equação abaixo')+'</span>')+
   '<button type="button" class="fx-close" title="Cancelar (Esc)" aria-label="Cancelar">×</button></div>'+
+  '<div class="fx-views" role="tablist"><button type="button" data-view="visual" title="Montar a equação com caixas, como no Word">Visual</button><button type="button" data-view="latex" title="Escrever em LaTeX">LaTeX</button></div>'+
+  '<div class="mv-editor" tabindex="0" role="textbox" aria-label="Equação (editor visual)"></div>'+
+  '<p class="mv-help">Digite direto. <kbd>^</kbd> potência · <kbd>_</kbd> índice · <kbd>/</kbd> fração · <kbd>\\</kbd>nome + espaço (\\alpha, \\sqrt…) · setas e <kbd>Tab</kbd> andam entre as caixas · <kbd>Enter</kbd> conclui</p>'+
   '<div class="fx-preview" aria-live="polite"></div>'+
   '<div class="fx-tabs">'+formulaGroups.map(([name],i)=>'<button type="button" data-tab="'+i+'"'+(i?'':' class="on"')+'>'+name+'</button>').join('')+'</div>'+
   '<div class="fx-palette"></div>'+
   '<textarea class="fx-tex" spellcheck="false" rows="3" placeholder="Digite em LaTeX, por exemplo: P = \\frac{V^2}{R}"></textarea>'+
+  '<p class="mv-code-line">LaTeX: <code class="mv-code"></code></p>'+
   '<div class="fx-foot"><small>Ctrl+Enter conclui · Esc cancela</small>'+(isNew?'':'<button type="button" class="fx-remove">Remover</button>')+'<button type="button" class="fx-ok primary">'+(isNew?'Inserir':'Atualizar')+'</button></div>';
  document.body.append(panel);
  formula.panel=panel;
@@ -2838,8 +3137,25 @@ function openFormula(opts){
  if(formula.mode==='inline'&&!pos&&!chip)formula.mode='block';
  setFormulaMode(formula.mode);
  paintPalette(0);
+ setFormulaView(opts.view||store.data.settings.fxView||'visual',false);
  placeFormulaPanel();
- ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+}
+// Visual (caixas, como no Word) ou LaTeX. A escolha fica guardada para a próxima vez.
+function setFormulaView(view,remember=true){
+ if(!formula)return;
+ const p=formula.panel,ta=p.querySelector('.fx-tex');
+ p.dataset.view=view;
+ for(const b of p.querySelectorAll('.fx-views button'))b.classList.toggle('on',b.dataset.view===view);
+ if(remember)store.data.settings.fxView=view;
+ if(view==='visual'){
+  mvMount(p.querySelector('.mv-editor'),ta.value);
+  mv.el.focus();
+ }else{
+  mv=null;
+  ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+ }
+ updateFormulaPreview();
+ placeFormulaPanel();
 }
 function setFormulaMode(mode){
  formula.mode=mode;
@@ -2859,8 +3175,8 @@ function updateFormulaPreview(){
  const empty='<span class="fx-empty">equação</span>';
  const box=formula.panel.querySelector('.fx-preview');
  box.classList.toggle('empty',!tex.trim());
- box.innerHTML=tex.trim()?(formula.mode==='inline'||formula.chipKey?html(tex):disp(tex)):'Prévia da equação';
-  if(formula.chipKey){const c=formulaChip();if(c){c.classList.add('editing');c.innerHTML=tex.trim()?html(tex):empty;}return;}
+ box.innerHTML=tex.trim()?(formula.mode==='inline'&&!formula.chipKey||formula.chipKey&&formulaChip()?.dataset.display==null?html(tex):disp(tex)):'Prévia da equação';
+  if(formula.chipKey){const c=formulaChip();if(c){c.classList.add('editing');c.innerHTML=tex.trim()?(c.dataset.display!=null?disp(tex):html(tex)):empty;}return;}
  if(formula.edit!=null){
   const st=pages.querySelector('[data-item="'+CSS.escape(formula.itemId)+'"] .statement[data-stmt="'+formula.edit+'"]');
   if(st){st.classList.add('fx-editing');st.innerHTML=tex.trim()?disp(tex):empty;}
@@ -2923,7 +3239,7 @@ function closeFormula(apply){
  if(!formula)return;
  const f=formula;
  removeLive();
- formula=null;
+ formula=null;mv=null;
  const tex=f.panel.querySelector('.fx-tex').value.trim();
  f.panel.remove();
  const chip=formulaChip(f);
@@ -2937,7 +3253,7 @@ function closeFormula(apply){
  };
  // Cancelado: a folha volta ao que era.
  if(!apply||!inline||inline.id!==f.itemId){
-  if(chip){try{chip.innerHTML=mathHtml(chip.dataset.tex,false);}catch{}}
+  if(chip){try{chip.innerHTML=mathHtml(chip.dataset.tex,chip.dataset.display!=null);}catch{}}
   if(f.edit!=null&&inline){const st=pages.querySelector('[data-item="'+CSS.escape(f.itemId)+'"] .statement[data-stmt="'+f.edit+'"]');const b=inlineItem()?.statement[f.edit];if(st&&b)try{st.innerHTML=renderBlock(b,store.data);}catch{}}
   if(!apply)restore();
   return;
@@ -2945,7 +3261,7 @@ function closeFormula(apply){
  if(f.chipKey){
   if(!chip)return;
   if(!tex)chip.remove();
-  else{chip.dataset.tex=tex;try{chip.innerHTML=mathHtml(tex,false);}catch{}}
+  else{chip.dataset.tex=tex;try{chip.innerHTML=mathHtml(tex,chip.dataset.display!=null);}catch{}}
   commitInline();
   return;
  }
@@ -2978,12 +3294,15 @@ document.addEventListener('click',e=>{
  if(!formula)return;
  const p=formula.panel;
  if(!p.contains(e.target))return;
+ if(e.target.closest('.mv-editor')){mvClick(e);return;}
+ const view=e.target.closest('.fx-views [data-view]');
+ if(view){setFormulaView(view.dataset.view);return;}
  const code=e.target.closest('[data-code]');
- if(code){insertCode(code.dataset.code);return;}
+ if(code){if(mv)mvInsertCode(code.dataset.code);else insertCode(code.dataset.code);return;}
  const tab=e.target.closest('[data-tab]');
  if(tab){paintPalette(Number(tab.dataset.tab));return;}
  const mode=e.target.closest('.fx-mode button');
- if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);p.querySelector('.fx-tex').focus();return;}
+ if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);(mv?mv.el:p.querySelector('.fx-tex')).focus();return;}
  if(e.target.closest('.fx-close'))closeFormula(false);
  else if(e.target.closest('.fx-ok'))closeFormula(true);
  else if(e.target.closest('.fx-remove')){
@@ -2997,7 +3316,7 @@ document.addEventListener('keydown',e=>{
  if(!formula||!formula.panel.contains(e.target))return;
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFormula(false);}
  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();closeFormula(true);}
- else e.stopPropagation();
+ else{if(mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
 },true);
 // Clicar fora da janela (e fora da faixa) conclui a fórmula.
 document.addEventListener('pointerdown',e=>{
