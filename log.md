@@ -168,6 +168,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 11:59:39 | janela do editor de equações fora do espaço da questão, como na figura | `src/editor/formula-panel.js`, `README.md` | A janela abre à direita da caixa da questão, alinhada ao topo dela, sem cobrir o texto da questão. Sem espaço à direita, vai para a esquerda; em telas estreitas, abaixo ou acima da equação. [Prompt 170](#prompt-170). |
 | 23/12/2026 | 12:14:40 | interface reorganizada conforme o modelo: menus, nomes, painéis, cores e melhorias de uso | `src/editor/view.js`, `src/editor/commands.js`, `src/editor/score-meter.js`, `src/editor/core.js`, `src/editor/ribbon.js`, `src/editor/outline.js`, `src/editor/inspector.js`, `src/editor/account.js`, `src/editor/answer-card.js`, `src/render.js`, `src/styles.css`, `README.md` | Abas Arquivo, Formatação, Inserir, Avaliação, Colaboração, Revisão e Exibir; nomes novos; barra de ícones; estrutura com pontos e situação de cada questão; propriedades em Avaliação, Questão e Página; indicador de pontuação; busca de comandos; modo foco; faixa compacta; um só indicador de salvamento; capa separada do cartão-resposta. [Prompt 171](#prompt-171). |
 | 23/12/2026 | 12:33:58 | brasão vetorizado no cabeçalho, turma no cartão-resposta do simulado e assinatura do aluno | `src/assets/brasao-arnulpho-mattos.svg`, `src/render.js`, `src/header.js`, `src/editor/inspector.js`, `src/styles.css`, `README.md` | O brasão passou de imagem pequena para desenho vetorial, nítido em qualquer tamanho. No simulado, a turma fica na linha de "Cartão-resposta", com a mesma letra. Campo de assinatura abaixo do gabarito, entre os quatro marcadores. Leitura pelo celular conferida com 4, 20 e 45 questões. [Prompt 172](#prompt-172). |
+| 23/12/2026 | 12:36:36 | corrigir o nome padrão da escola | `src/models.js`, `public/examples/avaliacao-final-comandos-eletricos.json` | Avaliações novas e a de exemplo saem com "EEEM Arnulpho Mattos". As já salvas não foram alteradas. [Prompt 173](#prompt-173). |
 
 ## Prompts usados
 
@@ -916,3 +917,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > (imagem do símbolo da escola) gere uma versão vetorizada desse símbolo e coloque no cabeçalho da prova. No simulado, insira na mesma altura e fonte do texto "cartão resposta" o nome da turma
 >
 > Inserir, abaixo do gabarito, um campo de assinatura do aluno, dentro da área delimitada pelos quatro quadrados do aruco
+
+### Prompt 173
+
+> Corrigir o nome

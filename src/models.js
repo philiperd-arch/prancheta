@@ -19,7 +19,7 @@ export function question(type='multiple_choice', content=''){
  return {schemaVersion:1,id:id(),kind:'question',type,disciplineId:disciplines[0],topicId:'',subtopic:'',difficulty:3,points:1,estimatedMinutes:3,statement:[block('text',content)],options,answer:{correctOptionIds:[],explanation:'',criteria:[]},subitems:[],tags:[],layout:{columns:1,keepTogether:true},shuffleOptions:true,createdAt:now,updatedAt:now};
 }
 export function documentModel(title='Nova avaliação'){
- return {schemaVersion:1,id:id(),title,subtitle:'',institution:'EEEM Arnulho Mattos',discipline:disciplines[0],teacher:'',className:'',date:'',target:10,orientation:'portrait',templateId:'traditional',distribution:'auto',items:[],goals:[null,null,null,null,null]};
+ return {schemaVersion:1,id:id(),title,subtitle:'',institution:'EEEM Arnulpho Mattos',discipline:disciplines[0],teacher:'',className:'',date:'',target:10,orientation:'portrait',templateId:'traditional',distribution:'auto',items:[],goals:[null,null,null,null,null]};
 }
 export function seed(){
  const doc=documentModel('Avaliação de Comandos Elétricos');
