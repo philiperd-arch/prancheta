@@ -72,7 +72,7 @@ const questionAlign=q=>['left','center','right'].includes(q.textAlign)?' style="
 function questionParts(q,state,heading,showPoints=true){
  const parts=q.statement.map((b,i)=>{
   // Texto motivador: caixa própria; se vier primeiro, o título "Questão N" fica numa linha só, logo acima.
-  if(b.type==='support')return '<div class="statement statement-text statement-support" data-stmt="'+i+'">'+(i===0?'<div class="q-heading-line">'+heading+'</div>':'')+'<div class="support-box"><div class="rich" data-edit="statement" data-block="'+esc(b.id)+'" data-placeholder="Texto motivador (trecho, notícia, situação-problema…)"'+paragraphStyle(b)+'>'+rich(b.content,q.hyphenate!==false)+'</div>'+(b.source?'<div class="support-source">'+rich(b.source)+'</div>':'')+'</div></div>';
+  if(b.type==='support')return '<div class="statement statement-text statement-support" data-stmt="'+i+'">'+(i===0?'<div class="q-heading-line">'+heading+'</div>':'')+'<div class="support-box"><div class="rich" data-edit="statement" data-block="'+esc(b.id)+'" data-placeholder="Texto de apoio (trecho, notícia, situação-problema…)"'+paragraphStyle(b)+'>'+rich(b.content,q.hyphenate!==false)+'</div>'+(b.source?'<div class="support-source">'+rich(b.source)+'</div>':'')+'</div></div>';
   const text=b.type==='text';
   const content=text?'<div class="rich" data-edit="statement" data-block="'+esc(b.id)+'" data-placeholder="Digite o enunciado">'+rich(b.content,q.hyphenate!==false)+'</div>':renderBlock(b,state);
   return '<div class="statement'+(text?' statement-text':'')+'" data-stmt="'+i+'"'+(text?questionAlign(q):'')+'>'+(i===0?heading+' ':'')+content+'</div>';
@@ -134,6 +134,14 @@ export function imageFrame(b,a,{full=false}={}){
  const fw=1-l-r,fh=1-t-bo;
  return '<div class="crop crop-exact" style="aspect-ratio:'+(fw).toFixed(5)+' / '+(fh*ratio*stretch).toFixed(5)+'"><img style="filter:'+filter+';width:'+(100/fw).toFixed(4)+'%;height:'+(100/fh).toFixed(4)+'%;left:'+(-l/fw*100).toFixed(4)+'%;top:'+(-t/fh*100).toFixed(4)+'%" src="'+src+'" alt="'+alt+'"></div>';
 }
+export const DEFAULT_COVER_INSTRUCTIONS=['Confira se esta avaliação está completa e com todas as páginas legíveis.','Preencha o cabeçalho com seu nome, turma e data.','Leia cada questão com atenção antes de responder.','Escreva as respostas finais com caneta preta ou azul.'].join('\n');
+const instructionList=text=>'<ul class="ac-instructions">'+text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+rich(line)+'</li>').join('')+'</ul>';
+// Capa: título, instruções e um resumo da avaliação. Independente do cartão-resposta.
+function coverBox(b,t){
+ const questions=(t.doc?.items||[]).filter(q=>q.kind==='question'),sum=questions.reduce((n,q)=>n+score(q),0),n=questions.length;
+ return '<section class="cover-box"><h2>'+esc(b.title||'Instruções')+'</h2>'+instructionList(String(b.content||'').trim()||DEFAULT_COVER_INSTRUCTIONS)+
+  (b.coverSummary==='0'||!n?'':'<p class="cover-summary">Esta avaliação tem <b>'+n+(n===1?' questão':' questões')+'</b>'+(t.doc.showScore===false?'':' e vale <b>'+format(sum)+' pontos</b>')+'.</p>')+'</section>';
+}
 const bubble=(label='',cls='')=>'<i class="'+cls+'">'+label+'</i>';
 function answerCard(b,t){
  const items=t.doc?.items||[];
@@ -162,7 +170,7 @@ function answerCard(b,t){
   (r.multi?'<small title="Pode ter mais de uma alternativa correta">+1</small>':'')+'</div>';
  const cols=Array.from({length:columns},(_,c)=>rows.slice(c*perColumn,(c+1)*perColumn)).filter(list=>list.length);
  const text=String(b.content||'').trim()||DEFAULT_CARD_INSTRUCTIONS;
- const instructions='<ul class="ac-instructions">'+text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+rich(line)+'</li>').join('')+'</ul>';
+ const instructions=instructionList(text);
  const grid=count
   ?'<div class="ac-body"><div class="ac-sheet">'+['tl','tr','bl','br'].map(k=>'<span class="ac-mark '+k+'">'+arucoSvg(CORNER_IDS[k])+'</span>').join('')+
     '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div></div>'+
@@ -178,7 +186,7 @@ function answerCard(b,t){
   '</div></div>';
  // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
  return '<section class="answer-card"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div></div>'+
-  '<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>'+
+  (b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>')+
   grid+
   (written.length?'<p class="ac-written"><b>Questões discursivas</b> ('+written.map(n=>questionNumber(n,number)).join(', ')+'): responda no próprio caderno de questões.</p>':'')+
   (count?guide:'')+
@@ -215,7 +223,7 @@ export function itemElement(item,state,t,index,selected,start=0,end){
   el.innerHTML=chunks.join('');
   el.dataset.parts=parts.length;
  }else{
-  el.innerHTML=item.type==='answer-card'?answerCard(item,t):renderBlock(item,state);
+  el.innerHTML=item.type==='answer-card'?answerCard(item,t):item.type==='cover'?coverBox(item,t):renderBlock(item,state);
   // Textos que podem ser editados direto na folha (duplo clique).
   if(['text','callout','title','subtitle'].includes(item.type)&&el.firstElementChild){
    el.firstElementChild.dataset.edit='block';

@@ -2,7 +2,7 @@
 import {get} from './core.js';
 
 // ---- Painéis laterais com largura ajustável ----
-const panelLimits={left:{min:150,max:420,base:205,css:'--left-w'},right:{min:240,max:560,base:300,css:'--right-w'}};
+const panelLimits={left:{min:220,max:420,base:260,css:'--left-w'},right:{min:240,max:560,base:300,css:'--right-w'}};
 const workspace=get('.workspace');
 function readWidths(){try{return JSON.parse(localStorage.getItem('prancheta.panels')||'{}');}catch{return {};}}
 function saveWidths(widths){try{localStorage.setItem('prancheta.panels',JSON.stringify(widths));}catch{}}

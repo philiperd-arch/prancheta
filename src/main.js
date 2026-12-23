@@ -38,6 +38,8 @@ import {initFormatBar} from './editor/format-bar.js';
 import {initAnswerTip} from './editor/answer-tip.js';
 import {initDocumentList} from './editor/document-list.js';
 import {initReorder} from './editor/reorder.js';
+import {initView} from './editor/view.js';
+import {initCommands} from './editor/commands.js';
 import {snapshotLocal} from './editor/history.js';
 
 onStore.status=paintStatus;
@@ -93,6 +95,8 @@ initFormatBar();
 initAnswerTip();
 initDocumentList();
 initReorder();
+initView();
+initCommands();
 render();
 store.persist().catch(()=>{});
 if(client){

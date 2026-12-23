@@ -11,12 +11,12 @@ import {answerKey,versions} from '../transfer.js';
 import {editedQuestion,reviewOf,sentQuestions} from '../requests.js';
 import {disciplinesFor,newId} from '../simulado.js';
 import {checkDocument} from '../check.js';
-import {paintAccount,paintGate,paintStatus,showAccount} from './account.js';
+import {paintAccount,paintGate,paintStatus,showAccount,toggleSaveDetails} from './account.js';
 import {baseTypes,goSheet,move,mutate,previewZoom,render,setPreviewFit,show,togglePreview} from './sheet.js';
 import {paintOutline} from './outline.js';
 import {isRich} from './rich-field.js';
 import {categoryRow,nextCategoryColor,openCategories,saveCategories} from './categories.js';
-import {changeQuestionType} from './inspector.js';
+import {changeQuestionType,inspector} from './inspector.js';
 import {distributeForm,exportDocument,importFile,keyForm,statsView,versionsForm} from './document-tools.js';
 import {closeMarginMenu,marginsForm,openMarginMenu} from './margin-menu.js';
 import {askTrash,openTrash,plain,restoreTrash,showTrash,trashTitle} from './trash.js';
@@ -32,7 +32,9 @@ import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
 import {docList,docName,importFinalAssessment} from './document-list.js';
-import {addAnswerCard} from './answer-card.js';
+import {addAnswerCard,addCover} from './answer-card.js';
+import {setZoom,toggleView,zoomToWidth} from './view.js';
+import {openProp} from './inspector.js';
 
 
 
@@ -63,9 +65,10 @@ export function initActions(){
   const correct=name==='correct'?new FormData(field.form).getAll('correct'):null;
   store.change(state=>{
    const d=state.docs.find(d=>d.id===state.active);
-   const q=d.items.find(i=>i.id===ui.selected);
+   // Aba Avaliação ou Página: muda a avaliação, mesmo com uma questão selecionada.
+   const q=form.dataset.scope==='doc'?null:d.items.find(i=>i.id===ui.selected);
    if(!q){
-    if(['showDiscipline','showTeacher','showScore','showGradeLabel','showQuestionPoints'].includes(name)){d[name]=field.type==='checkbox'?field.checked:value==='1';return;}
+    if(['showDiscipline','showTeacher','showScore','showGradeLabel','showQuestionPoints','categoryLegend'].includes(name)){d[name]=field.type==='checkbox'?field.checked:value==='1';return;}
     if(name==='docType'){const preset=documentTypes.find(t=>t[0]===value);if(preset){d.docType=value;Object.assign(d,preset[2]);}return;}
     d[name]=name==='columns'?Number(value):typeof value==='string'?value.trim():value;
     if(name==='title'&&!d.title)d.title='Nova avaliação';
@@ -201,7 +204,7 @@ export function initActions(){
   const documentField=e.target.closest('[data-document-field]');
   if(documentField&&!ui.preview){
    if(e.target.closest('[data-header-text][contenteditable]'))return;// clique dentro do texto em edição
-   if(!headerSelected||ui.selected)selectHeader();// já selecionado: não redesenha o painel (mantém o foco)
+   if(!headerSelected||ui.selected||ui.propTab!=='doc')selectHeader();// já selecionado: não redesenha o painel (mantém o foco)
    return;
   }
   const control=e.target.closest('[data-action],[data-select],[data-item]');
@@ -220,7 +223,14 @@ export function initActions(){
    return;
   }
   if(action==='new')show('Nova avaliação','<form id="create-document">'+label('Título',input('title','','text','required autofocus'))+'<button class="primary">Criar avaliação</button></form>');
-  if(action==='open')show('Avaliações salvas',docList());
+  if(action==='open')show('Minhas avaliações',docList());
+  if(action==='save-details')toggleSaveDetails();
+  if(action==='score-details')openProp('doc','Pontuação','target');
+  if(action==='edit-title')openProp('doc','Identificação','title');
+  if(action.startsWith('view-'))toggleView(action.slice(5));
+  if(action==='zoom-fit')zoomToWidth();
+  if(action==='zoom-100')setZoom(100);
+  if(action==='prop-tab'){ui.propTab=control.dataset.tab;inspector();}
   if(action==='import-final')importFinalAssessment(control);
   if(action==='close')dialog.close();
   if(action==='save')store.persist().catch(()=>{});
@@ -323,7 +333,7 @@ export function initActions(){
   if(action==='go-item'){dialog.close();goToItem(control.dataset.id);}
   if(action==='replace-all')doReplaceAll();
   if(action==='answer-key')show('Gerar gabarito',keyForm());
-  if(action==='versions')show('Gerar versões embaralhadas',versionsForm());
+  if(action==='versions')show('Gerar versões',versionsForm());
   if(action==='distribute')show('Distribuir pontos',distributeForm());
   if(action==='categories')openCategories({assignTo:item()?.kind==='question'?ui.selected:null});
   if(action==='cat-add'){
@@ -337,12 +347,13 @@ export function initActions(){
    if(!count||confirm('Excluir a categoria “'+(row.querySelector('.cat-name').value||'sem nome')+'”? '+count+' ficarão sem categoria.'))row.remove();
   }
   if(action==='answer-card')addAnswerCard();
-  if(action==='organize')show('Organizar questões',organizeForm());
-  if(action==='stats')show('Estatísticas da avaliação',statsView());
+  if(action==='cover')addCover();
+  if(action==='organize')show('Otimizar páginas',organizeForm());
+  if(action==='stats')show('Análise da avaliação',statsView());
   if(action==='phone-grader'){
    const card=doc().items.some(i=>i.type==='answer-card');
-   show('Corretor no celular','<div class="phone-help">'+
-    (card?'':'<p class="check-warn">Esta prova ainda não tem cartão-resposta. Use <b>Montagem da prova → Capa com cartão-resposta</b>; o cartão sai com o código de leitura no canto.</p>')+
+   show('Corrigir pelo celular','<div class="phone-help">'+
+    (card?'':'<p class="check-warn">Esta prova ainda não tem cartão-resposta. Use <b>Avaliação → Cartão-resposta</b>; o cartão sai com o código de leitura no canto.</p>')+
     '<ol><li>No computador, abra o atalho <b>Abrir corretor no celular.bat</b> (na pasta do editor). A janela mostra o endereço para digitar no celular.</li>'+
     '<li>Com o celular no mesmo Wi-Fi, abra esse endereço no Chrome e toque em <b>Adicionar à tela inicial</b>.</li>'+
     '<li>No app, cadastre a turma (cole a lista de nomes), toque em <b>Fotografar cartão</b>, confira as respostas, escolha o aluno e salve a nota.</li>'+
@@ -384,30 +395,32 @@ export function initActions(){
      s.docs=s.docs.filter(d=>d.id!==target.id);
      if(s.active===target.id)s.active=s.docs[0].id;
     });
-    show('Avaliações salvas',docList());
+    show('Minhas avaliações',docList());
    }
   }
   if(action==='open-doc'){
    ui.selected=null;ui.preview=false;mutate((_,s)=>{s.active=control.dataset.id;});dialog.close();
   }
+  if(action==='add-question')show('Nova questão','<div class="add-menu"><div class="add-grid">'+baseTypes.map(type=>button('insert','file',esc(types[type]),'data-kind="question" data-type="'+type+'"')).join('')+'</div></div>');
   if(action==='add'){
    const block_=type=>[type,blockTypes[type],'block'];
    const groups=[
     ['Questões','file',baseTypes.map(type=>[type,types[type],'question'])],
     ['Textos','notebook',['title','subtitle','text','callout'].map(block_)],
     ['Espaços para o aluno','layout',[block_('answer'),block_('notes'),block_('draft'),['draft-column','Rascunho (uma coluna)','block']]],
-    ['Página','minus',[block_('separator'),block_('break'),['answer-card','Capa com cartão-resposta','block']]]
+    ['Página','minus',[block_('separator'),block_('break'),['cover','Capa','block'],['answer-card','Cartão-resposta','block']]]
    ];
-   show('Adicionar ao documento','<div class="add-menu">'+groups.map(([title,symbol,list])=>'<section class="add-group"><h3>'+esc(title)+'</h3><div class="add-grid">'+list.map(([type,name,kind])=>button('insert',symbol,esc(name),'data-kind="'+kind+'" data-type="'+type+'"')).join('')+'</div></section>').join('')+'</div>');
+   show('Inserir elemento','<div class="add-menu">'+groups.map(([title,symbol,list])=>'<section class="add-group"><h3>'+esc(title)+'</h3><div class="add-grid">'+list.map(([type,name,kind])=>button('insert',symbol,esc(name),'data-kind="'+kind+'" data-type="'+type+'"')).join('')+'</div></section>').join('')+'</div>');
   }
   if(action==='insert'&&control.dataset.type==='answer-card'){dialog.close();addAnswerCard();return;}
+  if(action==='insert'&&control.dataset.type==='cover'){dialog.close();addCover();return;}
   if(action==='insert'){
    const next=control.dataset.kind==='question'?question(control.dataset.type,'Digite o enunciado aqui.'):control.dataset.type==='draft-column'?{...block('draft'),layout:{span:false}}:block(control.dataset.type);
    // Entra logo abaixo da questão (ou bloco) selecionada; sem seleção, no fim da prova.
    const list=doc().items,sel=list.findIndex(i=>i.id===ui.selected);
    let at=sel<0?list.length:sel+1;
    // A quebra de página depois da capa com cartão-resposta fica junto dela.
-   if(list[sel]?.type==='answer-card'&&list[at]?.type==='break')at++;
+   if(['answer-card','cover'].includes(list[sel]?.type)&&list[at]?.type==='break')at++;
    // Mesma largura do item anterior (ignorando quebras de página).
    const previous=list.slice(0,at).reverse().find(i=>i.type!=='break');
    if(control.dataset.type!=='draft-column'&&control.dataset.type!=='break'&&previous?.layout&&'span' in previous.layout){

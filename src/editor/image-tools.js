@@ -59,14 +59,14 @@ export function mutateImage(at,edit,size){
  },null);
 }
 export function paintImageSize(){
- const w=get('#rb-img-w'),h=get('#rb-img-h');
- if(!w||!h)return;
+ // Os campos da faixa e os do painel da direita mostram o mesmo tamanho.
+ const fields=['rb','bp'].flatMap(p=>[[get('#'+p+'-img-w'),'width'],[get('#'+p+'-img-h'),'height']]).filter(([el])=>el);
+ if(!fields.length)return;
  const cur=currentImage();
  const box=cur?.pic?.querySelector('.crop');
  if(!box)return;
  const k=pageScale(box),r=box.getBoundingClientRect();
- if(document.activeElement!==w)w.value=(r.width/k/CSS_CM).toFixed(2).replace('.',',');
- if(document.activeElement!==h)h.value=(r.height/k/CSS_CM).toFixed(2).replace('.',',');
+ for(const [el,side] of fields)if(document.activeElement!==el)el.value=(r[side]/k/CSS_CM).toFixed(2).replace('.',',');
 }
 export const readCm=v=>Number(String(v).replace(',','.'));
 // Caixa de Largura/Altura da barra (em cm, como no Word).
@@ -149,7 +149,7 @@ export const focusedSubitem=()=>{
  return f?.classList?.contains('inline-field')&&f.dataset.edit==='subitem'?Number(f.dataset.index):null;
 };
 export function insertGroup(enabled=true){
- const kinds=[['text','plus','Texto','Novo parágrafo de texto no enunciado'],['image','image','Imagem','Imagem do computador. Com o cursor numa alternativa, a figura entra na alternativa. Também dá para colar com Ctrl+V ou arrastar para a folha'],['table','layout','Tabela','Tabela no enunciado'],['math','wand','Equação','Equação numa linha própria, centralizada (ou no meio do texto)'],['support','notebook','Motivador','Texto motivador em caixa, logo depois do título "Questão N" (se já houver um, entra depois do bloco atual)']];
+ const kinds=[['text','plus','Texto','Novo parágrafo de texto no enunciado'],['image','image','Imagem','Imagem do computador. Com o cursor numa alternativa, a figura entra na alternativa. Também dá para colar com Ctrl+V ou arrastar para a folha'],['table','table','Tabela','Tabela no enunciado'],['math','sigma','Equação','Equação numa linha própria, centralizada (ou no meio do texto)'],['support','notebook','Texto de apoio','Texto de apoio em caixa (trecho, notícia, situação-problema), logo depois do título "Questão N" (se já houver um, entra depois do bloco atual)']];
  return kinds.map(([type,ic,name,title])=>ribbonButton('rb-insert',icon(ic)+'<span>'+name+'</span>',type==='support'?title:title+' — entra depois do bloco atual','data-type="'+type+'"'+(enabled?'':' disabled'))).join('');
 }
 

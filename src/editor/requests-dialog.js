@@ -54,7 +54,7 @@ export function showRequests(){
 }
 function showRequestList(){
  if(needLogin())return;
- if(!client?.user){show('Pedir questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
+ if(!client?.user){show('Solicitar questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
  if(!reqCache.loaded&&!reqCache.error)loadRequests();
  const list=reqForDoc();
  const invChip=inv=>{const st=inviteStatus(inv,reqCache.requests);return '<span class="inv-chip '+st+'" title="Situação do convite desta pessoa">'+esc(INVITE_STATUS[st])+'</span>';};

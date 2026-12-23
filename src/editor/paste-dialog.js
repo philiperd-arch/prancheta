@@ -10,7 +10,7 @@ import {goToItem} from './check-find.js';
 
 // ---- Colar questões de texto ----
 export function showPaste(text=''){
- show('Colar questões de texto','<form id="paste-form" class="paste-form">'+
+ show('Importar questões','<form id="paste-form" class="paste-form">'+
   '<p class="hint">Cole questões do Word, de um PDF ou de outra prova. O editor reconhece questões numeradas (1), 2.  Questão 3), alternativas (a) b) ou (A) (B)), a pontuação entre parênteses, como (2,0 pts), e o gabarito: “Resposta: B” ou um * depois da alternativa correta. O texto entra <b>sem formatação</b>.</p>'+
   '<textarea name="text" rows="12" spellcheck="false" placeholder="1) Qual dispositivo protege o motor contra sobrecarga?&#10;a) Contator&#10;b) Relé térmico *&#10;c) Botoeira">'+esc(text)+'</textarea>'+
   '<div id="paste-preview" class="paste-preview" aria-live="polite"></div>'+
@@ -63,7 +63,7 @@ export function addPastedQuestions(form){
  });
  ui.selected=fresh[0].id;
  render();
- ui.notice=fresh.length+(fresh.length===1?' questão adicionada.':' questões adicionadas.')+' Confira o gabarito em Verificar prova.';paintStatus();
+ ui.notice=fresh.length+(fresh.length===1?' questão adicionada.':' questões adicionadas.')+' Confira o gabarito em Verificar avaliação.';paintStatus();
  goToItem(fresh[0].id);
 }
 

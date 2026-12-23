@@ -17,7 +17,7 @@ export function paintHeaderSelection(){
 }
 export function selectHeader(){
  if(ui.inline)finishInline({silent:true});
- ui.selected=null;headerSelected=true;
+ ui.selected=null;headerSelected=true;ui.propTab='doc';
  paintOutline();inspector();paintRibbon();paintStatus();
  for(const el of pages.querySelectorAll('.sheet-item.selected'))el.classList.remove('selected');
  paintHeaderSelection();
@@ -26,11 +26,11 @@ export function selectHeader(){
 export function startHeaderEdit(fieldEl,point){
  const name=fieldEl.dataset.documentField;
  const el=fieldEl.querySelector('[data-header-text]');
- if(!headerSelected||ui.selected)selectHeader();
+ if(!headerSelected||ui.selected||ui.propTab!=='doc')selectHeader();
  if(!el){
   // Data, imagem e campos sem texto: vai para o campo no painel.
   const input=get('#properties')?.elements.namedItem(name);
-  if(input){input.focus();if(input.type==='date')input.showPicker?.();}
+  if(input){const group=input.closest('details');if(group)group.open=true;input.focus();if(input.type==='date')input.showPicker?.();}
   return;
  }
  const original=el.textContent;
@@ -67,7 +67,7 @@ export function startHeaderEdit(fieldEl,point){
 // Seleção rápida: só destaca, sem recompor as páginas.
 export function selectItem(itemId){
  if(itemId)headerSelected=false;
- ui.selected=itemId;
+ ui.selected=itemId;ui.propTab=itemId?'item':'doc';
  paintOutline();
  inspector();
  paintRibbon();

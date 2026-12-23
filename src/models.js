@@ -1,7 +1,7 @@
 export const id = () => crypto.randomUUID();
 export const clone = structuredClone;
 export const types = {multiple_choice:'Múltipla escolha',multiple_response:'Múltiplas respostas',true_false:'Verdadeiro ou falso',essay:'Discursiva',calculation:'Cálculo',fill:'Preenchimento de lacunas',matching:'Associação de colunas',graph:'Interpretação de gráfico',circuit:'Interpretação de circuito',drawing:'Construção de diagrama',subitems:'Questão com subitens'};
-export const blockTypes = {text:'Texto',title:'Título',subtitle:'Subtítulo',image:'Imagem',math:'Equação',table:'Tabela',graph:'Gráfico',circuit:'Circuito',diagram:'Diagrama de blocos',answer:'Espaço de resposta',notes:'Área de anotações',callout:'Caixa de destaque',support:'Texto motivador',separator:'Separador',draft:'Rascunho','answer-card':'Cartão-resposta',break:'Quebra de página'};
+export const blockTypes = {text:'Texto',title:'Título',subtitle:'Subtítulo',image:'Imagem',math:'Equação',table:'Tabela',graph:'Gráfico',circuit:'Circuito',diagram:'Diagrama de blocos',answer:'Espaço de resposta',notes:'Área de anotações',callout:'Caixa de destaque',support:'Texto de apoio',separator:'Separador',draft:'Rascunho',cover:'Capa','answer-card':'Cartão-resposta',break:'Quebra de página'};
 export const levels = ['Muito fácil','Fácil','Médio','Difícil','Muito difícil'];
 export const disciplines = ['Comandos Elétricos','Controle Automático','Eletrônica Analógica','Eletrônica de Potência','Eletricidade Básica','Automação Industrial'];
 export const templates = [

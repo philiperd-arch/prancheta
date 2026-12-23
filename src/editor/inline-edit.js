@@ -516,7 +516,7 @@ export function initInlineEdit(){
    ui.lastDown={};
    return;
   }
-  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel'))finishInline({defer:true});
+  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();
   if(ui.lastDown.id===picked&&now-ui.lastDown.time<450&&canInline(doc().items.find(i=>i.id===picked))){

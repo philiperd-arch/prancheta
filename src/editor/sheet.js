@@ -1,12 +1,15 @@
 // A folha na tela: redesenhar, paginar e pré-visualizar.
 import {app,button,dialog,doc,get,pages,store,ui} from './core.js';
+import {documentTypes} from '../header.js';
 import {format,total} from '../models.js';
 import {applyEvenPoints} from '../services.js';
 import {esc,paginate} from '../render.js';
 import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
 import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
-import {inspector} from './inspector.js';
+import {docTypeOf,inspector} from './inspector.js';
+import {applyView} from './view.js';
+import {paintScore} from './score-meter.js';
 import {activateInline,commitInline,currentFocus,finishInline} from './inline-edit.js';
 import {paintHeaderSelection} from './selection.js';
 import {formula,placeFormulaPanel,reattachInplace,updateFormulaPreview} from './formula-panel.js';
@@ -24,18 +27,21 @@ export function render({preserveInspector=false}={}){
  if(ui.inline){commitInline();if(ui.inline.focus===undefined&&!ui.inline.fresh)ui.inline.focus=currentFocus();}
  // Múltipla escolha sem os pontos à mostra: o valor de cada questão acompanha o da avaliação.
  if(applyEvenPoints(doc()))store.persist().catch(()=>{});
- const d=doc(),points=total(d);
+ const d=doc(),count=d.items.filter(i=>i.kind==='question').length;
  app.classList.toggle('preview',ui.preview);
- get('#total').textContent=format(points);
+ paintScore(d);
+ get('#doc-title').innerHTML='<div><b title="'+esc(d.title)+'">'+esc(d.title)+'</b><small>'+esc(documentTypes.find(t=>t[0]===docTypeOf(d))?.[1]||'Avaliação')+' · '+count+(count===1?' questão':' questões')+' · '+format(total(d))+' pts</small></div>'+button('edit-title','pencil','','aria-label="Mudar o título" title="Mudar o título"');
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
- const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
  if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
- else get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!ui.preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
+ else get('#document-bar').innerHTML='<div class="db-left"><div class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom" title="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom" title="Aumentar zoom"')+button('zoom-fit','fitWidth','','aria-label="Ajustar à largura" title="Ajustar o zoom à largura"')+'</div><span id="received-slot">'+receivedPill()+'</span></div>'+
+  '<div class="db-center">'+button('pv-prev','chevronLeft','','aria-label="Página anterior" title="Página anterior"')+'<output id="page-now"></output>'+button('pv-next','chevronRight','','aria-label="Próxima página" title="Próxima página"')+'</div>'+
+  '<div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+button('view-focus','focus','','id="focus-button" aria-label="Modo foco" aria-pressed="false" title="Modo foco: esconder os painéis (Ctrl+Shift+F)"')+button('add','plus','Inserir elemento','class="primary"')+'</div>';
  paintOutline();
  if(!preserveInspector)inspector();
  paintRibbon();
  paintStatus();queuePages();
+ applyView();paintPageNow();
 }
 // Pré-visualizar com transição suave: painéis deslizam para fora e a folha se ajusta.
 export function togglePreview(){
@@ -68,6 +74,12 @@ function currentSheet(){
  let best=0,dist=Infinity;
  wraps.forEach((w,i)=>{const r=w.getBoundingClientRect();const d=mid<r.top?r.top-mid:mid>r.bottom?mid-r.bottom:0;if(d<dist){dist=d;best=i;}});
  return best;
+}
+// Página à vista, no meio da barra acima da folha.
+function paintPageNow(){
+ const out=get('#page-now');if(!out)return;
+ const n=pages.querySelectorAll('.sheet-wrap').length;
+ out.textContent=n?'Página '+(currentSheet()+1)+' de '+n:'Página —';
 }
 function paintPreviewPage(){
  const out=get('#pv-page');if(!out)return;
@@ -119,7 +131,7 @@ async function queuePages(){
    pages.style.setProperty('--zoom',ui.preview?previewZoom():state.settings.zoom/100);
    pages.classList.toggle('show-margins',state.settings.margins);
    pages.classList.toggle('horizontal',d.orientation==='landscape');
-   if(ui.preview)paintPreviewPage();
+   if(ui.preview)paintPreviewPage();else paintPageNow();
    if(!ui.preview)for(const el of pages.querySelectorAll('[data-item]'))el.draggable=true;
    flashMoved();
    paintPresence();
@@ -150,7 +162,12 @@ export function move(from,to){
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initSheet(){
- get('#canvas').addEventListener('scroll',()=>{if(ui.preview)paintPreviewPage();},{passive:true});
+ get('#canvas').addEventListener('scroll',()=>{if(ui.preview)paintPreviewPage();else paintPageNow();},{passive:true});
+ // Clique num espaço vazio da folha: o painel da direita mostra as opções da página.
+ get('#canvas').addEventListener('click',e=>{
+  if(ui.preview||!e.target.closest('.sheet')||e.target.closest('[data-item],[data-document-field],button'))return;
+  ui.propTab='page';inspector();
+ });
  addEventListener('resize',()=>{if(ui.preview&&typeof (store.data.settings.previewFit??'page')==='string')setPreviewFit(store.data.settings.previewFit??'page');});
  document.addEventListener('keydown',e=>{
   if(!ui.preview||dialog.open||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;

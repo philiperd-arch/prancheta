@@ -31,7 +31,7 @@ export function showCheck(beforePrint=false){
  const body=!issues.length?'<p class="check-ok">✔ Tudo certo: nenhum problema encontrado.</p>':
   '<p class="check-summary">'+counts.map(([l,n])=>'<span class="check-'+l+'">'+n+' '+(n===1?names[l].toLowerCase():{error:'erros',warn:'avisos',info:'sugestões'}[l])+'</span>').join(' · ')+'</p>'+
   '<div class="check-list">'+[...groups].map(([itemId,list])=>'<section><h4>'+(itemId?'<button type="button" class="link" data-action="go-item" data-id="'+esc(itemId)+'">'+esc(itemLabel(itemId))+'</button>':'Avaliação')+'</h4><ul>'+list.map(i=>'<li class="check-'+i.level+'"><span class="check-icon" title="'+names[i.level]+'">'+icons[i.level]+'</span>'+esc(i.text)+'</li>').join('')+'</ul></section>').join('')+'</div>';
- show(beforePrint?'Antes de imprimir':'Verificar prova',(beforePrint?'<p class="warning">A verificação encontrou erros nesta avaliação.</p>':'')+body+
+ show(beforePrint?'Antes de imprimir':'Verificar avaliação',(beforePrint?'<p class="warning">A verificação encontrou erros nesta avaliação.</p>':'')+body+
   (beforePrint?'<div class="account-actions">'+button('close',null,'Voltar e corrigir','class="primary"')+button('print','file','Imprimir mesmo assim','data-force="1"')+'</div>':''));
 }
 // ---- Localizar e substituir ----

@@ -166,6 +166,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 11:55:56 | janela do editor de equações à direita da equação em edição | `src/editor/formula-panel.js`, `README.md` | A janela abre logo à direita da equação, em uma ou duas colunas, e se afasta quando a equação cresce. Sem espaço à direita, fica abaixo ou acima, sem cobrir a equação. Continua podendo ser arrastada pelo título. [Prompt 168](#prompt-168). |
 | 23/12/2026 | 11:58:37 | triângulo de pendência maior, fora da caixa da questão e com o motivo ao clicar | `src/editor/outline.js`, `src/styles.css`, `README.md` | O triângulo da folha ficou maior e fora da caixa: à esquerda da questão ou, na última coluna, à direita, para não cobrir o texto vizinho. Um clique nele (na folha ou na lista) abre um balão com tudo o que falta resolver, sem mudar a seleção nem a edição. [Prompt 169](#prompt-169). |
 | 23/12/2026 | 11:59:39 | janela do editor de equações fora do espaço da questão, como na figura | `src/editor/formula-panel.js`, `README.md` | A janela abre à direita da caixa da questão, alinhada ao topo dela, sem cobrir o texto da questão. Sem espaço à direita, vai para a esquerda; em telas estreitas, abaixo ou acima da equação. [Prompt 170](#prompt-170). |
+| 23/12/2026 | 12:14:40 | interface reorganizada conforme o modelo: menus, nomes, painéis, cores e melhorias de uso | `src/editor/view.js`, `src/editor/commands.js`, `src/editor/score-meter.js`, `src/editor/core.js`, `src/editor/ribbon.js`, `src/editor/outline.js`, `src/editor/inspector.js`, `src/editor/account.js`, `src/editor/answer-card.js`, `src/render.js`, `src/styles.css`, `README.md` | Abas Arquivo, Formatação, Inserir, Avaliação, Colaboração, Revisão e Exibir; nomes novos; barra de ícones; estrutura com pontos e situação de cada questão; propriedades em Avaliação, Questão e Página; indicador de pontuação; busca de comandos; modo foco; faixa compacta; um só indicador de salvamento; capa separada do cartão-resposta. [Prompt 171](#prompt-171). |
 
 ## Prompts usados
 
@@ -904,3 +905,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 170
 
 > (figura com a janela ao lado da questão) o editor de equações deve aparecer fora do espaço da questão, conforme indicado na figura
+
+### Prompt 171
+
+> (nove imagens: modelo da tela, reorganização dos menus, agrupamento, nomes, painéis laterais, identidade visual e melhorias de usabilidade) Modifique a prancheta senguindo esse modelo. Edite conforme as instruções:

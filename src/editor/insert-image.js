@@ -63,7 +63,7 @@ function questionDropTarget(e){
 export function initInsertImage(){
  document.addEventListener('paste',e=>{
   const onSheet=e.target.closest?.('#pages .inline-field');
-  if(!(e.target.closest?.('#properties')||onSheet)||item()?.kind!=='question')return;
+  if(!(e.target.closest?.('#properties[data-scope="item"]')||onSheet)||item()?.kind!=='question')return;
   const files=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));
   if(!files.length)return;
   e.preventDefault();
@@ -72,17 +72,17 @@ export function initInsertImage(){
   insertImages(files,index==null?null:index+1);
  });
  app.addEventListener('dragover',e=>{
-  const form=e.target.closest('#properties');
+  const form=e.target.closest('#properties[data-scope="item"]');
   if(!form||item()?.kind!=='question'||!e.dataTransfer.types.includes('Files'))return;
   e.preventDefault();e.dataTransfer.dropEffect='copy';
   form.classList.add('image-drop-active');
  });
  app.addEventListener('dragleave',e=>{
-  const form=e.target.closest('#properties');
+  const form=e.target.closest('#properties[data-scope="item"]');
   if(form&&!form.contains(e.relatedTarget))form.classList.remove('image-drop-active');
  });
  app.addEventListener('drop',e=>{
-  const form=e.target.closest('#properties');
+  const form=e.target.closest('#properties[data-scope="item"]');
   if(!form||item()?.kind!=='question'||!e.dataTransfer.files.length)return;
   e.preventDefault();
   form.classList.remove('image-drop-active');

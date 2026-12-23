@@ -1,10 +1,10 @@
 // Cartão-resposta: código de leitura para o corretor no celular e campos da capa.
 import {doc,get,pages,ui} from './core.js';
 import {block,score,total} from '../models.js';
-import {DEFAULT_CARD_INSTRUCTIONS,cardColumnsFit} from '../render.js';
+import {DEFAULT_CARD_INSTRUCTIONS,DEFAULT_COVER_INSTRUCTIONS,cardColumnsFit} from '../render.js';
 import {codeSvg,encodeCard,hash16} from '../cardcode.js';
-import {label,select} from '../fields.js';
-import {mutate,render} from './sheet.js';
+import {input,label,select} from '../fields.js';
+import {mutate,render,waitPages} from './sheet.js';
 import {paintStatus} from './account.js';
 import {richField} from './rich-field.js';
 import {templateOf} from './margin-menu.js';
@@ -62,7 +62,7 @@ export function paintCardCodes(){
   box.title=grid?'Código de leitura do corretor no celular':'Prova grande demais para o código de leitura';
  }
 }
-// ---- Capa com cartão-resposta ----
+// ---- Capa e cartão-resposta: dois blocos independentes ----
 export function cardFields(q){
  const d=doc(),objective_=d.items.filter(i=>i.kind==='question'&&i.options?.length&&i.type!=='matching');
  const width=Math.max(2,...objective_.map(i=>i.type==='true_false'?2:i.options.length));
@@ -71,24 +71,50 @@ export function cardFields(q){
  const columns=label('Colunas do cartão',select('cardColumns',options,q.cardColumns?String(q.cardColumns):'auto'))+
   '<p class="hint">'+(Number(q.cardColumns)>fit?'<b>Atenção:</b> nesta folha cabem no máximo '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'; o cartão usa '+fit+'.':'Nesta folha cabem até '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'. Automático usa cerca de 7 questões por coluna.')+'</p>';
  return columns+'<p class="hint">O cartão é montado automaticamente com as questões objetivas da prova, na mesma numeração, e se atualiza quando as questões mudam. Fica no início da prova, seguido de uma quebra de página.</p>'+
-  label('Instruções',richField('content',q.content,{label:'Instruções do cartão-resposta',placeholder:DEFAULT_CARD_INSTRUCTIONS}))+
+  label('Instruções no cartão',select('cardInstructions',[['1','Mostrar'],['0','Não mostrar']],q.cardInstructions==='0'?'0':'1'))+
+  label('Texto das instruções',richField('content',q.content,{label:'Instruções do cartão-resposta',placeholder:DEFAULT_CARD_INSTRUCTIONS}))+
   '<p class="hint">Deixe em branco para usar o texto padrão.</p>';
 }
+export function coverFields(q){
+ return label('Título da capa',input('title',q.title||'','text','placeholder="Instruções"'))+
+  label('Instruções (uma por linha)',richField('content',q.content,{label:'Instruções da capa',placeholder:DEFAULT_COVER_INSTRUCTIONS}))+
+  '<p class="hint">Deixe em branco para usar o texto padrão.</p>'+
+  label('Número de questões e pontos',select('coverSummary',[['1','Mostrar'],['0','Não mostrar']],q.coverSummary==='0'?'0':'1'))+
+  '<p class="hint">O cabeçalho da escola aparece acima da capa. Para as questões começarem na mesma folha, exclua a quebra de página que vem logo depois da capa.</p>';
+}
+const goToBlock=(type,message)=>{
+ const existing=doc().items.find(i=>i.type===type);
+ if(!existing)return false;
+ ui.selected=existing.id;ui.propTab='item';ui.preview=false;render();
+ get('#pages [data-item="'+CSS.escape(existing.id)+'"]')?.scrollIntoView({block:'center',behavior:'smooth'});
+ ui.notice=message;paintStatus();
+ return true;
+};
+export function addCover(){
+ if(goToBlock('cover','Esta avaliação já tem uma capa.'))return;
+ const cover={...block('cover',''),layout:{span:true}};
+ ui.selected=cover.id;ui.preview=false;
+ mutate(d=>{
+  d.items.unshift(...(d.items[0]?.type==='break'?[cover]:[cover,block('break')]));
+  // Com a capa, as instruções não precisam se repetir no cartão.
+  const card=d.items.find(i=>i.type==='answer-card');
+  if(card&&!String(card.content||'').trim())card.cardInstructions='0';
+ });
+ get('#canvas')?.scrollTo({top:0,behavior:'smooth'});
+ ui.notice='Capa adicionada no início da avaliação. Use Desfazer para remover.';paintStatus();
+}
 export function addAnswerCard(){
- const existing=doc().items.find(i=>i.type==='answer-card');
- if(existing){
-  ui.selected=existing.id;ui.preview=false;render();
-  get('[data-item="'+CSS.escape(existing.id)+'"]')?.scrollIntoView({block:'center',behavior:'smooth'});
-  ui.notice='Esta avaliação já tem uma capa com cartão-resposta.';paintStatus();
-  return;
- }
+ if(goToBlock('answer-card','Esta avaliação já tem um cartão-resposta.'))return;
  const card={...block('answer-card',''),layout:{span:true}};
  ui.selected=card.id;ui.preview=false;
  mutate(d=>{
+  // Depois da capa (e da quebra de página dela), se houver.
+  let at=d.items[0]?.type==='cover'?1:0;
+  if(at&&d.items[at]?.type==='break')at++;
   const items=[card];
-  if(d.items[0]?.type!=='break')items.push(block('break'));
-  d.items.unshift(...items);
+  if(d.items[at]?.type!=='break')items.push(block('break'));
+  d.items.splice(at,0,...items);
  });
- get('#canvas')?.scrollTo({top:0,behavior:'smooth'});
- ui.notice='Capa com cartão-resposta adicionada no início da prova. Use Desfazer para remover.';paintStatus();
+ waitPages().then(()=>get('#pages [data-item="'+CSS.escape(card.id)+'"]')?.scrollIntoView({block:'start',behavior:'smooth'}));
+ ui.notice='Cartão-resposta adicionado no início da avaliação. Use Desfazer para remover.';paintStatus();
 }

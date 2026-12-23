@@ -7,6 +7,11 @@ import {categoriesOf,categoryById} from './categories.js';
 import {selectItem} from './selection.js';
 import {navBadges} from './presence.js';
 import {itemLabel} from './reorder.js';
+import {format,score} from '../models.js';
+import {letters} from '../services.js';
+import {objective} from './sheet.js';
+import {reqReceived} from './requests-dialog.js';
+import {view} from './view.js';
 
 // ---- Painel da estrutura: avisos, páginas, questão visível e busca ----
 let navPages=new Map(),navInView=null,navFilter='';
@@ -14,7 +19,7 @@ const navFilterText=()=>navFilter.trim().toLowerCase().normalize('NFD').replace(
 const plainOf=html=>String(html||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ');
 function searchText(q){
  const blocks=[...(q.statement||[]),...(q.options||[]).flatMap(o=>o.content||[])];
- return [q.content,q.title,...blocks.map(b=>b.content),...(q.subitems||[]).map(s=>s.content)].map(plainOf).join(' ');
+ return [q.content,q.title,q.navTitle,...blocks.map(b=>b.content),...(q.subitems||[]).map(s=>s.content)].map(plainOf).join(' ');
 }
 const navMatches=(q,name,filter)=>(name+' '+searchText(q)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(filter);
 // Pendência: exclamação dentro de um triângulo amarelo, na lista e ao lado da questão na folha.
@@ -58,8 +63,11 @@ function navIssues(){
  }
  return map;
 }
-const navSearchBox=()=>'<div class="nav-search">'+icon('search')+'<input id="nav-search" type="search" placeholder="Buscar nas questões" aria-label="Buscar nas questões" value="'+esc(navFilter)+'"></div>'+
- '<div class="nav-group" role="radiogroup" aria-label="Agrupar a lista"><span>Agrupar:</span><button type="button" data-nav-group="page" class="'+(navGroup!=='category'?'on':'')+'" aria-pressed="'+(navGroup!=='category')+'">Página</button><button type="button" data-nav-group="category" class="'+(navGroup==='category'?'on':'')+'" aria-pressed="'+(navGroup==='category')+'">Categoria</button></div>';
+const navSearchBox=()=>'<div class="nav-search">'+icon('search')+'<input id="nav-search" type="search" placeholder="Buscar questão" aria-label="Buscar nas questões" value="'+esc(navFilter)+'"></div>'+
+ '<div class="nav-group" role="group" aria-label="Agrupar a lista"><button type="button" data-nav-group="category" class="'+(navGroup==='category'?'on':'')+'" aria-pressed="'+(navGroup==='category')+'">Disciplinas</button><button type="button" data-nav-group="page" class="'+(navGroup!=='category'?'on':'')+'" aria-pressed="'+(navGroup!=='category')+'">Páginas</button></div>';
+// Grupos recolhidos na lista (só enquanto a página está aberta).
+const foldedGroups=new Set();
+const groupKey=name=>doc().id+'|'+navGroup+'|'+name;
 let navGroup=(()=>{try{return localStorage.getItem('prancheta.navGroup')||'page';}catch{return 'page';}})();
 // Página onde cada item começa (o mesmo número do rodapé da folha).
 export function updateNavPages(){
@@ -90,12 +98,13 @@ export function spyInView(){
  const row=best&&get('#nav').querySelector('.outline-row[data-row="'+CSS.escape(best)+'"]');
  if(row){
   const nav=get('#nav'),r=row.getBoundingClientRect(),n=nav.getBoundingClientRect();
-  if(r.top<n.top+40||r.bottom>n.bottom-20)nav.scrollTop+=r.top-n.top-n.height/3;
+  if(r.top<n.top+130||r.bottom>n.bottom-64)nav.scrollTop+=r.top-n.top-n.height/3;
  }
 }
 function applyNavFilter(){
  const filter=navFilterText(),items=doc().items;
  let any=false;
+ get('#nav').classList.toggle('searching',Boolean(filter));// na busca, os grupos recolhidos aparecem
  for(const row of get('#nav').querySelectorAll('.outline-row')){
   const q=items.find(x=>x.id===row.dataset.row);
   const ok=!filter||(q&&navMatches(q,itemLabel(q.id),filter));
@@ -119,10 +128,29 @@ export function paintOutline(){
  applyNavFilter();
  if(search){const i=get('#nav-search');i?.focus();i?.setSelectionRange(...search);}
 }
+const CARD_GROUP='Capa e cartão-resposta';
+// Barra de ícones: biblioteca (avaliações, banco, colaboração, lixeira) e configurações da avaliação.
+function paintRail(){
+ const entry=(action,ic,name,count=0,attrs='')=>button(action,ic,name,'title="'+name+'" aria-label="'+name+(count?' ('+count+')':'')+'" '+attrs).replace('</button>',count?'<em class="badge">'+count+'</em></button>':'</button>');
+ get('#rail').innerHTML=entry('view-left','listTree','Estrutura da avaliação',0,'aria-pressed="'+(view.left&&!view.focus)+'"')+'<hr>'+
+  entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
+  entry('document','gear','Configurações da avaliação',0,'class="rail-end"');
+}
+// Situação da questão: pendência, pronta (com gabarito) ou sem a resposta esperada escrita.
+function statusIcon(q,issue){
+ if(issue)return '<em class="nav-issue" data-issue="'+esc(q.id)+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>';
+ if(q.kind!=='question')return '';
+ const key=objective(q)?q.options.flatMap((o,i)=>q.answer.correctOptionIds.includes(o.id)?[q.type==='true_false'?['Verdadeiro','Falso'][i]:letters(i)]:[]).join(', '):'';
+ const done=key||plainOf(q.answer?.explanation).trim(),text=key?'Sem pendências. Gabarito: '+key:done?'Sem pendências. Resposta esperada preenchida':'Sem pendências, mas a resposta esperada ainda não foi escrita';
+ return '<em class="nav-ok'+(done?'':' empty')+'" title="'+esc(text)+'" aria-label="'+esc(text)+'">'+icon(done?'circleCheck':'circle')+'</em>';
+}
 export function paintNav(){
- get('#nav').innerHTML='<div class="nav-heading">ESPAÇO DE TRABALHO</div>'+button('open','files','Avaliações','class="nav-current"')+button('trash','trash','Lixeira'+((store.data.trash||[]).length?'<em class="badge">'+store.data.trash.length+'</em>':''),'class="nav-trash"')+button('bank','files','Banco de questões'+((store.data.bank||[]).length?'<em class="badge">'+store.data.bank.length+'</em>':''),'class="nav-trash nav-bank"')+'<div class="nav-heading with-action">DOCUMENTO '+button('add','plus','','aria-label="Adicionar bloco" title="Adicionar bloco"')+'</div>'+button('document','file','Dados da avaliação','class="outline '+(!ui.selected?'active':'')+'"')+(doc().items.length?navSearchBox()+'<div class="outline-items">'+(()=>{
+ paintRail();
+ get('#nav').innerHTML='<div class="nav-top"><div class="nav-title"><h2>Estrutura da avaliação</h2>'+button('view-left','panelLeft','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+(doc().items.length?navSearchBox():'')+'</div>'+
+  button('document','gear','Configurações da avaliação','class="outline nav-doc '+(!ui.selected?'active':'')+'"')+(doc().items.length?'<div class="outline-items">'+(()=>{
   const issues=navIssues(),filter=navFilterText();
-  let lastPage=null,html='';
+  let lastPage=null,html='',folded=false;
+  const showPoints=doc().showScore!==false||doc().showQuestionPoints!==false;
   // Agrupamento: pela página onde cada item começa, ou pela categoria da questão.
   const byCat=navGroup==='category';
   const cats=categoriesOf(doc());
@@ -131,26 +159,28 @@ export function paintNav(){
   const all=doc().items,qCat=q=>categoryById(doc(),q.categoryId)?.name||'Sem categoria';
   const groupOf=q=>{
    if(q.kind==='question')return qCat(q);
-   if(q.type==='answer-card')return 'Cartão-resposta';
+   if(['answer-card','cover'].includes(q.type)||(q.type==='break'&&['answer-card','cover'].includes(all[all.indexOf(q)-1]?.type)))return CARD_GROUP;
    const i=all.indexOf(q);
    const next=all.slice(i+1).find(x=>x.kind==='question')||all.slice(0,i).reverse().find(x=>x.kind==='question');
    return next?qCat(next):'Sem categoria';
   };
   // Grupos na ordem em que aparecem na prova (o cartão-resposta primeiro); dentro deles, a ordem da prova.
-  const order=byCat?[...new Set(['Cartão-resposta',...all.map(groupOf)])]:[];
+  const order=byCat?[...new Set([CARD_GROUP,...all.map(groupOf)])]:[];
   const items=byCat?[...doc().items].sort((a,b)=>order.indexOf(groupOf(a))-order.indexOf(groupOf(b))):doc().items;
   for(const q of items){
    const name=itemLabel(q.id),page=byCat?groupOf(q):navPages.get(q.id);
    if(page&&page!==lastPage){
     const cat=byCat&&cats.find(c=>c.name===page);
-    html+='<div class="outline-page'+(byCat?' by-cat':'')+'" data-page-label="'+esc(page)+'">'+(cat?categoryDot(cat):'')+esc(page)+'</div>';lastPage=page;
+    const n=items.filter(x=>x.kind==='question'&&(byCat?groupOf(x):navPages.get(x.id))===page).length;
+    folded=foldedGroups.has(groupKey(page));
+    html+='<button type="button" class="outline-page'+(byCat?' by-cat':'')+'" data-page-label="'+esc(page)+'" aria-expanded="'+!folded+'">'+icon('chevron')+(cat?categoryDot(cat):'')+'<span>'+esc(page)+'</span>'+(n?'<small>'+n+'</small>':'')+'</button>';lastPage=page;
    }
    const hidden=filter&&!navMatches(q,name,filter);
    const issue=issues.get(q.id);
-   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue" data-issue="'+esc(q.id)+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
+   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+(folded?' folded':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span class="nav-name">'+esc(name)+(q.navTitle?'<small>'+esc(q.navTitle)+'</small>':'')+'</span>'+navBadges(q)+(q.kind==='question'&&showPoints?'<span class="nav-points">'+format(score(q))+' pt'+(score(q)===100?'':'s')+'</span>':'')+statusIcon(q,issue)+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
   }
   return html+(filter?'<p class="outline-empty"'+(doc().items.some(q=>navMatches(q,itemLabel(q.id),filter))?' hidden':'')+'>Nada encontrado.</p>':'');
- })()+'</div>':'')+button('add','plus','Adicionar bloco','class="add-outline"');
+ })()+'</div>':'<p class="nav-empty">Esta avaliação ainda não tem questões.</p>')+'<div class="nav-foot">'+button('add-question','plus','Nova questão','class="primary"')+'</div>';
  paintIssueMarks();
 }
 
@@ -169,6 +199,8 @@ export function initOutline(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&closeIssue()){e.preventDefault();e.stopImmediatePropagation();}},true);
  get('#canvas').addEventListener('scroll',closeIssue,{passive:true});
  get('#nav').addEventListener('click',e=>{
+  const head=e.target.closest('.outline-page');
+  if(head){const k=groupKey(head.dataset.pageLabel);if(!foldedGroups.delete(k))foldedGroups.add(k);paintOutline();return;}
   const b=e.target.closest('[data-nav-group]');
   if(!b)return;
   navGroup=b.dataset.navGroup;

@@ -12,29 +12,48 @@ export function paintGate(){
  gate.hidden=!lock;app.inert=lock;document.body.classList.toggle('locked',lock);
  if(lock){if(dialog.open)dialog.close();requestAnimationFrame(()=>gate.querySelector('input[name="email"]').focus());}
 }
-function exportStatus(){
- try{
-  const d=doc();
-  if(!d)return '';
-  return store.data.settings.exports?.[d.id]===fingerprint(d)?'<span class="export-ok">Backup em arquivo atualizado</span>':'<span class="export-pending" title="Use Exportar para guardar uma cópia em arquivo">Alterações sem backup em arquivo</span>';
- }catch{return '';}
+// ---- Um só indicador de salvamento; os detalhes (navegador, online, arquivo) aparecem ao clicar ----
+function backupDone(){
+ try{const d=doc();return Boolean(d)&&store.data.settings.exports?.[d.id]===fingerprint(d);}catch{return false;}
 }
-function cloudStatus(){
+const localFailed=()=>/^Falha/.test(ui.saveStatus);
+function saveState(){
+ if(localFailed())return ['error','cloudAlert','Não salvou'];
+ if(client&&ui.cloudState==='error')return ['error','cloudAlert','Sem sincronizar'];
+ if(client&&ui.cloudState==='signed-out')return ['warn','cloudOff','Só neste navegador'];
+ if(/^(Salvando|Carregando)/.test(ui.saveStatus)||ui.cloudState==='syncing')return ['busy','cloud','Salvando…'];
+ return ['ok','cloudCheck','Salvo'];
+}
+const onlineText=()=>({'signed-out':'Não conectado','idle':'Conectado','syncing':'Sincronizando…','synced':'Sincronizado','error':ui.cloudError||'Sem sincronizar'})[ui.cloudState]||'';
+function paintSaveDetails(){
+ const box=get('#save-details');
+ if(box.hidden)return;
+ const row=(ok,name,text)=>'<li class="'+(ok?'ok':'warn')+'">'+icon(ok?'circleCheck':'cloudAlert')+'<div><b>'+name+'</b><span>'+esc(text)+'</span></div></li>';
+ const backup=backupDone();
+ box.innerHTML='<ul>'+row(!localFailed(),'Neste navegador',ui.saveStatus)+
+  (client?row(['idle','synced','syncing'].includes(ui.cloudState),'Online',onlineText()):'')+
+  row(backup,'Cópia em arquivo',backup?'Atualizada':'Há alterações que não estão no arquivo de backup')+'</ul>'+
+  '<div class="save-actions">'+button('save','save','Salvar agora')+(client?.user?button('sync-now','cloud','Sincronizar'):'')+button('export','download','Exportar cópia')+'</div>';
+}
+export function toggleSaveDetails(open=get('#save-details').hidden){
+ get('#save-details').hidden=!open;
+ get('#save-status').setAttribute('aria-expanded',open);
+ paintSaveDetails();
+}
+// Quem mexeu por último nesta avaliação (conta online).
+function otherEditor(){
  if(!client)return '';
- const text={'signed-out':'Não conectado: as alterações ficam só neste navegador','idle':'Conectado','syncing':'Sincronizando…','synced':'Sincronizado online','error':'Sem sincronizar: '+ui.cloudError}[ui.cloudState]||'';
- let other='';
  let m=null;
  try{m=doc()&&ui.sync?.meta.get('doc:'+doc().id);}catch{}
- if(m?.updated_by&&client.user&&m.updated_by.toLowerCase()!==client.user.toLowerCase()){
-  const when=new Date(m.updated_at),recent=Date.now()-when<120000;
-  other='<span class="cloud-other'+(recent?' recent':'')+'" title="'+esc(m.updated_by)+'">'+(recent?esc(m.updated_by.split('@')[0])+' está editando agora':'Última alteração: '+esc(m.updated_by.split('@')[0])+', '+when.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</span>';
- }
- return '<button type="button" class="cloud-status '+ui.cloudState+'" data-action="account" title="Conta e sincronização">'+icon('cloud')+'<span>'+esc(text)+'</span></button>'+other;
+ if(!m?.updated_by||!client.user||m.updated_by.toLowerCase()===client.user.toLowerCase())return '';
+ const when=new Date(m.updated_at),recent=Date.now()-when<120000,name=esc(m.updated_by.split('@')[0]);
+ return '<span class="cloud-other'+(recent?' recent':'')+'" title="'+esc(m.updated_by)+'">'+(recent?name+' está editando agora':'Última alteração: '+name+', '+when.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</span>';
 }
 export function paintAccount(){
  const b=get('#account-button');
  if(!b||!client)return;
- b.querySelector('span').textContent=client.user?client.user.split('@')[0]:'Entrar';
+ b.querySelector('span').textContent=client.user?client.user[0].toUpperCase():'Entrar';
+ b.title=client.user?'Conta: '+client.user:'Entrar na conta';
  b.classList.toggle('signed-out',!client.user);
  b.classList.toggle('error',ui.cloudState==='error');
 }
@@ -58,11 +77,18 @@ export function showAccount(){
  if(!client.user)requestAnimationFrame(()=>dialog.querySelector('input[name="email"]')?.focus());
 }
 export function paintStatus(){
- get('#status').innerHTML='<span>'+esc(ui.saveStatus)+'</span>'+cloudStatus()+exportStatus()+'<span role="status">'+esc([ui.notice,ui.pageStatus].filter(Boolean).join(' '))+'</span><span>A4 · '+(ui.pageCount||'—')+' '+(ui.pageCount===1?'página':'páginas')+'</span>';
+ const [kind,symbol,text]=saveState(),chip=get('#save-status');
+ chip.className='save-status '+kind;
+ chip.title='Situação do salvamento: clique para ver os detalhes';
+ chip.innerHTML=icon(symbol)+'<span>'+text+'</span>';
+ paintSaveDetails();
+ get('#status').innerHTML='<span role="status">'+esc([localFailed()?ui.saveStatus:'',ui.notice,ui.pageStatus].filter(Boolean).join(' '))+'</span>'+otherEditor()+'<span>A4 · '+(ui.pageCount||'—')+' '+(ui.pageCount===1?'página':'páginas')+'</span>';
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initAccount(){
+ document.addEventListener('mousedown',e=>{if(!get('#save-details').hidden&&!e.target.closest?.('.save-box'))toggleSaveDetails(false);},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('#save-details').hidden){e.preventDefault();e.stopImmediatePropagation();toggleSaveDetails(false);get('#save-status').focus();}},true);
  gate.id='login-gate';
  gate.hidden=true;
  gate.innerHTML='<form class="gate-card" id="gate-form"><div class="gate-brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div>'+

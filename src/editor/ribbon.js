@@ -1,15 +1,20 @@
 // Faixa de ferramentas com abas (como no Word).
-import {get,item,pages,store,ui} from './core.js';
+import {doc,get,item,pages,store,ui} from './core.js';
 import {block} from '../models.js';
 import {esc,renderBlock} from '../render.js';
 import {icon} from '../icons.js';
-import {letters} from '../services.js';
+import {format,score} from '../models.js';
+import {evenPoints,letters} from '../services.js';
 import {statementDefaults,symbols} from './insert-image.js';
 import {canInline,commitInline,finishInline,inlineItem,startInline,tableRows} from './inline-edit.js';
 import {currentStatementIndex,focusedOptionId,markBlock,mutateItem} from './selection.js';
 import {cropFractions,currentImage,focusedSubitem,insertGroup,mutateImage,naturalSize,readCm,removeOptionImage,setImageSize,toggleCrop} from './image-tools.js';
 import {insertLatex,openFormula} from './formula-panel.js';
-import {tableDialog} from './inspector.js';
+import {paintBlockProps,tableDialog} from './inspector.js';
+import {objective} from './sheet.js';
+import {duplicateItem} from './shortcuts.js';
+import {askTrash} from './trash.js';
+import {view} from './view.js';
 import {reqReceived} from './requests-dialog.js';
 
 // Grupos que aparecem conforme o que está selecionado: bloco do enunciado ou subitem.
@@ -18,6 +23,17 @@ const imageRibbonBody=b=>ribbonButton('rb-crop',icon('crop')+'<span class="rb-te
    '<div class="rb-size"><label class="rb-field rb-check" title="Ao mudar largura ou altura, a outra acompanha"><input id="rb-img-lock" type="checkbox"'+(b.lockRatio!==false?' checked':'')+'> Proporção</label>'+
    ribbonButton('rb-img-reset','<span class="rb-text">Restaurar</span>','Desfazer corte e distorção (volta à proporção original)',(b.heightScale&&b.heightScale!==1)||b.cropTop||b.cropRight||b.cropBottom||b.cropLeft?'':'disabled')+'</div>'+
    '<label class="rb-field rb-stack" title="Descrição da imagem (para leitores de tela)">Descrição <input id="rb-img-alt" type="text" class="rb-alt" value="'+esc(b.alt??'')+'"></label>';
+// Ferramentas da questão selecionada, no fim da faixa em qualquer aba: duplicar, excluir, pontos e gabarito.
+function questionGroup(it){
+ if(it?.kind!=='question')return '';
+ const fixed=it.subitems.length?'Soma dos subitens':evenPoints(doc())?'Todas as questões valem o mesmo nesta avaliação':'';
+ const key=objective(it)?'<span class="rb-key" role="group" aria-label="Gabarito"><span class="rb-key-name">Gabarito</span>'+it.options.map((o,i)=>{
+  const on=it.answer.correctOptionIds.includes(o.id),name=it.type==='true_false'?['V','F'][i]:letters(i);
+  return ribbonButton('rb-q-key',name,(on?'Resposta correta: ':'Marcar como correta: ')+name,'data-option="'+esc(o.id)+'"',on);
+ }).join('')+'</span>':'';
+ return rbGroup('Questão selecionada',ribbonButton('rb-q-copy',icon('copy')+'<span>Duplicar</span>','Duplicar a questão (Ctrl+D)')+ribbonButton('rb-q-delete',icon('trash')+'<span>Excluir</span>','Mover a questão para a lixeira')+
+  '<label class="rb-field" title="'+(fixed||'Pontuação da questão')+'">Pontos <input id="rb-q-points" type="'+(fixed?'text':'number')+'" min="0" step="0.1" value="'+(fixed?format(score(it)):esc(it.points))+'"'+(fixed?' disabled':'')+'></label>'+key,' rb-question');
+}
 function contextGroups(it){
  if(it?.kind!=='question'||!ui.inline)return '';
  let out='';
@@ -31,7 +47,7 @@ function contextGroups(it){
   else if(b.type==='table')body=ribbonButton('rb-table',icon('plus')+'<span>Linha</span>','Inserir linha abaixo da célula atual','data-op="row+"')+ribbonButton('rb-table',icon('plus')+'<span>Coluna</span>','Inserir coluna à direita da célula atual','data-op="col+"')+ribbonButton('rb-table','<span class="rb-text">− lin</span>','Excluir a linha da célula atual','data-op="row-"')+ribbonButton('rb-table','<span class="rb-text">− col</span>','Excluir a coluna da célula atual','data-op="col-"')+ribbonButton('rb-edit-table',icon('pencil'),'Editar a tabela como texto (colunas separadas por |)');
   else if(b.type==='math')body=ribbonButton('rb-math-edit',icon('pencil')+'<span>Editar</span>','Abrir o editor de equação (ou clique na equação)');
   if(b.type==='support')body='<label class="rb-field" title="Fonte do texto (autor, obra, site, data). Aparece abaixo da caixa, à direita.">Fonte <input id="rb-support-source" type="text" class="rb-alt" data-block="'+esc(b.id)+'" placeholder="Autor, obra, ano" value="'+esc(b.source??'')+'"></label>';
-  const name={text:'Texto do enunciado',image:'Imagem do enunciado',table:'Tabela do enunciado',math:'Equação',support:'Texto motivador'}[b.type]||'Bloco do enunciado';
+  const name={text:'Texto do enunciado',image:'Imagem do enunciado',table:'Tabela do enunciado',math:'Equação',support:'Texto de apoio'}[b.type]||'Bloco do enunciado';
   if(b.type!=='text'||it.statement.length>1)out+=rbGroup(name,body+move,' rb-context');
  }
  // Imagem dentro de uma alternativa.
@@ -118,39 +134,51 @@ export function paintRibbon(){
  const edit=(ui.inline?ribbonButton('rb-done',icon('check')+'<span>Concluir</span>','Concluir a edição do texto (Esc)','data-primary'):ribbonButton('rb-edit',icon('pencil')+'<span>Editar</span>','Editar o texto direto na folha (ou dê dois cliques)',off(editable)))+
   '';
  // Faixa com abas, como no Word. A aba de contexto (equação, tabela, imagem…) aparece sozinha quando um bloco
- // é selecionado; ao começar a digitar, a faixa volta para Página Inicial se estiver numa aba de ferramentas.
+ // é selecionado; ao começar a digitar, a faixa volta para Formatação se estiver numa aba de ferramentas.
  const ctx=contextGroups(it);
  const ctxName=ctx?(/aria-label="([^"]+)"/.exec(ctx)?.[1]||'Seleção').replace(/ do enunciado$/,''):'';
  let tab=paintRibbon.tab||store.data.settings.ribbonTab||'home';
+ if(tab==='score')tab='exam';// a antiga aba Pontuação agora faz parte de Avaliação
  if(ctx&&ctxName!==paintRibbon.lastCtx)tab='ctx';
  if(!ctx&&tab==='ctx')tab='home';
- if(ui.inline&&!paintRibbon.wasInline&&['file','exam','score','collab','review'].includes(tab))tab='home';
+ if(ui.inline&&!paintRibbon.wasInline&&['file','exam','collab','review','view'].includes(tab))tab='home';
  paintRibbon.lastCtx=ctxName;paintRibbon.wasInline=Boolean(ui.inline);paintRibbon.tab=tab;
- const big=(action,ic,label,title,extra='')=>'<button type="button" class="rb-btn rb-big" data-action="'+action+'" title="'+esc(title)+'"'+extra+'>'+icon(ic)+'<span>'+label+'</span></button>';
+ const big=(action,ic,label,title,extra='')=>'<button type="button" class="rb-btn rb-big" data-action="'+action+'" title="'+esc(title)+'" '+extra+'>'+icon(ic)+'<span>'+label+'</span></button>';
+ const toggle=(action,ic,label,title,on)=>big(action,ic,label,title,'aria-pressed="'+Boolean(on)+'"');
  const fresh=reqReceived().length;
  const panels={
-  file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma avaliação do espaço de trabalho')+big('save','save','Salvar','Salvar agora'))+
+  file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma das suas avaliações')+big('save','save','Salvar','Salvar agora'))+
    rbGroup('Arquivo .json',big('import','upload','Importar','Abrir uma avaliação salva em arquivo .json')+big('export','download','Exportar','Salvar esta avaliação em arquivo .json (backup)'))+
-   rbGroup('Saída',big('print','file','PDF / Imprimir','Imprimir ou salvar como PDF'))+
-   rbGroup('Versões',big('history','undo','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
+   rbGroup('Saída',big('print','printer','Gerar PDF','Imprimir ou salvar como PDF'))+
+   rbGroup('Versões',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
   home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)')),
   insert:rbGroup('Blocos da questão',insertGroup(isQuestion))+
-   rbGroup('Avaliação',big('add','plus','Adicionar bloco','Nova questão, texto, título, imagem…')+big('paste-questions','upload','Colar questões de texto','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco')),
-  exam:rbGroup('Capa',big('answer-card','check','Capa com cartão-resposta','Capa com cartão-resposta para o corretor no celular'))+
-   rbGroup('Montagem',big('organize','layout','Organizar para economizar espaço','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões A/B','Gerar versões com ordem diferente')),
-  score:rbGroup('Pontos',big('distribute','wand','Distribuir pontos','Repartir a nota entre as questões'))+rbGroup('Análise',big('stats','chart','Estatísticas','Estatísticas da avaliação')),
-  collab:rbGroup('Pedidos de questões',big('requests','mail','Pedir questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Simulado colaborativo: pedidos, convites, painel e cadastros'))+
-   rbGroup('Correção',big('phone-grader','check','Corretor no celular','Corrigir os cartões-resposta com a câmera do celular')),
-  review:rbGroup('Conferência',big('check-doc','check','Verificar prova','Procurar problemas na avaliação'))+rbGroup('Ver',big('preview','eye','Pré-visualizar','Ver só a prova, sem as marcas de edição')),
+   rbGroup('Avaliação',big('add-question','plus','Nova questão','Escolher o tipo e criar uma questão')+big('add','layout','Inserir elemento','Questão, texto, título, rascunho, quebra de página…')+big('paste-questions','upload','Importar questões','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco')),
+  exam:rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
+   rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
+   rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas')),
+  collab:rbGroup('Simulado colaborativo',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores, convites, painel e cadastros'))+
+   rbGroup('Online',big('account','users','Conta e sincronização','Entrar, sair e sincronizar as avaliações')),
+  review:rbGroup('Conferência',big('check-doc','shield','Verificar avaliação','Procurar problemas na avaliação')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
+   rbGroup('Correção',big('phone-grader','phone','Corrigir pelo celular','Corrigir os cartões-resposta com a câmera do celular')),
+  view:rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
+   rbGroup('Zoom',big('zoom-fit','fitWidth','Ajustar à largura','Ajustar o zoom à largura da área da folha')+big('zoom-100','zoomIn','100%','Tamanho real'))+
+   rbGroup('Ferramentas',toggle('view-compact','minus','Faixa compacta','Deixar esta faixa mais baixa',view.compact)+toggle('margins','ruler','Guias de margem','Mostrar as margens na folha',store.data.settings.margins)),
   ctx:ctx+(ui.inline?rbGroup('Edição',edit):'')
  };
- const tabs=[['file','Arquivo'],['home','Página Inicial'],['insert','Inserir'],['exam','Prova'],['score','Pontuação'],['collab','Colaboração',fresh],['review','Revisão'],...(ctx?[['ctx',ctxName]]:[])];
+ const tabs=[['file','Arquivo'],['home','Formatação'],['insert','Inserir'],['exam','Avaliação'],['collab','Colaboração',fresh],['review','Revisão'],['view','Exibir'],...(ctx?[['ctx',ctxName]]:[])];
  const collapsed=Boolean(store.data.settings.ribbonCollapsed);
  bar.classList.toggle('collapsed',collapsed);
+ bar.classList.toggle('compact',view.compact);
  bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
-  '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+(collapsed?'▾':'▴')+'</button></div>'+
-  '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+'</div>';
- markBlock();
+  '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+icon(collapsed?'chevron':'chevronUp')+'</button></div>'+
+  '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+questionGroup(it)+'</div>';
+ markBlock();paintBlockProps();
+}
+export function openRibbonTab(name){
+ paintRibbon.tab=store.data.settings.ribbonTab=name;
+ store.data.settings.ribbonCollapsed=false;
+ paintRibbon();
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
@@ -192,6 +220,13 @@ export function initRibbon(){
   const action=btn.dataset.action;
   const it=ui.inline?inlineItem():item();
   if(action==='rb-edit'&&it)startInline(it.id);
+  if(action==='rb-q-copy'&&it)duplicateItem(it.id);
+  if(action==='rb-q-delete'&&it){if(ui.inline)finishInline({silent:true});askTrash(it.id);}
+  if(action==='rb-q-key')mutateItem(q=>{
+   const picked=btn.dataset.option,list=q.answer.correctOptionIds,on=list.includes(picked);
+   q.answer.correctOptionIds=on?list.filter(x=>x!==picked):q.type==='multiple_response'?[...list,picked]:[picked];
+   q.updatedAt=new Date().toISOString();
+  });
   if(action==='rb-done')finishInline();
   const stmtIndex=currentStatementIndex();
   if(action==='rb-insert'&&it?.kind==='question'){
@@ -261,6 +296,7 @@ export function initRibbon(){
   if(e.target.id==='rb-support-source')mutateItem(q=>{const b=q.statement.find(x=>x.id===e.target.dataset.block);if(b?.type==='support'){if(e.target.value.trim())b.source=e.target.value.trim();else delete b.source;}});
   if(e.target.id==='rb-img-alt'){const cur=currentImage();if(cur)mutateImage(cur.at,b=>{b.alt=e.target.value;});}
   if(e.target.id==='rb-math'&&at!=null)mutateItem(q=>{q.statement[at].content=e.target.value;});
+  if(e.target.id==='rb-q-points')mutateItem(q=>{q.points=Math.max(0,Number(e.target.value)||0);q.updatedAt=new Date().toISOString();});
   if(e.target.id==='rb-sub-points'&&sub!=null)mutateItem(q=>{q.subitems[sub].points=Math.max(0,Number(e.target.value)||0);});
   if(e.target.id==='rb-sub-lines'&&sub!=null)mutateItem(q=>{q.subitems[sub].lines=Math.max(0,Math.min(35,Math.round(Number(e.target.value)||0)));});
   if(e.target.id==='rb-para')mutateItem(x=>{const v=Number(e.target.value);if(v===6)delete x.paraSpace;else x.paraSpace=v;});
