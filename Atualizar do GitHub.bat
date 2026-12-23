@@ -42,5 +42,5 @@ if errorlevel 1 (
   echo %date% %time% - Falhou o pull ^(sem internet ou historico diferente^).>>"%LOG%"
   exit /b 1
 )
-for /f "delims=" %%H in ('""%GIT%" log -1 "--format=%%h %%s""') do echo %date% %time% - Em dia: %%H>>"%LOG%"
+for /f "delims=" %%H in ('""%GIT%" log -1 --oneline --no-decorate"') do echo %date% %time% - Em dia: %%H>>"%LOG%"
 exit /b 0

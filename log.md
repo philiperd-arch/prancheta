@@ -151,6 +151,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 20/12/2026 | 02:28:00 | pedido de equações como texto (opções 1, 2 e 3) | `src/mathtext.js` (novo), `src/main.js`, `src/render.js`, `src/richtext.js`, `src/docx.js`, `src/styles.css`, `tests/mathtext.test.js` (novo), `README.md` | Matemática direto no texto: $…$ vira fórmula ao fechar o segundo $ e $$…$$ vira fórmula centralizada dentro do texto (folha, edição e Word); dinheiro (R$ 10, R$10,00) não vira fórmula; clique/setas/Backspace/Delete abrem o LaTeX no lugar e ele volta a ser desenhado ao sair; atalhos de símbolos fora das fórmulas (\\alpha → α, -> → →, x^2 → x², H_2 → H₂…) com Ctrl+Z desfazendo a troca; lista de sugestões ao digitar \\ (estruturas e símbolos, com prévia). 5 testes novos (60 no total) e teste no navegador. [Prompt 150](#prompt-150). |
 | 21/12/2026 | 17:42:00 | pedido: navegar por equações centralizadas, editor visual tipo Word, prévia ao editar LaTeX | `src/mathvisual.js` (novo), `src/main.js`, `src/styles.css`, `tests/mathvisual.test.js` (novo), `README.md` | ↑/↓ entram e saem das fórmulas centralizadas no texto e da equação abaixo do texto (que virou campo editável com o LaTeX no lugar; texto ao lado vira bloco de texto; vazio remove); fórmula centralizada como bloco de largura total na linha (sem linha em branco extra); balão de prévia KaTeX acima do LaTeX em edição; editor visual de equações (árvore de caixas → LaTeX, LaTeX → caixas; ^ _ / \\nome, setas/Tab/↑↓ entre caixas, Backspace, Ctrl+Z, paleta com caixas vazias, Alt+=, botão Editor visual no balão; abas Visual/LaTeX com escolha guardada). 4 testes novos (64 no total) e teste no navegador. [Prompt 151](#prompt-151). |
 | 22/12/2026 | 22:13:00 | pedido de atualizar a pasta do computador sem fetch manual | `Atualizar do GitHub.bat`, `atualizar-oculto.vbs`, `Instalar atualizacao automatica.bat` (novos), `README.md` | Atualização automática da pasta a partir do GitHub: script que faz `git pull --ff-only` com o Git do GitHub Desktop (ou do PATH), só na `main` e só sem alterações locais sem commit, registrando em `%LOCALAPPDATA%\\Prancheta\\atualizar.log`; lançador oculto em VBScript; instalador que cria tarefas no Agendador (ao entrar e a cada 10 min) e opção `remover`. [Prompt 153](#prompt-153). |
+| 23/12/2026 | 02:50:00 | print do instalador com `fatal: unrecognized argument: --format %h %s` | `Atualizar do GitHub.bat` | Correção: dentro do `for /f`, o `=` de `--format=` era tratado pelo cmd como separador; a última linha do registro passa a usar `git log -1 --oneline`. O pull em si funcionou (a pasta já estava no último commit). [Prompt 154](#prompt-154). |
 
 ## Prompts usados
 
@@ -821,3 +822,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 153
 
 > Quero
+
+### Prompt 154
+
+> (print do instalador: `fatal: unrecognized argument: --format %h %s`)
