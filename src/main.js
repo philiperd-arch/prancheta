@@ -2196,7 +2196,7 @@ document.addEventListener('mousedown',e=>{
  }
  const node=e.target.closest?.('#pages [data-item], #nav [data-select]');
  const picked=node?.dataset.item||node?.dataset.select||null;
- if(inline&&picked!==inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel'))finishInline({defer:true});
+ if(inline&&picked!==inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,.math-peek'))finishInline({defer:true});
  if(!picked||preview||e.button!==0||(inline&&inline.id===picked)){lastDown={};return;}
  const now=Date.now();
  if(lastDown.id===picked&&now-lastDown.time<450&&canInline(doc().items.find(i=>i.id===picked))){
@@ -3253,10 +3253,21 @@ function removeLive(){
  if(formula?.live){formula.live.remove();formula.live=null;}
 }
 // Ao lado da questão: à direita da folha, na altura do texto/fórmula; se não couber, por cima da borda.
+// Marca na folha a equação que está aberta no editor (contorno + etiqueta "Editando").
+function markFormulaTarget(anchor){
+ for(const m of pages.querySelectorAll('.fx-target'))if(m!==anchor)m.classList.remove('fx-target');
+ if(anchor&&(anchor.classList.contains('math-chip')||anchor.classList.contains('statement')))anchor.classList.add('fx-target');
+}
+function formulaAnchor(){
+ const art=pages.querySelector('[data-item="'+CSS.escape(formula?.itemId||'')+'"]');
+ return {art,anchor:formulaChip()||(formula.edit!=null?art?.querySelector('.statement[data-stmt="'+formula.edit+'"]'):null)||formula.live||(formula.pos&&fieldByKey(formula.pos.key))||art};
+}
 function placeFormulaPanel(){
- if(!formula||formula.dragged)return;
- const panel=formula.panel,art=pages.querySelector('[data-item="'+CSS.escape(formula.itemId||'')+'"]');
- const anchor=formulaChip()||(formula.edit!=null?art?.querySelector('.statement[data-stmt="'+formula.edit+'"]'):null)||formula.live||(formula.pos&&fieldByKey(formula.pos.key))||art;
+ if(!formula)return;
+ const {art,anchor}=formulaAnchor();
+ markFormulaTarget(anchor);
+ if(formula.dragged)return;
+ const panel=formula.panel;
  const sheet=art?.closest('.sheet');
  const w=panel.offsetWidth,h=panel.offsetHeight,vw=innerWidth,vh=innerHeight;
  const sr=sheet?.getBoundingClientRect(),ar=(anchor||art)?.getBoundingClientRect();
@@ -3304,6 +3315,7 @@ function closeFormula(apply){
  removeLive();
  formula=null;mv=null;
  for(const h of pages.querySelectorAll('.mv-host'))h.classList.remove('mv-host');
+ for(const h of pages.querySelectorAll('.fx-target'))h.classList.remove('fx-target');
  const tex=f.panel.querySelector('.fx-tex').value.trim();
  f.panel.remove();
  const chip=formulaChip(f);
