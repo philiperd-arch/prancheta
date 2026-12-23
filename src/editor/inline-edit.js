@@ -8,7 +8,7 @@ import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
 import {markBlock,selectItem,startHeaderEdit} from './selection.js';
 import {pageScale} from './image-tools.js';
-import {chipify,collapseSrc,expandChip,openVisual,setCaret,srcOf} from './math-inline.js';
+import {chipify,openVisual} from './math-inline.js';
 import {closeFormula,formula,openFormula} from './formula-panel.js';
 import {tableDialog} from './inspector.js';
 import {sendPresence} from './presence.js';
@@ -38,7 +38,7 @@ function fieldHyphenates(it,f){
 function hyphenateField(f){
  const sel=getSelection();
  const walker=document.createTreeWalker(f,NodeFilter.SHOW_TEXT);
- const nodes=[];while(walker.nextNode())if(!walker.currentNode.parentElement.closest('.math-chip,.math-src'))nodes.push(walker.currentNode);
+ const nodes=[];while(walker.nextNode())if(!walker.currentNode.parentElement.closest('.math-chip'))nodes.push(walker.currentNode);
  // Converte a posição do cursor: conta só os caracteres que não são hífen opcional.
  const plainIndex=(text,offset)=>text.slice(0,offset).replace(/\u00ad/g,'').length;
  const toOffset=(text,plain)=>{let n=0,i=0;for(;i<text.length&&n<plain;i++)if(text[i]!=='\u00ad')n++;return i;};
@@ -389,47 +389,26 @@ export function initInlineEdit(){
   const cs=getComputedStyle(field),fr=field.getBoundingClientRect(),k=pageScale(field);
   const line=(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3)*k;
   const up=e.key==='ArrowUp';
-  // Saindo de uma equação centralizada aberta: vai para a linha de cima/de baixo do mesmo texto.
-  const open=srcOf(sel.focusNode);
-  if(open?.classList.contains('display')){
-   let sib=up?open.previousSibling:open.nextSibling;
-   while(sib?.nodeType===3&&!sib.data)sib=up?sib.previousSibling:sib.nextSibling;
-   if(sib){
-    e.preventDefault();
-    const chip=collapseSrc(open)||null;
-    let n=chip?(up?chip.previousSibling:chip.nextSibling):null;
-    while(n?.nodeType===3&&!n.data&&(up?n.previousSibling:n.nextSibling))n=up?n.previousSibling:n.nextSibling;
-    if(!up&&n?.nodeType===3&&n.data==='\n'&&n.nextSibling?.nodeType===3)n=n.nextSibling,n.data.startsWith('\n')||(n._skip=true);
-    if(n?.nodeType===3){
-     const at=up?(n.data.endsWith('\n')?n.data.length-1:n.data.length):(!n._skip&&n.data.startsWith('\n')?1:0);
-     setCaret(n,at);
-     // O navegador ajusta a seleção depois de redesenhar a linha: confirma a posição no quadro seguinte.
-     requestAnimationFrame(()=>{if(n.isConnected)setCaret(n,Math.min(at,n.data.length));});
-    }
-    else if(chip){const m=document.createTextNode('');chip[up?'before':'after'](m);setCaret(m,0);}
-    return;
-   }
-  }
-  // Equação centralizada logo acima/abaixo, dentro do mesmo texto: o cursor entra nela (mostra o LaTeX).
-  if(!open){
+  // Equação centralizada logo acima/abaixo, dentro do mesmo texto: o editor visual abre nela.
+  {
    const box=caretBox()||caret;
    let best=null,gap=Infinity;
    for(const c of field.querySelectorAll('.math-chip.display:not([data-preview])')){
     const r=c.getBoundingClientRect(),d=up?box.top-r.bottom:r.top-box.bottom;
     if(d>-2&&d<gap){gap=d;best=c;}
    }
-   if(best&&gap<line*1.1){e.preventDefault();expandChip(best,up?'end':'start');return;}
+   if(best&&gap<line*1.1){e.preventDefault();openVisual(best,{caret:up?'end':'start'});return;}
   }
   const edge=up?caret.top-(fr.top+parseFloat(cs.paddingTop)*k)<line*.7:(fr.bottom-parseFloat(cs.paddingBottom)*k)-caret.bottom<line*.7;
   if(!edge)return;
   const list=editSurfaces(),here=field.classList.contains('inline-cell')?field.parentElement:field;
   const next=list[list.indexOf(here)+(up?-1:1)];
-  // Equação abaixo do texto: o cursor entra direto no LaTeX dela.
+  // Equação abaixo do texto: o editor visual abre nela.
   if(next?.dataset?.edit==='mathblock'){
    e.preventDefault();
    next.scrollIntoView({block:'nearest'});
    const chip=next.querySelector('.math-chip');
-   if(chip)expandChip(chip,up?'end':'start');else placeCaret(next,0);
+   if(chip)openVisual(chip,{caret:up?'end':'start'});else placeCaret(next,0);
    return;
   }
   if(!next){
@@ -532,12 +511,12 @@ export function initInlineEdit(){
    return;
   }
   // Espaço vazio da folha: sai da edição e tira a seleção.
-  if(!picked&&!ui.preview&&e.button===0&&ui.selected&&e.target.closest?.('#canvas')&&!e.target.closest('button,a,input,select,textarea,[data-action],#ribbon,dialog,.fmt-more,#formula-panel,.math-peek')){
+  if(!picked&&!ui.preview&&e.button===0&&ui.selected&&e.target.closest?.('#canvas')&&!e.target.closest('button,a,input,select,textarea,[data-action],#ribbon,dialog,.fmt-more,#formula-panel')){
    finishInline({defer:true});selectItem(null);
    ui.lastDown={};
    return;
   }
-  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,.math-peek'))finishInline({defer:true});
+  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();
   if(ui.lastDown.id===picked&&now-ui.lastDown.time<450&&canInline(doc().items.find(i=>i.id===picked))){

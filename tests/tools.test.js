@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {question,documentModel,score,total,seed} from '../src/models.js';
-import {correct,distribute} from '../src/services.js';
+import {applyEvenPoints,correct,distribute,evenPoints} from '../src/services.js';
 import {answerKey,applyImport,exportPayload,fileName,fingerprint,versions} from '../src/transfer.js';
 
 test('distribuição em décimos fecha a meta sem centésimos',()=>{
@@ -63,4 +63,21 @@ test('versões embaralham só dentro de cada categoria',()=>{
   const {list}=versions(doc,{count:2,seed:seedCode});
   for(const v of list)assert.deepEqual(v.items.map(q=>q.categoryId),[...Array(5).fill('mat'),...Array(5).fill('fis')]);
  }
+});
+
+test('múltipla escolha sem pontos à mostra: valor igual e automático',()=>{
+ const doc=documentModel('Prova');
+ doc.items=Array.from({length:11},()=>question('multiple_choice','x'));
+ doc.items[3].points=5;doc.items[4].pointsLocked=true;
+ assert.equal(applyEvenPoints(doc),false);
+ doc.showQuestionPoints=false;
+ assert.equal(applyEvenPoints(doc),true);
+ assert.equal(total(doc),1000);
+ assert.deepEqual([...new Set(doc.items.map(q=>q.points))],[.91,.9]);
+ doc.items.reverse();
+ assert.equal(applyEvenPoints(doc),false);
+ doc.items.pop();applyEvenPoints(doc);
+ assert.ok(doc.items.every(q=>q.points===1));
+ doc.items.push(question('essay','y'));
+ assert.equal(evenPoints(doc),false);
 });

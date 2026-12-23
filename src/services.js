@@ -26,6 +26,22 @@ export function distribute(doc, mode, step=1){
   if(q.subitems.length) spread(q.subitems,value,q.subitems.map(s=>cents(s.points)),(s,n)=>{s.points=n*unit/100;});
  });
 }
+// Prova só de questões objetivas, sem os pontos ao lado das questões: todas valem o mesmo.
+export function evenPoints(doc){
+ const questions=doc.items.filter(q=>q.kind==='question');
+ return doc.showQuestionPoints===false&&cents(doc.target)>0&&questions.length>0&&
+  questions.every(q=>['multiple_choice','multiple_response','true_false'].includes(q.type)&&!q.subitems?.length);
+}
+// Reparte o valor da avaliação por igual. Quando a conta não é exata, algumas ficam com 0,01 a mais, para a soma fechar.
+// Se já está repartido, não mexe (a ordem das questões pode mudar sem trocar os valores). Devolve se mudou algo.
+export function applyEvenPoints(doc){
+ if(!evenPoints(doc))return false;
+ const questions=doc.items.filter(q=>q.kind==='question'),values=questions.map(score),target=cents(doc.target);
+ if(values.reduce((a,b)=>a+b,0)===target&&Math.max(...values)-Math.min(...values)<=1)return false;
+ const base=Math.floor(target/questions.length),extra=target-base*questions.length;
+ questions.forEach((q,i)=>{q.points=(base+(i<extra?1:0))/100;});
+ return true;
+}
 export function shuffled(doc, seed, name, mixQuestions=true, mixOptions=true){
  let state=2166136261;
  for(const c of String(seed)) state=Math.imul(state^c.charCodeAt(0),16777619);

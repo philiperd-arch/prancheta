@@ -843,7 +843,13 @@ body.img-resizing,body.img-resizing *{cursor:inherit;user-select:none}
 .answer-option .option-block .image-block{margin:0}
 #app:not(.preview) #pages .inline-editing .option-block{cursor:pointer}
 /* Problema na questão: exclamação vermelha no painel da esquerda */
-.nav-issue{margin-left:auto;flex:none;font:900 15px/1 system-ui,sans-serif;font-style:normal;color:#d92d20;padding:0 2px}
+.nav-issue{margin-left:auto;flex:none;display:inline-flex;padding:0 1px}
+.sidebar .outline .nav-issue svg{width:17px;height:17px}
+.question-heading{position:relative}
+.issue-mark{position:absolute;right:100%;top:50%;margin-right:1px;width:14px;height:14px;transform:translateY(-50%);cursor:help;z-index:3}
+.issue-mark svg{display:block;width:14px;height:14px}
+@media print{.issue-mark{display:none!important}}
+.points-even:disabled{color:#8a99a6;-webkit-text-fill-color:#8a99a6;opacity:1;background:transparent;cursor:not-allowed}
 /* Arrastar figura para uma alternativa */
 #app:not(.preview) #pages .sheet-item.selected .asset-picture,#app:not(.preview) #pages .inline-editing .asset-picture{cursor:grab}
 body.img-drag-active,body.img-drag-active *{cursor:grabbing!important;user-select:none}
@@ -1174,8 +1180,6 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .math-chip.display{display:inline-block;width:100%;box-sizing:border-box;text-align:center;margin:.15em 0;padding:2px 0}
 .math-chip.display .katex-display{margin:0}
 /* Fórmula aberta para editar: o LaTeX aparece no próprio texto */
-.math-src{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.9em;background:#fff4d6;color:#6b4a00;border-radius:3px;padding:0 2px;box-shadow:inset 0 -1px 0 #e0b84f;white-space:pre-wrap;hyphens:manual}
-.math-src.display{display:inline-block;width:100%;box-sizing:border-box;text-align:center}
 .math-menu{position:fixed;z-index:60;width:290px;max-height:300px;overflow:auto;background:#fff;border:1px solid #c9d6e0;border-radius:9px;box-shadow:0 10px 28px rgba(16,42,67,.18);padding:4px;font-size:13px}
 .math-menu[hidden]{display:none}
 .math-menu button{display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto auto;column-gap:8px;width:100%;text-align:left;justify-content:stretch;align-items:center;border:0;border-radius:6px;padding:4px 8px;background:none;white-space:normal}
@@ -1226,18 +1230,9 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .mv-help{margin:0;font-size:11.5px;color:#647b8e;line-height:1.5}
 .mv-help kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef3f7;border:1px solid #d6e0e8;border-radius:3px;padding:0 3px}
 /* Prévia enquanto se edita o LaTeX no texto */
-.math-peek{position:fixed;z-index:55;max-width:min(520px,calc(100vw - 16px));background:#fff;border:1px solid #c9d6e0;border-radius:9px;box-shadow:0 10px 26px rgba(16,42,67,.18);padding:8px 10px 6px}
-.math-peek[hidden]{display:none}
-.math-peek .peek-math{text-align:center;font-size:17px;overflow-x:auto;padding:2px 4px}
-.math-peek .peek-math .katex-display{margin:0}
-.math-peek .peek-err{font-size:12.5px;color:#a04a00}
-.math-peek .peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;border-top:1px solid #edf2f6;padding-top:4px}
-.math-peek small{color:#647b8e;font-size:11px}
-.math-peek button{font-size:12px;padding:2px 8px}
 /* Equação abaixo do texto em edição: campo como o texto */
 .statement-mathfield .mathblock-field{min-height:1.4em}
 .statement-mathfield .mathblock-field:empty::before{content:attr(data-placeholder);color:#9aabb8}
-.math-peek .peek-open{font-size:11.5px;margin-top:2px}
 /* Editor visual na própria equação da folha */
 #formula-panel.inplace .mv-editor:not(.mv-inplace){display:none}
 #formula-panel .fx-head{cursor:move;user-select:none}

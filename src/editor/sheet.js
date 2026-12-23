@@ -1,10 +1,11 @@
 // A folha na tela: redesenhar, paginar e pré-visualizar.
 import {app,button,dialog,doc,get,pages,store,ui} from './core.js';
 import {format,total} from '../models.js';
+import {applyEvenPoints} from '../services.js';
 import {esc,paginate} from '../render.js';
 import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
-import {paintOutline,spyInView,updateNavPages} from './outline.js';
+import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
 import {inspector} from './inspector.js';
 import {activateInline,commitInline,currentFocus,finishInline} from './inline-edit.js';
 import {paintHeaderSelection} from './selection.js';
@@ -21,6 +22,8 @@ export const baseTypes=['multiple_choice','multiple_response','true_false','essa
 export const objective=q=>['multiple_choice','multiple_response','true_false'].includes(q.type);
 export function render({preserveInspector=false}={}){
  if(ui.inline){commitInline();if(ui.inline.focus===undefined&&!ui.inline.fresh)ui.inline.focus=currentFocus();}
+ // Múltipla escolha sem os pontos à mostra: o valor de cada questão acompanha o da avaliação.
+ if(applyEvenPoints(doc()))store.persist().catch(()=>{});
  const d=doc(),points=total(d);
  app.classList.toggle('preview',ui.preview);
  get('#total').textContent=format(points);
@@ -120,6 +123,7 @@ async function queuePages(){
    if(!ui.preview)for(const el of pages.querySelectorAll('[data-item]'))el.draggable=true;
    flashMoved();
    paintPresence();
+   paintIssueMarks();
    paintHeaderSelection();
    paintOptionDelete();
    activateInline();

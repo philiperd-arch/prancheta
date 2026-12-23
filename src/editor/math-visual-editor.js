@@ -51,6 +51,18 @@ export function mvInsertCode(code){
  }
  mvInsert(clearPlaceholders(mvParse(code)));
 }
+export function mvCaret(where){
+ if(!ui.mv)return;
+ const empty=where==='empty'&&firstEmpty(ui.mv.root);
+ ui.mv.caret=empty?{row:empty,i:0}:{row:ui.mv.root,i:where==='start'?0:ui.mv.root.length};
+ mvPaint(false);
+}
+// Seta na ponta da equação: conclui e volta para o texto, antes ou depois dela.
+function mvLeave(dir){
+ if(!formula?.chipKey)return false;
+ mvCommand();closeFormula(true,dir<0?'before':'after');
+ return true;
+}
 // Movimento do cursor entre as caixas.
 function mvLeft(){
  const {row,i}=ui.mv.caret;
@@ -149,11 +161,13 @@ export function mvKey(e){
   return;
  }
  const moves={ArrowLeft:mvLeft,ArrowRight:mvRight,Home:()=>{ui.mv.caret.i=0;},End:()=>{ui.mv.caret.i=ui.mv.caret.row.length;},Tab:()=>mvExit(e.shiftKey?-1:1)};
+ const {row,i}=ui.mv.caret;
+ if(row===ui.mv.root&&(k==='ArrowLeft'&&i===0||k==='ArrowRight'&&i===row.length)&&formula?.chipKey){e.preventDefault();mvLeave(k==='ArrowLeft'?-1:1);return;}
  if(moves[k]){e.preventDefault();moves[k]();mvPaint(false);return;}
- if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();if(mvVertical(k==='ArrowUp'))mvPaint(false);return;}
+ if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();if(mvVertical(k==='ArrowUp'))mvPaint(false);else mvLeave(k==='ArrowUp'?-1:1);return;}
  if(k==='Backspace'){e.preventDefault();mvBackspace();return;}
  if(k==='Delete'){e.preventDefault();mvDelete();return;}
- if(k==='Enter'){e.preventDefault();mvCommand();closeFormula(true);return;}
+ if(k==='Enter'){e.preventDefault();mvCommand();closeFormula(true,'after');return;}
  if(k.length===1&&!e.altKey){e.preventDefault();mvType(k);}
 }
 export function mvClick(e){

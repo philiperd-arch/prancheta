@@ -7,7 +7,7 @@ import {commitInline,fieldKey,inlineFields,inlineItem} from './inline-edit.js';
 import {mutateItem} from './selection.js';
 import {previewMath} from './ribbon.js';
 import {makeChip,openVisual} from './math-inline.js';
-import {mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvPaint} from './math-visual-editor.js';
+import {mvCaret,mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvPaint} from './math-visual-editor.js';
 
 const formulaGroups=[
  ['Estruturas',[['\\frac{a}{b}','a⁄b','Fração'],['\\sqrt{x}','√x','Raiz quadrada'],['\\sqrt[n]{x}','ⁿ√x','Raiz de índice n'],['x^{2}','x²','Potência'],['x_{i}','xᵢ','Índice'],['x_{i}^{2}','xᵢ²','Índice e potência'],['\\sum_{i=1}^{n}','Σ','Somatório'],['\\int_{a}^{b}','∫','Integral'],['\\lim_{x \\to 0}','lim','Limite'],['\\left( x \\right)','( )','Parênteses que crescem'],['\\left| x \\right|','|x|','Módulo'],['\\overline{x}','x̄','Barra'],['\\vec{v}','v⃗','Vetor'],['\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}','[ ]','Matriz 2×2'],['\\text{ texto}','T','Texto dentro da fórmula']]],
@@ -78,7 +78,7 @@ export function openFormula(opts){
  const it=inlineItem();
  if(opts.edit!=null)tex=it?.statement[opts.edit]?.content??'';
  formula={mode:opts.mode,edit:opts.edit,at:opts.at,pos,itemId:ui.inline?.id,
-  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex,opened:Date.now()};
+  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex,opened:Date.now(),fresh:!!opts.fresh};
  const isNew=!chip&&opts.edit==null;
  const panel=document.createElement('div');
  panel.id='formula-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Editor de equação');
@@ -100,6 +100,8 @@ export function openFormula(opts){
  paintPalette(0);
  mountVisual();
  placeFormulaPanel();
+ if(opts.inTex){ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length);}
+ else if(opts.caret&&opts.caret!=='end')mvCaret(opts.caret);
 }
 // A folha foi redesenhada (o texto em volta mudou): o editor visual volta para a equação nova, com o mesmo estado.
 export function reattachInplace(){
@@ -234,7 +236,8 @@ function insertCode(code){
  else ta.setSelectionRange(start+caret+pad.length,start+caret+pad.length);
  ta.focus();mvLoad(ta.value);updateFormulaPreview();
 }
-export function closeFormula(apply){
+// back: de volta ao texto pelo teclado ou pelos botões, com o cursor logo antes ou depois da equação.
+export function closeFormula(apply,back=null){
  if(!formula)return;
  const f=formula;
  removeLive();
@@ -253,15 +256,39 @@ export function closeFormula(apply){
   field.focus({preventScroll:true});
   const sel=getSelection();sel.removeAllRanges();sel.addRange(rangeAt(field,f.pos.start,f.pos.end));
  };
+ const toText=()=>{
+  const field=back&&ui.inline&&chip?.closest('.inline-field');
+  if(!field)return;
+  const mark=document.createTextNode('');
+  chip[back](mark);
+  field.focus({preventScroll:true});
+  const r=document.createRange();r.setStart(mark,0);
+  // Centralizada: ocupa a linha toda; o cursor vai para a linha seguinte (ou a anterior), se houver texto nela.
+  if(chip.dataset.display!=null){
+   const step=back==='after'?'nextSibling':'previousSibling';
+   let n=mark[step];while(n?.nodeType===3&&!n.data)n=n[step];
+   if(n?.nodeType===3){
+    if(back==='after')r.setStart(n,n.data.startsWith('\n')?1:0);
+    else r.setStart(n,n.data.length-(n.data.endsWith('\n')?1:0));
+   }else if(n?.nodeName==='BR')r[back==='after'?'setStartAfter':'setStartBefore'](n);
+  }
+  r.collapse(true);
+  const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+ };
  // Cancelado: a folha volta ao que era.
  if(!apply||!ui.inline||ui.inline.id!==f.itemId){
   if(chip){try{chip.innerHTML=mathHtml(chip.dataset.tex,chip.dataset.display!=null);}catch{}}
   if(f.edit!=null&&ui.inline){const st=pages.querySelector('[data-item="'+CSS.escape(f.itemId)+'"] .statement[data-stmt="'+f.edit+'"]');const b=inlineItem()?.statement[f.edit];if(st&&b)try{st.innerHTML=renderBlock(b,store.data);}catch{}}
-  if(!apply)restore();
+  if(!apply){
+   restore();toText();
+   // Equação que acabou de ser começada: cancelar tira do texto.
+   if(f.fresh&&chip){chip.remove();commitInline();}
+  }
   return;
  }
  if(f.chipKey){
   if(!chip)return;
+  toText();
   if(!tex)chip.remove();
   else{chip.dataset.tex=tex;try{chip.innerHTML=mathHtml(tex,chip.dataset.display!=null);}catch{}}
   commitInline();
@@ -322,11 +349,11 @@ export function initFormulaPanel(){
   if(tab){paintPalette(Number(tab.dataset.tab));return;}
   const mode=e.target.closest('.fx-mode button');
   if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);mountVisual();return;}
-  if(e.target.closest('.fx-close'))closeFormula(false);
-  else if(e.target.closest('.fx-ok'))closeFormula(true);
+  if(e.target.closest('.fx-close'))closeFormula(false,'after');
+  else if(e.target.closest('.fx-ok'))closeFormula(true,'after');
   else if(e.target.closest('.fx-remove')){
    const f=formula;
-   if(f.chipKey){f.panel.querySelector('.fx-tex').value='';closeFormula(true);}
+   if(f.chipKey){f.panel.querySelector('.fx-tex').value='';closeFormula(true,'after');}
    else if(f.edit!=null){closeFormula(false);ui.inline.block=null;mutateItem(q=>{q.statement.splice(f.edit,1);if(!q.statement.length)q.statement.push(block('text',''));},null);}
   }
  });
@@ -335,8 +362,14 @@ export function initFormulaPanel(){
  document.addEventListener('focusin',e=>{if(formula&&e.target.closest?.('.fx-tex,.mv-editor'))formula.inTex=e.target.classList.contains('fx-tex');});
  document.addEventListener('keydown',e=>{
   if(!formula||!(formula.panel.contains(e.target)||e.target.closest?.('.mv-inplace')))return;
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFormula(false);}
-  else if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||e.target.classList.contains('fx-tex'))){e.preventDefault();e.stopPropagation();closeFormula(true);}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFormula(false,'after');}
+  // O $ do fim conclui a equação, como quem escreve $…$ (ou $$…$$, se for centralizada).
+  else if(e.key==='$'&&!e.isComposing){
+   e.preventDefault();e.stopPropagation();
+   if(formulaChip()?.dataset.display!=null&&!formula.dollar)formula.dollar=true;
+   else closeFormula(true,'after');
+  }
+  else if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||e.target.classList.contains('fx-tex'))){e.preventDefault();e.stopPropagation();closeFormula(true,'after');}
   else{if(ui.mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
  },true);
  // Clicar fora da janela (e fora da faixa) conclui a fórmula.

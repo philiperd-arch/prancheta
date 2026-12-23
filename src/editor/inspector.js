@@ -6,7 +6,7 @@ import {documentTypes} from '../header.js';
 import {categoryDot,esc} from '../render.js';
 import {icon} from '../icons.js';
 import {area,input,label,select} from '../fields.js';
-import {correct,letters} from '../services.js';
+import {correct,evenPoints,letters} from '../services.js';
 import {baseTypes,objective,show} from './sheet.js';
 import {richField} from './rich-field.js';
 import {categoriesOf,categoryById} from './categories.js';
@@ -44,6 +44,10 @@ const propRow=(name,control,title='')=>'<label class="prop-row"'+(title?' title=
 const propCheck=(name,field,on,title)=>propRow(name,'<input type="checkbox" name="'+field+'" '+(on?'checked':'')+'><span class="prop-check-text">'+(on?'Sim':'Não')+'</span>',title);
 function pointRows(q){
  const rows=[];
+ if(evenPoints(doc())){
+  const why='Prova de múltipla escolha sem os pontos ao lado das questões: todas valem o mesmo, conforme o valor da avaliação. Para escolher o valor de cada uma, ative “Pontos ao lado das questões” em Dados da avaliação.';
+  return propRow('Pontuação','<input name="pointsEven" type="text" value="'+esc(format(score(q),2))+'" disabled class="points-even">',why);
+ }
  rows.push(q.subitems.length
   ?propRow('Pontuação',input('pointsTotal',format(score(q),2),'text','disabled title="Soma dos subitens"'))
   :propRow('Pontuação',input('points',q.points,'number','min="0" step="0.01" required')));

@@ -3,7 +3,7 @@ import {doc,store,ui} from './core.js';
 import {format,levels,score} from '../models.js';
 import {categoryDot,esc} from '../render.js';
 import {input,label,select} from '../fields.js';
-import {statistics} from '../services.js';
+import {evenPoints,statistics} from '../services.js';
 import {applyImport,exportPayload,fileName,fingerprint} from '../transfer.js';
 import {objective,render} from './sheet.js';
 import {paintStatus} from './account.js';
@@ -73,6 +73,7 @@ export function versionsForm(){
   '<button class="primary">Gerar versões</button></form>';
 }
 export function distributeForm(){
+ if(evenPoints(doc()))return '<p>Nesta avaliação todas as questões são de múltipla escolha e os pontos não aparecem ao lado delas. Por isso, o valor já é repartido por igual, automaticamente.</p><p class="hint">Para escolher o valor de cada questão, ative <b>Pontos ao lado das questões</b> em Dados da avaliação.</p>';
  const d=doc(),locked=questionsOf(d).filter(q=>q.pointsLocked).length;
  return '<form id="distribute-form"><p class="hint">Reparte o valor da avaliação ('+(d.target==null?'não definido':format(Math.round(d.target*100))+' pts')+') entre as questões. '+
   (locked?locked+' '+(locked===1?'questão mantém':'questões mantêm')+' a pontuação atual.':'Para manter a nota de uma questão, marque “Manter esta pontuação” nas propriedades dela.')+' Dá para desfazer.</p>'+

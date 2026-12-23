@@ -17,6 +17,16 @@ function searchText(q){
  return [q.content,q.title,...blocks.map(b=>b.content),...(q.subitems||[]).map(s=>s.content)].map(plainOf).join(' ');
 }
 const navMatches=(q,name,filter)=>(name+' '+searchText(q)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(filter);
+// Pendência: exclamação dentro de um triângulo amarelo, na lista e ao lado da questão na folha.
+const issueIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.3 21H1.7Z" fill="#ffc915" stroke="#c98a00" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.6v5.2M12 17.9v.1" fill="none" stroke="#3b2a00" stroke-width="2.5" stroke-linecap="round"/></svg>';
+export function paintIssueMarks(issues=navIssues()){
+ for(const el of pages.querySelectorAll('.issue-mark'))el.remove();
+ if(ui.preview)return;
+ for(const [itemId,issue] of issues){
+  const heading=pages.querySelector('[data-item="'+CSS.escape(itemId)+'"] .question-heading');
+  heading?.insertAdjacentHTML('afterbegin','<span class="issue-mark" contenteditable="false" role="img" title="'+esc(issue.texts.join('\n'))+'" aria-label="Pendência: '+esc(issue.texts.join(' '))+'">'+issueIcon+'</span>');
+ }
+}
 function navIssues(){
  const map=new Map();
  for(const i of checkDocument(doc(),{assets:store.data.assets})){
@@ -117,10 +127,11 @@ export function paintNav(){
    }
    const hidden=filter&&!navMatches(q,name,filter);
    const issue=issues.get(q.id);
-   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue '+issue.level+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">!</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
+   html+='<div class="outline-row'+(q.id===ui.selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===ui.selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">'+issueIcon+'</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
   }
   return html+(filter?'<p class="outline-empty"'+(doc().items.some(q=>navMatches(q,itemLabel(q.id),filter))?' hidden':'')+'>Nada encontrado.</p>':'');
  })()+'</div>':'')+button('add','plus','Adicionar bloco','class="add-outline"');
+ paintIssueMarks();
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
