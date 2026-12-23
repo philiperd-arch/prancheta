@@ -1,4 +1,5 @@
 import {CORNER_IDS,arucoSvg} from './cardcode.js';
+import {cardPlan} from './card-layout.js';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import {hyphenateSync} from 'hyphen/pt/index.js';
@@ -111,13 +112,6 @@ function categoryLegend(doc){
  return '<div class="category-legend" data-document-field="">'+cats.map(c=>'<span>'+categoryDot(c)+esc(c.name)+'</span>').join('')+'</div>';
 }
 // Cartão-resposta: gerado a partir das questões do documento (numeração igual à da prova).
-// Quantas colunas do cartão cabem na largura útil da folha, para questões com até `width` alternativas.
-export function cardColumnsFit(doc,t,width,multi=false){
- const size=pageSize(doc?.orientation),m=resolveMargins(doc,t);
- const usable=size.width-m.left-m.right-32-40; // descontados a borda, os marcadores dos cantos e o código à direita
- const columnWidth=10+Math.max(2,width)*4+(Math.max(2,width)-1)*1.2+(multi?6.2:0), gap=5;
- return Math.max(1,Math.floor((usable+gap)/(columnWidth+gap)));
-}
 export const DEFAULT_CARD_INSTRUCTIONS=['Proibido o uso de celulares, smartwatches e afins.','Cada questão objetiva tem apenas UMA alternativa correta, exceto quando indicado.','Preencha completamente o espaço da alternativa escolhida.','Use somente caneta preta ou azul.'].join('\n');
 // Imagem com corte (cropTop/Right/Bottom/Left em %) e altura esticada (heightScale, 1 = proporção original).
 // Com a proporção conhecida (asset.width/height), o corte remove de fato a área cortada.
@@ -158,11 +152,8 @@ function answerCard(b,t){
   }else written.push(number);
  }
  const count=rows.length;
- // Colunas escolhidas nas propriedades, ou automático (cerca de 7 questões por coluna),
- // sempre limitado pelo que cabe na largura útil da folha.
- const fit=cardColumnsFit(t.doc,t,width,rows.some(r=>r.multi));
- const chosen=Number(b.cardColumns)||0;
- const columns=Math.max(1,Math.min(fit,count||1,chosen||(count<=4?1:Math.max(2,Math.ceil(count/7)))));
+ // Colunas escolhidas nas propriedades ou automático, sempre limitadas pela largura útil da folha.
+ const {columns,layout}=cardPlan(t.doc,t,{count,width,multi:rows.some(r=>r.multi),chosen:Number(b.cardColumns)||0});
  const perColumn=Math.ceil(count/columns);
  const head='<div class="ac-head"><span></span>'+Array.from({length:width},(_,i)=>'<b>'+letters(i)+'</b>').join('')+'</div>';
  const row=r=>'<div class="ac-row"><span class="ac-num">'+categoryDot(r.cat)+questionNumber(r.number,number)+'</span>'+
@@ -171,11 +162,11 @@ function answerCard(b,t){
  const cols=Array.from({length:columns},(_,c)=>rows.slice(c*perColumn,(c+1)*perColumn)).filter(list=>list.length);
  const text=String(b.content||'').trim()||DEFAULT_CARD_INSTRUCTIONS;
  const instructions=instructionList(text);
+ // Código de leitura fora da área dos marcadores: à direita do gabarito ou, com mais colunas, no alto do cartão.
+ const code='<div class="ac-code" data-card-code title="Código de leitura do corretor no celular"></div>',beside=layout==='side';
  const grid=count
   ?'<div class="ac-body"><div class="ac-sheet">'+['tl','tr','bl','br'].map(k=>'<span class="ac-mark '+k+'">'+arucoSvg(CORNER_IDS[k])+'</span>').join('')+
-    '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div><div class="ac-sign"><span></span>Assinatura do aluno</div></div>'+
-    // Código de leitura à direita do gabarito, fora da área dos marcadores (fica grande e no centro da foto).
-    '<div class="ac-code" data-card-code title="Código de leitura do corretor no celular"></div></div>'
+    '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div><div class="ac-sign"><span></span>Assinatura do aluno</div></div>'+(beside?code:'')+'</div>'
   :'<p class="ac-empty">Esta avaliação ainda não tem questões objetivas.</p>';
  const guide='<div class="ac-guide"><h3>Preenchimento do cartão</h3><p>Questões com mais de uma resposta marcada, sem nenhuma resposta completamente preenchida ou rasuradas serão anuladas.'+(rows.some(r=>r.multi)?' Nas questões marcadas com <b>+1</b>, pode haver mais de uma alternativa correta.':'')+'</p>'+
   '<div class="ac-examples">'+
@@ -185,13 +176,15 @@ function answerCard(b,t){
    '<div><span class="ac-bubbles">'+bubble('','filled')+bubble('','filled')+bubble()+'</span><span class="bad">Errado</span></div>'+
   '</div></div>';
  // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
- return '<section class="answer-card"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
+ const intro=b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>',above=count&&!beside;
+ return '<section class="answer-card'+(above?' ac-wide':'')+(above&&perColumn>15?' ac-dense':'')+(above&&layout==='tight'?' ac-tight':'')+'"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
   // No simulado, a turma vai na mesma linha e com a mesma letra do título do cartão.
   (docTypeOf(t.doc||{})==='simulado'?'<div class="ac-title ac-class" data-document-field="className" title="Turma"><span data-header-text="className">'+esc(t.doc?.className||'')+'</span></div>':'')+'</div>'+
-  (b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>')+
+  // Com o código no alto, as instruções e o preenchimento ficam ao lado dele.
+  (above?'<div class="ac-head-row"><div class="ac-head-text">'+intro+guide+'</div>'+code+'</div>':intro)+
   grid+
   (written.length?'<p class="ac-written"><b>Questões discursivas</b> ('+written.map(n=>questionNumber(n,number)).join(', ')+'): responda no próprio caderno de questões.</p>':'')+
-  (count?guide:'')+
+  (count&&!above?guide:'')+
   '</section>';
 }
 export function itemElement(item,state,t,index,selected,start=0,end){

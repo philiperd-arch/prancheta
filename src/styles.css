@@ -947,6 +947,29 @@ body.img-drag-active,body.img-drag-active *{cursor:grabbing!important;user-selec
 .ac-body{display:flex;align-items:center;justify-content:center;gap:6mm}
 .ac-body .ac-sheet{margin:0}
 .ac-code svg{display:block;width:100%;height:100%}
+/* Mais colunas: o código vai para o alto e o gabarito usa toda a largura. Medidas usadas em cardColumnsFit (render.js). */
+.ac-head-row{display:flex;align-items:center;justify-content:space-between;gap:6mm;margin-bottom:4mm}
+.ac-head-text{flex:1;min-width:0}
+.ac-head-text .ac-instructions-box{margin:0}
+.ac-head-text .ac-guide{margin:0;padding:0;border:0}
+.ac-head-text .ac-instructions-box+.ac-guide{margin-top:1.5mm}
+.ac-head-text .ac-instructions-box+.ac-guide h3,.ac-dense .ac-instructions-box+.ac-guide p{display:none}
+.ac-head-text .ac-guide p{margin-bottom:1.5mm}
+.ac-head-text .ac-examples{justify-content:flex-start;gap:1.5mm 5mm;font-size:.8em}
+.ac-head-text .ac-examples>div{gap:1.5mm}
+.ac-dense .ac-head-row{margin-bottom:2mm}
+.ac-dense .ac-col{gap:.5mm}
+.ac-dense .ac-sign{margin-top:8mm}
+.ac-dense{padding:3mm 3mm 2mm}
+.ac-wide .ac-code{width:38mm;height:38mm}
+.ac-wide .ac-sheet{padding:9mm 2mm}
+.ac-tight{padding-left:3mm;padding-right:3mm}
+.ac-tight .ac-sheet{padding:9mm 1mm}
+.ac-tight .ac-grid{gap:3mm}
+.ac-tight :is(.ac-head,.ac-row){gap:.8mm}
+.ac-tight :is(.ac-head span,.ac-num){width:7.2mm}
+.ac-tight .ac-row small{width:5.4mm}
+.ac-tight .ac-num .cat-dot{margin-right:.4mm}
 .phone-help ol{padding-left:20px;display:grid;gap:6px;margin:0 0 10px}
 /* Painel da esquerda: agrupar por página ou por categoria */
 .nav-group{display:flex;align-items:center;gap:4px;margin:0 6px 6px;font-size:11.5px;color:#6b8193}
@@ -1627,3 +1650,17 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 .doc-row .model-use{flex:1;justify-content:flex-start}
 .model-delete{padding:.4rem;color:#9d3030}
 @media print{.item-tools,.insert-here,.thumb-bar,.table-view{display:none!important}#app[data-mode=pages] .pages{display:block!important}}
+/* Símbolo na borda dos painéis laterais: recolhe e abre */
+.panel-tab{position:absolute;top:50%;z-index:14;width:18px;height:52px;min-width:0;padding:0;transform:translateY(-50%);border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;box-shadow:0 1px 4px #102d431f;transition:left .35s ease,right .35s ease,background-color .15s}
+.panel-tab svg{width:14px;height:14px;transition:transform .2s}
+.panel-tab:hover,.panel-tab:focus-visible{background:#2563a6;border-color:#2563a6;color:#fff}
+.panel-tab[data-side=left]{left:calc(48px + var(--left-w,260px) - 9px)}
+.panel-tab[data-side=right]{right:calc(var(--right-w,300px) - 9px)}
+.no-left .panel-tab[data-side=left]{left:48px;border-left:0;border-radius:0 6px 6px 0}
+.no-right .panel-tab[data-side=right]{right:0;border-right:0;border-radius:6px 0 0 6px}
+.no-left .panel-tab[data-side=left] svg,.no-right .panel-tab[data-side=right] svg{transform:rotate(180deg)}
+.panel-resizer::before{display:none}
+.preview .panel-tab,.focus-mode .panel-tab{display:none}
+@media(max-width:900px){.panel-tab[data-side=left]{left:225px}.no-left .panel-tab[data-side=left]{left:44px}.panel-tab[data-side=right]{right:226px}}
+@media(max-width:670px){.panel-tab{display:none}}
+@media print{.panel-tab{display:none!important}}

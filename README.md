@@ -136,6 +136,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
 - **PDF / Imprimir** usa a folha A4 na orientação da avaliação. Para gerar PDF, escolha "Salvar como PDF" no destino da impressão.
 - **Barra superior:** título da avaliação (o lápis muda), desfazer e refazer, **busca de comandos** (Ctrl+K: digite "gabarito", "margens", "distribuir pontos"…), **pontuação** (soma e meta, em laranja quando não batem; o clique abre o ajuste), **situação do salvamento** (um só indicador; o clique mostra navegador, online e cópia em arquivo), Visualizar e Gerar PDF.
 - **Barra de ícones** (à esquerda): Estrutura da avaliação, Minhas avaliações, Banco de questões, Solicitar questões, Lixeira e Configurações da avaliação.
+- **Recolher os painéis:** clique na seta na borda do painel da esquerda ou da direita; clique de novo para abrir. A escolha fica guardada neste navegador.
 - **Estrutura da avaliação:** busca, agrupamento por **Disciplinas** ou **Páginas** (cada grupo abre e fecha) e, em cada questão, o título curto, os pontos e a situação: ✓ verde (sem pendências), círculo cinza (falta escrever a resposta esperada) ou triângulo amarelo (pendência).
   - **Exibir conteúdo das questões** mostra o título curto ou o começo do enunciado. O funil filtra por disciplina e por pendências.
   - **Várias questões de uma vez:** marque as caixinhas, ou use Ctrl+clique e Shift+clique. A barra que aparece move, duplica, exclui ou muda a disciplina do grupo. Arrastar uma das marcadas leva todas. Esc desmarca.
@@ -193,6 +194,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
   - `score-meter.js` — Indicador da soma dos pontos e da meta.
   - `account.js` — Conta online: tela de entrada, situação da sincronização e janela da conta.
   - `sheet.js` — A folha na tela: redesenhar, paginar e pré-visualizar.
+  - `src/card-layout.js` (fora desta pasta) — Quantas colunas cabem no cartão-resposta e onde fica o código de leitura.
   - `answer-card.js` — Cartão-resposta: código de leitura para o corretor no celular e campos da capa.
   - `outline.js` — Painel da esquerda: lista de questões, avisos, busca e agrupamento.
   - `rich-field.js` — Campos com formatação visível (negrito aparece em negrito).
@@ -249,6 +251,7 @@ Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para o escopo disp
 App web para o celular que corrige o cartão-resposta pela foto e guarda a nota de cada aluno.
 
 - **Código de leitura:** todo cartão-resposta sai com um quadrado de código à direita da grade de bolinhas (fica perto do centro da foto, onde a câmera foca melhor). Ele guarda a prova, o gabarito, os pontos de cada questão e a posição das bolinhas (medida na própria folha). O celular lê tudo da foto, sem internet e sem precisar do computador. **Imprima o cartão depois de fechar o gabarito**; se mudar o gabarito ou os pontos, imprima de novo.
+- **Colunas do cartão:** em **Colunas do cartão** (propriedades do cartão), escolha de 1 a 7 colunas ou deixe no automático. O máximo depende das margens e do número de alternativas: na folha em pé, com as margens padrão, cabem 5 colunas com 5 alternativas. Quando as colunas não cabem ao lado do código de leitura, ele vai para o alto do cartão, à direita das instruções. O celular lê os dois formatos.
 - **Marcadores dos cantos:** os quatro cantos da grade de bolinhas têm **marcadores ArUco** padrão (dicionário 4×4 do OpenCV, números 0 a 3: cima/esquerda, cima/direita, baixo/direita, baixo/esquerda). O app sabe qual canto é qual mesmo com a foto girada, não confunde bolinha pintada com marcador e funciona mesmo com um canto coberto (estima o quarto pelos outros três). Cartões impressos antes, com quadrados pretos, continuam sendo lidos.
 - **Abrir no celular:** no computador, abra **Abrir corretor no celular.bat**. A janela mostra o endereço (algo como `http://192.168.0.10:5174/corretor.html`). No Chrome do celular, no mesmo Wi-Fi, abra esse endereço e use **Adicionar à tela inicial**. Se o Windows perguntar sobre o Firewall, permita em redes privadas. (Quando o editor for publicado online, o corretor também funciona pelo endereço do site.)
 - **Turmas:** cadastre cada turma colando a lista de nomes, um por linha (números de chamada e colunas extras são ignorados).

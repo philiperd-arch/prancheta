@@ -4,8 +4,8 @@
 
 // O código usa o menor tamanho (células por lado) em que os dados cabem: com menos células, cada uma
 // fica maior no papel (a moldura tem sempre o mesmo tamanho) e a leitura aguenta foto desfocada.
-export const CODE_SIZES=[14,16,18,20,22,24,26,28,30];
-export const CODE_N=30;           // tamanho máximo
+export const CODE_SIZES=[14,16,18,20,22,24,26,28,30,32,34,36];
+export const CODE_N=36;           // tamanho máximo
 export const CODE_BORDER=2;       // espessura da moldura preta, em células
 export const CODE_QUIET=1;        // faixa branca entre a moldura e os dados, em células
 export const CODE_SIDE=CODE_N+2*(CODE_BORDER+CODE_QUIET);

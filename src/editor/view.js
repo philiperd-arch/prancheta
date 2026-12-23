@@ -35,6 +35,11 @@ export function applyView(){
  app.classList.toggle('focus-mode',view.focus);
  const focus=get('#focus-button');
  if(focus){focus.setAttribute('aria-pressed',view.focus);focus.querySelector('span').textContent=view.focus?'Sair do modo foco':'';}
+ // Símbolo na borda de cada painel: recolhe e abre de novo.
+ for(const tab of app.querySelectorAll('.panel-tab')){
+  const left=tab.dataset.side==='left',open=view[tab.dataset.side],text=(open?'Recolher ':'Abrir ')+(left?'a estrutura da avaliação':'as propriedades');
+  tab.setAttribute('aria-expanded',open);tab.setAttribute('aria-label',text);tab.title=text;
+ }
  get('#rail [data-action="view-left"]')?.setAttribute('aria-pressed',view.left&&!view.focus);
 }
 export function toggleView(key,value=!view[key]){
@@ -58,6 +63,8 @@ export function zoomToWidth(){
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initView(){
  applyView();
+ // Recolher um painel não tira o cursor do texto.
+ for(const tab of app.querySelectorAll('.panel-tab'))tab.addEventListener('mousedown',e=>e.preventDefault());
  // Ctrl+P no modo questões: monta as folhas antes de abrir a impressão.
  document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='p'||mode()!=='questions'||app.inert)return;

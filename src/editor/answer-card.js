@@ -1,7 +1,8 @@
 // Cartão-resposta: código de leitura para o corretor no celular e campos da capa.
 import {doc,get,pages,ui} from './core.js';
 import {block,score,total} from '../models.js';
-import {DEFAULT_CARD_INSTRUCTIONS,DEFAULT_COVER_INSTRUCTIONS,cardColumnsFit} from '../render.js';
+import {DEFAULT_CARD_INSTRUCTIONS,DEFAULT_COVER_INSTRUCTIONS} from '../render.js';
+import {cardPlan,MAX_CARD_COLUMNS} from '../card-layout.js';
 import {codeSvg,encodeCard,hash16} from '../cardcode.js';
 import {input,label,select} from '../fields.js';
 import {mutate,render,waitPages} from './sheet.js';
@@ -66,10 +67,10 @@ export function paintCardCodes(){
 export function cardFields(q){
  const d=doc(),objective_=d.items.filter(i=>i.kind==='question'&&i.options?.length&&i.type!=='matching');
  const width=Math.max(2,...objective_.map(i=>i.type==='true_false'?2:i.options.length));
- const fit=cardColumnsFit(d,templateOf(d),width,objective_.some(i=>i.type==='multiple_response'));
- const options=[['auto','Automático'],...[1,2,3,4,5].map(n=>[String(n),n===1?'1 coluna':n+' colunas'])];
+ const {max:fit,side,columns:used,layout}=cardPlan(d,templateOf(d),{count:objective_.length,width,multi:objective_.some(i=>i.type==='multiple_response'),chosen:Number(q.cardColumns)||0});
+ const options=[['auto','Automático'],...Array.from({length:MAX_CARD_COLUMNS},(_,i)=>i+1).map(n=>[String(n),n===1?'1 coluna':n+' colunas'])];
  const columns=label('Colunas do cartão',select('cardColumns',options,q.cardColumns?String(q.cardColumns):'auto'))+
-  '<p class="hint">'+(Number(q.cardColumns)>fit?'<b>Atenção:</b> nesta folha cabem no máximo '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'; o cartão usa '+fit+'.':'Nesta folha cabem até '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'. Automático usa cerca de 7 questões por coluna.')+'</p>';
+  '<p class="hint">'+(Number(q.cardColumns)>fit?'<b>Atenção:</b> nesta folha cabem no máximo '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'; o cartão usa '+fit+'.':'Nesta folha cabem até '+fit+' colunas'+(width>2?' com '+width+' alternativas':'')+'. No automático, '+(q.cardColumns?'são cerca de 7 questões por coluna.':'este cartão usa '+used+(used===1?' coluna.':' colunas.')))+(side<fit?' Com mais de '+side+(side===1?' coluna':' colunas')+', o código de leitura vai para o alto do cartão'+(layout==='side'?'.':' (é o caso deste).'):'')+'</p>';
  return columns+'<p class="hint">O cartão é montado automaticamente com as questões objetivas da prova, na mesma numeração, e se atualiza quando as questões mudam. Fica no início da prova, seguido de uma quebra de página.</p>'+
   label('Instruções no cartão',select('cardInstructions',[['1','Mostrar'],['0','Não mostrar']],q.cardInstructions==='0'?'0':'1'))+
   label('Texto das instruções',richField('content',q.content,{label:'Instruções do cartão-resposta',placeholder:DEFAULT_CARD_INSTRUCTIONS}))+
