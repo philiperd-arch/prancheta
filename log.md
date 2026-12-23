@@ -158,6 +158,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 04:20:00 | prints do editor visual abrindo no canto direito; pedido de abrir perto do texto e de marcar a equação em edição | `src/main.js`, `src/styles.css`, `README.md` | Clicar em **Editor visual** no balão de prévia encerrava a edição do texto antes de abrir o editor; sem a equação na folha, a janela caía no canto direito, com o quadro separado. O balão agora não encerra a edição: o editor abre na própria equação e a janela vai para a coluna vizinha ou ao lado da folha. A equação em edição ganha contorno azul e a etiqueta "✎ Editando" (fora do fluxo do texto e da impressão). [Prompt 160](#prompt-160). |
 | 23/12/2026 | 09:49:59 | `src/main.js` | `src/main.js`, `src/editor/`, `README.md` | O `main.js` (5.645 linhas) foi separado em 39 arquivos na pasta `src/editor/`, um por assunto (folha, faixa, equações, pedidos, banco, imagens…), sem mudar o funcionamento. O estado compartilhado ficou em `src/editor/core.js` (`ui`), e o `main.js` só liga as partes, na mesma ordem de antes. Versão antiga e nova comparadas no Chrome, passo a passo, com a mesma tela e os mesmos dados. [Prompt 161](#prompt-161). |
 | 23/12/2026 | 09:54:13 | `src/editor/` | `src/editor/` | Corrigidos os botões **Copiar link** e **Copiar mensagem** dos convites, o **Colar** do menu do botão direito (questões copiadas como texto) e a cópia do texto da questão pelo mesmo menu. A função `navigator()`, que desenha o painel da esquerda, escondia o `navigator` do navegador; passou a se chamar `paintOutline()`. [Prompt 162](#prompt-162). |
+| 23/12/2026 | 10:07:29 | print do editor visual; pedido de abrir assim ao clicar duas vezes em qualquer equação | `src/editor/math-inline.js`, `src/editor/inline-edit.js`, `README.md` | Dois cliques numa equação abrem direto o editor visual na própria equação: no meio do texto, centralizada, abaixo do texto e nas alternativas, com a questão já em edição ou não. Um clique continua abrindo o LaTeX, e dois cliques num LaTeX já aberto continuam selecionando a palavra. A equação solta dentro de uma alternativa, que não era editável na folha, passou a ser. [Prompt 163](#prompt-163). |
 
 ## Prompts usados
 
@@ -864,3 +865,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 162
 
 > Corrigir e enviar
+
+### Prompt 163
+
+> (print do editor visual) ao editar equações, por padrão eu quero que a interface seja assim ao clicar duas vezes, inclusive para equações no meio do texto

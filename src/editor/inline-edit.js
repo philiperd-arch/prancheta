@@ -8,7 +8,7 @@ import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
 import {markBlock,startHeaderEdit} from './selection.js';
 import {pageScale} from './image-tools.js';
-import {chipify,collapseSrc,expandChip,setCaret,srcOf} from './math-inline.js';
+import {chipify,collapseSrc,expandChip,openVisual,setCaret,srcOf} from './math-inline.js';
 import {closeFormula,formula,openFormula} from './formula-panel.js';
 import {tableDialog} from './inspector.js';
 import {sendPresence} from './presence.js';
@@ -58,6 +58,8 @@ function hyphenateField(f){
  }
 }
 let hyphenTimer=null;
+// Onde está a equação: no enunciado ou, com optionId, dentro de uma alternativa.
+const mathList=(it,optionId)=>optionId?it.options?.find(o=>o.id===optionId)?.content:it.statement;
 function fieldText(it,el){
  const kind=el.dataset.edit;
  if(kind==='block')return it.content;
@@ -66,19 +68,19 @@ function fieldText(it,el){
  if(kind==='subitem')return it.subitems?.[Number(el.dataset.index)]?.content;
  if(kind==='table')return it.statement?.find(b=>b.id===el.dataset.block)?.content;
  // Equação abaixo do texto: vira um campo com a fórmula centralizada, navegável como o texto.
- if(kind==='mathblock'){const c=it.statement?.find(b=>b.id===el.dataset.block)?.content??'';return c?'$$'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'$$':'';}
+ if(kind==='mathblock'){const b=mathList(it,el.dataset.optionId)?.find(b=>b.id===el.dataset.block),c=b?.content??'',d=b?.inline?'$':'$$';return c?d+c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+d:'';}
 }
 function setFieldText(it,key,value){
  const [kind,optionId,blockId,index]=key.split(':');
  if(kind==='block'){it.content=value;return;}
  if(kind==='statement'||kind==='table'){const b=it.statement.find(b=>b.id===blockId);if(b)b.content=value;return;}
  if(kind==='mathblock'){
-  const i=it.statement.findIndex(b=>b.id===blockId),b=it.statement[i];
+  const list=mathList(it,optionId)||[],i=list.findIndex(b=>b.id===blockId),b=list[i];
   if(!b)return;
   if(b.type!=='math'){b.content=value;return;}
   const parts=splitMath(value.replace(/\u00ad/g,'')).filter(p=>p.tex!=null||p.text.trim());
   const un=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-  if(!parts.length){it.statement.splice(i,1);if(!it.statement.length)it.statement.push(block('text',''));return;}
+  if(!parts.length){list.splice(i,1);if(!list.some(x=>x.type==='text')&&(optionId||!list.length))list.push(block('text',''));return;}
   if(parts.length===1&&parts[0].tex!=null){b.content=un(parts[0].tex);return;}
   // Escreveu texto ao lado da equação: o bloco vira texto (com a equação centralizada dentro).
   b.type='text';b.content=value;
@@ -142,8 +144,9 @@ export function startInline(itemId,{point=null,select=false,edge=null}={}){
  if(ui.inline&&ui.inline.id!==itemId)commitInline();
  let hit=point&&document.elementFromPoint(point.x,point.y)?.closest('.statement:not(.statement-text)');
  if(hit&&it.statement?.[Number(hit.dataset.stmt)]?.type==='math')hit=null;
+ const onMath=!!point&&!!document.elementFromPoint(point.x,point.y)?.closest('.katex');
  setTimeout(()=>sendPresence(true));
- ui.inline={id:itemId,point,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
+ ui.inline={id:itemId,point,onMath,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
  ui.selected=itemId;
  hideAnswerTip();
  render();
@@ -172,6 +175,12 @@ export function activateInline(){
   if(b?.type!=='math'||b.inline)continue;
   st.classList.add('statement-mathfield');
   st.innerHTML='<div class="rich mathblock-field" data-edit="mathblock" data-block="'+esc(b.id)+'" data-placeholder="Equação"></div>';
+ }
+ // Equação solta dentro de uma alternativa: também vira campo.
+ if(it.kind==='question')for(const ob of articles.flatMap(a=>[...a.querySelectorAll('.answer-option .option-block')])){
+  const o=it.options?.[Number(ob.closest('.answer-option').dataset.option)],b=o?.content[Number(ob.dataset.optBlock)];
+  if(b?.type!=='math')continue;
+  ob.innerHTML='<div class="rich mathblock-field" data-edit="mathblock" data-option-id="'+esc(o.id)+'" data-block="'+esc(b.id)+'" data-placeholder="Equação"></div>';
  }
  if(ui.inline.block!=null&&it.statement?.[ui.inline.block]?.type==='math')ui.inline.block=null;
  const fields=articles.flatMap(a=>[...a.querySelectorAll('[data-edit]')]);
@@ -202,7 +211,7 @@ export function activateInline(){
   f.dataset.original=fromEditor(f.innerHTML);
  }
  ui.inline.height=inlineHeight();
- const {point,select,focus,fresh,edge}=ui.inline;
+ const {point,onMath,select,focus,fresh,edge}=ui.inline;
  ui.inline.point=null;ui.inline.select=false;ui.inline.focus=undefined;ui.inline.fresh=false;ui.inline.focusLock=false;ui.inline.edge=null;
  markBlock();
  // Veio pelas setas da questão anterior/seguinte: cursor no começo (↓) ou no fim (↑) do texto.
@@ -221,13 +230,15 @@ export function activateInline(){
   ui.pendingCell=null;
   if(cell){placeCaret(cell,null);paintRibbon();return;}
  }
- // Duplo clique numa equação (no texto ou abaixo dele): já abre a janela de edição.
- if(fresh&&point){
-  const chip=document.elementFromPoint(point.x,point.y)?.closest?.('.inline-field .math-chip');
-  if(chip)setTimeout(()=>{
-   if(!ui.inline)return;
-   if(chip?.isConnected){const r=chip.getBoundingClientRect();expandChip(chip,point.x<r.left+r.width/2?'start':'end');}
-  });
+ // Duplo clique numa equação (no texto ou abaixo dele): já abre o editor visual nela.
+ // A folha pode ter mudado um pouco de lugar ao entrar em edição: vale a fórmula mais próxima do clique.
+ if(fresh&&onMath){
+  let chip=null,gap=40;
+  for(const c of articles.flatMap(a=>[...a.querySelectorAll('.inline-field .math-chip')])){
+   const r=c.getBoundingClientRect(),g=Math.hypot(Math.max(r.left-point.x,0,point.x-r.right),Math.max(r.top-point.y,0,point.y-r.bottom));
+   if(g<gap){gap=g;chip=c;}
+  }
+  if(chip)setTimeout(()=>{if(ui.inline)openVisual(chip);});
  }
  // Depois de uma mudança feita pela faixa, o cursor não volta para o texto.
  if(!fresh||ui.inline.block!=null||!fields.length){paintRibbon();return;}
@@ -431,7 +442,7 @@ export function initInlineEdit(){
   document.activeElement?.blur?.();
   markBlock();paintRibbon();
   // Equação abaixo do texto: um clique seleciona; dois cliques abrem o editor.
-  if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='math')openFormula({mode:'block',edit:ui.inline.block});
+  if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='math')openFormula({mode:'block',edit:ui.inline.block,view:'visual'});
   if(e.detail===2&&inlineItem()?.statement[ui.inline.block]?.type==='table')tableDialog(ui.inline.block);
  });
  pages.addEventListener('focusout',e=>{

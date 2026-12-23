@@ -99,8 +99,16 @@ function paintPeek(){
  peek.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
 }
 // Do LaTeX no texto para o editor visual (para quem não conhece LaTeX).
-function openVisualFromSrc(){
- const span=srcOf(getSelection().focusNode)||pages.querySelector('.inline-field .math-src');
+// Fórmula desenhada → editor visual na própria equação (dois cliques).
+export function openVisual(chip){
+ if(!chip?.isConnected||chip.classList.contains('mv-host'))return;
+ if(peek)peek.hidden=true;
+ openFormula({mode:'inline',chip,view:'visual'});
+}
+// Fórmula que o primeiro clique abriu em LaTeX: se vier o segundo, ela vai para o editor visual.
+let clicked=null;
+function openVisualFromSrc(from=null){
+ const span=from||srcOf(getSelection().focusNode)||pages.querySelector('.inline-field .math-src');
  if(!span)return;
  const chip=collapseSrc(span);
  if(peek)peek.hidden=true;
@@ -288,13 +296,22 @@ export function initMathInline(){
   e.preventDefault();e.stopPropagation();
   expandChip(chip,dir<0?'end':'start');
  },true);
- // Um clique na fórmula abre o LaTeX no lugar, com o cursor do lado clicado.
+ // Um clique na fórmula abre o LaTeX no lugar, com o cursor do lado clicado; dois cliques, o editor visual.
  pages.addEventListener('click',e=>{
   const chip=e.target.closest?.('.math-chip:not([data-preview])');
   if(!chip||!ui.inline||!chip.closest('.inline-field'))return;
   e.preventDefault();e.stopPropagation();
+  if(e.detail>1){openVisual(chip);return;}
   const r=chip.getBoundingClientRect();
-  expandChip(chip,e.clientX<r.left+r.width/2?'start':'end');
+  clicked={span:expandChip(chip,e.clientX<r.left+r.width/2?'start':'end'),time:Date.now()};
+ },true);
+ // Segundo clique: vale mesmo que o LaTeX, mais largo ou mais estreito que a fórmula, tenha saído de baixo do mouse.
+ // Num LaTeX já aberto antes, dois cliques continuam selecionando a palavra.
+ document.addEventListener('mousedown',e=>{
+  const c=clicked;clicked=null;
+  if(!c||e.button!==0||e.detail!==2||Date.now()-c.time>600||!c.span.isConnected)return;
+  e.preventDefault();e.stopPropagation();
+  openVisualFromSrc(c.span);
  },true);
  addEventListener('scroll',()=>closeMathMenu(),true);
 }
