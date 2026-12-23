@@ -196,14 +196,15 @@ function equationRect(anchor){
  // 14: borda do quadro de edição em volta da fórmula.
  return {left:Math.max(box.left,Math.min(...inner.map(r=>r.left))-14),right:Math.min(box.right,Math.max(...inner.map(r=>r.right))+14),top:box.top,bottom:box.bottom};
 }
-// Logo à direita da equação. Se não couber na tela, abaixo dela (ou acima), encostada à direita.
+// Fora da caixa da questão: à direita dela, na altura do topo (questão comprida: na altura da equação).
+// Sem espaço à direita, vai para a esquerda da questão; sem espaço dos dois lados, abaixo ou acima da equação.
 // keep: só sai do lugar se a equação cresceu e chegou à janela.
 export function placeFormulaPanel({keep=false}={}){
  if(!formula)return;
  const {art,anchor}=formulaAnchor();
  markFormulaTarget(anchor);
  if(formula.dragged)return;
- const panel=formula.panel,gap=14;
+ const panel=formula.panel;
  const w=panel.offsetWidth,h=panel.offsetHeight,vw=innerWidth,vh=innerHeight;
  const isEquation=anchor&&anchor!==art&&(anchor.classList.contains('math-chip')||anchor.classList.contains('statement'));
  const r=isEquation?equationRect(anchor):(anchor||art)?.getBoundingClientRect();
@@ -212,9 +213,15 @@ export function placeFormulaPanel({keep=false}={}){
   if(!r||r.right+4<=p.left||r.left>=p.right||r.bottom<=p.top||r.top>=p.bottom)return;
  }
  const inside=t=>Math.max(70,Math.min(vh-h-10,t));
+ // A questão pode estar dividida entre colunas ou páginas: vale o pedaço onde está a equação.
+ const q=(anchor?.closest?.('[data-item]')||art)?.getBoundingClientRect(),out=20;
  let left=vw-w-8,top=inside(80);
- if(r){
-  if(r.right+gap+w<=vw-8){left=r.right+gap;top=inside(r.top-20);}
+ if(q&&r){
+  const right=q.right+out,before=q.left-out-w;
+  if(right+w<=vw-8||before>=8){
+   left=right+w<=vw-8?right:before;
+   top=inside(Math.max(q.top-8,r.bottom+20-h));
+  }
   else top=r.bottom+10+h<=vh-8?r.bottom+10:r.top-h-10>=8?r.top-h-10:inside(r.top-20);
  }
  panel.style.left=left+'px';panel.style.top=top+'px';
