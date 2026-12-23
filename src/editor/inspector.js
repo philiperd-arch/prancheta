@@ -2,7 +2,7 @@
 import {button,doc,get,item,store,ui} from './core.js';
 import {questionCount,questionNumber} from '../util.js';
 import {blockTypes,format,option,question,score,types} from '../models.js';
-import {documentTypes} from '../header.js';
+import {docTypeOf,documentTypes} from '../header.js';
 import {categoryDot,esc} from '../render.js';
 import {icon} from '../icons.js';
 import {area,input,label,select} from '../fields.js';
@@ -102,13 +102,7 @@ function questionSummary(q,d){
   (checks.length?'<ul class="q-summary-checks">'+checks.map(([kind,msg])=>'<li class="'+kind+'">'+msg+'</li>').join('')+'</ul>':'')+
   '</div>';
 }
-// Tipo de documento: o escolhido, ou deduzido das opções (documentos antigos são "Prova").
-export function docTypeOf(d){
- if(d.docType&&documentTypes.some(t=>t[0]===d.docType))return d.docType;
- if(d.showScore===false)return 'lista';
- if(d.showDiscipline===false&&d.showTeacher===false)return 'simulado';
- return 'prova';
-}
+export {docTypeOf};
 const onOff=(name,on)=>select(name,[['1','Ativado'],['0','Desativado']],on?'1':'0');
 // Aba Avaliação: dados do cabeçalho, turma, pontuação, cartão-resposta e aparência.
 function documentForm(d){

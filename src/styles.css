@@ -444,8 +444,13 @@ dialog:has(#categories-form){width:min(520px,calc(100vw - 24px))}
 .doc-rename-hint{margin:0;white-space:nowrap;font-size:12px}
 /* Cartão-resposta */
 .answer-card{border:1.5px solid var(--primary);border-radius:3mm;padding:4mm 6mm 5mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.ac-top{display:flex;align-items:center;justify-content:space-between;gap:4mm;border-bottom:.3mm solid var(--primary);padding-bottom:2mm;margin-bottom:3mm}
+.ac-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4mm;border-bottom:.3mm solid var(--primary);padding-bottom:2mm;margin-bottom:3mm}
 .ac-title{margin:0;font-size:1.3em;letter-spacing:.12em;text-transform:uppercase;color:var(--primary)}
+.ac-class{font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:12mm}
+@media screen{#app:not(.preview) .ac-class [data-header-text]:empty::before{content:'Turma';opacity:.35}}
+/* Assinatura do aluno, dentro da área dos quatro marcadores */
+.ac-sign{min-width:62mm;margin-top:9mm;text-align:center;font-size:.8em;color:#33475b}
+.ac-sign span{display:block;border-top:.3mm solid #1d2831;margin-bottom:.8mm}
 .ac-score{font-size:.9em;font-weight:700;white-space:nowrap}
 .ac-score span{display:inline-block;width:14mm;border-bottom:.3mm solid #1d2831;margin:0 1mm}
 .ac-instructions-box{font-size:.88em;margin-bottom:4mm}

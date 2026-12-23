@@ -12,6 +12,13 @@ export const documentTypes=[
  ['roteiro','Roteiro de laboratório',{showDiscipline:true,showTeacher:true,showScore:false,showQuestionPoints:false}],
  ['lista','Lista de exercícios',{showDiscipline:true,showTeacher:true,showScore:false,showQuestionPoints:false}]
 ];
+// Tipo de documento: o escolhido, ou deduzido das opções (documentos antigos são "Prova").
+export function docTypeOf(d){
+ if(d.docType&&documentTypes.some(t=>t[0]===d.docType))return d.docType;
+ if(d.showScore===false)return 'lista';
+ if(d.showDiscipline===false&&d.showTeacher===false)return 'simulado';
+ return 'prova';
+}
 export function institutionalHeader(doc,state,defaultCrest){
  const value=doc.target==null?'':Number(doc.target).toLocaleString('pt-BR',{maximumFractionDigits:2});
  const date=/^\d{4}-\d{2}-\d{2}$/.test(doc.date)?doc.date.split('-').reverse().join('/'):doc.date;

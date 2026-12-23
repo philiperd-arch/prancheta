@@ -5,9 +5,9 @@ import {hyphenateSync} from 'hyphen/pt/index.js';
 import {format,score} from './models.js';
 import {letters} from './services.js';
 import {diagramSvg} from './diagrams.js';
-import schoolCrest from './assets/brasao-arnulpho-mattos.png';
+import schoolCrest from './assets/brasao-arnulpho-mattos.svg';
 import {clamp,esc,questionCount,questionNumber,safeImage} from './util.js';
-import {institutionalHeader as headerMarkup} from './header.js';
+import {docTypeOf,institutionalHeader as headerMarkup} from './header.js';
 import {splitMath} from './mathtext.js';
 import {pageMargins,pageSize,resolveMargins} from './margins.js';
 export {clamp,esc,safeImage};
@@ -173,7 +173,7 @@ function answerCard(b,t){
  const instructions=instructionList(text);
  const grid=count
   ?'<div class="ac-body"><div class="ac-sheet">'+['tl','tr','bl','br'].map(k=>'<span class="ac-mark '+k+'">'+arucoSvg(CORNER_IDS[k])+'</span>').join('')+
-    '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div></div>'+
+    '<div class="ac-grid">'+cols.map(list=>'<div class="ac-col">'+head+list.map(row).join('')+head+'</div>').join('')+'</div><div class="ac-sign"><span></span>Assinatura do aluno</div></div>'+
     // Código de leitura à direita do gabarito, fora da área dos marcadores (fica grande e no centro da foto).
     '<div class="ac-code" data-card-code title="Código de leitura do corretor no celular"></div></div>'
   :'<p class="ac-empty">Esta avaliação ainda não tem questões objetivas.</p>';
@@ -185,7 +185,9 @@ function answerCard(b,t){
    '<div><span class="ac-bubbles">'+bubble('','filled')+bubble('','filled')+bubble()+'</span><span class="bad">Errado</span></div>'+
   '</div></div>';
  // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
- return '<section class="answer-card"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div></div>'+
+ return '<section class="answer-card"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
+  // No simulado, a turma vai na mesma linha e com a mesma letra do título do cartão.
+  (docTypeOf(t.doc||{})==='simulado'?'<div class="ac-title ac-class" data-document-field="className" title="Turma"><span data-header-text="className">'+esc(t.doc?.className||'')+'</span></div>':'')+'</div>'+
   (b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>')+
   grid+
   (written.length?'<p class="ac-written"><b>Questões discursivas</b> ('+written.map(n=>questionNumber(n,number)).join(', ')+'): responda no próprio caderno de questões.</p>':'')+
