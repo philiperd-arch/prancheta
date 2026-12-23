@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Arquivos do Windows sempre com quebra de linha CRLF (o cmd.exe exige para os rótulos do goto)
+*.bat text eol=crlf
+*.vbs text eol=crlf
