@@ -1,0 +1,384 @@
+// Pedidos de questões a outros professores: convites, revisão e importação.
+import {button,client,dialog,doc,get,item,store,ui} from './core.js';
+import {esc} from '../render.js';
+import {icon} from '../icons.js';
+import {INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteLink,inviteMail,inviteStatus,itemLabel as reqItemLabel,newToken,previousVersion,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {safeImage} from '../util.js';
+import {paintStatus} from './account.js';
+import {navigator,paintNav} from './outline.js';
+import {categoriesOf,categoryById} from './categories.js';
+import {render,show} from './sheet.js';
+import {finishInline} from './inline-edit.js';
+import {cloneWithNewIds} from './shortcuts.js';
+import {catalog,needLogin,reqTabs,showCatalog,showCentral,showPanel} from './exam-plan.js';
+
+// ---- Pedidos de questões a outros professores ----
+// O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
+// que mostra todos os pedidos dela. Quando ela envia, a prova mostra o aviso e as questões podem ser importadas.
+export let reqCache={invites:[],requests:[],loaded:false,error:''},reviewCache=null;
+const REQ_SEEN='prancheta.requestsSeen';
+export const reqForDoc=()=>{const d=doc();return d?reqCache.requests.filter(r=>r&&r.doc_id===d.id&&r.status!=='cancelled'):[];};
+export const reqReceived=()=>reqForDoc().filter(r=>r.status==='submitted');
+export const inviteOf=t=>reqCache.invites.find(i=>i.token===t);
+export const toInvitee=r=>({id:r.id,docTitle:r.doc_title,items:r.items||[],message:r.message,due:r.due,status:r.status});
+export const reqWhen=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+export const receivedPill=()=>{const n=reqReceived().length;return n?button('requests','mail',n===1?'Questões recebidas':n+' pedidos com questões recebidas','class="received-pill" title="Revisar e importar as questões enviadas"'):'';};
+export function paintReceived(){const slot=get('#received-slot');if(slot)slot.innerHTML=receivedPill();}
+export async function loadRequests(){
+ if(!client?.user)return;
+ try{
+  const [invites,requests]=await Promise.all([client.listInvites(),client.listRequests()]);
+  const before=reqReceived().map(r=>r.id+r.status).join();
+  reqCache={invites,requests,loaded:true,error:''};
+  const now=reqReceived();
+  if(now.map(r=>r.id+r.status).join()!==before){paintNav();paintReceived();}
+  // Aviso uma vez por envio (reenvios contam de novo).
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(REQ_SEEN)||'[]');}catch{}
+  const fresh=now.filter(r=>!seen.includes(r.id+'@'+r.submitted_at));
+  if(fresh.length){
+   const who=[...new Set(fresh.map(r=>inviteOf(r.invite_token)?.name||'Um professor'))].join(', ');
+   ui.notice=who+(fresh.length>1?' enviaram':' enviou')+' questões para esta prova. Clique em “Questões recebidas”, no topo, para revisar e importar.';
+   paintStatus();
+   try{localStorage.setItem(REQ_SEEN,JSON.stringify([...seen,...fresh.map(r=>r.id+'@'+r.submitted_at)].slice(-300)));}catch{}
+  }
+ }catch(e){
+  reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
+ }
+ if(dialog.open&&dialog.dataset.view==='requests')showRequests();
+}
+export function showRequests(){
+ if(ui.reqTab==='catalog')return showCatalog();
+ if(ui.reqTab==='central')return showCentral();
+ if(ui.reqTab==='panel')return showPanel();
+ showRequestList();
+}
+function showRequestList(){
+ if(needLogin())return;
+ if(!client?.user){show('Pedir questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
+ if(!reqCache.loaded&&!reqCache.error)loadRequests();
+ const list=reqForDoc();
+ const invChip=inv=>{const st=inviteStatus(inv,reqCache.requests);return '<span class="inv-chip '+st+'" title="Situação do convite desta pessoa">'+esc(INVITE_STATUS[st])+'</span>';};
+ const row=r=>{
+  const inv=inviteOf(r.invite_token)||{};
+  const live=!['imported','cancelled'].includes(r.status);
+  return '<div class="req-row" data-req="'+esc(r.id)+'"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small> '+(inv.token?invChip(inv):'')+'</div>'+
+   '<ul>'+(r.items||[]).map(it=>'<li>'+esc(itemLabelFor(it))+'</li>').join('')+'</ul>'+
+   '<small>'+(r.due?'Prazo '+dateBR(r.due)+' · ':'')+(r.status==='open'?'Pedido em '+reqWhen(r.created_at):r.submitted_at?'Recebido em '+reqWhen(r.submitted_at):'')+reviewSummary(r)+'</small></div>'+
+   '<span class="req-chip '+esc(r.status)+'">'+esc(REQ_STATUS[r.status]||r.status)+'</span>'+
+   '<div class="req-actions">'+(r.status==='submitted'?button('request-review','check','Revisar e importar','class="mini primary" data-id="'+esc(r.id)+'"'):['reviewed','correction','imported'].includes(r.status)?button('request-review','check','Ver questões','class="mini" data-id="'+esc(r.id)+'"'):'')+
+   (r.status==='open'?button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'"'):'')+
+   (live?button('request-due','undo','Prorrogar prazo','class="mini" data-id="'+esc(r.id)+'"'):'')+
+   (r.status!=='imported'?button('request-mail','mail','Convite','class="mini" data-token="'+esc(r.invite_token)+'" title="Mensagem com o link para enviar à pessoa"'):'')+
+   (r.status==='open'?button('request-cancel','close','Cancelar','class="mini danger" data-id="'+esc(r.id)+'"'):'')+'</div>'+
+   '<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(r.due||'')+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary" data-id="'+esc(r.id)+'"')+'</div></div>';
+ };
+ const people=reqCache.invites;
+ const openCount=t=>reqCache.requests.filter(r=>r.invite_token===t&&['open','correction'].includes(r.status)).length;
+ const person=p=>{
+  const st=inviteStatus(p,reqCache.requests);
+  return '<div class="req-person"><div class="req-person-main"><b>'+esc(p.name)+'</b> <small>'+esc(p.email)+' · '+openCount(p.token)+' em aberto'+(p.last_access_at?' · último acesso '+reqWhen(p.last_access_at):'')+'</small> '+invChip(p)+'</div>'+
+   '<div class="req-person-actions"><label class="inv-exp">Link vale até<input type="date" value="'+esc(String(p.expires_at||'').slice(0,10))+'" data-exp="'+esc(p.token)+'"></label>'+
+   (st==='revoked'?button('invite-renew',null,'Reativar com link novo','class="mini primary" data-token="'+esc(p.token)+'"'):
+    button('request-mail','mail','Convite','class="mini" data-token="'+esc(p.token)+'"')+button('invite-renew',null,'Link novo','class="mini" data-token="'+esc(p.token)+'" title="Gera um link novo; o antigo para de funcionar"')+button('invite-revoke',null,'Revogar acesso','class="mini danger" data-token="'+esc(p.token)+'"'))+
+   '</div></div>';
+ };
+show('Pedidos de questões',reqTabs()+'<div class="requests">'+
+  '<p class="hint">Peça questões a outros professores: cada pessoa recebe um link pessoal (sem precisar de conta) com todos os pedidos feitos a ela, escreve ou cola as questões, com imagens e equações, e envia. Quando chegam, esta prova avisa e você revisa antes de importar.</p>'+
+  (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
+  '<h3>Nesta avaliação</h3>'+(list.length?list.map(row).join(''):'<p class="hint">Nenhum pedido feito para esta avaliação.</p>')+
+  '<div class="account-actions">'+button('request-new','plus','Novo pedido','class="primary"'+(reqCache.error?' disabled':''))+'</div>'+
+  (people.length?'<details class="req-people"'+(reqPeopleOpen?' open':'')+'><summary>Pessoas convidadas ('+people.length+')</summary>'+people.map(person).join('')+'</details>':'')+
+  '</div>');
+ dialog.dataset.view='requests';
+}
+let reqPeopleOpen=false;
+const itemLabelFor=it=>reqItemLabel(it);
+// Resumo da revisão: "3 importadas · 1 correção pedida".
+function reviewSummary(r){
+ const n={};for(const v of Object.values(r.review||{}))n[v.status]=(n[v.status]||0)+1;
+ const parts=[['imported','importada','importadas'],['approved','aprovada','aprovadas'],['rejected','rejeitada','rejeitadas'],['correction','correção pedida','correções pedidas'],['resubmitted','corrigida','corrigidas']].filter(([k])=>n[k]).map(([k,a,b])=>n[k]+' '+(n[k]===1?a:b));
+ return parts.length?' · '+parts.join(' · '):'';
+}
+// Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
+export function requestRow(it={},{withDoc=true}={}){
+ const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
+ const cats=categoriesOf(d);
+ const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
+ return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'">'+
+  (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
+  '<label>Disciplina<input name="discipline" list="req-disciplines" required value="'+esc(it.discipline||'')+'"></label>'+
+  '<label>Curso<select name="course">'+opt('','—',it.course)+[...new Set([...catalog().courses.map(c=>c.name),...(it.course?[it.course]:[])])].map(c=>opt(c,c,it.course)).join('')+'</select></label>'+
+  '<label class="narrow">Ano<select name="year">'+opt('','—',it.year)+[...new Set([...catalog().years.map(y=>y.name),...(it.year?[it.year]:[])])].map(y=>opt(y,y,it.year)).join('')+'</select></label>'+
+  '<label class="narrow">Quantidade<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
+  '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
+  '<label class="narrow">Pontos cada<input name="points" type="number" min="0" max="100" step="0.1" placeholder="—" value="'+esc(it.points??'')+'"></label>'+
+  '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
+  '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
+  button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
+}
+export function showRequestForm(edit=null){
+ const people=reqCache.invites.filter(i=>i.active!==false);
+ const names=[...new Set([...categoriesOf(doc()).map(c=>c.name),...catalog().disciplines.map(x=>x.name).filter(Boolean),...(store.data.disciplines||[])])];
+ const inv=edit&&inviteOf(edit.invite_token);
+ const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
+ show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(edit.id)+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
+  (edit?'<p class="hint">Pedido para <b>'+esc(inv?.name||'')+'</b> na avaliação “'+esc(edit.doc_title)+'”. Dá para mudar enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':
+  '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who">'+people.map(p=>'<option value="'+esc(p.token)+'">'+esc(p.name)+' – '+esc(p.email)+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
+  '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
+  '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?(edit.items||[]).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
+  button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
+  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'</fieldset>'+
+  '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
+  '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
+  '<datalist id="req-disciplines">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
+  '<p class="warning" role="status"></p>'+
+  '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button>'+button('requests',null,'Voltar')+'</div></form>');
+ dialog.dataset.view='request-new';
+ if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
+}
+export async function createRequestFrom(form){
+ const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
+ const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
+  const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
+  return {docId:v('docId'),item:{id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',points:v('points')===''?null:Number(v('points')),categoryId:v('categoryId')||null,notes:v('notes').trim()}};
+ }).filter(x=>x.item.discipline);
+ if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
+ const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
+ btn.disabled=true;warn.textContent='Salvando…';
+ try{
+  if(form.dataset.edit){
+   const rid=form.dataset.edit,r=reqCache.requests.find(x=>x.id===rid);
+   if(r?.status!=='open'){warn.textContent='A pessoa já enviou as questões: o pedido não pode mais mudar (só o prazo).';btn.disabled=false;return;}
+   const u=await client.updateRequest(rid,{items:rows.map(x=>x.item),message,due});
+   if(u)reqCache.requests=reqCache.requests.map(x=>x.id===rid?{...x,...u}:x);
+   ui.notice='Pedido atualizado. A pessoa vê a mudança no mesmo link.';paintStatus();showRequests();return;
+  }
+  let token=data.get('who');
+  if(token==='__new'){
+   const name=String(data.get('name')||'').trim(),email=String(data.get('email')||'').trim().toLowerCase();
+   if(!name||!/^\S+@\S+\.\S+$/.test(email)){warn.textContent='Preencha o nome e um e-mail válido.';btn.disabled=false;return;}
+   const existing=reqCache.invites.find(i=>i.email.toLowerCase()===email);
+   if(existing)token=existing.token;
+   else{const inv=await client.saveInvite({token:newToken(),name,email,created_by:client.user});reqCache.invites.push(inv);token=inv.token;}
+  }
+  // Um pedido por prova, todos no mesmo link da pessoa.
+  const byDoc=new Map();
+  for(const x of rows){const id=x.docId||doc().id;if(!byDoc.has(id))byDoc.set(id,[]);byDoc.get(id).push(x.item);}
+  for(const [docId,items] of byDoc){
+   const d=store.data.docs.find(x=>x.id===docId);
+   const r=await client.createRequest({invite_token:token,doc_id:docId,doc_title:d?.title||'',items,message,due});
+   reqCache.requests.unshift(r);
+  }
+  showInviteMail(token,(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+' Agora envie o convite para a pessoa:');
+ }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
+}
+export function showInviteMail(token,lead=''){
+ const inv=inviteOf(token);if(!inv)return;
+ const link=inviteLink(location.href,token);
+ const m=inviteMail(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee),link);
+ const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email)+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+ const sent='data-action="invite-sent" data-token="'+esc(token)+'"';
+ show('Convite para '+inv.name,'<div class="invite-mail">'+(lead?'<p class="req-ok">'+esc(lead)+'</p>':'')+
+  '<p class="hint">O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':'')+'</p>'+
+  '<label>Para<input readonly value="'+esc(inv.email)+'"></label>'+
+  '<label>Assunto<input readonly value="'+esc(m.subject)+'"></label>'+
+  '<label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
+  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener" '+sent+'>'+icon('mail')+'<span>Abrir no Gmail</span></a>'+
+  '<a class="button" href="'+esc(m.mailto)+'" '+sent+'>Outro programa de e-mail</a>'+
+  button('copy-invite',null,'Copiar mensagem','data-token="'+esc(token)+'"')+button('copy-link',null,'Copiar link','data-link="'+esc(link)+'" data-token="'+esc(token)+'"')+
+  (ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar'))+'</div></div>');
+ if(ui.sendQueue)dialog.querySelector('.invite-mail').insertAdjacentHTML('afterbegin','<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>');
+ dialog.dataset.view='invite';
+}
+// O editor abriu o e-mail ou copiou o link: o convite passa a "Enviado".
+export async function markInviteSent(token){
+ const inv=inviteOf(token);
+ if(!inv||inv.sent_at)return;
+ try{const u=await client.updateInvite(token,{sent_at:new Date().toISOString()});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);}catch{}
+}
+export async function inviteRevoke(token){
+ const inv=inviteOf(token);
+ if(!confirm('Revogar o acesso de '+(inv?.name||'esta pessoa')+'?\n\nO link para de funcionar na hora. As questões já enviadas continuam aqui.'))return;
+ try{const u=await client.updateInvite(token,{active:false});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);ui.notice='Acesso revogado.';paintStatus();showRequests();}
+ catch(e){alert(e.message);}
+}
+export async function inviteRenew(token){
+ const inv=inviteOf(token);
+ if(!confirm('Gerar um link novo para '+(inv?.name||'esta pessoa')+'?\n\nO link antigo para de funcionar; os pedidos continuam os mesmos.'))return;
+ try{
+  const fresh=newToken();
+  const u=await client.updateInvite(token,{token:fresh,active:true,sent_at:null});
+  if(!u)throw new Error('Pessoa não encontrada.');
+  reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);
+  reqCache.requests=reqCache.requests.map(r=>r.invite_token===token?{...r,invite_token:fresh}:r);
+  showInviteMail(fresh,'Link novo criado: o antigo não funciona mais. Envie o novo:');
+ }catch(e){alert(e.message);}
+}
+export async function saveDue(rid,value){
+ try{
+  const u=await client.updateRequest(rid,{due:value||null});
+  if(u)reqCache.requests=reqCache.requests.map(x=>x.id===rid?{...x,...u}:x);
+  ui.notice=value?'Prazo prorrogado para '+dateBR(value)+'.':'Prazo removido.';paintStatus();showRequests();
+ }catch(e){alert(e.message);}
+}
+export function copyToClipboard(text,ok){
+ navigator.clipboard?.writeText(text).then(()=>{ui.notice=ok;paintStatus();},()=>{prompt('Copie o texto:',text);});
+}
+export async function showRequestReview(rid){
+ show('Questões recebidas','<p class="hint">Carregando as questões…</p>');dialog.dataset.view='request-review';
+ try{
+  const r=await client.getRequest(rid);
+  if(!r?.submission){show('Questões recebidas','<p class="hint">Este pedido ainda não tem questões enviadas.</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');return;}
+  r.review??={};
+  reviewCache={r,inv:inviteOf(r.invite_token)||{},mail:false};
+  paintReview();
+ }catch(e){show('Questões recebidas','<p class="warning">'+esc(e.message)+'</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');}
+}
+// Questão já importada para esta prova (mesmo pedido e mesma questão): não importa de novo.
+export const importedInDoc=(rid,key)=>doc().items.find(i=>i.requestInfo?.requestId===rid&&i.requestInfo?.key===key);
+const canImport=(r,key)=>['pending','resubmitted','approved'].includes(reviewOf(r,key))&&!importedInDoc(r.id,key)&&r.doc_id===doc().id;
+export function paintReview(){
+ const {r,inv}=reviewCache;
+ const keep=dialog.querySelector('.req-review')?.scrollTop||0;
+ const checked=new Set([...dialog.querySelectorAll('.rq-pick:checked')].map(c=>c.value));
+ const {questions,assets}=submissionToEditor({...toInvitee(r),inviteName:inv.name},withEdits(r));
+ const pic=(list,id)=>{const a=list.find(x=>x.id===id);return a?'<img class="req-pic" src="'+esc(safeImage(a.url))+'" alt="">':'';};
+ const blocks=(list,pics)=>list.map(b=>b.type==='image'?pic(pics,b.assetId):'<span>'+b.content+'</span>').join('');
+ const body=(q,pics)=>'<div class="paste-stmt">'+blocks(q.statement,pics)+'</div>'+
+  (q.options.length?'<ol class="paste-opts">'+q.options.map((o,k)=>'<li class="'+(q.answer.correctOptionIds.includes(o.id)?'is-right':'')+'"><span class="letter">'+'ABCDEFGH'[k]+'</span><span>'+blocks(o.content,pics)+'</span></li>').join('')+'</ol>':'')+
+  (q.answer.explanation?'<p class="hint">Resposta esperada: '+esc(q.answer.explanation)+'</p>':'');
+ const card=(q,i)=>{
+  const key=q.requestInfo.key,st=reviewOf(r,key),info=r.review[key]||{},inDoc=importedInDoc(r.id,key);
+  const prev=previousVersion(r,key);
+  let old='';
+  if(prev){const it=(r.items||[]).find(x=>x.id===q.requestInfo.itemId);const o=submissionToEditor({...toInvitee(r),items:[it]},{items:[{itemId:it.id,questions:[prev.q]}],images:prev.images});if(o.questions[0])old='<details class="rq-old"><summary>Versão anterior ('+reqWhen(prev.at)+')</summary>'+body(o.questions[0],o.assets)+'</details>';}
+  const btn=(a,label,cls='')=>button(a,null,label,'class="mini '+cls+'" data-key="'+esc(key)+'"');
+  return '<div class="rq-card '+esc(st)+'" data-key="'+esc(key)+'">'+
+   '<div class="paste-q-head">'+(canImport(r,key)?'<input type="checkbox" class="rq-pick" value="'+esc(key)+'"'+(checked.has(key)?' checked':'')+' aria-label="Selecionar para importar">':'')+
+   '<b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small><span class="rq-chip '+esc(st)+'">'+esc(Q_STATUS[st]||st)+'</span>'+(info.edited?'<span class="rq-chip edited" title="Editada por você em '+esc(reqWhen(info.editedAt))+'. O original continua guardado.">Editada</span>':'')+'</div>'+
+   body(q,assets)+
+   (info.note&&(st==='correction'||st==='resubmitted')?'<p class="rq-note"><b>Sua observação:</b> '+esc(info.note)+'</p>':'')+old+
+   '<div class="rq-actions">'+
+    (st==='imported'||inDoc?(inDoc?button('go-item',null,'Ir para a questão na prova','class="mini" data-id="'+esc(inDoc.id)+'"'):'<small class="hint">Importada em '+reqWhen(info.at)+'</small>'):
+     (canImport(r,key)?btn('rq-import','Importar','primary'):'')+
+     (st!=='approved'&&st!=='correction'?btn('rq-approve','Aprovar'):'')+
+     (st!=='rejected'&&st!=='correction'?btn('rq-reject','Rejeitar','danger'):'')+
+     (st!=='correction'?btn('rq-fix','Pedir correção'):btn('rq-unfix','Desfazer pedido de correção'))+
+     (st!=='correction'?btn('rq-edit','Editar'):'')+(info.edited?btn('rq-edit-undo','Voltar ao original'):''))+
+   '</div>'+
+   '<div class="rq-edit" hidden><label>Editar a questão (alternativas a) b) c)…, com * depois da correta; **negrito**, $equação$)<textarea rows="8" spellcheck="true">'+esc(sentQuestionText(info.edited||sentQuestions(r).find(x=>x.key===key)?.q||{}))+'</textarea></label><p class="hint">As imagens e a resposta esperada continuam as da questão enviada.</p><div class="account-actions">'+btn('rq-edit-save','Salvar edição','primary')+'</div></div>'+
+   '<div class="rq-fix" hidden><label>O que precisa mudar (a pessoa vê esta observação)<textarea rows="2"></textarea></label><div class="account-actions">'+btn('rq-fix-send','Devolver para correção','primary')+'</div></div>'+
+   '</div>';
+ };
+ const groups=(r.items||[]).map(it=>{
+  const qs=questions.filter(q=>q.requestInfo.itemId===it.id);
+  const open=qs.filter(q=>['pending','resubmitted'].includes(reviewOf(r,q.requestInfo.key))).length;
+  return qs.length?'<div class="req-item-title"><h3>'+esc(reqItemLabel(it))+'</h3>'+(open>1?button('rq-approve-item','check','Aprovar todas desta disciplina','class="mini" data-item="'+esc(it.id)+'"'):'')+'</div>'+qs.map(card).join(''):'';
+ }).join('');
+ const fixing=sentQuestions(r).filter(x=>reviewOf(r,x.key)==='correction').length;
+ const importable=sentQuestions(r).filter(x=>canImport(r,x.key)).length;
+ show('Questões de '+(inv.name||'convidado'),'<div class="req-review"><p class="hint">Enviadas em '+reqWhen(r.submitted_at)+' para “'+esc(r.doc_title)+'”. Aprove, rejeite ou peça correção de cada questão. Importar coloca a questão depois da questão selecionada (ou no fim), com os pontos e a categoria do pedido; a contribuição original fica guardada.</p>'+
+  (sentQuestions(r).filter(x=>['pending','resubmitted'].includes(reviewOf(r,x.key))).length>1?'<div class="rq-bulk">'+button('rq-approve-all','check','Aprovar todas as pendentes','class="mini primary"')+'<small class="hint">Revisão coletiva: aprova de uma vez as questões que ainda não foram revisadas.</small></div>':'')+
+  (fixing?'<div class="rq-mail"><span>'+fixing+(fixing===1?' questão devolvida':' questões devolvidas')+' para correção. Avise '+esc((inv.name||'a pessoa').split(/\s+/)[0])+':</span>'+button('rq-mail','mail','Escrever e-mail','class="mini primary"')+'</div>':'')+
+  groups+
+  (r.doc_id!==doc().id?'<p class="warning">Este pedido é da avaliação “'+esc(r.doc_title)+'”. Abra essa avaliação para importar.</p>':'')+
+  '</div>'+
+  '<div class="rq-footer"><label class="req-bank"><input type="checkbox" id="req-bank"'+(reviewCache.bank?' checked':'')+'> Guardar também no banco de questões</label>'+
+  '<div class="account-actions">'+(importable?button('rq-import-selected','download','Importar selecionadas','class="primary"'):'')+button('requests',null,'Voltar')+'</div></div>');
+ dialog.dataset.view='request-review';
+ const box=dialog.querySelector('.req-review');if(box)box.scrollTop=keep;
+}
+export async function saveReview(change,message){
+ const {r}=reviewCache;
+ const before=structuredClone(r.review);
+ change(r.review);
+ for(const x of sentQuestions(r))if(r.review[x.key])r.review[x.key].itemId=x.itemId;
+ const status=statusAfterReview(r);
+ try{
+  const u=await client.updateRequest(r.id,{review:r.review,status});
+  r.status=status;
+  if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);
+  if(message){ui.notice=message;paintStatus();}
+ }catch(e){r.review=before;alert('Não foi possível salvar a revisão: '+e.message);}
+ paintNav();paintReceived();paintReview();
+}
+export function importKeys(keys){
+ const {r,inv}=reviewCache;
+ keys=keys.filter(k=>canImport(r,k));
+ if(!keys.length)return;
+ const {questions,assets}=submissionToEditor({...toInvitee(r),inviteName:inv.name,inviteEmail:inv.email,submittedAt:r.submitted_at},withEdits(r),{only:keys});
+ const toBank=dialog.querySelector('#req-bank')?.checked;
+ reviewCache.bank=toBank;
+ const current=item();
+ if(ui.inline)finishInline({silent:true});
+ store.change(s=>{
+  const d=s.docs.find(x=>x.id===s.active);
+  s.assets??=[];
+  const used=new Set(questions.flatMap(q=>[...q.statement,...q.options.flatMap(o=>o.content)]).filter(b=>b.type==='image').map(b=>b.assetId));
+  s.assets.push(...assets.filter(a=>used.has(a.id)));
+  const at=current?d.items.findIndex(i=>i.id===current.id):-1;
+  d.items.splice(at<0?d.items.length:at+1,0,...questions);
+  if(toBank){
+   s.bank??=[];
+   for(const q of questions){
+    const copy=cloneWithNewIds(q),cat=q.categoryId?categoryById(d,q.categoryId):null;
+    delete copy.categoryId;delete copy.requestInfo;
+    copy.bankMeta={savedAt:new Date().toISOString(),from:d.title,by:inv.name||'',category:cat?{name:cat.name,color:cat.color}:null};
+    s.bank.unshift(copy);
+   }
+  }
+ });
+ ui.selected=questions[0].id;
+ render();
+ const at=new Date().toISOString();
+ saveReview(rv=>{for(const q of questions)rv[q.requestInfo.key]={...(rv[q.requestInfo.key]||{}),status:'imported',at,questionId:q.id,docId:r.doc_id};},
+  questions.length+(questions.length===1?' questão importada':' questões importadas')+' de '+(inv.name||'convidado')+'.');
+}
+export function showCorrectionMail(){
+ const {r,inv}=reviewCache;
+ const link=inviteLink(location.href,r.invite_token);
+ const m=correctionMail(inv,{...r,docTitle:r.doc_title},link);
+ const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email||'')+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+ show('Avisar sobre a correção','<div class="invite-mail"><label>Para<input readonly value="'+esc(inv.email||'')+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label><label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
+  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+button('copy-invite',null,'Copiar mensagem')+button('rq-back',null,'Voltar')+'</div></div>');
+ dialog.dataset.view='invite';
+}
+export async function cancelRequest(rid){
+ if(!confirm('Cancelar este pedido? A pessoa deixa de vê-lo no link dela.'))return;
+ try{
+  const u=await client.updateRequest(rid,{status:'cancelled'});
+  if(u)reqCache.requests=reqCache.requests.map(r=>r.id===rid?u:r);
+  paintNav();paintReceived();showRequests();
+ }catch(e){alert(e.message);}
+}
+
+// Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
+export function initRequestsDialog(){
+ get('#dialog').addEventListener('toggle',e=>{if(e.target.classList?.contains('req-people'))reqPeopleOpen=e.target.open;},true);
+ // Ordem automática ligada: as setas ficam apagadas (a ordem é escolhida ao organizar).
+ get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
+ get('#dialog').addEventListener('change',e=>{
+  const form=e.target.closest('#request-form');if(!form)return;
+  if(e.target.name==='who')form.querySelector('.new-person').hidden=e.target.value!=='__new';
+  const row=e.target.closest('.req-item-row');
+  // Trocou a prova da linha: as categorias passam a ser as daquela prova.
+  if(e.target.name==='docId'&&row){
+   const d=store.data.docs.find(x=>x.id===e.target.value),cats=categoriesOf(d||{});
+   const box=row.querySelector('.req-cat');box.hidden=!cats.length;
+   box.querySelector('select').innerHTML='<option value="">—</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+  }
+  // Disciplina com o mesmo nome de uma categoria da prova: já escolhe a categoria.
+  if(e.target.name==='discipline'&&row){
+   const d=store.data.docs.find(x=>x.id===(row.querySelector('[name="docId"]')?.value||form.dataset.docId))||doc();
+   const sel=row.querySelector('[name="categoryId"]');
+   const cat=categoriesOf(d).find(c=>c.name.trim().toLowerCase()===e.target.value.trim().toLowerCase());
+   if(sel&&cat&&!sel.value)sel.value=cat.id;
+  }
+ });
+ // Validade do link (Pessoas convidadas): salva ao escolher a data.
+ get('#dialog').addEventListener('change',async e=>{
+  const t=e.target.dataset?.exp;if(!t)return;
+  try{const u=await client.updateInvite(t,{expires_at:e.target.value||null});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);ui.notice=e.target.value?'Link vale até '+dateBR(e.target.value)+'.':'Link sem data de validade.';paintStatus();showRequests();}
+  catch(err){alert(err.message);}
+ });
+}

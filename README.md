@@ -168,7 +168,47 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
 - `transfer.js` monta os pacotes de exportação, aplica importações e gera gabaritos e versões como novas avaliações.
 - `paste.js` lê questões coladas como texto; `check.js` faz a verificação da prova e o localizar/substituir.
 - `sync.js` divide o espaço de trabalho em partes (uma por avaliação, banco de questões, imagens etc.), junta alterações em três vias e sincroniza com o servidor; `cloud.js` faz o login e as chamadas REST ao Supabase; `supabase.sql` cria a tabela, a lista de editores e as regras de acesso.
-- `main.js` conecta a interface ao estado. `fields.js` e `styles.css` cuidam dos formulários e da apresentação.
+- `main.js` é só o começo do editor: liga cada parte da pasta `src/editor/` e desenha a primeira tela. A ordem das chamadas `init…()` importa, porque a primeira parte ligada responde antes às teclas e aos cliques. `fields.js` e `styles.css` cuidam dos formulários e da apresentação.
+- `editor/core.js` monta a janela, abre os dados salvos e guarda em `ui` o estado que mais de uma parte altera (questão selecionada, texto em edição, avisos…). Não importa nenhuma outra parte de `editor/`.
+- As outras partes de `src/editor/`:
+  - `panels.js` — Painéis laterais com largura ajustável.
+  - `account.js` — Conta online: tela de entrada, situação da sincronização e janela da conta.
+  - `sheet.js` — A folha na tela: redesenhar, paginar e pré-visualizar.
+  - `answer-card.js` — Cartão-resposta: código de leitura para o corretor no celular e campos da capa.
+  - `outline.js` — Painel da esquerda: lista de questões, avisos, busca e agrupamento.
+  - `rich-field.js` — Campos com formatação visível (negrito aparece em negrito).
+  - `categories.js` — Categorias (disciplinas) da avaliação.
+  - `inspector.js` — Painel da direita: propriedades da questão, do bloco e da avaliação.
+  - `actions.js` — Formulários e botões: o que cada data-action faz.
+  - `document-tools.js` — Exportar, importar, imprimir, versões, pontuação e estatísticas.
+  - `margin-menu.js` — Menu e janela de margens.
+  - `trash.js` — Lixeira.
+  - `organize-dialog.js` — Organizar para economizar espaço.
+  - `insert-image.js` — Editor ampliado: blocos do enunciado e entrada de imagens (arquivo, colar ou arrastar).
+  - `inline-edit.js` — Edição direta na folha (duplo clique), com a navegação pelo teclado.
+  - `selection.js` — Seleção do cabeçalho e das questões, e alterações no item atual.
+  - `image-tools.js` — Imagem selecionada: tamanho, alças e corte.
+  - `ribbon.js` — Faixa de ferramentas com abas (como no Word).
+  - `math-inline.js` — Matemática direto no texto: LaTeX no lugar, prévia, atalhos de símbolos e sugestões ao digitar \.
+  - `math-visual-editor.js` — Editor visual de equações (como o do Word): cursor, teclado e caixas..
+  - `formula-panel.js` — Janela flutuante da equação e a prévia dela na folha.
+  - `shortcuts.js` — Atalhos de teclado, duplicar e mover.
+  - `clipboard.js` — Copiar, recortar e colar questões e blocos.
+  - `bank.js` — Banco de questões.
+  - `options.js` — Alternativas na folha: excluir, marcar a correta e arrastar pela letra.
+  - `block-drag.js` — Arrastar figuras, equações e tabelas dentro da questão.
+  - `context-menu.js` — Menu do botão direito.
+  - `check-find.js` — Verificar prova; localizar e substituir.
+  - `requests-dialog.js` — Pedidos de questões a outros professores: convites, revisão e importação.
+  - `exam-plan.js` — Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
+  - `paste-dialog.js` — Colar questões de texto.
+  - `comments.js` — Comentários nas questões (não saem na impressão).
+  - `presence.js` — Presença: quem está editando o quê.
+  - `history.js` — Histórico de versões neste navegador.
+  - `format-bar.js` — Barra de formatação dos campos de texto.
+  - `answer-tip.js` — Gabarito ao passar o mouse sobre uma questão.
+  - `document-list.js` — Lista de avaliações, renomear e exemplo de avaliação final.
+  - `reorder.js` — Arrastar questões para reordenar e trocar imagens do cabeçalho.
 
 ## Dados serializáveis
 
