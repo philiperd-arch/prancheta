@@ -369,7 +369,8 @@ function paintNav(){
    const next=all.slice(i+1).find(x=>x.kind==='question')||all.slice(0,i).reverse().find(x=>x.kind==='question');
    return next?qCat(next):'Sem categoria';
   };
-  const order=byCat?['Cartão-resposta','Sem categoria',...cats.map(c=>c.name)]:[];
+  // Grupos na ordem em que aparecem na prova (o cartão-resposta primeiro); dentro deles, a ordem da prova.
+  const order=byCat?[...new Set(['Cartão-resposta',...all.map(groupOf)])]:[];
   const items=byCat?[...doc().items].sort((a,b)=>order.indexOf(groupOf(a))-order.indexOf(groupOf(b))):doc().items;
   for(const q of items){
    const name=itemLabel(q.id),page=byCat?groupOf(q):navPages.get(q.id);
@@ -743,7 +744,7 @@ async function queuePages(){
    paintCardCodes();
    updateNavPages();spyInView();
    // A folha foi redesenhada com a janela de equação aberta: refaz a prévia na folha.
-   if(formula){formula.live=null;updateFormulaPreview();placeFormulaPanel();}
+   if(formula){formula.live=null;updateFormulaPreview();reattachInplace();placeFormulaPanel();}
    pageCount=result.count;pageStatus=result.warnings.join(' ');
    paintStatus();
   }
@@ -3042,10 +3043,20 @@ function mvKey(e){
 function mvClick(e){
  mv.el.focus();
  const t=e.target.closest('[data-r]');
- if(!t||!mv.el.contains(t)){mv.caret={row:mv.root,i:mv.root.length};mvPaint(false);return;}
+ if(!t||!mv.el.contains(t)){
+  // Clique na borda do quadro: começo ou fim, conforme o lado mais próximo.
+  const r=mv.el.getBoundingClientRect();
+  mv.caret={row:mv.root,i:e.clientX<r.left+r.width/2?0:mv.root.length};mvPaint(false);return;
+ }
  const row=mv.rows[Number(t.dataset.r)];
  if(!row)return;
- if(t.dataset.i==null)mv.caret={row,i:row.length};
+ if(t.dataset.i==null){
+  // Clique na linha (fora de um símbolo): o cursor vai para o ponto mais próximo na horizontal.
+  const kids=[...t.querySelectorAll(':scope > [data-i]')];
+  let i=row.length;
+  for(const k of kids){const r=k.getBoundingClientRect();if(e.clientX<r.left+r.width/2){i=Number(k.dataset.i);break;}}
+  mv.caret={row,i};
+ }
  else if(t.classList.contains('mv-ph'))mv.caret={row,i:0};
  else{
   const i=Number(t.dataset.i),r=t.getBoundingClientRect();
@@ -3153,6 +3164,15 @@ function openFormula(opts){
  setFormulaView(opts.view||store.data.settings.fxView||'visual',false);
  placeFormulaPanel();
 }
+// A folha foi redesenhada (o texto em volta mudou): o editor visual volta para a equação nova, com o mesmo estado.
+function reattachInplace(){
+ if(!formula||!mv||!formula.inplace||formula.inplace.isConnected)return;
+ const host=formulaChip()||(formula.live?.classList.contains('math-chip')?formula.live:null);
+ if(!host)return;
+ host.classList.add('mv-host');host.innerHTML='';host.append(formula.inplace);
+ mvPaint(false);
+ formula.inplace.focus({preventScroll:true});
+}
 // Visual (caixas, como no Word) ou LaTeX. A escolha fica guardada para a próxima vez.
 function setFormulaView(view,remember=true){
  if(!formula)return;
@@ -3160,9 +3180,20 @@ function setFormulaView(view,remember=true){
  p.dataset.view=view;
  for(const b of p.querySelectorAll('.fx-views button'))b.classList.toggle('on',b.dataset.view===view);
  if(remember)store.data.settings.fxView=view;
+ formula.inplace=null;p.classList.remove('inplace');
  if(view==='visual'){
-  mvMount(p.querySelector('.mv-editor'),ta.value);
-  mv.el.focus();
+  updateFormulaPreview();
+  // Na própria equação: a fórmula da folha vira o editor visual (caixas), sem quadro à parte.
+  const host=formulaChip()||(formula.live?.classList.contains('math-chip')?formula.live:null);
+  let el=p.querySelector('.mv-editor');
+  if(host){
+   el=document.createElement('span');
+   el.className='mv-editor mv-inplace';el.tabIndex=0;el.setAttribute('role','textbox');el.setAttribute('aria-label','Equação (editor visual)');
+   host.classList.add('mv-host');host.innerHTML='';host.append(el);
+   formula.inplace=el;p.classList.add('inplace');
+  }
+  mvMount(el,ta.value);
+  mv.el.focus({preventScroll:true});
  }else{
   mv=null;
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
@@ -3189,15 +3220,17 @@ function updateFormulaPreview(){
  const box=formula.panel.querySelector('.fx-preview');
  box.classList.toggle('empty',!tex.trim());
  box.innerHTML=tex.trim()?(formula.mode==='inline'&&!formula.chipKey||formula.chipKey&&formulaChip()?.dataset.display==null?html(tex):disp(tex)):'Prévia da equação';
-  if(formula.chipKey){const c=formulaChip();if(c){c.classList.add('editing');c.innerHTML=tex.trim()?(c.dataset.display!=null?disp(tex):html(tex)):empty;}return;}
+  if(formula.inplace?.isConnected)return;
+  if(formula.chipKey){const c=formulaChip();if(c){c.classList.remove('mv-host');c.classList.add('editing');c.innerHTML=tex.trim()?(c.dataset.display!=null?disp(tex):html(tex)):empty;}return;}
  if(formula.edit!=null){
   const st=pages.querySelector('[data-item="'+CSS.escape(formula.itemId)+'"] .statement[data-stmt="'+formula.edit+'"]');
   if(st){st.classList.add('fx-editing');st.innerHTML=tex.trim()?disp(tex):empty;}
   return;
  }
  // Nova: um marcador temporário no lugar onde ela vai entrar.
- removeLive();
  const field=formula.pos&&fieldByKey(formula.pos.key);
+ if(formula.mode==='inline'&&field&&formula.live?.isConnected&&formula.live.classList.contains('math-chip')){formula.live.classList.remove('mv-host');formula.live.innerHTML=tex.trim()?html(tex):empty;return;}
+ removeLive();
  if(formula.mode==='inline'&&field){
   const chip=document.createElement('span');
   chip.className='math-chip editing';chip.contentEditable='false';chip.dataset.preview='';
@@ -3221,15 +3254,24 @@ function removeLive(){
 }
 // Ao lado da questão: à direita da folha, na altura do texto/fórmula; se não couber, por cima da borda.
 function placeFormulaPanel(){
- if(!formula)return;
+ if(!formula||formula.dragged)return;
  const panel=formula.panel,art=pages.querySelector('[data-item="'+CSS.escape(formula.itemId||'')+'"]');
  const anchor=formulaChip()||(formula.edit!=null?art?.querySelector('.statement[data-stmt="'+formula.edit+'"]'):null)||formula.live||(formula.pos&&fieldByKey(formula.pos.key))||art;
  const sheet=art?.closest('.sheet');
  const w=panel.offsetWidth,h=panel.offsetHeight,vw=innerWidth,vh=innerHeight;
  const sr=sheet?.getBoundingClientRect(),ar=(anchor||art)?.getBoundingClientRect();
- // Perto da equação: logo abaixo dela (ou acima, se não couber), alinhado com ela.
+ // Na coluna ao lado da que tem a equação (prova em duas colunas), na altura dela.
  let left,top;
- if(ar&&anchor!==art){
+ const col=anchor?.closest?.('.paper-column'),cols=col?[...col.parentElement.children].filter(c=>c.classList.contains('paper-column')):[];
+ if(ar&&anchor!==art&&cols.length>1){
+  const i=cols.indexOf(col),right=i<cols.length-1,other=cols[right?i+1:i-1].getBoundingClientRect();
+  // Começa na borda da coluna vizinha, para não cobrir a coluna da equação.
+  left=Math.max(8,Math.min(vw-w-8,right?other.left:other.right-w));
+  top=Math.max(70,Math.min(vh-h-10,ar.top-20));
+ }
+ // Uma coluna: ao lado da folha, se couber; senão logo abaixo da equação (ou acima).
+ else if(ar&&anchor!==art&&sr&&sr.right+12+w<=vw-8){left=sr.right+12;top=Math.max(70,Math.min(vh-h-10,ar.top-20));}
+ else if(ar&&anchor!==art){
   const below=ar.bottom+10,above=ar.top-h-10;
   top=below+h<=vh-8?below:above>=8?above:null;
   left=Math.max(8,Math.min(vw-w-8,ar.left+Math.min(ar.width,320)/2-w/2));
@@ -3261,6 +3303,7 @@ function closeFormula(apply){
  const f=formula;
  removeLive();
  formula=null;mv=null;
+ for(const h of pages.querySelectorAll('.mv-host'))h.classList.remove('mv-host');
  const tex=f.panel.querySelector('.fx-tex').value.trim();
  f.panel.remove();
  const chip=formulaChip(f);
@@ -3323,7 +3366,7 @@ document.addEventListener('click',e=>{
  const tab=e.target.closest('[data-tab]');
  if(tab){paintPalette(Number(tab.dataset.tab));return;}
  const mode=e.target.closest('.fx-mode button');
- if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);(mv?mv.el:p.querySelector('.fx-tex')).focus();return;}
+ if(mode&&!mode.disabled){setFormulaMode(mode.dataset.mode);if(p.dataset.view==='visual')setFormulaView('visual',false);else p.querySelector('.fx-tex').focus();return;}
  if(e.target.closest('.fx-close'))closeFormula(false);
  else if(e.target.closest('.fx-ok'))closeFormula(true);
  else if(e.target.closest('.fx-remove')){
@@ -3334,15 +3377,36 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(formula&&e.target.classList?.contains('fx-tex'))updateFormulaPreview();});
 document.addEventListener('keydown',e=>{
- if(!formula||!formula.panel.contains(e.target))return;
+ if(!formula||!(formula.panel.contains(e.target)||e.target.closest?.('.mv-inplace')))return;
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFormula(false);}
  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();closeFormula(true);}
  else{if(mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
 },true);
 // Clicar fora da janela (e fora da faixa) conclui a fórmula.
 document.addEventListener('pointerdown',e=>{
- if(formula&&!formula.panel.contains(e.target)&&!e.target.closest('#ribbon'))closeFormula(true);
+ if(!formula)return;
+ if(e.target.closest?.('.mv-inplace')){e.preventDefault();return;}
+ if(!formula.panel.contains(e.target)&&!e.target.closest('#ribbon'))closeFormula(true);
 },true);
+// Clique dentro da equação em edição (editor visual na folha): move o cursor entre as caixas.
+document.addEventListener('click',e=>{
+ if(!formula||!mv||!e.target.closest?.('.mv-inplace'))return;
+ e.preventDefault();e.stopPropagation();mvClick(e);
+},true);
+// A janela da equação é flutuante: arraste pelo título.
+document.addEventListener('pointerdown',e=>{
+ const head=formula&&e.target.closest?.('#formula-panel .fx-head');
+ if(!head||e.target.closest('button'))return;
+ e.preventDefault();
+ const p=formula.panel,r=p.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+ head.setPointerCapture(e.pointerId);
+ const move=ev=>{
+  const left=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-dx)),top=Math.max(0,Math.min(innerHeight-40,ev.clientY-dy));
+  p.style.left=left+'px';p.style.top=top+'px';formula.dragged=true;
+ };
+ const up=()=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',up);};
+ head.addEventListener('pointermove',move);head.addEventListener('pointerup',up);
+});
 addEventListener('resize',()=>placeFormulaPanel());
 get('#canvas').addEventListener('scroll',()=>placeFormulaPanel(),{passive:true});
 function insertLatex(code){
