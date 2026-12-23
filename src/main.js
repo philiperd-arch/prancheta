@@ -30,7 +30,7 @@ import {seed} from './models.js';
 
 const app=document.querySelector('#app');
 const button=(action,symbol,text,attrs='')=>'<button type="button" data-action="'+action+'" '+attrs+'>'+icon(symbol)+'<span>'+text+'</span></button>';
-app.innerHTML='<header class="app-bar"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div><div class="toolbar"><input id="import-file" type="file" accept="application/json,.json" hidden>'+button('undo','undo','', 'aria-label="Desfazer" title="Desfazer"')+button('redo','redo','', 'aria-label="Refazer" title="Refazer"')+'</div><div class="app-actions">'+(cloudConfig.url&&cloudConfig.key?button('account','cloud','Entrar','id="account-button" class="account-button" title="Conta e sincronização"'):'')+'<div class="score-summary" aria-label="Pontuação total"><small>Total</small><b id="total">0,00</b><span>pts</span></div></div></header><div class="workspace"><aside class="sidebar" id="nav"></aside><main class="main"><header class="document-bar" id="document-bar"></header><div class="ribbon" id="ribbon" role="toolbar" aria-label="Ferramentas de edição"></div><input id="question-image-files" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" multiple hidden><div class="canvas" id="canvas"><div id="pages" class="pages"></div></div><footer id="status" class="status"></footer></main><aside class="inspector" id="inspector"></aside><div class="panel-resizer" data-side="left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel da esquerda" aria-valuemin="150" aria-valuemax="420" aria-valuenow="205" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div><div class="panel-resizer" data-side="right" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel de propriedades" aria-valuemin="240" aria-valuemax="560" aria-valuenow="300" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div></div><dialog id="dialog"></dialog><div id="margin-menu" class="margin-menu" role="menu" aria-label="Margens" hidden></div>';
+app.innerHTML='<header class="app-bar"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div><div class="toolbar"><input id="import-file" type="file" accept="application/json,.json" hidden>'+button('undo','undo','', 'aria-label="Desfazer" title="Desfazer"')+button('redo','redo','', 'aria-label="Refazer" title="Refazer"')+'</div><div class="app-actions">'+(cloudConfig.url&&cloudConfig.key?button('account','cloud','Entrar','id="account-button" class="account-button" title="Conta e sincronização"'):'')+'<div class="score-summary" aria-label="Pontuação total"><small>Total</small><b id="total">0,00</b><span>pts</span></div></div></header><div class="ribbon" id="ribbon" role="toolbar" aria-label="Ferramentas de edição"></div><div class="workspace"><aside class="sidebar" id="nav"></aside><main class="main"><header class="document-bar" id="document-bar"></header><input id="question-image-files" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" multiple hidden><div class="canvas" id="canvas"><div id="pages" class="pages"></div></div><footer id="status" class="status"></footer></main><aside class="inspector" id="inspector"></aside><div class="panel-resizer" data-side="left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel da esquerda" aria-valuemin="150" aria-valuemax="420" aria-valuenow="205" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div><div class="panel-resizer" data-side="right" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel de propriedades" aria-valuemin="240" aria-valuemax="560" aria-valuenow="300" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div></div><dialog id="dialog"></dialog><div id="margin-menu" class="margin-menu" role="menu" aria-label="Margens" hidden></div>';
 const get=s=>app.querySelector(s);
 const dialog=get('#dialog');
 // ---- Painéis laterais com largura ajustável ----
@@ -2693,7 +2693,13 @@ function paintPeek(){
  const p=parts.length===1&&parts[0].tex!=null?parts[0]:null;
  let body;
  if(p&&p.tex){try{body=mathHtml(p.tex.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'),p.display);}catch(err){body='<span class="peek-err">'+esc(err.message)+'</span>';}}
- else body='<span class="peek-err">'+(text.replace(/\$/g,'').trim()?'Feche a fórmula com '+(text.startsWith('$$')?'$$':'$'):'Fórmula vazia')+'</span>';
+ else{
+  // Ainda sem o $ do fim: mostra a fórmula como está até aqui.
+  const disp=text.startsWith('$$'),raw=text.replace(/^\$\$?/,'').replace(/\$+$/,'').trim();
+  let pic='';
+  if(raw)try{pic=mathHtml(raw.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'),disp);}catch{}
+  body=(pic||'<span class="peek-err">Fórmula vazia</span>')+(raw?'<div class="peek-err peek-open">Termine com '+(disp?'$$':'$')+' para voltar ao texto</div>':'');
+ }
  peek.innerHTML='<div class="peek-math">'+body+'</div><div class="peek-foot"><small>Prévia · sai pelo $ do fim ou com ↑ ↓</small><button type="button" data-peek="visual" title="Montar com botões, sem LaTeX (Alt+=)">Editor visual</button></div>';
  peek.hidden=false;
  const r=span.getBoundingClientRect(),h=peek.offsetHeight,w=peek.offsetWidth;
@@ -2719,11 +2725,37 @@ pages.addEventListener('input',e=>{
  if(!sel.isCollapsed||sel.focusNode?.nodeType!==3){paintMathMenu();return;}
  let node=sel.focusNode,off=sel.focusOffset;
  lastAuto=null;
- if(srcOf(node)||node.parentElement.closest('.math-chip')){paintMathMenu();paintPeek();return;}
+ if(srcOf(node)){
+  // Digitou o $ (ou $$) que fecha a fórmula, com o cursor no fim: ela já volta a ser desenhada.
+  const span=srcOf(node),r=document.createRange();
+  r.selectNodeContents(span);r.setEnd(node,off);
+  const whole=span.textContent.replace(/\u00ad/g,''),parts=splitMath(whole);
+  if(e.data?.endsWith('$')&&r.toString().length===span.textContent.length&&parts.length===1&&parts[0].tex){
+   const mark=document.createTextNode('');span.after(mark);collapseSrc(span);setCaret(mark,0);
+  }
+  paintMathMenu();paintPeek();return;
+ }
+ if(node.parentElement.closest('.math-chip')){paintMathMenu();return;}
  if(e.inputType==='insertText'&&e.data){
   // Hifens opcionais da hifenização ao vivo atrapalham as contas: saem deste trecho (voltam sozinhos).
   if(node.data.includes('\u00ad')){off=node.data.slice(0,off).replace(/\u00ad/g,'').length;node.data=node.data.replace(/\u00ad/g,'');setCaret(node,off);}
   const before=node.data.slice(0,off);
+  // "$" (ou "$$") seguido de um caractere: começa uma fórmula, já com o LaTeX à mostra e a prévia acima.
+  // R$ 10, R$10 e "$ " não abrem fórmula (o $ vem depois de letra/algarismo ou antes de espaço).
+  const opening=/(^|[^\p{L}\p{N}$\\])(\$\$?)([^\s$])$/u.exec(before);
+  if(opening&&e.data.length===1&&!insideMath(before.slice(0,opening.index+opening[1].length))){
+   const at=opening.index+opening[1].length;
+   const after=node.splitText(off);
+   const span=document.createElement('span');
+   span.className='math-src'+(opening[2]==='$$'?' display':'');
+   span.textContent=before.slice(at);
+   node.data=before.slice(0,at);
+   node.after(span);
+   if(!after.data)after.remove();
+   setCaret(span.firstChild,span.firstChild.data.length);
+   paintMathMenu();paintPeek();
+   return;
+  }
   const typed=e.data.endsWith('$')?typedMath(before):null;
   if(typed&&typed.tex){
    const after=node.splitText(off);
@@ -3110,7 +3142,7 @@ function openFormula(opts){
   '<div class="fx-palette"></div>'+
   '<textarea class="fx-tex" spellcheck="false" rows="3" placeholder="Digite em LaTeX, por exemplo: P = \\frac{V^2}{R}"></textarea>'+
   '<p class="mv-code-line">LaTeX: <code class="mv-code"></code></p>'+
-  '<div class="fx-foot"><small>Ctrl+Enter conclui · Esc cancela</small>'+(isNew?'':'<button type="button" class="fx-remove">Remover</button>')+'<button type="button" class="fx-ok primary">'+(isNew?'Inserir':'Atualizar')+'</button></div>';
+  '<div class="fx-foot"><small>A equação na folha muda enquanto você edita · Enter ou clicar fora conclui · Esc cancela</small>'+(isNew?'':'<button type="button" class="fx-remove">Remover</button>')+'<button type="button" class="fx-ok primary">Concluir</button></div>';
  document.body.append(panel);
  formula.panel=panel;
  const ta=panel.querySelector('.fx-tex');
@@ -3195,10 +3227,18 @@ function placeFormulaPanel(){
  const sheet=art?.closest('.sheet');
  const w=panel.offsetWidth,h=panel.offsetHeight,vw=innerWidth,vh=innerHeight;
  const sr=sheet?.getBoundingClientRect(),ar=(anchor||art)?.getBoundingClientRect();
- let left=sr?sr.right+12:vw-w-16;
- if(left+w>vw-8)left=Math.max(8,vw-w-8);
- let top=ar?ar.top-10:80;
- top=Math.max(70,Math.min(vh-h-10,top));
+ // Perto da equação: logo abaixo dela (ou acima, se não couber), alinhado com ela.
+ let left,top;
+ if(ar&&anchor!==art){
+  const below=ar.bottom+10,above=ar.top-h-10;
+  top=below+h<=vh-8?below:above>=8?above:null;
+  left=Math.max(8,Math.min(vw-w-8,ar.left+Math.min(ar.width,320)/2-w/2));
+ }
+ if(top==null){
+  left=sr?sr.right+12:vw-w-16;
+  if(left+w>vw-8)left=Math.max(8,vw-w-8);
+  top=Math.max(70,Math.min(vh-h-10,ar?ar.top-10:80));
+ }
  panel.style.left=left+'px';panel.style.top=top+'px';
 }
 function insertCode(code){

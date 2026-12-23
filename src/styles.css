@@ -21,7 +21,10 @@ svg{width:18px;height:18px;flex:none}
 .score-summary{display:flex;align-items:baseline;gap:5px;padding:8px 11px;margin-left:5px;background:#d9ecea;color:#143d47;border-radius:7px}
 .score-summary b{font-size:18px}
 .score-summary span,.score-summary small{font-size:12px}
-.workspace{position:relative;display:grid;grid-template-columns:var(--left-w,205px) minmax(0,1fr) var(--right-w,300px);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 68px)}
+.workspace{position:relative;display:grid;grid-template-columns:var(--left-w,205px) minmax(0,1fr) var(--right-w,300px);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+/* Barra azul, faixa com abas (acima de tudo, como no Google Docs) e área de trabalho, ocupando a janela */
+#app{display:flex;flex-direction:column;height:100dvh}
+.app-bar,.ribbon{flex:none}
 .sidebar,.inspector{overflow:auto;background:#fbfcfe}
 .sidebar{border-right:1px solid #d7e1ea;padding:19px 12px}
 .nav-heading{color:#4f6578;font-size:11px;font-weight:720;letter-spacing:.08em;margin:13px 9px 8px}
@@ -507,7 +510,7 @@ dialog:has(#categories-form){width:min(520px,calc(100vw - 24px))}
 .account-actions{display:flex;gap:8px;justify-content:flex-end}
 
 /* Faixa de ferramentas acima do documento (como no Word) */
-.main{grid-template-rows:auto auto minmax(0,1fr) auto}
+.main{grid-template-rows:auto minmax(0,1fr) auto}
 .ribbon{display:block;background:#fff;border-bottom:1px solid #d9e4eb;box-shadow:0 1px 3px rgba(20,50,70,.05);min-height:0}
 /* Abas da faixa (como no Word) */
 .rb-tabs{display:flex;align-items:flex-end;gap:2px;padding:4px 10px 0;border-bottom:1px solid #e3ebf1;background:#f8fbfd;overflow-x:auto;scrollbar-width:none}
@@ -1236,3 +1239,4 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 /* Equação abaixo do texto em edição: campo como o texto */
 .statement-mathfield .mathblock-field{min-height:1.4em}
 .statement-mathfield .mathblock-field:empty::before{content:attr(data-placeholder);color:#9aabb8}
+.math-peek .peek-open{font-size:11.5px;margin-top:2px}
