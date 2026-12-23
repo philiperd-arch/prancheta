@@ -21,6 +21,16 @@ pnpm preview
 
 A prévia da compilação pode usar outra porta e, portanto, um armazenamento local diferente.
 
+## Atualização automática a partir do GitHub
+
+As mudanças também podem ser enviadas direto ao GitHub (sem passar por esta pasta). Para a pasta do computador acompanhar sozinha:
+
+1. Uma vez, no GitHub Desktop: **Fetch origin** e **Pull origin** (para estes arquivos chegarem aqui).
+2. Dê dois cliques em **Instalar atualizacao automatica.bat**. Ele cria duas tarefas no Agendador de Tarefas do Windows (ao entrar no Windows e a cada 10 minutos) e já faz a primeira atualização.
+3. Daí em diante, **Atualizar do GitHub.bat** roda escondido (por `atualizar-oculto.vbs`) e faz o `git pull` com o Git do GitHub Desktop. Ele só atualiza a branch `main` e **não faz nada se houver alterações suas sem commit** — nada é sobrescrito; tenta de novo na próxima vez.
+
+O que aconteceu em cada rodada fica em `%LOCALAPPDATA%\Prancheta\atualizar.log`. Para desligar: abra um terminal nesta pasta e rode `"Instalar atualizacao automatica.bat" remover` (ou apague as tarefas "Prancheta - atualizar do GitHub" no Agendador de Tarefas). Também dá para rodar **Atualizar do GitHub.bat** à mão quando quiser.
+
 ## Atalhos e produtividade
 
 - **Atalhos:**
