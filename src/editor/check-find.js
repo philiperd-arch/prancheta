@@ -2,7 +2,7 @@
 import {button,dialog,doc,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {checkDocument,findMatches,finder,replaceAll} from '../check.js';
-import {mutate,show} from './sheet.js';
+import {mutate,show,waitPages} from './sheet.js';
 import {paintStatus} from './account.js';
 import {commitInline,finishInline} from './inline-edit.js';
 import {selectItem} from './selection.js';
@@ -13,9 +13,12 @@ export function goToItem(itemId){
  if(!itemId)return;
  if(ui.inline&&ui.inline.id!==itemId)finishInline({silent:true});
  selectItem(itemId);
- const el=get('#pages [data-item="'+CSS.escape(itemId)+'"]');
- el?.scrollIntoView({block:'center',behavior:'smooth'});
- el?.classList.add('flash');setTimeout(()=>el?.classList.remove('flash'),1400);
+ // Questão recém-inserida: espera a folha ser redesenhada com ela.
+ waitPages().then(()=>{
+  const el=get('#pages [data-item="'+CSS.escape(itemId)+'"]');
+  el?.scrollIntoView({block:'center',behavior:'smooth'});
+  el?.classList.add('flash');setTimeout(()=>el?.classList.remove('flash'),1400);
+ });
 }
 export function showCheck(beforePrint=false){
  if(ui.inline)commitInline();

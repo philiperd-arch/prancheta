@@ -403,14 +403,19 @@ export function initActions(){
   if(action==='insert'&&control.dataset.type==='answer-card'){dialog.close();addAnswerCard();return;}
   if(action==='insert'){
    const next=control.dataset.kind==='question'?question(control.dataset.type,'Digite o enunciado aqui.'):control.dataset.type==='draft-column'?{...block('draft'),layout:{span:false}}:block(control.dataset.type);
+   // Entra logo abaixo da questão (ou bloco) selecionada; sem seleção, no fim da prova.
+   const list=doc().items,sel=list.findIndex(i=>i.id===ui.selected);
+   let at=sel<0?list.length:sel+1;
+   // A quebra de página depois da capa com cartão-resposta fica junto dela.
+   if(list[sel]?.type==='answer-card'&&list[at]?.type==='break')at++;
    // Mesma largura do item anterior (ignorando quebras de página).
-   const previous=[...doc().items].reverse().find(i=>i.type!=='break');
+   const previous=list.slice(0,at).reverse().find(i=>i.type!=='break');
    if(control.dataset.type!=='draft-column'&&control.dataset.type!=='break'&&previous?.layout&&'span' in previous.layout){
     next.layout={...next.layout,span:previous.layout.span};
    }
-   ui.selected=next.id;mutate(d=>d.items.push(next));dialog.close();
+   ui.selected=next.id;mutate(d=>d.items.splice(at,0,next));dialog.close();
    if(canInline(next))startInline(next.id,{select:true});
-   else get('#properties textarea')?.focus();
+   else{goToItem(next.id);get('#properties textarea')?.focus({preventScroll:true});}
   }
   if(action==='shuffle-options'&&item()?.kind==='question'){
    const q=item();

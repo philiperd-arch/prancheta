@@ -93,7 +93,7 @@ export function setPreviewFit(fit){
  paintPreviewPage();
 }
 let pagesWaiters=[];
-const waitPages=()=>ui.running||ui.dirty?new Promise(r=>pagesWaiters.push(r)):Promise.resolve();
+export const waitPages=()=>ui.running||ui.dirty?new Promise(r=>pagesWaiters.push(r)):Promise.resolve();
 async function queuePages(){
  ui.dirty=true;
  if(ui.running)return;

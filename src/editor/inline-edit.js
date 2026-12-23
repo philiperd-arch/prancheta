@@ -6,7 +6,7 @@ import {fromEditor,toEditor} from '../richtext.js';
 import {splitMath} from '../mathtext.js';
 import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
-import {markBlock,startHeaderEdit} from './selection.js';
+import {markBlock,selectItem,startHeaderEdit} from './selection.js';
 import {pageScale} from './image-tools.js';
 import {chipify,collapseSrc,expandChip,openVisual,setCaret,srcOf} from './math-inline.js';
 import {closeFormula,formula,openFormula} from './formula-panel.js';
@@ -138,19 +138,23 @@ export function commitInline(){
  paintOutline();
  return true;
 }
-export function startInline(itemId,{point=null,select=false,edge=null}={}){
+const articlesOf=itemId=>[...pages.querySelectorAll('[data-item="'+CSS.escape(itemId)+'"]')];
+// from: elemento clicado; anchor: onde a questão estava na hora do clique (ela pode mudar de lugar ao redesenhar).
+export function startInline(itemId,{point=null,select=false,edge=null,from=null,anchor=null}={}){
  const it=doc().items.find(i=>i.id===itemId);
  if(ui.preview||!canInline(it))return;
  if(ui.inline&&ui.inline.id!==itemId)commitInline();
- let hit=point&&document.elementFromPoint(point.x,point.y)?.closest('.statement:not(.statement-text)');
+ const under=point&&(from||document.elementFromPoint(point.x,point.y));
+ let hit=under?.closest?.('.statement:not(.statement-text)');
  if(hit&&it.statement?.[Number(hit.dataset.stmt)]?.type==='math')hit=null;
- const onMath=!!point&&!!document.elementFromPoint(point.x,point.y)?.closest('.katex');
+ const onMath=!!under?.closest?.('.katex');
  setTimeout(()=>sendPresence(true));
- ui.inline={id:itemId,point,onMath,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
+ const onSheet=articlesOf(itemId)[0];
+ ui.inline={id:itemId,point,anchor,reveal:!onSheet,onMath,select,fresh:true,focus:undefined,edge,block:hit?Number(hit.dataset.stmt):null};
  ui.selected=itemId;
  hideAnswerTip();
  render();
- if(!point)get('[data-item="'+CSS.escape(itemId)+'"]')?.scrollIntoView({block:'center',behavior:'smooth'});
+ if(!point)onSheet?.scrollIntoView({block:'center',behavior:'smooth'});
 }
 export function finishInline({silent=false,defer=false}={}){
  if(!ui.inline)return;
@@ -211,9 +215,15 @@ export function activateInline(){
   f.dataset.original=fromEditor(f.innerHTML);
  }
  ui.inline.height=inlineHeight();
- const {point,onMath,select,focus,fresh,edge}=ui.inline;
- ui.inline.point=null;ui.inline.select=false;ui.inline.focus=undefined;ui.inline.fresh=false;ui.inline.focusLock=false;ui.inline.edge=null;
+ const {onMath,select,focus,fresh,edge,anchor,reveal}=ui.inline;
+ let {point}=ui.inline;
+ ui.inline.point=null;ui.inline.select=false;ui.inline.focus=undefined;ui.inline.fresh=false;ui.inline.focusLock=false;ui.inline.edge=null;ui.inline.anchor=null;ui.inline.reveal=false;
  markBlock();
+ // Questão recém-criada: só agora existe na folha. A tela vai até ela.
+ if(reveal)articles[0]?.scrollIntoView({block:'center'});
+ // Ao concluir a questão anterior, esta pode ter subido ou descido: o ponto do clique acompanha.
+ const moved=point&&anchor&&articles[anchor.i]?.getBoundingClientRect();
+ if(moved)point={x:point.x+moved.left-anchor.left,y:point.y+moved.top-anchor.top};
  // Veio pelas setas da questão anterior/seguinte: cursor no começo (↓) ou no fim (↑) do texto.
  if(edge&&fields.length){
   const f=edge==='start'?fields[0]:fields.at(-1);
@@ -315,7 +325,20 @@ function caretAt(el,x,y){
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
+// Clique em outra questão durante a edição: a edição passa para ela quando o botão do mouse é solto
+// (se virar arraste, só conclui a atual).
+let switching=null;
 export function initInlineEdit(){
+ document.addEventListener('mouseup',e=>{
+  const s=switching;switching=null;
+  if(!s)return;
+  setTimeout(()=>{
+   if(ui.inline)return;
+   if(Math.hypot(e.clientX-s.x,e.clientY-s.y)>6)render();
+   else startInline(s.id,s.opts);
+  });
+ },true);
+ document.addEventListener('dragend',()=>{if(!switching)return;switching=null;if(!ui.inline)render();},true);
  // Copiar/recortar do texto em edição sem levar os hifens opcionais.
  for(const type of ['copy','cut'])pages.addEventListener(type,e=>{
   if(!e.target.closest?.('.inline-field[data-hyphenate]'))return;
@@ -475,6 +498,9 @@ export function initInlineEdit(){
  // Clique fora da questão em edição conclui; dois cliques numa questão ou texto (folha ou lista) começam a edição.
  // Usa o mousedown porque a folha pode ser redesenhada entre os dois cliques.
  document.addEventListener('mousedown',e=>{
+  switching=null;
+  // Barra de rolagem da folha: rolar não encerra a edição.
+  if(e.target.id==='canvas'){const r=e.target.getBoundingClientRect();if(e.clientX>=r.left+e.target.clientLeft+e.target.clientWidth||e.clientY>=r.top+e.target.clientTop+e.target.clientHeight)return;}
   // Cabeçalho: dois cliques editam o texto do campo direto na folha.
   const headerField=!ui.preview&&e.button===0&&e.target.closest?.('#pages [data-document-field]');
   if(headerField){
@@ -487,6 +513,20 @@ export function initInlineEdit(){
   }
   const node=e.target.closest?.('#pages [data-item], #nav [data-select]');
   const picked=node?.dataset.item||node?.dataset.select||null;
+  // Já editando e clicou em outra questão: continua a edição nela, no ponto clicado.
+  if(ui.inline&&picked&&picked!==ui.inline.id&&!ui.preview&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!node.closest('dialog')&&canInline(doc().items.find(i=>i.id===picked))){
+   const art=e.target.closest('#pages [data-item]'),r=art?.getBoundingClientRect();
+   switching={id:picked,x:e.clientX,y:e.clientY,opts:art?{point:{x:e.clientX,y:e.clientY},from:e.target,anchor:{i:articlesOf(picked).indexOf(art),left:r.left,top:r.top}}:{}};
+   finishInline({silent:true});
+   ui.lastDown={};
+   return;
+  }
+  // Espaço vazio da folha: sai da edição e tira a seleção.
+  if(!picked&&!ui.preview&&e.button===0&&ui.selected&&e.target.closest?.('#canvas')&&!e.target.closest('button,a,input,select,textarea,[data-action],#ribbon,dialog,.fmt-more,#formula-panel,.math-peek')){
+   finishInline({defer:true});selectItem(null);
+   ui.lastDown={};
+   return;
+  }
   if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,.math-peek'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();

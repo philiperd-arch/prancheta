@@ -177,7 +177,7 @@ export function mvClick(e){
  else{
   const i=Number(t.dataset.i),r=t.getBoundingClientRect();
   // Dois cliques num texto da fórmula: muda o texto.
-  if(e.detail===2&&row[i]?.t==='text'){const v=prompt('Texto dentro da fórmula:',row[i].v.trim());if(v!=null){mvSnap();row[i].v=(row[i].v.startsWith(' ')?' ':'')+v.trim();mvPaint();}return;}
+  if(e.detail===2&&Date.now()-formula.opened>700&&row[i]?.t==='text'){const v=prompt('Texto dentro da fórmula:',row[i].v.trim());if(v!=null){mvSnap();row[i].v=(row[i].v.startsWith(' ')?' ':'')+v.trim();mvPaint();}return;}
   ui.mv.caret={row,i:e.clientX>r.left+r.width/2?i+1:i};
  }
  mvPaint(false);

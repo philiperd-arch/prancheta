@@ -78,7 +78,7 @@ export function openFormula(opts){
  const it=inlineItem();
  if(opts.edit!=null)tex=it?.statement[opts.edit]?.content??'';
  formula={mode:opts.mode,edit:opts.edit,at:opts.at,pos,itemId:ui.inline?.id,
-  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex};
+  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex,opened:Date.now()};
  const isNew=!chip&&opts.edit==null;
  const panel=document.createElement('div');
  panel.id='formula-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Editor de equação');
