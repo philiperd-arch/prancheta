@@ -30,7 +30,7 @@ import {seed} from './models.js';
 
 const app=document.querySelector('#app');
 const button=(action,symbol,text,attrs='')=>'<button type="button" data-action="'+action+'" '+attrs+'>'+icon(symbol)+'<span>'+text+'</span></button>';
-app.innerHTML='<header class="app-bar"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div><div class="toolbar">'+button('new','plus','Novo')+button('open','folder','Abrir')+button('save','save','Salvar')+'<span class="divider"></span>'+button('import','upload','Importar','title="Abrir uma avaliação salva em arquivo .json"')+button('export','download','Exportar','title="Salvar esta avaliação em arquivo .json (backup)"')+'<input id="import-file" type="file" accept="application/json,.json" hidden><span class="divider"></span>'+button('undo','undo','', 'aria-label="Desfazer" title="Desfazer"')+button('redo','redo','', 'aria-label="Refazer" title="Refazer"')+'</div><div class="app-actions">'+(cloudConfig.url&&cloudConfig.key?button('account','cloud','Entrar','id="account-button" class="account-button" title="Conta e sincronização"'):'')+button('print','file','PDF / Imprimir','title="Imprimir ou salvar como PDF"')+button('preview','eye','Pré-visualizar')+'<div class="score-summary" aria-label="Pontuação total"><small>Total</small><b id="total">0,00</b><span>pts</span></div></div></header><div class="workspace"><aside class="sidebar" id="nav"></aside><main class="main"><header class="document-bar" id="document-bar"></header><div class="ribbon" id="ribbon" role="toolbar" aria-label="Ferramentas de edição"></div><input id="question-image-files" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" multiple hidden><div class="canvas" id="canvas"><div id="pages" class="pages"></div></div><footer id="status" class="status"></footer></main><aside class="inspector" id="inspector"></aside><div class="panel-resizer" data-side="left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel da esquerda" aria-valuemin="150" aria-valuemax="420" aria-valuenow="205" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div><div class="panel-resizer" data-side="right" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel de propriedades" aria-valuemin="240" aria-valuemax="560" aria-valuenow="300" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div></div><dialog id="dialog"></dialog><div id="margin-menu" class="margin-menu" role="menu" aria-label="Margens" hidden></div>';
+app.innerHTML='<header class="app-bar"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Editor de avaliações</small></div></div><div class="toolbar"><input id="import-file" type="file" accept="application/json,.json" hidden>'+button('undo','undo','', 'aria-label="Desfazer" title="Desfazer"')+button('redo','redo','', 'aria-label="Refazer" title="Refazer"')+'</div><div class="app-actions">'+(cloudConfig.url&&cloudConfig.key?button('account','cloud','Entrar','id="account-button" class="account-button" title="Conta e sincronização"'):'')+'<div class="score-summary" aria-label="Pontuação total"><small>Total</small><b id="total">0,00</b><span>pts</span></div></div></header><div class="workspace"><aside class="sidebar" id="nav"></aside><main class="main"><header class="document-bar" id="document-bar"></header><div class="ribbon" id="ribbon" role="toolbar" aria-label="Ferramentas de edição"></div><input id="question-image-files" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" multiple hidden><div class="canvas" id="canvas"><div id="pages" class="pages"></div></div><footer id="status" class="status"></footer></main><aside class="inspector" id="inspector"></aside><div class="panel-resizer" data-side="left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel da esquerda" aria-valuemin="150" aria-valuemax="420" aria-valuenow="205" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div><div class="panel-resizer" data-side="right" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do painel de propriedades" aria-valuemin="240" aria-valuemax="560" aria-valuenow="300" tabindex="0" title="Arraste para ajustar a largura. Duplo clique volta ao padrão."></div></div><dialog id="dialog"></dialog><div id="margin-menu" class="margin-menu" role="menu" aria-label="Margens" hidden></div>';
 const get=s=>app.querySelector(s);
 const dialog=get('#dialog');
 // ---- Painéis laterais com largura ajustável ----
@@ -382,25 +382,7 @@ function paintNav(){
    html+='<div class="outline-row'+(q.id===selected?' active':'')+(q.id===navInView?' in-view':'')+(hidden?' filtered-out':'')+'" data-row="'+esc(q.id)+'"><button class="outline '+(q.id===selected?'active':'')+'" draggable="true" data-select="'+esc(q.id)+'">'+icon('grip')+(q.kind==='question'?categoryDot(categoryById(doc(),q.categoryId)):'')+'<span>'+esc(name)+'</span>'+navBadges(q)+(issue?'<em class="nav-issue '+issue.level+'" title="'+esc(issue.texts.join('\n'))+'" aria-label="'+esc(issue.texts.join('. '))+'">!</em>':'')+'</button>'+button('delete-item','close','','class="outline-delete" data-id="'+esc(q.id)+'" aria-label="Excluir '+esc(name)+'" title="Excluir '+esc(name)+'"')+'</div>';
   }
   return html+(filter?'<p class="outline-empty"'+(doc().items.some(q=>navMatches(q,itemLabel(q.id),filter))?' hidden':'')+'>Nada encontrado.</p>':'');
- })()+'</div>':'')+button('add','plus','Adicionar bloco','class="add-outline"')+
-  '<div class="nav-heading">FERRAMENTAS</div>'+
-  // Ferramentas por categoria; cada grupo abre e fecha e o editor lembra quais ficaram fechados.
-  toolGroup('Conteúdo',
-   button('paste-questions','upload','Colar questões de texto','class="tool"')+
-   button('requests','mail','Pedir questões'+(reqReceived().length?'<em class="badge alert">'+reqReceived().length+'</em>':''),'class="tool"')+
-   button('find','search','Localizar e substituir','class="tool" title="Localizar e substituir (Ctrl+H)"'))+
-  toolGroup('Montagem da prova',
-   button('answer-card','check','Capa com cartão-resposta','class="tool"')+
-   button('organize','layout','Organizar para economizar espaço','class="tool"')+
-   button('versions','shuffle','Gerar versões A/B','class="tool"'))+
-  toolGroup('Correção',
-   button('phone-grader','check','Corretor no celular','class="tool"'))+
-  toolGroup('Pontuação',
-   button('distribute','wand','Distribuir pontos','class="tool"')+
-   button('stats','chart','Estatísticas','class="tool"'))+
-  toolGroup('Revisão',
-   button('check-doc','check','Verificar prova','class="tool"')+
-   button('history','undo','Histórico de versões','class="tool"'));
+ })()+'</div>':'')+button('add','plus','Adicionar bloco','class="add-outline"');
 }
 
 // ---- Campos com formatação visível (negrito aparece em negrito) ----
@@ -649,7 +631,6 @@ function render({preserveInspector=false}={}){
  get('#total').textContent=format(points);
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
- get('[data-action="preview"] span').textContent=preview?'Editar':'Pré-visualizar';
  const mismatch=d.target!=null&&d.showScore!==false&&points!==Math.round(d.target*100);
  if(preview)get('#document-bar').innerHTML=previewBar(d);
  else get('#document-bar').innerHTML='<div><div class="crumb">Avaliações / Documento</div><h1>'+esc(d.title)+'</h1>'+(mismatch?'<span class="score-alert">Meta de '+format(Math.round(d.target*100))+' pts</span>':'')+'<span id="received-slot">'+receivedPill()+'</span></div><div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+marginMenuOpen+'"')+'<div class="zoom zoom-center">'+button('smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+store.data.settings.zoom+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom"')+'</div>'+(!preview?button('add','plus','Adicionar','class="primary"'):'')+'</div>';
@@ -5064,9 +5045,58 @@ function paintRibbon(){
   '<label class="rb-field" title="Espaço depois de cada parágrafo"><span class="rb-a">¶</span><select id="rb-para" '+off(paragraph)+'>'+[[0,'Sem espaço'],[3,'3 pt'],[6,'6 pt'],[12,'12 pt']].map(([v,t])=>'<option value="'+v+'"'+(paragraph&&(it.paraSpace??6)===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
  const edit=(inline?ribbonButton('rb-done',icon('check')+'<span>Concluir</span>','Concluir a edição do texto (Esc)','data-primary'):ribbonButton('rb-edit',icon('pencil')+'<span>Editar</span>','Editar o texto direto na folha (ou dê dois cliques)',off(editable)))+
   '';
- bar.innerHTML=rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+contextGroups(it)+rbGroup('Inserir',insertGroup(isQuestion))+rbGroup('Edição',edit);
+ // Faixa com abas, como no Word. A aba de contexto (equação, tabela, imagem…) aparece sozinha quando um bloco
+ // é selecionado; ao começar a digitar, a faixa volta para Página Inicial se estiver numa aba de ferramentas.
+ const ctx=contextGroups(it);
+ const ctxName=ctx?(/aria-label="([^"]+)"/.exec(ctx)?.[1]||'Seleção').replace(/ do enunciado$/,''):'';
+ let tab=paintRibbon.tab||store.data.settings.ribbonTab||'home';
+ if(ctx&&ctxName!==paintRibbon.lastCtx)tab='ctx';
+ if(!ctx&&tab==='ctx')tab='home';
+ if(inline&&!paintRibbon.wasInline&&['file','exam','score','collab','review'].includes(tab))tab='home';
+ paintRibbon.lastCtx=ctxName;paintRibbon.wasInline=Boolean(inline);paintRibbon.tab=tab;
+ const big=(action,ic,label,title,extra='')=>'<button type="button" class="rb-btn rb-big" data-action="'+action+'" title="'+esc(title)+'"'+extra+'>'+icon(ic)+'<span>'+label+'</span></button>';
+ const fresh=reqReceived().length;
+ const panels={
+  file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma avaliação do espaço de trabalho')+big('save','save','Salvar','Salvar agora'))+
+   rbGroup('Arquivo .json',big('import','upload','Importar','Abrir uma avaliação salva em arquivo .json')+big('export','download','Exportar','Salvar esta avaliação em arquivo .json (backup)'))+
+   rbGroup('Saída',big('print','file','PDF / Imprimir','Imprimir ou salvar como PDF'))+
+   rbGroup('Versões',big('history','undo','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
+  home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)')),
+  insert:rbGroup('Blocos da questão',insertGroup(isQuestion))+
+   rbGroup('Avaliação',big('add','plus','Adicionar bloco','Nova questão, texto, título, imagem…')+big('paste-questions','upload','Colar questões de texto','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco')),
+  exam:rbGroup('Capa',big('answer-card','check','Capa com cartão-resposta','Capa com cartão-resposta para o corretor no celular'))+
+   rbGroup('Montagem',big('organize','layout','Organizar para economizar espaço','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões A/B','Gerar versões com ordem diferente')),
+  score:rbGroup('Pontos',big('distribute','wand','Distribuir pontos','Repartir a nota entre as questões'))+rbGroup('Análise',big('stats','chart','Estatísticas','Estatísticas da avaliação')),
+  collab:rbGroup('Pedidos de questões',big('requests','mail','Pedir questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Simulado colaborativo: pedidos, convites, painel e cadastros'))+
+   rbGroup('Correção',big('phone-grader','check','Corretor no celular','Corrigir os cartões-resposta com a câmera do celular')),
+  review:rbGroup('Conferência',big('check-doc','check','Verificar prova','Procurar problemas na avaliação'))+rbGroup('Ver',big('preview','eye','Pré-visualizar','Ver só a prova, sem as marcas de edição')),
+  ctx:ctx+(inline?rbGroup('Edição',edit):'')
+ };
+ const tabs=[['file','Arquivo'],['home','Página Inicial'],['insert','Inserir'],['exam','Prova'],['score','Pontuação'],['collab','Colaboração',fresh],['review','Revisão'],...(ctx?[['ctx',ctxName]]:[])];
+ const collapsed=Boolean(store.data.settings.ribbonCollapsed);
+ bar.classList.toggle('collapsed',collapsed);
+ bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
+  '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+(collapsed?'▾':'▴')+'</button></div>'+
+  '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+'</div>';
  markBlock();
 }
+// Troca de aba (um clique) e recolher/mostrar a faixa (duplo clique numa aba ou a setinha).
+get('#ribbon').addEventListener('mousedown',e=>{if(e.target.closest('.rb-tab,[data-tab-collapse]'))e.preventDefault();});// não tira o cursor do texto
+get('#ribbon').addEventListener('click',e=>{
+ if(e.target.closest('[data-tab-collapse]')){store.data.settings.ribbonCollapsed=!store.data.settings.ribbonCollapsed;paintRibbon();return;}
+ const t=e.target.closest('.rb-tab');
+ if(!t||e.detail>1)return;
+ paintRibbon.preClick=Boolean(store.data.settings.ribbonCollapsed);
+ paintRibbon.tab=t.dataset.tab;
+ if(t.dataset.tab!=='ctx')store.data.settings.ribbonTab=t.dataset.tab;
+ store.data.settings.ribbonCollapsed=false;
+ paintRibbon();
+});
+get('#ribbon').addEventListener('dblclick',e=>{
+ if(!e.target.closest('.rb-tab'))return;
+ store.data.settings.ribbonCollapsed=!paintRibbon.preClick;paintRibbon();
+});
+
 // Atualiza os botões que dependem do cursor (alternativa atual).
 document.addEventListener('selectionchange',()=>{
  if(!inline||document.activeElement?.closest?.('#ribbon'))return;// usando um campo da faixa

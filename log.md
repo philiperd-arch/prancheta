@@ -152,6 +152,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 21/12/2026 | 17:42:00 | pedido: navegar por equações centralizadas, editor visual tipo Word, prévia ao editar LaTeX | `src/mathvisual.js` (novo), `src/main.js`, `src/styles.css`, `tests/mathvisual.test.js` (novo), `README.md` | ↑/↓ entram e saem das fórmulas centralizadas no texto e da equação abaixo do texto (que virou campo editável com o LaTeX no lugar; texto ao lado vira bloco de texto; vazio remove); fórmula centralizada como bloco de largura total na linha (sem linha em branco extra); balão de prévia KaTeX acima do LaTeX em edição; editor visual de equações (árvore de caixas → LaTeX, LaTeX → caixas; ^ _ / \\nome, setas/Tab/↑↓ entre caixas, Backspace, Ctrl+Z, paleta com caixas vazias, Alt+=, botão Editor visual no balão; abas Visual/LaTeX com escolha guardada). 4 testes novos (64 no total) e teste no navegador. [Prompt 151](#prompt-151). |
 | 22/12/2026 | 22:13:00 | pedido de atualizar a pasta do computador sem fetch manual | `Atualizar do GitHub.bat`, `atualizar-oculto.vbs`, `Instalar atualizacao automatica.bat` (novos), `README.md` | Atualização automática da pasta a partir do GitHub: script que faz `git pull --ff-only` com o Git do GitHub Desktop (ou do PATH), só na `main` e só sem alterações locais sem commit, registrando em `%LOCALAPPDATA%\\Prancheta\\atualizar.log`; lançador oculto em VBScript; instalador que cria tarefas no Agendador (ao entrar e a cada 10 min) e opção `remover`. [Prompt 153](#prompt-153). |
 | 23/12/2026 | 02:50:00 | print do instalador com `fatal: unrecognized argument: --format %h %s` | `Atualizar do GitHub.bat` | Correção: dentro do `for /f`, o `=` de `--format=` era tratado pelo cmd como separador; a última linha do registro passa a usar `git log -1 --oneline`. O pull em si funcionou (a pasta já estava no último commit). [Prompt 154](#prompt-154). |
+| 23/12/2026 | 02:59:00 | pedido: ferramentas da esquerda num menu estilo Word (prévia descartada) | `src/main.js`, `src/styles.css`, `README.md` | Faixa com abas: Arquivo (Novo, Abrir, Salvar, Importar, Exportar, PDF / Imprimir, Histórico), Página Inicial (Fonte, Parágrafo, Edição, Localizar), Inserir (blocos, Adicionar bloco, Colar questões, Banco), Prova (Capa com cartão-resposta, Organizar, Versões A/B), Pontuação, Colaboração (Pedir questões com aviso de entregas, Corretor no celular), Revisão (Verificar prova, Pré-visualizar); aba de contexto para o bloco selecionado; volta para Página Inicial ao digitar; aba guardada; duplo clique recolhe. Ferramentas saem do painel da esquerda e os botões de arquivo, impressão e pré-visualização saem da barra de cima. [Prompt 157](#prompt-157). |
 
 ## Prompts usados
 
@@ -826,3 +827,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 154
 
 > (print do instalador: `fatal: unrecognized argument: --format %h %s`)
+
+### Prompt 155
+
+> estou pensando em trocar as ferramentas que estão na esquerda do editor, logo abaixo da lista de questões, por um menu estilo word. O que acha disso?
+
+### Prompt 156
+
+> me mostre uma prévia
+
+### Prompt 157
+
+> pode fazer as modificações sem me mostrar a prévia
