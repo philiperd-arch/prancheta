@@ -147,7 +147,7 @@ export function updateFormulaPreview(){
  const html=t=>{try{return mathHtml(t,false);}catch{return esc(t);}};
  const disp=t=>{try{return mathHtml(t,true);}catch{return esc(t);}};
  const empty='<span class="fx-empty">equação</span>';
-  if(formula.inplace?.isConnected)return;
+  if(formula.inplace?.isConnected){placeFormulaPanel({keep:true});return;}
   if(formula.chipKey){const c=formulaChip();if(c){c.classList.remove('mv-host');c.classList.add('editing');c.innerHTML=tex.trim()?(c.dataset.display!=null?disp(tex):html(tex)):empty;}return;}
  if(formula.edit!=null){
   const st=pages.querySelector('[data-item="'+CSS.escape(formula.itemId)+'"] .statement[data-stmt="'+formula.edit+'"]');
@@ -179,7 +179,6 @@ export function updateFormulaPreview(){
 function removeLive(){
  if(formula?.live){formula.live.remove();formula.live=null;}
 }
-// Ao lado da questão: à direita da folha, na altura do texto/fórmula; se não couber, por cima da borda.
 // Marca na folha a equação que está aberta no editor (contorno + etiqueta "Editando").
 function markFormulaTarget(anchor){
  for(const m of pages.querySelectorAll('.fx-target'))if(m!==anchor)m.classList.remove('fx-target');
@@ -189,35 +188,34 @@ function formulaAnchor(){
  const art=pages.querySelector('[data-item="'+CSS.escape(formula?.itemId||'')+'"]');
  return {art,anchor:formulaChip()||(formula.edit!=null?art?.querySelector('.statement[data-stmt="'+formula.edit+'"]'):null)||formula.live||(formula.pos&&fieldByKey(formula.pos.key))||art};
 }
-export function placeFormulaPanel(){
+// Retângulo só da equação: a centralizada ocupa a linha toda, mas a janela fica ao lado da fórmula em si.
+function equationRect(anchor){
+ const inner=[...anchor.querySelectorAll('.mv-inplace [data-i], .katex-html .base')].map(n=>n.getBoundingClientRect()).filter(r=>r.width);
+ const box=anchor.getBoundingClientRect();
+ if(!inner.length)return anchor.dataset.display!=null||anchor.classList.contains('statement')?{left:box.left+box.width/2,right:box.left+box.width/2,top:box.top,bottom:box.bottom}:box;
+ // 14: borda do quadro de edição em volta da fórmula.
+ return {left:Math.max(box.left,Math.min(...inner.map(r=>r.left))-14),right:Math.min(box.right,Math.max(...inner.map(r=>r.right))+14),top:box.top,bottom:box.bottom};
+}
+// Logo à direita da equação. Se não couber na tela, abaixo dela (ou acima), encostada à direita.
+// keep: só sai do lugar se a equação cresceu e chegou à janela.
+export function placeFormulaPanel({keep=false}={}){
  if(!formula)return;
  const {art,anchor}=formulaAnchor();
  markFormulaTarget(anchor);
  if(formula.dragged)return;
- const panel=formula.panel;
- const sheet=art?.closest('.sheet');
+ const panel=formula.panel,gap=14;
  const w=panel.offsetWidth,h=panel.offsetHeight,vw=innerWidth,vh=innerHeight;
- const sr=sheet?.getBoundingClientRect(),ar=(anchor||art)?.getBoundingClientRect();
- // Na coluna ao lado da que tem a equação (prova em duas colunas), na altura dela.
- let left,top;
- const col=anchor?.closest?.('.paper-column'),cols=col?[...col.parentElement.children].filter(c=>c.classList.contains('paper-column')):[];
- if(ar&&anchor!==art&&cols.length>1){
-  const i=cols.indexOf(col),right=i<cols.length-1,other=cols[right?i+1:i-1].getBoundingClientRect();
-  // Começa na borda da coluna vizinha, para não cobrir a coluna da equação.
-  left=Math.max(8,Math.min(vw-w-8,right?other.left:other.right-w));
-  top=Math.max(70,Math.min(vh-h-10,ar.top-20));
+ const isEquation=anchor&&anchor!==art&&(anchor.classList.contains('math-chip')||anchor.classList.contains('statement'));
+ const r=isEquation?equationRect(anchor):(anchor||art)?.getBoundingClientRect();
+ if(keep){
+  const p=panel.getBoundingClientRect();
+  if(!r||r.right+4<=p.left||r.left>=p.right||r.bottom<=p.top||r.top>=p.bottom)return;
  }
- // Uma coluna: ao lado da folha, se couber; senão logo abaixo da equação (ou acima).
- else if(ar&&anchor!==art&&sr&&sr.right+12+w<=vw-8){left=sr.right+12;top=Math.max(70,Math.min(vh-h-10,ar.top-20));}
- else if(ar&&anchor!==art){
-  const below=ar.bottom+10,above=ar.top-h-10;
-  top=below+h<=vh-8?below:above>=8?above:null;
-  left=Math.max(8,Math.min(vw-w-8,ar.left+Math.min(ar.width,320)/2-w/2));
- }
- if(top==null){
-  left=sr?sr.right+12:vw-w-16;
-  if(left+w>vw-8)left=Math.max(8,vw-w-8);
-  top=Math.max(70,Math.min(vh-h-10,ar?ar.top-10:80));
+ const inside=t=>Math.max(70,Math.min(vh-h-10,t));
+ let left=vw-w-8,top=inside(80);
+ if(r){
+  if(r.right+gap+w<=vw-8){left=r.right+gap;top=inside(r.top-20);}
+  else top=r.bottom+10+h<=vh-8?r.bottom+10:r.top-h-10>=8?r.top-h-10:inside(r.top-20);
  }
  panel.style.left=left+'px';panel.style.top=top+'px';
 }
