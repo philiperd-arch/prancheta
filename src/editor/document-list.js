@@ -1,5 +1,5 @@
 // Lista de avaliações, renomear e exemplo de avaliação final.
-import {app,button,dialog,get,store,ui} from './core.js';
+import {app,button,client,dialog,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {parseDocument} from '../services.js';
 import {input,label} from '../fields.js';
@@ -19,12 +19,20 @@ function commitRename(field,save){
  }
  show('Minhas avaliações',docList());
 }
-// Nova avaliação: em branco, a partir de um tipo pronto ou de um modelo salvo.
+// Nova avaliação: em branco, a partir de um tipo pronto ou de um modelo salvo. O simulado para várias turmas abre a Central.
+export const MANY='central';
+const startHint=from=>from==='type:simulado'?'Uma prova só, com capa e cartão-resposta. Você escreve, cola ou busca as questões no seu banco.':
+ from===MANY?'Uma prova por turma, com regular e recuperação, e questões pedidas a outros professores. Abre o planejamento na Central de simulados.':'';
+export function paintStart(form){
+ const from=form.elements.from.value,hint=form.querySelector('#start-hint');
+ hint.innerHTML=startHint(from);hint.hidden=!hint.innerHTML;
+ form.querySelector('button.primary').textContent=from===MANY?'Planejar na Central':'Criar avaliação';
+}
 export function newDocumentForm(from=''){
  const opt=(value,name)=>'<option value="'+esc(value)+'"'+(value===from?' selected':'')+'>'+esc(name)+'</option>',models=modelsOf(store.data);
  return '<form id="create-document">'+label('Título',input('title','','text','required autofocus'))+
-  label('Começar com','<select name="from">'+opt('','Avaliação em branco')+'<optgroup label="Tipos prontos">'+documentTypes.map(([k,n])=>opt('type:'+k,k==='simulado'?n+' (com capa e cartão-resposta)':n)).join('')+'</optgroup>'+
-   (models.length?'<optgroup label="Meus modelos">'+models.map(m=>opt('model:'+m.id,m.name+(m.withQuestions?' (com questões)':''))).join('')+'</optgroup>':'')+'</select>')+
+  label('Começar com','<select name="from">'+opt('','Avaliação em branco')+'<optgroup label="Tipos prontos">'+documentTypes.map(([k,n])=>k==='simulado'?opt('type:'+k,'Simulado de uma turma')+(client?opt(MANY,'Simulado para várias turmas'):''):opt('type:'+k,n)).join('')+'</optgroup>'+
+   (models.length?'<optgroup label="Meus modelos">'+models.map(m=>opt('model:'+m.id,m.name+(m.withQuestions?' (com questões)':''))).join('')+'</optgroup>':'')+'</select>')+'<p class="hint" id="start-hint" role="status" hidden></p>'+
   (models.length?'':'<p class="hint">Para criar os seus modelos, abra uma avaliação e use <b>Arquivo → Salvar como modelo</b>.</p>')+
   '<button class="primary">Criar avaliação</button></form>';
 }

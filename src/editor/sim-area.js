@@ -75,7 +75,8 @@ export async function reload(){
  else try{if(!reqCache.loaded)await refreshPeople();await loadList();await loadData();}catch(e){S.error=e.message;}
  paint.all();
 }
-export async function openArea(){
+// title: nome dado em Nova avaliação; abre direto no planejamento de um simulado novo.
+export async function openArea(title=''){
  if(!root){
   root=document.createElement('div');root.id='sim-area';root.hidden=true;document.body.append(root);listen();
  }
@@ -83,7 +84,8 @@ export async function openArea(){
  S.open=true;root.hidden=false;app.classList.add('sim-open');history.replaceState(null,'','#matriz');
  S.notice={text:'',kind:''};paint.all();$('h1').focus();
  await reload();
- if(!S.list?.length&&!S.error){S.view='list';paint.all();}
+ if(title&&!S.error){S.sel=null;startSetup(false,null,title);paint.all();}
+ else if(!S.list?.length&&!S.error){S.view='list';paint.all();}
  clearInterval(timer);timer=setInterval(poll,30000);
 }
 export function closeArea(){

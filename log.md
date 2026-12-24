@@ -179,6 +179,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 24/12/2026 | 12:37:01 | diminuir as funcionalidades no início: sem estatísticas e sem nível das questões | `src/features.js`, `src/question-text.js`, `src/colaborador/`, `src/editor/sim-*.js`, `src/editor/ribbon.js`, `src/editor/commands.js`, `README.md` | Nível das questões, Análise da avaliação, Notas e estatísticas e a etapa de resultados ficaram escondidos. Os dados continuam guardados e `src/features.js` traz as telas de volta. [Prompt 181](#prompt-181). |
 | 24/12/2026 | 12:47:34 | tela do professor e Central mais simples para os primeiros testes | `src/features.js`, `src/colaborador/app.js`, `src/editor/sim-area.js`, `src/editor/sim-hub.js`, `src/editor/sim-review.js`, `README.md` | Escondidos no link do professor: banco, pontuação, embaralhar e duplicar. Na Central: histórico, relatórios, categorias e conteúdos, acessos rápidos e sugestões de vínculo. "Meu progresso" ficou como estava. [Prompt 182](#prompt-182). |
 | 24/12/2026 | 17:06:23 | simulado com capa e cartão-resposta: questões importadas em uma coluna | `src/document-models.js`, `src/assembly.js`, `src/editor/actions.js`, `src/editor/bank.js`, `src/editor/paste-dialog.js`, `src/editor/requests-dialog.js`, `tests/document-models.test.js`, `README.md` | Com capa e cartão, as questões que entram ficam com largura e alternativas em uma coluna. A questão nova deixou de copiar a largura inteira da capa e do cartão, e as importadas não entram mais entre o cartão e a quebra de página dele. [Prompt 183](#prompt-183). |
+| 24/12/2026 | 17:21:54 | uma entrada só para os dois tipos de simulado | `src/editor/document-list.js`, `src/editor/actions.js`, `src/editor/sim-area.js`, `src/editor/sim-setup.js`, `README.md` | Em Nova avaliação, "Simulado de uma turma" cria a prova no editor e "Simulado para várias turmas" abre o planejamento na Central, com o nome já preenchido. [Prompt 184](#prompt-184). |
 
 ## Prompts usados
 
@@ -1464,3 +1465,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 183
 
 > por padrão, simulado com capa e cartão resposta deve importar as questões com diagramação em uma coluna
+
+### Prompt 184
+
+> E explica a diferença entre criar um simulado na página de edição da prancheta e um na central de simulados
+
+> Faz sentido deixar separado ou é melhor colocar o simulado só na central?
+
+> Sim (para colocar as duas opções em Nova avaliação e publicar)

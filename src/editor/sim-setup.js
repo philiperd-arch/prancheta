@@ -10,8 +10,9 @@ const shot=()=>{const {source,...d}=S.setup;return JSON.stringify(d);};
 export const setupDirty=()=>Boolean(S.setup)&&shot()!==saved;
 export const leaveSetup=()=>!setupDirty()||confirm('Sair sem salvar as mudanças do simulado?');
 // source: dados de um simulado anterior, para aproveitar as configurações.
-export function startSetup(edit,source=null){
+export function startSetup(edit,source=null,title=''){
  const cat=catalog(),d=source?cloneDraft(source,S.setup?.title||''):draftFrom(edit?S.data:null,'');
+ if(title)d.title=title;
  for(const c of cat.classes){
   const course=nameOf(cat.courses,c.courseId),year=nameOf(cat.years,c.yearId);
   if(c.name&&!d.classes.some(x=>x.className===c.name&&x.course===course&&x.year===year))d.classes.push({className:c.name,course,year,shift:c.shift||guessShift(c.name)||'M',regular:false,recovery:false});

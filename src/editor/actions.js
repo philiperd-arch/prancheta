@@ -31,7 +31,7 @@ import {catalog,catalogAction,importBatch,paintPlanForm,planDraft,plural,savePla
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
-import {docList,docName,importFinalAssessment,newDocumentForm} from './document-list.js';
+import {MANY,docList,docName,importFinalAssessment,newDocumentForm,paintStart} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
 import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
 import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
@@ -148,6 +148,7 @@ export function initActions(){
   }
   if(e.target.id==='create-document'){
    const data=new FormData(e.target);
+   if(data.get('from')===MANY){import('./sim-area.js').then(m=>m.openArea(data.get('title').trim()));return;}
    const next=documentFrom(data.get('from'),data.get('title').trim()||'Nova avaliação',store.data);
    ui.selected=null;ui.preview=false;
    mutate((_,s)=>{s.docs.push(next);s.active=next.id;});
@@ -198,6 +199,7 @@ export function initActions(){
   }
  });
  app.addEventListener('change',async e=>{
+  if(e.target.name==='from'&&e.target.form?.id==='create-document')paintStart(e.target.form);
   if(e.target.id==='import-file'&&e.target.files.length){
    const file=e.target.files[0];
    e.target.value='';
