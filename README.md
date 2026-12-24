@@ -99,16 +99,16 @@ O editor pode ser publicado no GitHub Pages, com as avaliações guardadas no Su
 
 Em **Colaboração → Central de simulados** (ou no ícone da barra da esquerda), com a conta online ligada. Serve para pedir questões para muitas provas de uma vez e usar a mesma questão em várias turmas, sem copiar. **Antes do primeiro uso, rode o `supabase.sql` de novo no Supabase** (veja [PUBLICAR ONLINE.md](PUBLICAR%20ONLINE.md)). O pedido de uma prova só, descrito na seção seguinte, continua como era.
 
-A **Central do simulado** é a página inicial: mostra as sete etapas (planejamento, distribuição, convites, elaboração, revisão, montagem e impressão) com a porcentagem de cada uma, os acessos rápidos e o que precisa de atenção. O menu tem cinco módulos: Avaliações, Simulados, Banco de questões, Cadastros e Correção e relatórios.
+A **Central do simulado** é a página inicial: mostra as sete etapas (planejamento, distribuição, convites, elaboração, revisão, montagem e impressão) com a porcentagem de cada uma e o que precisa de atenção. O menu tem cinco módulos: Avaliações, Simulados, Banco de questões, Cadastros e Correção.
 
 1. **Planejamento:** em **Todos os simulados → Novo simulado**, marque as turmas (prova regular e recuperação), confira o turno, diga quantas questões cada disciplina precisa, o valor de cada questão (opcional), o professor e o prazo. **Aproveitar as configurações de** copia turmas, disciplinas, quantidades, valores e professores de um simulado anterior (sem questões nem prazo). **Distribuir professores pelo cadastro** preenche as disciplinas sem professor pelos vínculos e equilibra a quantidade entre os que dão a mesma disciplina. O turno vem do nome da turma (3**M**1AID, 3**V**1AID) e também fica em Cadastros → Turmas.
 2. **Colaboradores e convites:** mostra quem ainda não foi convidado, não abriu o link, não começou, está fazendo ou já entregou. **Convidar** e **Lembrar** montam a mensagem com o link pessoal; nada é enviado sozinho. **Substituir** passa para outro professor só as solicitações com questão faltando.
 3. **O professor escreve** no link dele: texto à esquerda, prévia igual à da prova no meio e, à direita, as turmas em que a questão pode ser usada. Tudo é salvo sozinho.
-4. **Revisão de questões:** aprove ou devolva com um comentário. Questão aprovada que for editada volta para revisão. **Aproveitar em outras turmas** sugere vínculos para as vagas abertas de provas do mesmo ano, dentro das regras.
+4. **Revisão de questões:** aprove ou devolva com um comentário. Questão aprovada que for editada volta para revisão. **Aproveitar em outras turmas** (escondida) sugere vínculos para as vagas abertas de provas do mesmo ano, dentro das regras.
 5. **Montagem:** monta ou atualiza várias provas de uma vez, verifica e finaliza cada turma quando ela estiver pronta. Na montagem, a digitação é padronizada (espaços repetidos, espaço antes da pontuação e ponto no fim das alternativas quando só algumas têm).
 6. **Impressão:** marque as provas e gere um PDF só, com provas, cartões-resposta separados e gabaritos, organizado por turno, curso, turma ou modalidade. A **conferência do gabarito** aponta questão sem resposta, resposta diferente da questão aprovada, letra repetida demais e quatro respostas iguais seguidas.
 
-**Partes escondidas por enquanto:** o nível (dificuldade) das questões, a **Análise da avaliação** e as **Notas e estatísticas** (com a etapa de resultados). Os dados continuam guardados. Para trazer de volta, troque `false` por `true` em `src/features.js`.
+**Partes escondidas por enquanto:** o nível (dificuldade) das questões, a **Análise da avaliação** e as **Notas e estatísticas** (com a etapa de resultados); no link do professor, o banco de questões, a pontuação, embaralhar alternativas (continua ligado) e duplicar; na Central, **Histórico**, **Relatórios**, **Categorias e conteúdos**, os acessos rápidos e as sugestões **Aproveitar em outras turmas**. Os dados continuam guardados. Para trazer de volta, troque `false` por `true` na linha correspondente de `src/features.js`.
 
 - **Notas e estatísticas** (escondida): usa as notas do corretor do celular (mesma conta): média, acerto por disciplina, por questão, por aluno e por turma, o que os alunos marcaram em cada questão e avisos de possível erro de gabarito. **Baixar planilha** gera o `.csv`. Também funciona com avaliações fora de um simulado.
 
@@ -124,8 +124,8 @@ A **Central do simulado** é a página inicial: mostra as sete etapas (planejame
 - **Matriz:** disciplinas nas linhas e provas nas colunas, com cor, ícone e texto em cada célula. Clique numa célula para ver a questão, trocar o professor ou o prazo, aprovar, substituir, desvincular ou buscar no banco. As outras células com a mesma questão ficam contornadas de roxo e as em conflito, de vermelho.
 - **Avaliação pronta:** só com todas as questões aprovadas e nenhum conflito. Ao **finalizar**, a versão de cada questão fica guardada: editar a questão depois não muda essa avaliação.
 - **Banco de Questões:** questões aprovadas; marque **Liberada aos professores** nas que eles podem reutilizar. As do banco do editor podem ser publicadas ali (menos as que têm circuito, gráfico, subitens ou mais de uma resposta).
-- **Histórico:** quem mudou o quê no simulado; em **Versões**, o texto de cada questão ao longo do tempo.
-- **Relatórios:** planilhas `.csv` de solicitações, avaliações, professores e questões.
+- **Histórico** (escondido): quem mudou o quê no simulado; em **Versões**, o texto de cada questão ao longo do tempo.
+- **Relatórios** (escondidos): planilhas `.csv` de solicitações, avaliações, professores e questões.
 
 ## Solicitar questões a outros professores
 

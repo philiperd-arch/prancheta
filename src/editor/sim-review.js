@@ -4,11 +4,12 @@ import {doubtHtml,filterBar} from './sim-matrix.js';
 import {QUESTION_STATUS,examName,shortExam} from '../linking.js';
 import {KINDS,contentProblems,levelName} from '../question-text.js';
 import {suggestLinks} from '../central.js';
+import {SHOW} from '../features.js';
 
 const TABS=['sent','changes','approved','draft'],LIMIT=60;
 export function reviewView(){
  const v=visible(),tab=S.reviewTab||'sent',all=[...new Map(v.cells.flatMap(c=>c.links.map(x=>[x.question.id,x.question]))).values()],of=s=>all.filter(q=>q.status===s);
- const list=of(tab).sort((a,b)=>String(a.sentAt||a.updatedAt).localeCompare(String(b.sentAt||b.updatedAt))),ids=new Set(all.map(q=>q.id)),tips=suggestLinks(S.m).filter(x=>ids.has(x.question.id));
+ const list=of(tab).sort((a,b)=>String(a.sentAt||a.updatedAt).localeCompare(String(b.sentAt||b.updatedAt))),ids=new Set(all.map(q=>q.id)),tips=SHOW.simTips?suggestLinks(S.m).filter(x=>ids.has(x.question.id)):[];
  const by=new Map();for(const t of tips){if(!by.has(t.question.id))by.set(t.question.id,[]);by.get(t.question.id).push(t.request);}
  return filterBar()+
   (tips.length?'<section class="sa-card"><div class="sa-card-head"><h2>Aproveitar em outras turmas</h2>'+act('link-all','check','Vincular todas ('+tips.length+')','class="primary"')+'</div><p class="hint">Questões prontas que cabem em vagas abertas de outras provas do mesmo ano, dentro das regras de turno e modalidade.</p><ul class="sa-tips">'+[...by].map(([id,l])=>{const q=S.m.ix.questions.get(id);return '<li><b>'+q.code+'</b><span>'+esc(q.discipline)+'</span>'+l.map(r=>act('link-one','plus',esc(shortExam(S.m.ix.exams.get(r.examId))),'data-q="'+id+'" data-r="'+r.id+'" title="Vincular em '+esc(examName(S.m.ix.exams.get(r.examId)))+(r.teacher?' (vaga de '+esc(r.teacher)+')':'')+'"')).join('')+'</li>';}).join('')+'</ul></section>':'')+

@@ -177,6 +177,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 24/12/2026 | 00:56:21 | melhorar a organização automática das questões | `src/pack.js`, `src/organize.js`, `src/render.js`, `src/editor/organize-dialog.js`, `tests/organize.test.js`, `README.md` | Otimizar páginas passou a simular a prova inteira (milhares de arranjos), a contar a sobra de cada coluna e a dividir questões só de texto quando compensa. Em 6 provas de teste (66 páginas): método antigo 58 páginas e 2.034 mm em branco; novo, 50 páginas e 192 mm. [Prompt 179](#prompt-179). |
 | 24/12/2026 | 02:13:21 | proposta em 13 imagens: central do simulado, planejamento, convites, revisão, impressão, resultados e menus | `src/central.js`, `src/editor/sim-*.js`, `src/editor/batch-print.js`, `src/editor/csv.js`, `src/assembly.js`, `src/question-text.js`, `src/cloud.js`, `src/styles.css`, `tests/central.test.js`, `README.md` | Central do simulado com oito etapas e menu em cinco módulos; reaproveitar simulado, valor por disciplina e distribuição de professores; convites e substituição; revisão com sugestão de vínculos; impressão em lote com conferência de gabaritos; notas e estatísticas do corretor. A sombra da folha saiu do PDF, que ficou menor e mais rápido. Não exige rodar o `supabase.sql` de novo. [Prompt 180](#prompt-180). |
 | 24/12/2026 | 12:37:01 | diminuir as funcionalidades no início: sem estatísticas e sem nível das questões | `src/features.js`, `src/question-text.js`, `src/colaborador/`, `src/editor/sim-*.js`, `src/editor/ribbon.js`, `src/editor/commands.js`, `README.md` | Nível das questões, Análise da avaliação, Notas e estatísticas e a etapa de resultados ficaram escondidos. Os dados continuam guardados e `src/features.js` traz as telas de volta. [Prompt 181](#prompt-181). |
+| 24/12/2026 | 12:47:34 | tela do professor e Central mais simples para os primeiros testes | `src/features.js`, `src/colaborador/app.js`, `src/editor/sim-area.js`, `src/editor/sim-hub.js`, `src/editor/sim-review.js`, `README.md` | Escondidos no link do professor: banco, pontuação, embaralhar e duplicar. Na Central: histórico, relatórios, categorias e conteúdos, acessos rápidos e sugestões de vínculo. "Meu progresso" ficou como estava. [Prompt 182](#prompt-182). |
 
 ## Prompts usados
 
@@ -1452,3 +1453,9 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > Quero diminuir a quantidade de funcionalidades no início. Estou pensando em remover a parte de estatísticas e nível das questões
 
 > Sim (para esconder, mantendo os dados guardados, e publicar)
+
+### Prompt 182
+
+> O que mais dá pra remover pra diminuir a complexidade enquanto os professores fazem os primeiros testes?
+
+> Esconda 1 e 2, com exceção de Detalhes de Meu progresso. Detalhes de Meu progresso eu decido depois

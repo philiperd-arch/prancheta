@@ -24,7 +24,7 @@ export function hubView(){
  return '<header class="sa-hub-head"><h2>'+esc(S.data.simulado.title)+'</h2><p>'+esc([joinAnd(uniq(e.map(x=>x.year))),joinAnd(uniq(e.map(x=>x.shift)).sort((a,b)=>'MVNI'.indexOf(a)-'MVNI'.indexOf(b)).map((x,i)=>i?SHIFTS[x].toLowerCase():SHIFTS[x]))].filter(Boolean).join(' · '))+'</p></header>'+
   '<div class="sa-figs">'+fig('file','Avaliações',e.length)+fig('users','Professores',l.filter(t=>t.invite).length)+fig('clipboardCheck','Questões pedidas',S.m.cells.reduce((n,c)=>n+c.wanted,0))+'</div>'+
   '<div class="sa-hub"><section class="sa-card"><h2>Etapas do simulado</h2><ol class="sa-stages">'+list.map(s=>'<li><button type="button" data-sa="go" data-v="'+s.view+'" class="'+s.state+'">'+icon(STAGE_ICON[s.id])+'<span><b>'+s.name+'</b><small>'+(s.state==='done'?'Concluído · ':s.state==='todo'?'Não iniciado · ':'')+s.done+' de '+s.total+' '+s.unit+'</small></span><i class="sa-bar"><b style="width:'+s.value+'%"></b></i><em>'+s.value+'%</em></button></li>').join('')+'</ol></section>'+
-  '<div class="sa-hub-side"><section class="sa-card"><h2>Acessos rápidos</h2><div class="sa-links">'+QUICK.map(([v,ic,n])=>act('go',ic,n,'data-v="'+v+'"')).join('')+'</div></section>'+attention()+'</div></div>';
+  '<div class="sa-hub-side">'+(SHOW.simQuick?'<section class="sa-card"><h2>Acessos rápidos</h2><div class="sa-links">'+QUICK.map(([v,ic,n])=>act('go',ic,n,'data-v="'+v+'"')).join('')+'</div></section>':'')+attention()+'</div></div>';
 }
 // ---------- Colaboradores e convites ----------
 const GROUPS=[['all','Todos'],['unsent','Falta convidar'],['sent','Ainda não abriram'],['opened','Não começaram'],['started','Em andamento'],['done','Entregaram tudo']];
