@@ -1,8 +1,9 @@
 // Organizar para economizar espaço.
 import {button,dialog,doc,store,ui} from './core.js';
 import {block,clone} from '../models.js';
-import {categoryDot,esc,measureLayout,optionColumns,paginate} from '../render.js';
-import {applyVariant,bestCategoryOrder,chooseVariants,movableGroups,planOrder,swapGroups,variantsFor} from '../organize.js';
+import {categoryDot,esc,measureItems,optionColumns,paginate} from '../render.js';
+import {applyPlan,applyVariant,sectionsOf,variantsFor} from '../organize.js';
+import {COST,search,textOnly} from '../pack.js';
 import {mutate} from './sheet.js';
 import {paintStatus} from './account.js';
 import {categoryById} from './categories.js';
@@ -22,10 +23,11 @@ function categoryOrderField(){
 export function organizeForm(){
  const hasDraft=doc().items.some(i=>i.type==='draft');
  const check=(name,text,on=true)=>'<label class="check-field"><input type="checkbox" name="'+name+'"'+(on?' checked':'')+'><span>'+text+'</span></label>';
- return '<form id="organize-form"><p class="hint">Procura a arrumação que deixa menos espaço em branco: muda a ordem das questões e, se permitido, as colunas das alternativas e o tamanho das imagens. Cada tentativa é montada na folha de verdade, por isso leva alguns segundos. Quebras de página e títulos do início continuam no lugar, e textos de apoio continuam junto da questão que vem depois deles. A nova arrumação só é aplicada se não aumentar o número de páginas. Dá para desfazer.</p>'+
+ return '<form id="organize-form"><p class="hint">Procura a arrumação que deixa menos espaço em branco: testa milhares de ordens das questões e, se permitido, muda as colunas das alternativas, o tamanho das imagens e divide questões. As melhores são conferidas na folha de verdade. Quebras de página e títulos do início continuam no lugar, e textos de apoio continuam junto da questão que vem depois deles. A nova arrumação só é aplicada se não aumentar o número de páginas. Dá para desfazer.</p>'+
   categoryOrderField()+
   '<fieldset class="org-options"><legend>O que pode mudar</legend>'+
   check('adjust','Colunas das alternativas (1, 2 ou 4, quando o texto for curto) e imagens do enunciado até 70% do tamanho')+
+  check('split','Dividir entre colunas ou páginas questões que só têm texto, quando isso economizar espaço (desativa nelas o “Inteira na mesma página”)')+
   check('fill','Sobra no fim de cada página: mais linhas de resposta na última discursiva da página')+
   check('draft','Sobra na última página: bloco de Rascunho'+(hasDraft?' (substitui os rascunhos atuais)':''))+
   '</fieldset>'+
@@ -39,100 +41,60 @@ export async function organizeQuestions(form){
  const status=form.querySelector('[role="status"]'),submit=form.querySelector('button.primary');
  const box=form.querySelector('.org-progress');
  const progress=(text,frac)=>{box.hidden=false;box.querySelector('span').textContent=text;box.querySelector('i').style.width=Math.round(Math.min(1,frac)*100)+'%';};
- const opts={draft:form.draft?.checked,adjust:form.adjust?.checked,fill:form.fill?.checked,auto:form.autoOrder?.checked};
+ const opts={draft:form.draft?.checked,adjust:form.adjust?.checked,fill:form.fill?.checked,split:form.split?.checked,auto:form.autoOrder?.checked};
  submit.disabled=true;status.textContent='';
  try{
   const d=clone(doc()),t=templateOf(d);
   const base={...d,items:d.items.filter(i=>i.type!=='draft')};
   const scratch=document.createElement('div');
-  // Monta na folha de verdade: páginas, espaço livre de cada uma e em que página ficou cada item.
+  // Monta na folha de verdade: páginas, espaço em branco e em que página ficou cada item.
   const real=async items=>{
    const r=await paginate({...base,items},store.data,t,scratch,null);
-   const pageOf=new Map();
-   [...scratch.querySelectorAll('.sheet')].forEach((s,i)=>s.querySelectorAll('[data-item]').forEach(el=>{if(!pageOf.has(el.dataset.item))pageOf.set(el.dataset.item,i);}));
-   return {...r,pageOf,blank:r.free.slice(0,-1).reduce((a,b)=>a+b,0)};
+   const pageOf=new Map(),pieces=new Map();
+   [...scratch.querySelectorAll('.sheet')].forEach((s,i)=>s.querySelectorAll('[data-item]').forEach(el=>{const id=el.dataset.item;if(!pageOf.has(id))pageOf.set(id,i);pieces.set(id,(pieces.get(id)||0)+1);}));
+   return {...r,pageOf,divided:[...pieces].filter(([,n])=>n>1).map(([id])=>id),blank:r.waste.reduce((a,b)=>a+b,0)};
   };
-  const betterReal=(a,b)=>a.count<b.count||(a.count===b.count&&a.blank<b.blank-1);
-  progress('Medindo as questões…',.03);
+  progress('Medindo as questões…',.05);
   const before=await real(d.items);
   const plainBefore=await real(base.items);
-  const layout=await measureLayout(base,store.data,t);
-  const heights=layout.heights;
-  // 1) Variantes de cada questão (colunas das alternativas, tamanho das imagens), medidas de uma vez.
-  const variants=new Map();
-  if(opts.adjust){
-   const clones=[];
-   for(const q of base.items){
-    if(q.kind!=='question')continue;
-    const list=variantsFor(q,{currentCols:q.options?.length?optionColumns(q):1});
-    if(list.length<2)continue;
-    list.forEach((v,i)=>{if(i)clones.push({...applyVariant(q,v),id:q.id+'§'+i});});
-    variants.set(q.id,list);
-   }
-   if(clones.length){
-    progress('Medindo as variações (colunas e imagens)…',.08);
-    const m=await measureLayout({...base,items:clones},store.data,t);
-    for(const [id,list] of variants)list.forEach((v,i)=>{v.height=i?m.heights.get(id+'§'+i):heights.get(id);});
-   }
+  // 1) Mede cada questão, com as variações permitidas (colunas das alternativas, tamanho das imagens).
+  const variants=new Map(),clones=[];
+  for(const q of base.items){
+   if(q.kind!=='question')continue;
+   const cols=q.options?.length?optionColumns(q):1;
+   const list=opts.adjust?variantsFor(q,{currentCols:cols}):[{cols,scale:1,changed:false}];
+   list.forEach((v,i)=>{if(i)clones.push({...applyVariant(q,v),id:q.id+'§'+i});});
+   variants.set(q.id,list);
   }
-  // 2) Pela estimativa: ordem das categorias + variantes; guarda as melhores combinações.
-  progress('Procurando a melhor combinação…',.15);
+  const {page,specs}=await measureItems(base,store.data,t,[...base.items.filter(i=>i.type!=='break'),...clones]);
+  const spec=it=>it.type==='answer-card'?{...specs.get(it.id),type:'card'}:specs.get(it.id);
+  // 2) Simula milhares de arranjos e fica com os melhores.
+  const sections=sectionsOf(base.items);
+  const model={page,sections:sections.map(s=>({lead:s.lead.map(spec),tail:s.tail.map(spec),groups:s.groups.map(({q,before,category})=>({
+   key:q.id,category,before:before.map(b=>({...spec(b),glue:true})),
+   variants:variants.get(q.id).map((v,i)=>({item:i?specs.get(q.id+'§'+i):spec(q),price:(i&&v.scale===1?COST.columns:0)+(1-v.scale)/.15*COST.image})),
+   split:!q.layout?.keepTogether?'always':opts.split&&textOnly(q)&&specs.get(q.id).splits.length?'maybe':'never'
+  }))}))};
   const manual=[...form.querySelectorAll('.cat-order li')].map(li=>li.dataset.cat);
-  let categoryOrder=opts.auto?bestCategoryOrder(base.items,layout,heights):manual;
-  let chosen=variants.size?chooseVariants(base.items,layout,heights,variants,{categoryOrder}):{pick:new Map(),found:[],heights};
-  if(opts.auto&&variants.size){
-   const again=bestCategoryOrder(base.items,layout,chosen.heights);
-   if(again.join('|')!==categoryOrder.join('|')){categoryOrder=again;chosen=chooseVariants(base.items,layout,heights,variants,{categoryOrder});}
+  const found=await search(model,{order:manual,auto:Boolean(opts.auto),ms:Math.min(6000,1500+base.items.length*60),
+   tick:(f,n)=>progress('Testando arranjos… ('+n.toLocaleString('pt-BR')+')',.1+.7*f)});
+  // 3) Confere os melhores na folha de verdade.
+  const variantOf=(q,i)=>i?applyVariant(q,variants.get(q.id)[i]):q;
+  const sign=items=>items.map(i=>i.id+':'+(i.layout?.columns??'')+':'+(i.layout?.keepTogether?1:0)+':'+(i.statement||[]).map(b=>b.widthPercent??'').join(',')).join('|');
+  const total=(r,extra)=>r.count*COST.page+r.blank+extra;
+  const runs=base.items.filter(i=>i.kind==='question').map(i=>i.categoryId||'').filter((c,i,a)=>i===0||c!==a[i-1]);
+  const mixed=runs.length>new Set(runs).size;
+  // A arrumação atual só perde se a nova for melhor (a não ser que ela misture categorias).
+  let best=mixed?null:{items:base.items,r:plainBefore,cost:total(plainBefore,0)-1},categoryOrder=manual,tested=0;
+  if(!mixed&&!opts.auto&&runs.join('|')!==manual.join('|'))best=null;
+  for(const f of found.best){
+   const items=applyPlan(sections,f.plan,variantOf),r=await real(items),c=total(r,f.cost-f.result.pages*COST.page-f.result.waste);
+   progress('Conferindo na folha… ('+(++tested)+' de '+found.best.length+')',.8+.05*tested/found.best.length);
+   if(!best||c<best.cost){best={items,r,cost:c};categoryOrder=f.order;}
   }
-  const withPick=pick=>base.items.map(it=>{const i=pick.get(it.id);return i?applyVariant(it,variants.get(it.id)[i]):it;});
-  const build=pick=>{const h=new Map(heights);for(const [id,i] of pick)if(i)h.set(id,variants.get(id)[i].height);return planOrder(withPick(pick),{...layout,categoryOrder},h);};
-  const runs=list=>list.filter(i=>i.kind==='question').map(i=>i.categoryId||'').filter((c,i,a)=>i===0||c!==a[i-1]);
-  const mixed=runs(base.items).length>new Set(runs(base.items)).size;
-  const sign=items=>items.map(i=>i.id+':'+(i.layout?.columns??'')+':'+(i.statement||[]).map(b=>b.widthPercent??'').join(',')).join('|');
-  const candidates=[...(mixed?[]:[base.items]),build(new Map()),...chosen.found.map(f=>build(f.pick)),build(chosen.pick)];
-  const seen=new Set();
-  let best=null,tries=0;
-  for(const items of candidates){
-   const s=sign(items);if(seen.has(s))continue;seen.add(s);
-   const r=await real(items);tries++;
-   if(!best||betterReal(r,best.r))best={items,r};
-   progress('Conferindo na folha montada… ('+tries+')',.2+.1*tries/candidates.length);
-  }
-  // 3) Na folha de verdade: troca e move questões da mesma categoria (e seção), preferindo questões
-  //    em páginas diferentes, e fica com o que deixa menos espaço em branco.
-  const budget=12000,t0=performance.now();
-  let misses=0;
-  while(performance.now()-t0<budget&&misses<250&&best.r.blank>2){
-   const groups=movableGroups(best.items);
-   const pairs=[];
-   for(let a=0;a<groups.length;a++)for(let b=a+1;b<groups.length;b++){
-    const A=groups[a],B=groups[b];
-    if(A.section!==B.section||A.category!==B.category)continue;
-    const pa=best.r.pageOf.get(best.items[A.end].id),pb=best.r.pageOf.get(best.items[B.end].id);
-    pairs.push({A,B,far:pa!==pb});
-   }
-   const pool=pairs.filter(p=>p.far).length?pairs.filter(p=>p.far):pairs;
-   const varIds=[...variants.keys()];
-   if(!pool.length&&!varIds.length)break;
-   let items;
-   // Às vezes troca a variante (colunas/imagem) de uma questão, já na folha de verdade.
-   if(varIds.length&&(!pool.length||Math.random()<.35)){
-    const id=varIds[Math.floor(Math.random()*varIds.length)],list=variants.get(id);
-    const v=list[Math.floor(Math.random()*list.length)],orig=base.items.find(x=>x.id===id);
-    items=best.items.map(it=>it.id===id?applyVariant(orig,v):it);
-   }else{
-   const {A,B}=pool[Math.floor(Math.random()*pool.length)];
-   if(Math.random()<.5)items=swapGroups(best.items,A,B);
-   else{ // move B para logo antes de A
-    const moving=best.items.slice(B.start,B.end+1),rest=[...best.items.slice(0,B.start),...best.items.slice(B.end+1)];
-    items=[...rest.slice(0,A.start),...moving,...rest.slice(A.start)];
-   }
-   }
-   const s=sign(items);if(seen.has(s)){misses++;continue;}seen.add(s);
-   const r=await real(items);tries++;
-   if(betterReal(r,best.r)){best={items,r};misses=0;}else misses++;
-   progress('Testando arranjos na folha… ('+tries+' tentativas)',.3+.5*(performance.now()-t0)/budget);
-  }
+  // Não deixa liberada para divisão uma questão que acabou inteira.
+  {const orig=new Map(base.items.map(i=>[i.id,i])),whole=new Set(best.r.divided);
+   best.items=best.items.map(it=>it.kind==='question'&&!it.layout?.keepTogether&&orig.get(it.id)?.layout?.keepTogether&&!whole.has(it.id)?{...it,layout:{...it.layout,keepTogether:true}}:it);}
   if(best.r.count>plainBefore.count){
    status.textContent='Não achei uma arrumação sem aumentar o número de páginas. Nada foi alterado.';box.hidden=true;submit.disabled=false;return;
   }
@@ -150,8 +112,8 @@ export async function organizeQuestions(form){
     if(!target)continue;
     const lines=target.responseLines??3;
     if(!lineCache.has(target.id)){
-     const m=await measureLayout({...base,items:[{...target,id:'a'},{...target,id:'b',responseLines:lines+5}]},store.data,t);
-     lineCache.set(target.id,(m.heights.get('b')-m.heights.get('a'))/5/(96/25.4));
+     const m=(await measureItems(base,store.data,t,[{...target,id:'a'},{...target,id:'b',responseLines:lines+5}])).specs;
+     lineCache.set(target.id,(m.get('b').h-m.get('a').h)/5);
     }
     const lineMM=lineCache.get(target.id);
     if(!(lineMM>0))continue;
@@ -182,13 +144,14 @@ export async function organizeQuestions(form){
    if((o.layout?.columns??null)!==(it.layout?.columns??null))colChanges++;
    if((o.statement||[]).some((b,k)=>b.type==='image'&&b.widthPercent!==it.statement[k]?.widthPercent))imgChanges++;
   }
+  const numbers=[];{let n=0;const cut=new Set(cur.divided);for(const it of items)if(it.kind==='question'){n++;if(cut.has(it.id))numbers.push(n);}}
   const orderNote=opts.auto&&categoryOrder.length>1?' Ordem das categorias: '+categoryOrder.map(id=>categoryById(d,id)?.name||'Sem categoria').join(' → ')+'.':'';
-  const parts=[colChanges?colChanges+(colChanges===1?' questão com as alternativas em outra quantidade de colunas':' questões com as alternativas em outra quantidade de colunas'):'',imgChanges?imgChanges+(imgChanges===1?' imagem reduzida':' imagens reduzidas'):'',extraLines?'+'+extraLines+(extraLines===1?' linha de resposta':' linhas de resposta'):''].filter(Boolean);
+  const parts=[colChanges?colChanges+(colChanges===1?' questão com as alternativas em outra quantidade de colunas':' questões com as alternativas em outra quantidade de colunas'):'',imgChanges?imgChanges+(imgChanges===1?' imagem reduzida':' imagens reduzidas'):'',numbers.length?(numbers.length===1?'questão dividida: ':'questões divididas: ')+numbers.join(', '):'',extraLines?'+'+extraLines+(extraLines===1?' linha de resposta':' linhas de resposta'):''].filter(Boolean);
   ui.selected=null;
   mutate(doc=>{doc.items=items;});
   dialog.close();
   const pages=n=>n+' '+(n===1?'página':'páginas');
-  ui.notice='Questões organizadas: '+pages(before.count)+' → '+pages(cur.count)+', '+Math.round(cur.blank)+' mm em branco antes do fim (eram '+Math.round(plainBefore.blank)+').'+(parts.length?' Ajustes: '+parts.join(', ')+'.':'')+orderNote+draftNote+' Use Desfazer para voltar.';
+  ui.notice='Questões organizadas: '+pages(before.count)+' → '+pages(cur.count)+', '+Math.round(cur.blank)+' mm em branco no meio da prova (eram '+Math.round(plainBefore.blank)+').'+(parts.length?' Ajustes: '+parts.join(', ')+'.':'')+orderNote+draftNote+' Use Desfazer para voltar.';
   paintStatus();
  }catch(error){
   status.textContent='Não foi possível organizar: '+error.message;box.hidden=true;submit.disabled=false;

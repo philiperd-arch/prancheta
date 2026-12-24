@@ -1,84 +1,95 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planOrder,sameOrder} from '../src/organize.js';
+import {applyPlan,applyVariant,sectionsOf,variantsFor} from '../src/organize.js';
+import {goodStop,search,simulate,textOnly} from '../src/pack.js';
 
-const q=(id,extra={})=>({id,kind:'question',type:'essay',...extra});
-const b=(id,type='text')=>({id,kind:'block',type});
-const H=obj=>new Map(Object.entries(obj));
-const ids=list=>list.map(i=>i.id).join(' ');
+const page=(cols=1,extra={})=>({first:100,cap:100,cols,gap:0,...extra});
+const box=(h,extra={})=>({h,mg:0,mgq:0,q:true,...extra});
+const group=(key,h,extra={})=>({key,category:extra.category||'',before:extra.before||[],variants:extra.variants||[{item:box(h,extra.item),price:0}],split:extra.split||'never'});
+const run=(groups,options={},pg=page())=>search({page:pg,sections:[{lead:options.lead||[],groups,tail:[]}]},{ms:150,...options});
+const keys=r=>r.best[0].plan[0].map(x=>x.key).join(' ');
 
-test('preenche cada página e mantém a ordem quando possível',()=>{
- // Página de 100: na ordem original, 60+50 não cabem e sobram 40 na primeira página.
- const items=[q('a'),q('b'),q('c'),q('d')];
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:60,b:50,c:40,d:50}));
- assert.equal(ids(order),'a c b d');
+test('simulação: conta a sobra de cada coluna, e não só a da mais comprida',()=>{
+ // Duas colunas: a primeira para em 40 (60 não cabe com 70), a segunda leva 70; a próxima abre outra folha.
+ const r=simulate([box(40),box(70),box(50)],page(2));
+ assert.equal(r.pages,2);
+ assert.equal(Math.round(r.waste),(60+30)/2);
 });
-test('não mexe quando a ordem já é a melhor',()=>{
- const items=[q('a'),q('b'),q('c')];
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:50,b:50,c:30}));
- assert.ok(sameOrder(order,items));
+test('simulação: sobra depois do último item e antes de uma quebra pedida não conta',()=>{
+ const r=simulate([box(40),{type:'break'},box(30)],page());
+ assert.equal(r.pages,2);assert.equal(r.waste,0);
 });
-test('respeita quebras de página, títulos iniciais e blocos grudados',()=>{
- const items=[b('t','title'),q('a'),b('txt'),q('b'),q('c'),b('br','break'),q('d'),q('e')];
- const order=planOrder(items,{capacity:100,firstCapacity:90,columns:1},H({t:10,a:50,txt:10,b:40,c:30,d:70,e:40}));
- // primeira página: 90-10(título)=80 → a(50)+c(30) completa; texto segue grudado em b
- assert.equal(ids(order),'t a c txt b br d e');
+test('simulação: entre questões vale metade do espaçamento, e nada no fim da coluna',()=>{
+ const q=()=>box(48,{mg:8,mgq:4});
+ assert.equal(simulate([q(),q()],page(1,{gap:8})).pages,1);
+ assert.equal(simulate([{...q(),q:false},q()],page(1,{gap:8})).pages,2);
 });
-test('retira rascunhos do planejamento',()=>{
- const items=[q('a'),b('r','draft'),q('b')];
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:40,b:40}));
- assert.equal(ids(order),'a b');
+test('simulação: cartão-resposta ocupa a folha dele e o verso em branco',()=>{
+ const r=simulate([{...box(90,{q:false}),type:'card'},box(50)],page());
+ assert.equal(r.pages,3);assert.equal(r.waste,0);
 });
-test('questão maior que a página vai sozinha',()=>{
- const items=[q('a'),q('b')];
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a:150,b:30}));
- assert.equal(ids(order),'b a');
-});
-test('não mistura categorias e as mantém juntas na ordem em que aparecem',()=>{
- const items=[q('m1',{categoryId:'mat'}),q('f1',{categoryId:'fis'}),q('m2',{categoryId:'mat'}),q('f2',{categoryId:'fis'}),q('m3',{categoryId:'mat'})];
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({m1:60,m2:50,m3:40,f1:70,f2:30}));
- const cats=order.map(i=>i.categoryId);
- // todas as de matemática primeiro, depois física
- assert.deepEqual(cats,['mat','mat','mat','fis','fis']);
- // matemática: 60+40 completam a 1ª página; m2 (50) abre a 2ª e sobra 50,
- // onde cabe f2 (30) — f1 (70) vai para a 3ª
- assert.equal(ids(order),'m1 m3 m2 f2 f1');
-});
-test('uma categoria continua na página onde a anterior terminou',()=>{
- const items=[q('a1',{categoryId:'a'}),q('b1',{categoryId:'b'}),q('b2',{categoryId:'b'})];
- // a1 ocupa 40; sobram 60: b2 (55) cabe ali, b1 (80) vai para a página seguinte
- const order=planOrder(items,{capacity:100,firstCapacity:100,columns:1},H({a1:40,b1:80,b2:55}));
- assert.equal(ids(order),'a1 b2 b1');
+test('simulação: só divide quem pode, no ponto que mais preenche',()=>{
+ const splits=[[30,40],[45,25]];
+ const inteira=simulate([box(50),box(70,{splits})],page());
+ assert.equal(inteira.pages,2);assert.equal(inteira.waste,50);
+ const dividida=simulate([box(50),box(70,{splits,can:true})],page());
+ assert.equal(dividida.waste,5);assert.equal(dividida.pageSplits,1);
+ assert.equal(simulate([box(50),box(70,{splits,can:true})],page(2)).colSplits,1);
+ // Maior que a folha: divide mesmo sem permissão, para não cortar conteúdo.
+ assert.equal(simulate([box(130,{splits:[[80,50]]})],page()).over,0);
 });
 
-test('organizar: ordem das categorias escolhida, sem misturar categorias',()=>{
- const q=(id,c)=>({id,kind:'question',categoryId:c});
- const items=[q('a1','A'),q('b1','B'),q('a2','A'),q('c1',''),q('b2','B')];
- const heights=new Map(items.map(i=>[i.id,30]));
- const ids=o=>planOrder(items,{capacity:100,firstCapacity:100,columns:1,categoryOrder:o},heights).map(i=>i.id);
- assert.deepEqual(ids(undefined),['a1','a2','b1','b2','c1']);
- const order=ids(['B','','A']);
- assert.deepEqual(order.map(id=>id[0]),['b','b','c','a','a']);
+test('busca: preenche as páginas e mantém a ordem quando ela já é a melhor',async()=>{
+ const r=await run([group('a',60),group('b',50),group('c',40),group('d',50)]);
+ assert.equal(r.best[0].result.pages,2);assert.equal(Math.round(r.best[0].result.waste),0);
+ assert.equal(keys(await run([group('a',50),group('b',50),group('c',30)])),'a b c');
+});
+test('busca: não mistura categorias e respeita a ordem escolhida',async()=>{
+ const g=()=>[group('m1',60,{category:'mat'}),group('f1',70,{category:'fis'}),group('m2',50,{category:'mat'}),group('f2',30,{category:'fis'}),group('m3',40,{category:'mat'})];
+ const livre=(await run(g(),{order:['mat','fis']})).best[0].plan[0].map(x=>x.key[0]).join('');
+ assert.ok(['mmmff','ffmmm'].includes(livre),livre);
+ const fixa=(await run(g(),{order:['fis','mat'],auto:false})).best[0].plan[0].map(x=>x.key[0]).join('');
+ assert.equal(fixa,'ffmmm');
+});
+test('busca: escolhe a ordem das categorias que ocupa menos folhas',async()=>{
+ const r=await run([group('a',70,{category:'A'}),group('b',40,{category:'B'}),group('c',30,{category:'C'}),group('d',60,{category:'D'})],{order:['A','B','C','D']});
+ assert.equal(r.best[0].result.pages,2);
+});
+test('busca: usa a variação que faz caber e só divide quando compensa',async()=>{
+ const v=await run([group('a',60),group('b',50,{variants:[{item:box(50),price:0},{item:box(40),price:.6}]})]);
+ assert.equal(v.best[0].result.pages,1);assert.equal(v.best[0].plan[0].find(x=>x.key==='b').variant,1);
+ const splits=[[40,30]];
+ const sim=await run([group('a',60),group('b',70,{item:{splits},split:'maybe'}),group('c',70)]);
+ assert.equal(sim.best[0].plan[0].find(x=>x.key==='b').cut,true);
+ const nao=await run([group('a',50),group('b',50,{item:{splits:[[25,25]]},split:'maybe'})]);
+ assert.equal(nao.best[0].plan[0].find(x=>x.key==='b').cut,false);
 });
 
-test('organizar: escolhe sozinho a ordem das categorias que ocupa menos espaço',async()=>{
- const {bestCategoryOrder}=await import('../src/organize.js');
- const q=(id,c)=>({id,kind:'question',categoryId:c});
- // Página de 100. Na ordem A, B, C: A=70 deixa 30 sobrando (B=40 não cabe) → 3 páginas.
- // Pondo C (30) logo depois de A, a primeira página fecha em 100 → 2 páginas.
- const items=[q('a','A'),q('b','B'),q('c','C')];
- const heights=new Map([['a',70],['b',40],['c',30]]);
- const layout={capacity:100,firstCapacity:100,columns:1};
- const order=bestCategoryOrder(items,layout,heights);
- const planned=planOrder(items,{...layout,categoryOrder:order},heights).map(i=>i.id).join('');
- assert.equal(planned,'acb');
- assert.deepEqual(order,['A','C','B']);
- // Já compacta: mantém a ordem atual.
- assert.deepEqual(bestCategoryOrder([q('x','X'),q('y','Y')],layout,new Map([['x',50],['y',50]])),['X','Y']);
+test('seções: quebras, títulos do começo, textos de apoio e rascunho',()=>{
+ const q=(id,k=true)=>({id,kind:'question',layout:{keepTogether:k}}),b=(id,type='text')=>({id,kind:'block',type});
+ const s=sectionsOf([b('t','title'),q('a'),b('apoio'),q('b'),b('fim'),b('r','draft'),b('br','break'),q('c')]);
+ assert.equal(s.length,2);assert.deepEqual(s[0].lead.map(x=>x.id),['t']);assert.deepEqual(s[0].tail.map(x=>x.id),['fim']);
+ const items=applyPlan(s,[[{key:'b',cut:true},{key:'a',cut:false}],[{key:'c'}]]);
+ assert.equal(items.map(x=>x.id).join(' '),'t apoio b a fim br c');
+ assert.equal(items[2].layout.keepTogether,false);assert.equal(items[3].layout.keepTogether,true);
 });
-
-test('organizar: variantes de colunas e imagens, escolha pela estimativa e troca de grupos',async()=>{
- const {variantsFor,applyVariant,chooseVariants,movableGroups,swapGroups}=await import('../src/organize.js');
+test('só texto: imagem, tabela ou linhas de resposta impedem a divisão',()=>{
+ const t=(content='x')=>({type:'text',content}),o={content:[t()]};
+ const q=x=>({kind:'question',statement:[t()],options:[o,o],...x});
+ assert.equal(textOnly(q()),true);
+ assert.equal(textOnly(q({statement:[t(),{type:'image'}]})),false);
+ assert.equal(textOnly(q({statement:[t('<table></table>')]})),false);
+ assert.equal(textOnly(q({options:[{content:[{type:'image'}]}]})),false);
+ assert.equal(textOnly(q({options:[]})),false);
+});
+test('pontos de divisão: nunca sobra uma alternativa sozinha',()=>{
+ const q={statement:[{content:'curto'}],options:[1,2,3,4,5]};
+ const stops=(q,cols)=>[1,2,3,4,5].filter(s=>goodStop(q,0,s,6,cols));
+ assert.deepEqual(stops(q,1),[3,4]);
+ assert.deepEqual(stops(q,2),[]);
+ assert.deepEqual(stops({...q,statement:[{content:'x'.repeat(200)}]},1),[1,3,4]);
+});
+test('variações de colunas e imagens',()=>{
  const opt=t=>({content:[{type:'text',content:t}]});
  const short={id:'s',kind:'question',type:'multiple_choice',options:['1 V','2 V','3 V','4 V'].map(opt),statement:[{type:'text',content:'?'}]};
  const long={id:'l',kind:'question',type:'multiple_choice',options:['texto bem comprido que não cabe em duas colunas sem quebrar várias vezes','b'].map(opt),statement:[{type:'image',widthPercent:80}]};
@@ -87,15 +98,4 @@ test('organizar: variantes de colunas e imagens, escolha pela estimativa e troca
  assert.deepEqual(lv.map(v=>[v.cols,v.scale]),[[1,1],[1,.85],[1,.7]]);
  assert.equal(applyVariant(long,lv[2]).statement[0].widthPercent,56);
  assert.equal(applyVariant(short,variantsFor(short)[1]).layout.columns,2);
- // Página de 100: a=60 e b=50 não cabem juntas; com b em 2 colunas (40), cabem numa página só.
- const items=[{id:'a',kind:'question'},{id:'b',kind:'question'}];
- const heights=new Map([['a',60],['b',50]]);
- const variants=new Map([['b',[{height:50},{height:40}]]]);
- const r=chooseVariants(items,{capacity:100,firstCapacity:100,columns:1},heights,variants);
- assert.equal(r.pick.get('b'),1);assert.equal(r.score[0],1);
- // Grupos: o texto de apoio anda junto com a questão seguinte; título do início fica fixo.
- const list=[{id:'t',type:'title'},{id:'q1',kind:'question',categoryId:'A'},{id:'apoio',type:'text'},{id:'q2',kind:'question',categoryId:'A'}];
- const g=movableGroups(list);
- assert.deepEqual(g.map(x=>[x.start,x.end]),[[1,1],[2,3]]);
- assert.deepEqual(swapGroups(list,g[0],g[1]).map(x=>x.id),['t','apoio','q2','q1']);
 });

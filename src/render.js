@@ -1,3 +1,4 @@
+import {goodStop} from './pack.js';
 import {CORNER_IDS,arucoSvg} from './cardcode.js';
 import {cardPlan} from './card-layout.js';
 import DOMPurify from 'dompurify';
@@ -264,40 +265,61 @@ function freeBelowIn(column,body){
  }
  return Math.max(0,limit-bottom);
 }
-// Mede a altura de cada item e a área útil das páginas, para organizar as questões.
-export async function measureLayout(doc,state,t){
+// Espaço em branco de uma folha antes do fim do conteúdo, em mm de folha inteira: uma coluna de duas vale
+// metade. end: a folha termina uma seção, e a sobra depois do último item não conta.
+function wasteIn(body,end){
+ const blocks=[...body.children];
+ let total=0;
+ blocks.forEach((block,i)=>{
+  const last=i===blocks.length-1;
+  if(!block.classList.contains('paper-row')){
+   if(last&&!end)total+=freeBelow(body);
+   return;
+  }
+  const columns=[...block.children],used=columns.findLastIndex(c=>c.querySelector('.sheet-item'));
+  const bottom=last?body.getBoundingClientRect().bottom:block.getBoundingClientRect().bottom;
+  columns.forEach((c,k)=>{
+   if(last&&end&&k>=used)return;
+   const item=c.lastElementChild,to=item?item.getBoundingClientRect().bottom:c.getBoundingClientRect().top;
+   total+=Math.max(0,bottom-to)/columns.length;
+  });
+ });
+ if(!blocks.length&&!end)total=body.clientHeight;
+ return total/PX_PER_MM;
+}
+// Mede os itens e a área útil das páginas (em mm), para simular a paginação ao organizar as questões.
+// Mede também cada ponto em que uma questão pode ser dividida.
+export async function measureItems(doc,state,t,items){
  t={...t,categories:doc.categories||[],doc};
  const zone=document.createElement('div');
  zone.className='measure';
  document.body.append(zone);
  try{
-  const columnCount=clamp(doc.columns??t.columns??1,1,3);
+  const cols=clamp(doc.columns??t.columns??1,1,3);
   const first=page(doc,state,t,1,true),other=page(doc,state,t,2,false);
   zone.append(first,other);
-  const capacity=other.querySelector('.paper-body').clientHeight;
-  const firstCapacity=first.querySelector('.paper-body').clientHeight;
+  const cap=other.querySelector('.paper-body').clientHeight/PX_PER_MM,firstCap=first.querySelector('.paper-body').clientHeight/PX_PER_MM;
   const body=other.querySelector('.paper-body');
   const row=document.createElement('div');row.className='paper-row';
-  row.style.gridTemplateColumns='repeat('+columnCount+', minmax(0,1fr))';
-  const column=document.createElement('div');column.className='paper-column';
-  row.append(column);
-  for(let i=1;i<columnCount;i++){const c=document.createElement('div');c.className='paper-column';row.append(c);}
+  row.style.gridTemplateColumns='repeat('+cols+', minmax(0,1fr))';
+  const columns=Array.from({length:cols},()=>{const c=document.createElement('div');c.className='paper-column';row.append(c);return c;});
   body.append(row);
-  const heights=new Map();
-  let number=0;
-  for(const item of doc.items){
-   if(item.kind==='question')number++;
-   if(['break','draft'].includes(item.type))continue;
-   const spanning=item.layout?.span??(item.type==='title');
-   const el=itemElement(item,state,t,number,null);
-   (spanning?body:column).append(el);
-   await ready(el);
-   const style=getComputedStyle(el);
-   // Entre duas questões a margem é a metade; usa a maior para não estourar a página.
-   heights.set(item.id,Math.ceil(el.getBoundingClientRect().height+(parseFloat(style.marginBottom)||0)));
-   el.remove();
-  }
-  return {capacity,firstCapacity,columns:columnCount,heights};
+  const holder=()=>{const div=document.createElement('div');return div;},wide=holder(),narrow=holder();
+  body.append(wide);columns[0].append(narrow);
+  const put=(item,span,start,end)=>{const el=itemElement(item,state,t,1,null,start,end),box=holder();box.append(el);(span?wide:narrow).append(box);return el;};
+  const jobs=items.map(item=>{
+   const span=Boolean(item.layout?.span??(item.type==='title')),el=put(item,span),parts=Number(el.dataset.parts)||0;
+   const splits=[];
+   if(parts>1&&item.kind==='question')for(let stop=1;stop<parts;stop++)if(goodStop(item,0,stop,parts,item.options?.length?optionColumns(item):1))splits.push([put(item,span,0,stop),put(item,span,stop)]);
+   return {item,span,el,splits};
+  });
+  await ready(zone);
+  const mm=el=>el.getBoundingClientRect().height/PX_PER_MM;
+  const gap=t.gap;
+  return {page:{first:firstCap,cap,cols,gap},specs:new Map(jobs.map(({item,span,el,splits})=>{
+   const spacing=item.layout?.spacing!=null?clamp(item.layout.spacing,0,40):null;
+   return [item.id,{h:mm(el),mg:spacing??gap,mgq:spacing??gap/2,q:item.kind==='question',span,title:['title','subtitle'].includes(item.type),splits:splits.map(([a,b])=>[mm(a),mm(b)])}];
+  }))};
  }finally{zone.remove();}
 }
 async function ready(zone){
@@ -331,6 +353,7 @@ export async function paginate(doc,state,t,target,selected){
  zone.className='measure';
  document.body.append(zone);
  const warnings=[];
+ const ended=new Set(); // folhas que terminam numa quebra pedida pelo usuário
  let sheet,body,cols,row,number=0,count=0,col=0;
  const columnCount=clamp(doc.columns??t.columns??1,1,3);
  function newPage(){
@@ -349,7 +372,7 @@ export async function paginate(doc,state,t,target,selected){
  try {
   for(let cursor=0;cursor<doc.items.length;cursor++){
    const item=doc.items[cursor];
-   if(item.type==='break'){newPage();continue;}
+   if(item.type==='break'){ended.add(count-1);newPage();continue;}
    // Rascunho: ocupa todo o espaço que sobra na página e nunca abre uma página nova.
    if(item.type==='draft'){
     // "Uma coluna": ocupa o resto da coluna atual; nas folhas de uma coluna, vale a largura inteira.
@@ -404,12 +427,19 @@ export async function paginate(doc,state,t,target,selected){
     const empty=!body.querySelector('.sheet-item');
     if(parts>start+1&&(!item.layout?.keepTogether||empty)){
      let best=0;
-     for(let stop=start+(start?1:2);stop<parts;stop++){
+     // Só nos pontos em que a leitura não fica prejudicada; uma questão maior que a folha divide-se onde der.
+     const optionCols=item.options?.length?optionColumns(item):1;
+     const all=[];for(let stop=start+1;stop<parts;stop++)all.push(stop);
+     const good=all.filter(stop=>goodStop(item,start,stop,parts,optionCols)),any=all.filter(stop=>start||stop>=2);
+     for(const list of empty?[good,any]:[good]){
+     for(const stop of list){
       const part=itemElement(item,state,t,number,selected,start,stop);
       parent.append(part);await ready(part);
-      const good=fits();part.remove();
-      if(!good)break;
+      const room=fits();part.remove();
+      if(!room)break;
       best=stop;
+     }
+     if(best)break;
      }
      if(best){
       parent.append(itemElement(item,state,t,number,selected,start,best));start=best;
@@ -427,6 +457,7 @@ export async function paginate(doc,state,t,target,selected){
    }
    // Cartão-resposta: sempre seguido de uma folha em branco, sem número, cabeçalho ou rodapé.
    if(item.type==='answer-card'){
+    ended.add(count-1);ended.add(count);
     newPage();
     sheet.classList.add('blank-page');
     for(const el of sheet.querySelectorAll('.paper-running,.paper-footer,.paper-header,.category-legend'))el.remove();
@@ -449,7 +480,9 @@ export async function paginate(doc,state,t,target,selected){
    }
   }
   const free=[...zone.querySelectorAll('.paper-body')].map(b=>freeBelow(b)/PX_PER_MM);
+  // Espaço em branco no meio da prova, contando a sobra de cada coluna (mm de folha inteira).
+  const waste=[...zone.querySelectorAll('.sheet')].map((s,i,list)=>wasteIn(s.querySelector('.paper-body'),i===list.length-1||ended.has(i)));
   target.replaceChildren(...zone.children);
-  return {count,warnings,free};
+  return {count,warnings,free,waste};
  }finally{zone.remove();}
 }

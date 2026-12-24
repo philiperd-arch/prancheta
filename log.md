@@ -174,6 +174,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 15:16:20 | símbolo na borda para recolher os painéis laterais | `src/editor/core.js`, `src/editor/view.js`, `src/editor/inline-edit.js`, `src/styles.css`, `README.md` | Cada painel lateral tem uma aba com seta na borda, que recolhe e abre. [Prompt 176](#prompt-176). |
 | 23/12/2026 | 21:37:33 | sistema de elaboração colaborativa de questões, com base em duas imagens e uma especificação | `supabase.sql`, `src/linking.js`, `src/question-text.js`, `src/question-editor.js`, `src/assembly.js`, `src/colaborador/`, `src/convite/boot.js`, `src/editor/sim-*.js`, `tests/`, `README.md` | Simulados com várias turmas: portal do professor em três painéis, Matriz de Cobertura, pendências, banco compartilhado, montagem e finalização das provas. Exige rodar o `supabase.sql` de novo. [Prompt 177](#prompt-177). |
 | 24/12/2026 | 00:39:10 | instruções de preenchimento sempre abaixo do cartão-resposta | `src/render.js`, `src/styles.css`, `README.md` | O quadro "Preenchimento do cartão" fica sempre abaixo do cartão; com o código no alto, o título e as instruções ficam ao lado dele. [Prompt 178](#prompt-178). |
+| 24/12/2026 | 00:56:21 | melhorar a organização automática das questões | `src/pack.js`, `src/organize.js`, `src/render.js`, `src/editor/organize-dialog.js`, `tests/organize.test.js`, `README.md` | Otimizar páginas passou a simular a prova inteira (milhares de arranjos), a contar a sobra de cada coluna e a dividir questões só de texto quando compensa. Em 6 provas de teste (66 páginas): método antigo 58 páginas e 2.034 mm em branco; novo, 50 páginas e 192 mm. [Prompt 179](#prompt-179). |
 
 ## Prompts usados
 
@@ -1435,3 +1436,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 178
 
 > (imagem do quadro "Preenchimento do cartão") coloque essas instruções de preenchimento sempre abaixo do cartão resposta
+
+### Prompt 179
+
+> Procure na internet, literatura e GitHub métodos para melhorar a organização automática das questões. Ainda não está bom pois está sobrando espaço. Teste a possibilidade de desativar a opção "manter questão inteira" caso ela possua somente texto
