@@ -15,6 +15,7 @@ import {historyView,hubView,swapTeacher,teamView} from './sim-hub.js';
 import {linkTips,reviewView} from './sim-review.js';
 import {printAll,printGo,printInput,printIssues,printView,unmark} from './sim-print.js';
 import {resultsCsv,resultsView} from './sim-results.js';
+import {SHOW} from '../features.js';
 import {copyToClipboard} from './requests-dialog.js';
 import {inviteLink} from '../requests.js';
 import {closeDrawer,drawerDirty,drawerFilter,drawerInput,editQuestion,newQuestion,openDrawer,ownContent,paintDrawer,pickQuestion,saveQuestion,useOwn,useQuestion,viewQuestion} from './sim-question.js';
@@ -26,7 +27,7 @@ const NAV=[
  ['Simulados',[['list','folder','Todos os simulados'],['home','listTree','Central do simulado'],['setup','clipboardCheck','Planejamento'],['team','users','Colaboradores e convites'],['pending','warning','Gestão de pendências'],['matrix','table','Matriz de cobertura'],['review','shield','Revisão de questões'],['exams','layout','Montagem'],['print','printer','Impressão'],['history','history','Histórico']]],
  ['Banco de questões',[['own','notebook','Minhas questões'],['bank','library','Questões compartilhadas'],['topics','tags','Categorias e conteúdos']]],
  ['Cadastros',[['cat:classes','gear','Turmas'],['cat:courses','book','Cursos'],['cat:disciplines','tags','Disciplinas'],['cat:teachers','users','Professores e atribuições']]],
- ['Correção e resultados',[['phone','phone','Correção pelo celular'],['results','chart','Notas e estatísticas'],['reports','download','Relatórios']]]
+ [SHOW.stats?'Correção e resultados':'Correção e relatórios',[['phone','phone','Correção pelo celular'],...(SHOW.stats?[['results','chart','Notas e estatísticas']]:[]),['reports','download','Relatórios']]]
 ];
 const TITLES={home:['Central do simulado','Etapas, acessos rápidos e o que falta'],list:['Simulados','Crie, abra e altere os simulados'],setup:['Planejamento','Turmas, disciplinas, quantidades, valores, professores e prazo'],team:['Colaboradores e convites','Links individuais e acompanhamento'],matrix:['Matriz de Cobertura','Disciplinas por turma e modalidade'],pending:['Gestão de Pendências','O que falta entregar e os conflitos'],review:['Revisão de Questões','Aprovar, devolver e aproveitar em outras turmas'],exams:['Montagem das Avaliações','Montar, verificar e finalizar as provas'],print:['Central de Impressão','PDFs, cartões-resposta e gabaritos em lote'],history:['Histórico','Quem mudou o quê'],bank:['Banco de Questões','Compartilhado com os professores'],own:['Minhas Questões','Guardadas no editor de avaliações'],topics:['Categorias e Conteúdos','Assuntos do banco compartilhado'],results:['Notas e Estatísticas','Resultados do corretor pelo celular'],reports:['Relatórios','Planilhas do simulado']};
 const VIEWS={home:hubView,list:listView,setup:setupView,team:teamView,matrix:matrixView,pending:pendingView,review:reviewView,exams:examsView,print:printView,history:historyView,bank:bankView,own:ownView,topics:topicsView,results:resultsView,reports:reportsView};

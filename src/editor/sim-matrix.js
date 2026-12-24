@@ -1,7 +1,7 @@
 // Matriz de Cobertura: disciplinas nas linhas, avaliações nas colunas, e o painel de detalhes da célula.
 import {S,ICONS,NO_FILTER,act,chip,dateBR,doubtsOf,esc,icon,marks,meter,opt,people,quickCount,ready,shared,visible,when} from './sim-state.js';
 import {CELL_STATUS,MODALITIES,SHIFTS,SHORT_MODALITY,coverage,examName,overdue,percent,shortExam,summary} from '../linking.js';
-import {DIFFICULTY,KINDS} from '../question-text.js';
+import {KINDS,levelName} from '../question-text.js';
 import {paintPreview} from '../question-editor.js';
 
 const SMALL={pending:'Pendente',draft:'Elaborando',sent:'Em revisão',changes:'Ajustes',approved:'Aprovada',conflict:'Conflito'};
@@ -84,7 +84,7 @@ function panelHtml(){
   (q?'<section class="sa-q"><div class="sa-q-head"><b>'+q.code+'</b>'+chip(q.status)+(others.length?'<span class="sa-share">'+icon('diagram')+'Compartilhada ('+(others.length+1)+')</span>':'')+'</div>'+
    picked.conflicts.map(k=>'<p class="sa-alert bad">'+icon('warning')+'<span>'+esc(k.reason)+'</span></p>').join('')+doubtHtml(q)+
    (q.status==='changes'&&q.note?'<p class="sa-alert">'+icon('undo')+'<span>Ajuste pedido: '+esc(q.note)+'</span></p>':'')+
-   '<div class="sa-paper" data-preview="'+q.id+'" data-zoom="60"></div><small class="sa-meta">'+esc([KINDS[q.content?.type],q.content?.topic,DIFFICULTY[(q.content?.difficulty||3)-1],q.author,'versão '+q.version].filter(Boolean).join(' · '))+(origin?' · cópia de '+origin.code:'')+'</small>'+questionActions(q,r,{final})+
+   '<div class="sa-paper" data-preview="'+q.id+'" data-zoom="60"></div><small class="sa-meta">'+esc([KINDS[q.content?.type],q.content?.topic,levelName(q.content),q.author,'versão '+q.version].filter(Boolean).join(' · '))+(origin?' · cópia de '+origin.code:'')+'</small>'+questionActions(q,r,{final})+
    '<h3>Outras avaliações que usam '+q.code+'</h3>'+(others.length?'<ul class="sa-list">'+others.map(l=>'<li><button type="button" class="linkish" data-sa="cell" data-r="'+l.requestId+'" data-q="'+q.id+'">'+esc(examName(S.m.ix.exams.get(l.examId)))+'</button></li>').join('')+'</ul>':'<p class="hint">Só nesta.</p>')+'</section>':'')+
   (final?'<p class="hint">Avaliação finalizada: a versão usada na prova está guardada.</p>':'<div class="sa-actions">'+(c.missing?act('pick','library','Buscar no banco','class="primary" data-r="'+r.id+'"'):'')+(r.invite?act('remind','mail',c.assigned<c.wanted?'Enviar lembrete':'Mensagem ao professor','data-t="'+esc(r.invite)+'"'):'')+(c.links.length?'':act('drop-request','trash','Retirar solicitação','class="danger" data-r="'+r.id+'"'))+'</div>')+
   '<details class="sa-log"'+(S.logOpen?' open':'')+'><summary>Histórico</summary>'+(log.length?'<ul>'+log.map(x=>'<li><b>'+esc(EVENTS[x.kind]||x.kind)+'</b> <span>'+esc(x.by||'')+' · '+when(x.at)+'</span>'+(x.note?'<small>'+esc(x.kind==='due'&&x.note?dateBR(x.note):x.note)+'</small>':'')+'</li>').join('')+'</ul>':'<p class="hint">Sem registros.</p>')+'</details>';

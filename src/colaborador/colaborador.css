@@ -95,7 +95,7 @@ body{overflow:hidden}
 .co-save{font-size:12.5px;color:#17613a}.co-save.busy{color:#4f6578}.co-save.error{color:#a01c26;font-weight:650}
 .primary.big{padding:.65rem 1.5rem;font-size:15px}
 .co-bank{display:grid;gap:8px}
-.co-bank-filters{display:grid;grid-template-columns:1fr 1fr;gap:5px}.co-bank-filters input{grid-column:1/-1}
+.co-bank-filters{display:grid;grid-template-columns:1fr 1fr;gap:5px}.co-bank-filters input,.co-bank-filters:not(:has([data-bank=level])) [data-bank=topic]{grid-column:1/-1}
 .co-bank-list{display:grid;gap:5px}
 .co-bank-list>li{border:1px solid #dce6ef;border-radius:6px}.co-bank-list>li.on{border-color:#2563a6}
 .co-bank-item{width:100%;border:0;display:block;text-align:left;white-space:normal;font-weight:400}

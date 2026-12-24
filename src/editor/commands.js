@@ -6,6 +6,7 @@ import {icon} from '../icons.js';
 import {baseTypes} from './sheet.js';
 import {openRibbonTab} from './ribbon.js';
 import {openProp} from './inspector.js';
+import {SHOW} from '../features.js';
 
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const act=(action,data)=>()=>{
@@ -41,10 +42,10 @@ const commands=[
  ['Cartão-resposta','Avaliação','listChecks','gabarito aluno bolinhas',act('answer-card')],
  ['Otimizar páginas','Avaliação','layout','organizar economizar espaco papel folhas',act('organize')],
  ['Gerar versões','Avaliação','shuffle','embaralhar a b tipos',act('versions')],
- ['Análise da avaliação','Avaliação','chart','estatisticas dificuldade',act('stats')],
+ ...(SHOW.stats?[['Análise da avaliação','Avaliação','chart','estatisticas',act('stats')]]:[]),
  ['Disciplinas e categorias','Avaliação','tags','cores materia multidisciplinar',act('categories')],
  ['Solicitar questões','Colaboração','mail','pedir professores convite simulado',act('requests')],
- ['Central de simulados','Colaboração','listTree','matriz de cobertura planejamento convites impressao lote resultados notas simulado varias turmas pendencias regular recuperacao vincular questoes professores',act('sim-area')],
+ ['Central de simulados','Colaboração','listTree','matriz de cobertura planejamento convites impressao lote simulado varias turmas pendencias regular recuperacao vincular questoes professores',act('sim-area')],
  ['Conta e sincronização','Colaboração','cloud','login entrar sair online',act('account')],
  ['Corrigir pelo celular','Revisão','phone','corretor camera notas',act('phone-grader')],
  ['Gabarito da questão','Propriedades','check','resposta correta alternativa',prop('item','Gabarito','correct')],

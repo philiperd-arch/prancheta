@@ -2,7 +2,7 @@
 import {S,act,api,change,chip,esc,icon,visible} from './sim-state.js';
 import {doubtHtml,filterBar} from './sim-matrix.js';
 import {QUESTION_STATUS,examName,shortExam} from '../linking.js';
-import {DIFFICULTY,KINDS,contentProblems} from '../question-text.js';
+import {KINDS,contentProblems,levelName} from '../question-text.js';
 import {suggestLinks} from '../central.js';
 
 const TABS=['sent','changes','approved','draft'],LIMIT=60;
@@ -17,7 +17,7 @@ export function reviewView(){
 }
 function card(q){
  const at=(S.m.ix.byQuestion.get(q.id)||[]).map(l=>shortExam(S.m.ix.exams.get(l.examId))).join(', '),bad=contentProblems(q.content),x='data-q="'+q.id+'"',c=q.content;
- return '<article><header><b>'+q.code+'</b><span>'+esc(q.discipline)+' · '+esc(q.author||'')+'</span>'+chip(q.status)+'</header><small>'+esc([KINDS[c.type],c.topic,DIFFICULTY[(c.difficulty||3)-1]].filter(Boolean).join(' · '))+'</small><small>'+icon('diagram')+' '+esc(at)+'</small><div class="sa-paper" data-preview="'+q.id+'" data-zoom="55"></div>'+
+ return '<article><header><b>'+q.code+'</b><span>'+esc(q.discipline)+' · '+esc(q.author||'')+'</span>'+chip(q.status)+'</header><small>'+esc([KINDS[c.type],c.topic,levelName(c)].filter(Boolean).join(' · '))+'</small><small>'+icon('diagram')+' '+esc(at)+'</small><div class="sa-paper" data-preview="'+q.id+'" data-zoom="55"></div>'+
   bad.map(t=>'<p class="sa-alert bad">'+icon('warning')+'<span>'+esc(t)+'</span></p>').join('')+doubtHtml(q)+(q.status==='changes'&&q.note?'<p class="sa-alert">'+icon('undo')+'<span><b>Você pediu:</b> '+esc(q.note)+'</span></p>':'')+
   '<div class="sa-actions">'+(q.status==='sent'?act('approve','circleCheck','Aprovar','class="primary" '+x):'')+(['sent','approved'].includes(q.status)?act('ask-changes','undo','Solicitar ajustes',x):'')+act('edit','pencil','Editar',x)+act('view','history','Versões',x)+'</div>'+
   (S.asking===q.id?'<form class="sa-ask" data-sa-form="changes" data-q="'+q.id+'"><label>O que precisa mudar?<textarea name="note" rows="3" required></textarea></label><div><button class="primary">Devolver ao professor</button>'+act('ask-cancel',null,'Cancelar')+'</div></form>':'')+'</article>';

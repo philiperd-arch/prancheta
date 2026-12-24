@@ -8,10 +8,13 @@
 import {block,id,option,question} from './models.js';
 import {esc,safeImage} from './util.js';
 import {inlineRich} from './requests.js';
+import {SHOW} from './features.js';
 
 export const LETTERS='ABCDEFGH';
 export const KINDS={multiple_choice:'Objetiva (A–E)',essay:'Dissertativa',true_false:'V ou F',matching:'Associação'};
 export const DIFFICULTY=['Muito fácil','Fácil','Médio','Difícil','Muito difícil'];
+// Nome do nível para mostrar na tela; vazio enquanto o nível está escondido.
+export const levelName=c=>SHOW.level?DIFFICULTY[(c?.difficulty||3)-1]:'';
 export const blankContent=(over={})=>({v:1,type:'multiple_choice',text:'',statement:'',options:[],expected:'',images:{},topic:'',difficulty:3,points:null,shuffle:true,...over});
 const OPTION=/^\s*([*✓✔]\s*)?\(?([a-hA-H])\s*(?:[).]|[:–—-](?=\s))(?:\s+(.*)|\s*)$/;
 const ANSWER=/^\s*(?:resposta(?:\s+correta)?|gabarito|alternativa\s+correta|correta)\s*[:=–-]?\s*(?:letra\s*)?\(?([a-hA-H]|v|f|verdadeir[oa]|fals[oa]|certo|errado)\)?\s*\.?\s*$/i;

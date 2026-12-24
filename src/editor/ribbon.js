@@ -17,6 +17,7 @@ import {askTrash} from './trash.js';
 import {mode,modes,view} from './view.js';
 import {paintItemTools} from './item-tools.js';
 import {reqReceived} from './requests-dialog.js';
+import {SHOW} from '../features.js';
 
 // Grupos que aparecem conforme o que está selecionado: bloco do enunciado ou subitem.
 const imageRibbonBody=b=>ribbonButton('rb-crop',icon('crop')+'<span class="rb-text">'+(ui.cropMode?'Concluir':'Cortar')+'</span>',ui.cropMode?'Concluir o corte (Enter). Esc cancela.':'Cortar a imagem: arraste as alças pretas','id="rb-crop" aria-pressed="'+!!ui.cropMode+'"')+
@@ -157,7 +158,7 @@ export function paintRibbon(){
    rbGroup('Avaliação',big('add-question','plus','Nova questão','Escolher o tipo e criar uma questão')+big('add','layout','Inserir elemento','Questão, texto, título, rascunho, quebra de página…')+big('paste-questions','upload','Importar questões','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco')),
   exam:rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
-   rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas')),
+   rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
   collab:rbGroup('Várias turmas',big('sim-area','listTree','Central de simulados','Simulados com várias turmas: planejamento, convites, revisão, matriz de cobertura, impressão e resultados'))+rbGroup('Simulado de uma prova',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores, convites, painel e cadastros'))+
    rbGroup('Online',big('account','users','Conta e sincronização','Entrar, sair e sincronizar as avaliações')),
   review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+

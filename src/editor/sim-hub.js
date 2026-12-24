@@ -6,6 +6,7 @@ import {examRecord,resultsReady} from './sim-results.js';
 import {SHIFTS,byTeacher,overdue,shortExam} from '../linking.js';
 import {INVITE_STATUS,inviteStatus,printedOk,stages} from '../central.js';
 import {suggestTeachers} from '../simulado.js';
+import {SHOW} from '../features.js';
 
 export function team(){
  const since=S.list.find(s=>s.id===S.simId)?.createdAt||'';
@@ -14,12 +15,12 @@ export function team(){
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 const joinAnd=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l.at(-1);
 const STAGE_ICON={plan:'clipboardCheck',people:'users',invites:'mail',writing:'pencil',review:'shield',build:'layout',print:'printer',results:'chart'};
-const QUICK=[['setup','clipboardCheck','Planejamento'],['team','users','Colaboradores'],['pending','warning','Pendências'],['matrix','table','Matriz de cobertura'],['review','shield','Revisar questões'],['exams','layout','Montar avaliações'],['print','printer','Imprimir'],['results','chart','Resultados']];
+const QUICK=[['setup','clipboardCheck','Planejamento'],['team','users','Colaboradores'],['pending','warning','Pendências'],['matrix','table','Matriz de cobertura'],['review','shield','Revisar questões'],['exams','layout','Montar avaliações'],['print','printer','Imprimir'],...(SHOW.stats?[['results','chart','Resultados']]:[])];
 export function hubView(){
  const e=S.data.exams,l=team(),states=new Map(),printed=new Set(),corrected=new Set();
  for(const x of e){const s=examStage(x);states.set(x.id,s.state);if(printedOk(s.doc))printed.add(x.id);if(s.doc&&examRecord(s.doc))corrected.add(x.id);}
- resultsReady();
- const list=stages({data:S.data,matrix:S.m,teachers:l,states,printed,corrected}),fig=(ic,name,n)=>'<div class="sa-fig">'+icon(ic)+'<div><small>'+name+'</small><b>'+n+'</b></div></div>';
+ if(SHOW.stats)resultsReady();
+ const list=stages({data:S.data,matrix:S.m,teachers:l,states,printed,corrected}).filter(s=>SHOW.stats||s.id!=='results'),fig=(ic,name,n)=>'<div class="sa-fig">'+icon(ic)+'<div><small>'+name+'</small><b>'+n+'</b></div></div>';
  return '<header class="sa-hub-head"><h2>'+esc(S.data.simulado.title)+'</h2><p>'+esc([joinAnd(uniq(e.map(x=>x.year))),joinAnd(uniq(e.map(x=>x.shift)).sort((a,b)=>'MVNI'.indexOf(a)-'MVNI'.indexOf(b)).map((x,i)=>i?SHIFTS[x].toLowerCase():SHIFTS[x]))].filter(Boolean).join(' · '))+'</p></header>'+
   '<div class="sa-figs">'+fig('file','Avaliações',e.length)+fig('users','Professores',l.filter(t=>t.invite).length)+fig('clipboardCheck','Questões pedidas',S.m.cells.reduce((n,c)=>n+c.wanted,0))+'</div>'+
   '<div class="sa-hub"><section class="sa-card"><h2>Etapas do simulado</h2><ol class="sa-stages">'+list.map(s=>'<li><button type="button" data-sa="go" data-v="'+s.view+'" class="'+s.state+'">'+icon(STAGE_ICON[s.id])+'<span><b>'+s.name+'</b><small>'+(s.state==='done'?'Concluído · ':s.state==='todo'?'Não iniciado · ':'')+s.done+' de '+s.total+' '+s.unit+'</small></span><i class="sa-bar"><b style="width:'+s.value+'%"></b></i><em>'+s.value+'%</em></button></li>').join('')+'</ol></section>'+
