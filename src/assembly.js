@@ -4,7 +4,7 @@ import {documentFrom} from './document-models.js';
 import {applyEvenPoints} from './services.js';
 import {nextColor} from './simulado.js';
 import {examName} from './linking.js';
-import {toEditorQuestion} from './question-text.js';
+import {standardize,toEditorQuestion} from './question-text.js';
 
 const uid=()=>crypto.randomUUID();
 // "3M1AID" → M, "3V2SER" → V. Sem a letra do turno no nome, devolve ''.
@@ -15,7 +15,7 @@ export const groupKey=x=>(x.course||'')+'|'+(x.year||'');
 // Rascunho: classes [{className,course,year,shift,regular,recovery}], counts {'curso|ano|modalidade|disciplina':n},
 // teachers {'curso|ano|disciplina':convite}. Valor que varia entre as turmas do grupo fica '*' e só muda se a pessoa escolher outro.
 export function draftFrom(data,title=''){
- const d={id:data?.simulado?.id||null,title:data?.simulado?.title||title,due:'',classes:[],counts:{},teachers:{}};
+ const d={id:data?.simulado?.id||null,title:data?.simulado?.title||title,due:'',classes:[],counts:{},teachers:{},points:{}};
  if(!data)return d;
  const at=new Map(data.exams.map(e=>[e.id,e])),set=(o,k,v)=>{o[k]=k in o&&o[k]!==v?'*':v;};
  for(const e of data.exams){
@@ -26,6 +26,7 @@ export function draftFrom(data,title=''){
  const names=[...new Set(data.requests.map(r=>r.disciplineId))];
  for(const e of data.exams)for(const k of names)set(d.counts,groupKey(e)+'|'+e.modality+'|'+k,data.requests.find(r=>r.examId===e.id&&r.disciplineId===k)?.count||0);
  for(const r of data.requests)set(d.teachers,groupKey(at.get(r.examId))+'|'+r.disciplineId,r.invite||'');
+ for(const r of data.requests)set(d.points,groupKey(at.get(r.examId))+'|'+r.disciplineId,r.points??'');
  const dues=[...new Set(data.requests.map(r=>r.due||''))];d.due=dues.length===1?dues[0]:dues.length?'*':'';
  return d;
 }
@@ -40,13 +41,20 @@ export function planSimulado(draft,data,disciplines){
   for(const d of disciplines){
    const before=was&&data.requests.find(r=>r.examId===was.id&&r.disciplineId===d.id),v=draft.counts[groupKey(c)+'|'+modality+'|'+d.id],n=v==='*'?before?before.count:was?0:1:Number(v)||0;
    if(!n){if(before)out.removedRequests.push(before.id);continue;}
-   const t=draft.teachers[groupKey(c)+'|'+d.id];
-   out.requests.push({id:before?.id||uid(),examId:exam.id,disciplineId:d.id,discipline:d.name,count:n,invite:t==='*'?before?.invite||'':t??before?.invite??'',due:draft.due==='*'?before?.due||'':draft.due||'',points:before?.points??'',notes:before?.notes||''});
+   const t=draft.teachers[groupKey(c)+'|'+d.id],p=draft.points?.[groupKey(c)+'|'+d.id];
+   out.requests.push({id:before?.id||uid(),examId:exam.id,disciplineId:d.id,discipline:d.name,count:n,invite:t==='*'?before?.invite||'':t??before?.invite??'',due:draft.due==='*'?before?.due||'':draft.due||'',points:p==='*'||p===undefined?before?.points??'':p,notes:before?.notes||''});
   }
  }
  const kept=new Set(out.exams.map(e=>e.id));
  for(const e of old)if(!kept.has(e.id))out.removedExams.push(e.id);
  return out;
+}
+// Simulado novo com as configurações de outro: mesmas turmas, disciplinas, quantidades, valores e professores.
+// Nada do antigo muda; questões e prazos não vêm junto.
+export const cloneDraft=(data,title='')=>({...draftFrom(data),id:null,title,due:'',source:data});
+export function clonePlan(draft,disciplines){
+ const plan=planSimulado({...draft,id:null},draft.source,disciplines),ids=new Map(plan.exams.map(e=>[e.id,uid()]));
+ return {...plan,exams:plan.exams.map(e=>({...e,id:ids.get(e.id)})),requests:plan.requests.map(r=>({...r,id:uid(),examId:ids.get(r.examId)})),removedExams:[],removedRequests:[]};
 }
 
 // ---------- Prova no editor ----------
@@ -72,7 +80,7 @@ function reuseAssets(q,assets,pool){
 }
 const pointsOf=e=>{const n=Number(e.request.points??e.question.content.points);return n>0?n:null;};
 function make(doc,entry,catalog,pool,added){
- const {question:q,request:r}=entry,made=toEditorQuestion(q.content,{points:pointsOf(entry),categoryId:category(doc,catalog,r),author:q.author,simRef:{questionId:q.id,version:q.version}});
+ const {question:q,request:r}=entry,made=toEditorQuestion(standardize(q.content),{points:pointsOf(entry),categoryId:category(doc,catalog,r),author:q.author,simRef:{questionId:q.id,version:q.version}});
  added.push(...reuseAssets(made.question,made.assets,pool));
  return made.question;
 }

@@ -10,27 +10,42 @@ import {newId} from '../simulado.js';
 import {MODALITIES} from '../linking.js';
 import {S,NO_FILTER,act,api,catalog,change,ensureInvite,esc,icon,loadData,loadList,opt,paint,refreshPeople,reqCache,say,showTeacherMail} from './sim-state.js';
 import {matrixView,paintPreviews} from './sim-matrix.js';
-import {addClass,allMode,saveSetup,setupInput,setupView,startSetup} from './sim-setup.js';
+import {addClass,allMode,distribute,leaveSetup,paintTotals,reuseSetup,saveSetup,setupDirty,setupInput,setupView,startSetup} from './sim-setup.js';
+import {historyView,hubView,swapTeacher,teamView} from './sim-hub.js';
+import {linkTips,reviewView} from './sim-review.js';
+import {printAll,printGo,printInput,printIssues,printView,unmark} from './sim-print.js';
+import {resultsCsv,resultsView} from './sim-results.js';
+import {copyToClipboard} from './requests-dialog.js';
+import {inviteLink} from '../requests.js';
 import {closeDrawer,drawerDirty,drawerFilter,drawerInput,editQuestion,newQuestion,openDrawer,ownContent,paintDrawer,pickQuestion,saveQuestion,useOwn,useQuestion,viewQuestion} from './sim-question.js';
-import {bankList,bankView,buildExams,docOf,downloadReport,examStage,examsView,finalizeExam,homeView,listView,pendingView,reportsView} from './sim-views.js';
+import {bankList,bankView,buildExams,docOf,downloadReport,examStage,examsView,finalizeExam,listView,ownView,pendingView,reportsView,topicsView} from './sim-views.js';
 
-const NAV=[['home','chart','Painel Geral'],['list','folder','Simulados'],['matrix','table','Matriz de Cobertura'],['pending','clipboardCheck','Gestão de Pendências'],['exams','file','Avaliações'],['bank','library','Banco de Questões'],['reports','download','Relatórios'],['catalog','gear','Cadastros']];
-const TITLES={home:['Painel Geral','A situação do simulado num só lugar'],list:['Simulados','Crie, abra e altere os simulados'],setup:['Configurar simulado','Turmas, disciplinas, quantidades e professores'],matrix:['Matriz de Cobertura','Disciplinas por turma e modalidade'],pending:['Gestão de Pendências','Professores, revisão e conflitos'],exams:['Avaliações','Montar, verificar, finalizar e gerar os PDFs'],bank:['Banco de Questões','Compartilhado com os professores'],reports:['Relatórios','Planilhas do simulado']};
-const VIEWS={home:homeView,list:listView,setup:setupView,matrix:matrixView,pending:pendingView,exams:examsView,bank:bankView,reports:reportsView};
+// Menu em cinco módulos. Itens: [tela ou ação, ícone, nome, atributos].
+const NAV=[
+ ['Avaliações',[['tool:open','files','Minhas avaliações'],['leave','pencil','Editor de avaliações'],['tool:new','bookmark','Modelos']]],
+ ['Simulados',[['list','folder','Todos os simulados'],['home','listTree','Central do simulado'],['setup','clipboardCheck','Planejamento'],['team','users','Colaboradores e convites'],['pending','warning','Gestão de pendências'],['matrix','table','Matriz de cobertura'],['review','shield','Revisão de questões'],['exams','layout','Montagem'],['print','printer','Impressão'],['history','history','Histórico']]],
+ ['Banco de questões',[['own','notebook','Minhas questões'],['bank','library','Questões compartilhadas'],['topics','tags','Categorias e conteúdos']]],
+ ['Cadastros',[['cat:classes','gear','Turmas'],['cat:courses','book','Cursos'],['cat:disciplines','tags','Disciplinas'],['cat:teachers','users','Professores e atribuições']]],
+ ['Correção e resultados',[['phone','phone','Correção pelo celular'],['results','chart','Notas e estatísticas'],['reports','download','Relatórios']]]
+];
+const TITLES={home:['Central do simulado','Etapas, acessos rápidos e o que falta'],list:['Simulados','Crie, abra e altere os simulados'],setup:['Planejamento','Turmas, disciplinas, quantidades, valores, professores e prazo'],team:['Colaboradores e convites','Links individuais e acompanhamento'],matrix:['Matriz de Cobertura','Disciplinas por turma e modalidade'],pending:['Gestão de Pendências','O que falta entregar e os conflitos'],review:['Revisão de Questões','Aprovar, devolver e aproveitar em outras turmas'],exams:['Montagem das Avaliações','Montar, verificar e finalizar as provas'],print:['Central de Impressão','PDFs, cartões-resposta e gabaritos em lote'],history:['Histórico','Quem mudou o quê'],bank:['Banco de Questões','Compartilhado com os professores'],own:['Minhas Questões','Guardadas no editor de avaliações'],topics:['Categorias e Conteúdos','Assuntos do banco compartilhado'],results:['Notas e Estatísticas','Resultados do corretor pelo celular'],reports:['Relatórios','Planilhas do simulado']};
+const VIEWS={home:hubView,list:listView,setup:setupView,team:teamView,matrix:matrixView,pending:pendingView,review:reviewView,exams:examsView,print:printView,history:historyView,bank:bankView,own:ownView,topics:topicsView,results:resultsView,reports:reportsView};
+const FREE=['setup','list','bank','own','topics','results'];// abrem mesmo sem simulado
+const navButton=([k,ic,n],sent)=>{const [a,v]=k.split(':'),view=VIEWS[k];return '<button type="button" data-sa="'+(view?'go':a==='cat'?'catalog':a)+'" '+(view?'data-v="'+k+'"':a==='cat'?'data-tab="'+v+'"':v?'data-k="'+v+'"':'')+' title="'+n+'"'+(S.view===k?' aria-current="page"':'')+'>'+icon(ic)+'<span>'+n+'</span>'+(k==='review'&&sent?'<em title="Aguardando revisão">'+sent+'</em>':'')+'</button>';};
 let root=null,timer=0;
 const $=s=>root.querySelector(s);
 
 function shell(){
  const [t,sub]=TITLES[S.view],sent=S.m?new Set(S.m.cells.flatMap(c=>c.links.filter(x=>x.question.status==='sent').map(x=>x.question.id))).size:0;
- root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Colaboração de Avaliações</small></div></div><div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+sub+'</small></div>'+
+ root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Central de simulados</small></div></div><div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+sub+'</small></div>'+
   (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','redo','','title="Atualizar" aria-label="Atualizar"')+act('leave','chevronLeft','Voltar ao editor')+'</header>'+
-  '<div class="sa-body"><nav class="sa-nav" aria-label="Seções">'+NAV.map(([k,ic,n])=>'<button type="button" data-sa="'+(k==='catalog'?'catalog':'go')+'" data-v="'+k+'" title="'+n+'"'+(S.view===k||(k==='list'&&S.view==='setup')?' aria-current="page"':'')+'>'+icon(ic)+'<span>'+n+'</span>'+(k==='pending'&&sent?'<em title="Aguardando revisão">'+sent+'</em>':'')+'</button>').join('')+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
+  '<div class="sa-body"><nav class="sa-nav" data-keep="nav" aria-label="Seções">'+NAV.map(([name,items],i)=>'<div role="group" aria-labelledby="sa-nav-'+i+'"><h2 id="sa-nav-'+i+'">'+name+'</h2>'+items.map(x=>navButton(x,sent)).join('')+'</div>').join('')+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
 }
-function noticeHtml(){return '<p class="sa-notice '+(S.busy?'busy':S.notice.kind)+'" role="status"'+(S.busy||S.notice.text?'':' hidden')+'>'+esc(S.busy?'Um instante…':S.notice.text)+'</p>';}
+function noticeHtml(){return '<p class="sa-notice '+(S.busy?'busy':S.notice.kind)+'" role="status"'+(S.busy||S.notice.text?'':' hidden')+'>'+esc(S.busy?S.progress||'Um instante…':S.notice.text)+'</p>';}
 function content(){
  if(S.error)return '<section class="sa-card"><h2>Não foi possível abrir</h2><p>'+esc(S.error)+'</p>'+(client?.user?act('refresh','redo','Tentar de novo'):act('login','users','Entrar na conta','class="primary"'))+'</section>';
  if(!S.list)return '<p class="sa-empty">Carregando…</p>';
- if(S.view==='setup'||S.view==='list'||S.view==='bank')return VIEWS[S.view]();
+ if(FREE.includes(S.view))return VIEWS[S.view]();
  if(!S.list.length)return listView();
  return S.m?VIEWS[S.view]():'<p class="sa-empty">Carregando…</p>';
 }
@@ -39,7 +54,7 @@ function main(){
  const focus=id&&(id.dataset.saFilter?'[data-sa-filter="'+id.dataset.saFilter+'"]':'[data-sa-set="'+id.dataset.saSet+'"]');
  box.className='sa-main '+S.view;box.innerHTML=noticeHtml()+content();
  for(const e of root.querySelectorAll('[data-keep]')){const k=keep.get(e.dataset.keep);if(k){e.scrollLeft=k[0];e.scrollTop=k[1];}}
- paintPreviews(box);if(focus)box.querySelector(focus)?.focus();
+ paintPreviews(box);if(S.view==='setup')paintTotals();if(focus)box.querySelector(focus)?.focus();
 }
 paint.main=()=>{if(S.open)main();};
 paint.notice=()=>{const n=root&&$('.sa-notice');if(n)n.outerHTML=noticeHtml();root?.classList.toggle('busy',S.busy);};
@@ -72,6 +87,8 @@ export async function openArea(){
 }
 export function closeArea(){
  if(drawerDirty()&&!confirm('Descartar as alterações da questão aberta?'))return false;
+ if(!leaveSetup())return false;
+ if(S.setup){S.setup=null;S.view='home';}
  S.drawer=null;S.open=false;root.hidden=true;app.classList.remove('sim-open');clearInterval(timer);history.replaceState(null,'',location.pathname+location.search);
  render();return true;
 }
@@ -93,8 +110,8 @@ async function openDoc(e){
 const editorAction=a=>{const b=document.createElement('button');b.dataset.action=a;b.hidden=true;app.append(b);b.click();b.remove();};
 
 function go(v,el){
- if(S.view==='setup'&&v!=='setup'&&S.setup&&!confirm('Sair sem salvar as mudanças do simulado?'))return;
- S.setup=null;S.view=v;S.asking='';S.notice={text:'',kind:''};
+ if(S.view==='setup'&&!(v==='setup'?!setupDirty():leaveSetup()))return;
+ S.setup=null;S.view=v;if(v==='setup')startSetup(Boolean(S.data));S.asking='';S.notice={text:'',kind:''};
  if(el?.dataset.due||el?.dataset.quick)S.filters={...NO_FILTER,due:el.dataset.due||'',quick:el.dataset.quick||'all'};
  if(el?.dataset.due)S.more=true;
  paint.all();$('.sa-main').scrollTop=0;
@@ -104,9 +121,11 @@ async function onAct(el){
  if(S.busy&&!['leave','close-drawer'].includes(a))return;
  if(a==='leave')closeArea();
  else if(a==='login'){closeArea();showAccount();}
- else if(a==='refresh'){S.bank=null;if(client?.user)await refreshPeople();reload();}
+ else if(a==='refresh'){S.bank=S.res=null;if(client?.user)await refreshPeople();reload();}
  else if(a==='go')go(el.dataset.v,el);
- else if(a==='catalog'){ui.catTab='classes';ui.reqTab='catalog';showCatalog();}
+ else if(a==='tool'){if(closeArea())editorAction(el.dataset.k);}
+ else if(a==='phone')editorAction('phone-grader');
+ else if(a==='catalog'){ui.catTab=el.dataset.tab||'classes';ui.reqTab='catalog';showCatalog();}
  // matriz
  else if(a==='quick'){S.filters.quick=el.dataset.k;main();}
  else if(a==='more-filters'){S.more=!S.more;main();}
@@ -144,11 +163,27 @@ async function onAct(el){
  else if(a==='remind')showTeacherMail(el.dataset.t);
  else if(a==='drop-request'){if(confirm('Retirar esta solicitação? A disciplina deixa de fazer parte desta avaliação.'))change(()=>api('sim_save',{p:{id:S.simId,title:S.data.simulado.title,removedRequests:[r]}}),'Solicitação retirada.');}
  else if(a==='teacher'){S.teacher=S.teacher===el.dataset.t?null:el.dataset.t;main();}
+ // colaboradores, revisão, impressão e resultados
+ else if(a==='team-pick'){S.teamPick=el.dataset.k;main();}
+ else if(a==='swap'){S.swap=S.swap===el.dataset.t?'':el.dataset.t;main();root.querySelector('.sa-swap select')?.focus();}
+ else if(a==='copy-invite-link'){copyToClipboard(inviteLink(location.href.split('#')[0],el.dataset.t),'Link copiado.');say('Link copiado. Ele é individual: envie só para esta pessoa.');}
+ else if(a==='review-tab'){S.reviewTab=el.dataset.k;main();}
+ else if(a==='link-one')linkTips(q,r);
+ else if(a==='link-all'){if(confirm('Vincular todas as questões sugeridas?\n\nDá para desvincular depois, uma a uma, na matriz.'))linkTips();}
+ else if(a==='print-all')printAll();
+ else if(a==='print-issues')printIssues(exam.id);
+ else if(a==='print-unmark')unmark(exam);
+ else if(a==='print-go')printGo();
+ else if(a==='res-tab'){S.resTab=el.dataset.k;main();}
+ else if(a==='res-csv')resultsCsv();
+ else if(a==='topic'){S.bankFilter={q:el.dataset.k,discipline:el.dataset.d,level:'',type:'',use:''};go('bank');}
  // simulados
+ else if(a==='distribute'){distribute();main();}
+ else if(a==='clone-sim'){S.sel=null;S.setup=null;reuseSetup(el.dataset.id);}
  else if(a==='new-sim'){S.sel=null;startSetup(false);paint.all();}
- else if(a==='open-sim'||a==='edit-sim'){if(el.dataset.id!==S.simId||!S.data){S.simId=el.dataset.id;S.sel=null;await loadData().catch(e=>say(e.message,'error'));}if(!S.data)return;if(a==='edit-sim')startSetup(true);else S.view='matrix';paint.all();}
+ else if(a==='open-sim'||a==='edit-sim'){if(el.dataset.id!==S.simId||!S.data){S.simId=el.dataset.id;S.sel=null;await loadData().catch(e=>say(e.message,'error'));}if(!S.data)return;if(a==='edit-sim')startSetup(true);else S.view='home';paint.all();}
  else if(a==='delete-sim'){const s=S.list.find(x=>x.id===el.dataset.id);if(prompt('Excluir “'+s.title+'” apaga as solicitações, os vínculos e o histórico deste simulado, para todos. Não dá para desfazer. As questões continuam guardadas no banco e as provas já montadas continuam no editor.\n\nPara confirmar, escreva EXCLUIR:')?.trim().toUpperCase()==='EXCLUIR')change(async()=>{await api('sim_delete',{p_simulado:s.id});await loadList();},'Simulado excluído.');}
- else if(a==='cancel-setup'){S.setup=null;S.view=S.data?'matrix':'list';paint.all();}
+ else if(a==='cancel-setup'){S.setup=null;S.view=S.data?'home':'list';paint.all();}
  else if(a==='all-mode'){allMode(el.dataset.m);main();}
  else if(a==='add-class')addClass($('#su-name').value,$('#su-course').value,$('#su-year').value,c=>changeCatalog(x=>x.classes.push({id:newId('k'),...c})));
  // avaliações
@@ -170,7 +205,7 @@ async function onAct(el){
  else if(a==='report')downloadReport(el.dataset.k);
 }
 async function onChange(t){
- if(t.dataset.saSim!==undefined){if(S.setup&&!confirm('Sair sem salvar as mudanças do simulado?')){t.value=S.simId;return;}if(S.setup){S.setup=null;S.view='matrix';}S.simId=t.value;S.sel=null;S.picked.clear();S.filters={...NO_FILTER};S.m=S.data=null;paint.all();try{await loadData();}catch(e){S.error=e.message;}paint.all();}
+ if(t.dataset.saSim!==undefined){if(!leaveSetup()){t.value=S.simId;return;}if(S.setup){S.setup=null;S.view='home';}S.simId=t.value;S.sel=null;S.picked.clear();S.filters={...NO_FILTER};S.m=S.data=null;paint.all();try{await loadData();}catch(e){S.error=e.message;}paint.all();}
  else if(t.dataset.saFilter){S.filters[t.dataset.saFilter]=t.value;main();}
  else if(t.dataset.saGroup!==undefined){S.group=t.value;main();}
  else if(t.dataset.saSet){
@@ -178,6 +213,10 @@ async function onChange(t){
   if(k==='count')change(()=>api('sim_save',{p:{id:S.simId,title:S.data.simulado.title,requests:[{...r,count:Math.max(1,Math.min(50,Math.round(Number(t.value)||1)))}]}}),'Quantidade alterada.');
   else change(async()=>{const v=k==='invite'?await ensureInvite(t.value):t.value;await api('sim_request_set',{p_request:id,p_patch:{[k]:v}});},k==='invite'?'Professor alterado.':'Prazo alterado.');
  }
+ else if(t.dataset.su==='source'){if(t.value)reuseSetup(t.value);else{S.setup=null;startSetup(false);paint.all();}}
+ else if(t.dataset.saPrint||t.dataset.saPrintPick||t.dataset.saPrintGroup)printInput(t);
+ else if(t.dataset.saHist!==undefined){S.hist=t.value;main();}
+ else if(t.dataset.saRes!==undefined){S.resPick=t.value;main();}
  else if(t.dataset.su){if(setupInput(t)||t.dataset.su==='shift'){const top=$('.sa-main').scrollTop;main();$('.sa-main').scrollTop=top;}}
  else if(t.dataset.saPick){t.checked?S.picked.add(t.dataset.saPick):S.picked.delete(t.dataset.saPick);main();}
  else if(t.dataset.saBank){const on=t.checked;if(await change(()=>api('sim_bank_set',{p_question:t.dataset.saBank,p_on:on}),on?'Questão liberada aos professores.':'Questão retirada da busca dos professores.')){const q=S.bank?.list?.find(x=>x.id===t.dataset.saBank);if(q)q.inBank=on;main();}else main();}
@@ -198,6 +237,7 @@ function listen(){
  root.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,k=f.dataset.saForm,data=new FormData(f);
   if(k==='setup')saveSetup();
+  else if(k==='swap')swapTeacher(f.dataset.t,data.get('who'));
   else if(k==='changes'){const q=f.dataset.q;if(await change(()=>api('sim_review',{p_question:q,p_status:'changes',p_note:data.get('note')}),'Questão devolvida. O professor vê a observação no link dele.')){S.asking='';main();}}
   else if(k==='request'){
    const s=S.sel,d=S.data.requests.find(r=>r.disciplineId===s.disciplineId),id=crypto.randomUUID();
@@ -213,5 +253,7 @@ function listen(){
  for(const t of ['keydown','paste','copy','cut'])addEventListener(t,guard,true);
  for(const t of ['keydown','paste','copy','cut','dragover','drop'])root.addEventListener(t,e=>e.stopPropagation());
  addEventListener('focus',()=>{poll();});
- addEventListener('beforeunload',e=>{if(S.open&&(drawerDirty()||S.setup))e.preventDefault();});
+ // Cadastro alterado ou convite enviado numa janela por cima: a tela de baixo acompanha.
+ dialog.addEventListener('close',()=>{if(S.open)setTimeout(main,60);});
+ addEventListener('beforeunload',e=>{if(S.open&&(drawerDirty()||setupDirty()))e.preventDefault();});
 }

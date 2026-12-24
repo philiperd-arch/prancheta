@@ -1670,3 +1670,5 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 @media(max-width:900px){.panel-tab[data-side=left]{left:225px}.no-left .panel-tab[data-side=left]{left:44px}.panel-tab[data-side=right]{right:226px}}
 @media(max-width:670px){.panel-tab{display:none}}
 @media print{.panel-tab{display:none!important}}
+/* A sombra da folha é só da tela: no PDF ela vira imagem e deixa o arquivo pesado e lento. */
+@media print{.sheet-wrap .sheet{box-shadow:none!important}}

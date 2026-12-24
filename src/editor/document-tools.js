@@ -106,6 +106,7 @@ let screenTitle=document.title;
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initDocumentTools(){
  window.addEventListener('beforeprint',()=>{
+  if(ui.batch){pageStyle.textContent='@page{size:A4 portrait;margin:0}';screenTitle=document.title;document.title=ui.batch;return;}// impressão em lote
   const d=doc();
   pageStyle.textContent='@page{size:A4 '+(d.orientation==='landscape'?'landscape':'portrait')+';margin:0}';
   screenTitle=document.title;document.title=docName(d);

@@ -44,7 +44,7 @@ const commands=[
  ['Análise da avaliação','Avaliação','chart','estatisticas dificuldade',act('stats')],
  ['Disciplinas e categorias','Avaliação','tags','cores materia multidisciplinar',act('categories')],
  ['Solicitar questões','Colaboração','mail','pedir professores convite simulado',act('requests')],
- ['Matriz de Cobertura','Colaboração','table','simulado varias turmas pendencias regular recuperacao vincular questoes professores',act('sim-area')],
+ ['Central de simulados','Colaboração','listTree','matriz de cobertura planejamento convites impressao lote resultados notas simulado varias turmas pendencias regular recuperacao vincular questoes professores',act('sim-area')],
  ['Conta e sincronização','Colaboração','cloud','login entrar sair online',act('account')],
  ['Corrigir pelo celular','Revisão','phone','corretor camera notas',act('phone-grader')],
  ['Gabarito da questão','Propriedades','check','resposta correta alternativa',prop('item','Gabarito','correct')],

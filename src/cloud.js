@@ -96,6 +96,8 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
   createRequest:req=>rest('POST','',req,'return=representation',REQUESTS).then(r=>r[0]),
   updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null),
   // Simulados com várias turmas: só por funções do servidor (sim_…), que conferem as regras.
+  // Turmas e notas do corretor do celular (aqui só leitura).
+  correctorItems:()=>rest('GET','?select=key,data',undefined,undefined,'/rest/v1/corretor_items'),
   rpc:(name,args={})=>rest('POST',name,args,undefined,'/rest/v1/rpc/')
  };
 }

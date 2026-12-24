@@ -100,6 +100,19 @@ export function contentProblems(content){
  return out;
 }
 
+// ---------- Padronização ----------
+// Uniformiza a digitação de quem escreveu, sem mudar o conteúdo: espaços repetidos, espaço antes da pontuação e o ponto
+// no fim das alternativas quando só algumas têm. Equações, tabelas, imagens, lacunas e parênteses vazios ficam como estão.
+const tidyLine=line=>/^\s*\|/.test(line)?line:line.split(/(\$[^$\n]+\$|!\[[^\]\n]*\])/g).map((p,i)=>i%2?p:p
+ .replace(/([^\s(_]) {2,}(?=[^\s)_])/g,'$1 ').replace(/([\p{L}\p{N})]) +([,;?!])(?=\s|$)/gu,'$1$2').replace(/([\p{L})]) +\.(?=\s|$)/gu,'$1.')).join('').trimEnd();
+export const tidyText=t=>String(t||'').split('\n').map(tidyLine).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+export function standardize(content){
+ const c={...content,statement:tidyText(content.statement),expected:tidyText(content.expected),options:(content.options||[]).map(o=>({...o,text:tidyText(o.text)}))};
+ const end=t=>/[^.\s][.;]$/.test(t)&&!/(?:\betc|\b[A-Z])\.$/.test(t),n=c.options.filter(o=>end(o.text)).length;
+ if(n&&n<c.options.length)for(const o of c.options)if(end(o.text)&&!/[.!?]\s/.test(o.text))o.text=o.text.slice(0,-1);
+ return c;
+}
+
 // ---------- Texto → questão do editor ----------
 const row=line=>line.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
 const pieces=(text,images,assets,{small=false}={})=>{

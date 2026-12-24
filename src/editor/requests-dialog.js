@@ -193,7 +193,7 @@ export function showInviteMail(token,lead=''){
 // O editor abriu o e-mail ou copiou o link: o convite passa a "Enviado".
 export async function markInviteSent(token){
  const inv=inviteOf(token);
- if(!inv||inv.sent_at)return;
+ if(!inv)return;// cada envio atualiza a data: a central mostra quem já foi avisado neste simulado
  try{const u=await client.updateInvite(token,{sent_at:new Date().toISOString()});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);}catch{}
 }
 export async function inviteRevoke(token){

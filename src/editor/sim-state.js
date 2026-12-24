@@ -10,7 +10,7 @@ import {loadRequests,reqCache} from './requests-dialog.js';
 import {show} from './sheet.js';
 
 export const NO_FILTER={course:'',year:'',shift:'',className:'',discipline:'',modality:'',status:'',teacher:'',due:'',quick:'all'};
-export const S={open:false,view:'matrix',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',picked:new Set(),setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
+export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',picked:new Set(),setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
 // sim-area.js diz aqui como redesenhar.
 export const paint={all:()=>{},main:()=>{},drawer:()=>{},notice:()=>{}};
 export const api=(name,args)=>client.rpc(name,args);

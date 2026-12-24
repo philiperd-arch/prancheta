@@ -27,8 +27,8 @@ function cardRows(d){
 }
 // Cartão-resposta: a borda arredondada desce até o fim da área útil da página (margem de baixo),
 // quando ele é o último bloco da folha. Medido na folha já montada.
-export function stretchCards(){
- for(const card of pages.querySelectorAll('.answer-card')){
+export function stretchCards(root=pages){
+ for(const card of root.querySelectorAll('.answer-card')){
   card.style.minHeight='';
   const body=card.closest('.paper-body'),item=card.closest('.sheet-item');
   if(!body||!item)continue;
@@ -39,9 +39,8 @@ export function stretchCards(){
   if(gap>0)card.style.minHeight=(card.offsetHeight+gap)+'px';
  }
 }
-export function paintCardCodes(){
- const d=doc();
- for(const card of pages.querySelectorAll('.answer-card')){
+export function paintCardCodes(root=pages,d=doc()){
+ for(const card of root.querySelectorAll('.answer-card')){
   const box=card.querySelector('[data-card-code]');
   if(!box)continue;
   const mark=k=>{const r=card.querySelector('.ac-mark.'+k)?.getBoundingClientRect();return r&&{x:r.left+r.width/2,y:r.top+r.height/2};};
