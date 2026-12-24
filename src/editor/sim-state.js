@@ -1,0 +1,116 @@
+// Área de simulados com várias turmas (Matriz de Cobertura): dados, filtros e ajudantes que as telas dividem.
+// Tudo vem do servidor (sim_load) e toda conta sai de linking.js, então as telas mostram sempre os mesmos números.
+import {client,dialog,store,ui} from './core.js';
+import {esc} from '../render.js';
+import {icon} from '../icons.js';
+import {inviteLink,newToken,dateBR} from '../requests.js';
+import {CELL_STATUS,QUESTION_STATUS,buildMatrix,examReady,overdue,percent,questionCode,sameQuestion} from '../linking.js';
+import {catalog} from './exam-plan.js';
+import {loadRequests,reqCache} from './requests-dialog.js';
+import {show} from './sheet.js';
+
+export const NO_FILTER={course:'',year:'',shift:'',className:'',discipline:'',modality:'',status:'',teacher:'',due:'',quick:'all'};
+export const S={open:false,view:'matrix',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',picked:new Set(),setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
+// sim-area.js diz aqui como redesenhar.
+export const paint={all:()=>{},main:()=>{},drawer:()=>{},notice:()=>{}};
+export const api=(name,args)=>client.rpc(name,args);
+export const act=(name,symbol,text,attrs='')=>'<button type="button" data-sa="'+name+'" '+attrs+'>'+(symbol?icon(symbol):'')+(text?'<span>'+text+'</span>':'')+'</button>';
+export const opt=(v,text,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur??'')?' selected':'')+'>'+esc(text)+'</option>';
+export const ICONS={none:'minus',pending:'close',draft:'pencil',sent:'history',changes:'undo',approved:'circleCheck',conflict:'warning'};
+export const chip=s=>'<span class="st '+s+'">'+icon(ICONS[s])+(CELL_STATUS[s]||QUESTION_STATUS[s])+'</span>';
+export const meter=(value,text=percent(value))=>'<span class="sa-meter"><i><b style="width:'+Math.min(100,value)+'%"></b></i><em>'+text+'</em></span>';
+export const when=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+export {dateBR};
+export function say(text,kind='ok'){S.notice={text,kind};paint.notice();}
+
+export function adopt(data){
+ S.data=data;
+ if(!data){S.m=null;return;}
+ for(const q of data.questions)q.code=questionCode(q.seq);
+ S.m=buildMatrix(data);
+ if(S.sel&&!data.requests.some(r=>r.id===S.sel.requestId)&&S.sel.requestId)S.sel=null;
+}
+export async function loadList(){S.list=await api('sim_list');if(!S.list.some(s=>s.id===S.simId))S.simId=S.list[0]?.id||'';}
+export async function loadData(){const id=S.simId,d=id?await api('sim_load',{p_simulado:id}):null;if(id===S.simId)adopt(d);}
+export async function change(job,ok=''){
+ if(S.busy)return false;
+ S.busy=true;paint.notice();
+ let error=null;
+ try{await job();}catch(e){error=e;}
+ try{await loadData();}catch{}
+ S.busy=false;S.notice=error?{text:error.message,kind:'error'}:{text:ok,kind:'ok'};paint.all();
+ return error?(S.lastError=error,false):true;
+}
+// ---------- Filtros ----------
+const uses=q=>(S.m.ix.byQuestion.get(q.id)||[]).length;
+export const shared=c=>c.links.some(x=>uses(x.question)>1);
+export const doubtsOf=id=>(S.data?.doubts||[]).filter(d=>d.a===id||d.b===id);
+const QUICK={all:()=>true,todo:c=>c.status!=='approved'||c.missing>0,sent:c=>c.links.some(x=>x.question.status==='sent'),changes:c=>c.links.some(x=>x.question.status==='changes'),shared,conflict:c=>c.status==='conflict'||c.links.some(x=>doubtsOf(x.question.id).length)};
+export const ready=examId=>S.m.ix.exams.get(examId)?.status==='final'||examReady(S.m.examCells(examId));
+export function visible(){
+ const f=S.filters,ix=S.m.ix;
+ const examOk=e=>(!f.course||e.course===f.course)&&(!f.year||e.year===f.year)&&(!f.shift||e.shift===f.shift)&&(!f.className||e.className===f.className)&&(!f.modality||e.modality===f.modality)&&(f.quick!=='complete'||ready(e.id));
+ const week=new Date(Date.now()+7*864e5).toLocaleDateString('sv-SE');
+ const byCell=Boolean(f.status||f.teacher||f.due||(f.quick!=='all'&&f.quick!=='complete'));
+ const cellOk=c=>(!f.discipline||c.request.disciplineId===f.discipline)&&(!f.status||c.status===f.status)&&(!f.teacher||(c.request.invite||'none')===f.teacher)&&
+  (!f.due||(f.due==='late'?overdue(c.request.due)&&c.assigned<c.wanted:f.due==='week'?c.request.due&&!overdue(c.request.due)&&c.request.due<=week:!c.request.due))&&(QUICK[f.quick]||QUICK.all)(c);
+ let exams=S.data.exams.filter(examOk);
+ const ids=new Set(exams.map(e=>e.id)),cells=S.m.cells.filter(c=>ids.has(c.request.examId)&&cellOk(c));
+ if(byCell||f.discipline)exams=exams.filter(e=>cells.some(c=>c.request.examId===e.id));
+ const order=catalog().disciplines.map(d=>d.id),pos=id=>{const i=order.indexOf(id);return i<0?999:i;};
+ const names=new Map((byCell||f.discipline?cells:S.m.cells.filter(c=>ids.has(c.request.examId))).map(c=>[c.request.disciplineId,c.request.discipline]));
+ return {exams,cells,hit:new Set(cells.map(c=>c.request.id)),byCell,disciplines:[...names].map(([id,name])=>({id,name})).sort((a,b)=>pos(a.id)-pos(b.id)||a.name.localeCompare(b.name,'pt-BR')),ix};
+}
+export const quickCount=k=>k==='complete'?S.data.exams.filter(e=>ready(e.id)).length:S.m.cells.filter(QUICK[k]).length;
+// Células que usam a questão escolhida (ou uma cópia idêntica) e células em conflito com ela.
+export function marks(){
+ const same=new Set(),clash=new Set(),q=S.sel?.questionId&&S.m.ix.questions.get(S.sel.questionId);
+ if(q)for(const l of S.data.links)if(sameQuestion(q,S.m.ix.questions.get(l.questionId)))same.add(l.requestId);
+ const cell=S.sel&&S.m.cells.find(c=>c.request.id===S.sel.requestId);
+ const links=new Map(S.data.links.map(l=>[l.id,l]));
+ for(const x of cell?.links||[])for(const k of x.conflicts)for(const id of k.links)clash.add(links.get(id)?.requestId);
+ return {same,clash};
+}
+// ---------- Professores e convites ----------
+export function people(){
+ const out=reqCache.invites.map(i=>({value:i.token,name:i.name,email:i.email,invite:i})),known=new Set(out.map(p=>p.email.toLowerCase()));
+ for(const t of catalog().teachers)if(!known.has((t.email||'').toLowerCase()))out.push({value:'t:'+t.id,name:t.name+(t.email?'':' (sem e-mail)'),email:t.email||'',teacher:t});
+ return out.filter(p=>p.name).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+export const personOf=t=>{const i=reqCache.invites.find(x=>x.email.toLowerCase()===(t?.email||'').toLowerCase());return i?i.token:t?'t:'+t.id:'';};
+// Garante o convite (link pessoal) de quem foi escolhido e devolve a chave dele.
+export async function ensureInvite(value){
+ if(!value)return '';
+ if(value.startsWith('t:')){
+  const t=catalog().teachers.find(x=>'t:'+x.id===value),email=(t?.email||'').trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Cadastre o e-mail de '+(t?.name||'todos os professores')+' em Cadastros.');
+  const old=reqCache.invites.find(i=>i.email.toLowerCase()===email);
+  if(old)return ensureInvite(old.token);
+  const inv=await client.saveInvite({token:newToken(),name:t.name,email,created_by:client.user});
+  reqCache.invites.push(inv);return inv.token;
+ }
+ const inv=reqCache.invites.find(i=>i.token===value);
+ if(inv?.active!==false)return value;
+ // Acesso revogado antes: ganha um link novo (o antigo continua sem funcionar).
+ const u=await client.updateInvite(value,{token:newToken(),active:true,sent_at:null});
+ if(!u)throw Error('Convite não encontrado.');
+ reqCache.invites=reqCache.invites.map(i=>i.token===value?u:i);
+ return u.token;
+}
+export const refreshPeople=()=>loadRequests();
+// Mensagem com o link pessoal: convite na primeira vez, lembrete depois. Nada é enviado sem a pessoa clicar.
+export function showTeacherMail(token){
+ const inv=reqCache.invites.find(i=>i.token===token);if(!inv)return say('Escolha um professor para esta solicitação.','error');
+ const cells=S.m.cells.filter(c=>c.request.invite===token),todo=cells.filter(c=>c.missing>0||c.links.some(x=>['draft','changes'].includes(x.question.status)));
+ const by=new Map();for(const c of todo.length?todo:cells){const k=c.request.discipline;if(!by.has(k))by.set(k,[]);by.get(k).push(c);}
+ const lines=['Olá, '+inv.name.split(/\s+/)[0]+'!','',todo.length?'Estas questões do '+S.data.simulado.title+' ainda estão pendentes:':'Suas questões do '+S.data.simulado.title+' foram recebidas. Obrigado!',''];
+ if(todo.length)for(const [name,list] of by){
+  lines.push('• '+name);
+  for(const c of list){const e=S.m.ix.exams.get(c.request.examId);lines.push('   – '+e.className+' '+(e.modality==='recovery'?'Recuperação':'Regular')+': '+(c.missing?c.missing+(c.missing===1?' questão':' questões')+' a fazer':'em elaboração ou com ajuste pedido')+(c.request.due?' (até '+dateBR(c.request.due)+')':''));}
+ }
+ lines.push('','Pelo link abaixo você escreve as questões, vê a prévia e escolhe em quais turmas usar. Uma mesma questão pode atender várias turmas. O link é individual e não exige senha:','',inviteLink(location.href.split('#')[0],token),'','Por favor, não repasse o link.');
+ const body=lines.join('\n'),subject=S.data.simulado.title+' – questões',enc=encodeURIComponent,sent='data-action="invite-sent" data-token="'+esc(token)+'"',b=(a,t,x)=>'<button type="button" data-action="'+a+'" data-token="'+esc(token)+'" '+(x||'')+'>'+t+'</button>';
+ show((inv.sent_at?'Lembrete':'Convite')+' para '+inv.name,'<div class="invite-mail"><p class="hint">Confira e envie pelo seu e-mail.</p><label>Para<input readonly value="'+esc(inv.email)+'"></label><label>Assunto<input readonly value="'+esc(subject)+'"></label><label>Mensagem<textarea readonly rows="13" id="invite-body">'+esc(body)+'</textarea></label><div class="account-actions"><a class="button primary" target="_blank" rel="noopener" href="'+esc('https://mail.google.com/mail/?view=cm&fs=1&to='+enc(inv.email)+'&su='+enc(subject)+'&body='+enc(body))+'" '+sent+'>'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc('mailto:'+enc(inv.email)+'?subject='+enc(subject)+'&body='+enc(body))+'" '+sent+'>Outro programa de e-mail</a>'+b('copy-invite','Copiar mensagem')+b('copy-link','Copiar link','data-link="'+esc(inviteLink(location.href.split('#')[0],token))+'"')+'</div></div>');
+ dialog.dataset.view='sim-mail';
+}
+export {catalog,reqCache,store,ui,client,esc,icon};

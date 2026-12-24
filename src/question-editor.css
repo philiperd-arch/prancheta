@@ -1,0 +1,38 @@
+/* Editor de questão em texto e prévia (portal do professor e Matriz de Cobertura) */
+.qe{display:flex;flex-direction:column;min-height:0;gap:8px}
+.qe-tabs{display:flex;gap:4px}
+.qe-tabs button{flex:0 1 auto;font-weight:650;min-width:0;overflow:hidden}
+.qe-tabs small{font-weight:450;font-size:11.5px}
+.qe-tabs button[aria-selected=true]{background:#2563a6;border-color:#2563a6;color:#fff}
+.qe-box{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #cbd9e5;border-radius:6px;background:#fff;overflow:hidden}
+.qe-tools{display:flex;flex-wrap:wrap;gap:2px;padding:5px 6px;border-bottom:1px solid #e1e9ef}
+.qe-tools[hidden]{display:none}
+.qe-tools button{border:0;padding:5px 7px;min-width:29px;min-height:29px;background:none}
+.qe-tools button:hover{background:#e9f1f7}
+.qe-tools button[data-qe=paste]{border:1px solid #d6e0e8}
+.qe-tools svg{width:16px;height:16px}
+textarea.qe-text{flex:1;min-height:180px;border:0;border-radius:0;resize:none;padding:12px 14px;font-size:14px;line-height:1.55;background:#fff}
+textarea.qe-text:focus-visible{outline:2px solid #2563a6;outline-offset:-2px}
+.qe.locked textarea.qe-text{background:#f4f7fa;color:#4f6578}
+.qe-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-top:1px solid #edf2f6;color:#4f6578;font-size:12px}
+.qe-images{display:flex;gap:6px;overflow-x:auto}
+.qe-thumb{display:flex;align-items:center;gap:4px;flex:none}
+.qe-thumb img{height:26px;max-width:46px;object-fit:contain;border:1px solid #dce6ef;border-radius:3px}
+.qe-thumb select{width:auto;padding:2px 4px;font-size:12px}
+.qe-count{white-space:nowrap;margin-left:auto}
+.qe-elements{flex:1;overflow:auto;padding:12px}
+.qe-elements h4{margin:14px 0 6px;font-size:12px;color:#4f6578}
+.qe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:7px}
+.qe-grid button{justify-content:flex-start;text-align:left;white-space:normal}
+.qe-grid small{display:block;color:#4f6578;font-weight:400}
+.qe-symbols{display:flex;flex-wrap:wrap;gap:4px}
+.qe-symbols button{min-width:34px;padding:5px}
+.qe-symbols.wide button{padding:5px 10px}
+.qe-sheet.sheet{width:178mm;height:auto;min-height:0;padding:6mm;box-shadow:0 1px 6px #1d3c5722;margin:0 auto;display:block}
+.qe-sheet .question{padding:0;margin:0}
+.qe-answer .answer-option.is-answer>.letter{background:#2b8a57;border-color:#2b8a57;color:#fff}
+/* Situações (portal e matriz): cor, ícone e texto */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:650;border-radius:5px;padding:2px 8px;white-space:nowrap;background:#e9eef2;color:#4b6274}
+.st svg{width:13px;height:13px}
+.st.approved{background:#dff3e5;color:#17613a}.st.sent{background:#fdf1c4;color:#6b4d00}.st.changes{background:#fde2cc;color:#8a3d00}
+.st.draft{background:#dbe8fb;color:#1d4f87}.st.pending{background:#fbdfe0;color:#9b1c25}.st.conflict{background:#9b1c25;color:#fff}

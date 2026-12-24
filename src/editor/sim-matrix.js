@@ -1,0 +1,95 @@
+// Matriz de Cobertura: disciplinas nas linhas, avaliações nas colunas, e o painel de detalhes da célula.
+import {S,ICONS,NO_FILTER,act,chip,dateBR,doubtsOf,esc,icon,marks,meter,opt,people,quickCount,ready,shared,visible,when} from './sim-state.js';
+import {CELL_STATUS,MODALITIES,SHIFTS,SHORT_MODALITY,coverage,examName,overdue,percent,shortExam,summary} from '../linking.js';
+import {DIFFICULTY,KINDS} from '../question-text.js';
+import {paintPreview} from '../question-editor.js';
+
+const SMALL={pending:'Pendente',draft:'Elaborando',sent:'Em revisão',changes:'Ajustes',approved:'Aprovada',conflict:'Conflito'};
+export const uniq=list=>[...new Set(list.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
+export function statCards(s){
+ const card=(tone,ic,label,n,sub='')=>'<div class="sa-stat '+tone+'">'+icon(ic)+'<div><small>'+label+'</small><b>'+n+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</div></div>';
+ return '<section class="sa-stats" aria-label="Resumo">'+card('blue','quote','Avaliações',s.exams,s.regular+' reg. · '+s.recovery+' rec.')+card('green','circleCheck','Prontas',s.ready,s.exams?percent(Math.round(s.ready/s.exams*100)):'')+card('orange','history','Em andamento',s.ongoing)+card('red','circleAlert','Não iniciadas',s.empty)+
+  card('blue','file','Solicitações',s.wanted)+card('green','check','Atendidas',s.assigned)+card('green','shield','Aprovadas',s.approved)+card('violet','logo','Questões únicas',s.unique,s.sent?s.sent+' em revisão':'')+card(s.conflicts?'red':'gray','warning','Conflitos',s.conflicts)+
+  '<div class="sa-bars"><div><span>Cobertura de elaboração</span>'+meter(s.coverage)+'</div><div><span>Cobertura de aprovação</span>'+meter(s.approval)+'</div></div></section>';
+}
+export function filterBar(){
+ const f=S.filters,e=S.data.exams,sel=(k,label,items)=>'<label>'+label+'<select data-sa-filter="'+k+'">'+opt('',label==='Disciplina'||label==='Turma'||label==='Situação'||label==='Modalidade'?'Todas':'Todos',f[k])+items.map(([v,t])=>opt(v,t,f[k])).join('')+'</select></label>',same=l=>uniq(l).map(x=>[x,x]);
+ const dis=[...new Map(S.data.requests.map(r=>[r.disciplineId,r.discipline]))].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
+ const teachers=[...new Map(S.data.requests.map(r=>[r.invite||'none',r.teacher||'Sem professor']))].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
+ const on=Object.keys(NO_FILTER).some(k=>f[k]!==NO_FILTER[k]);
+ return '<section class="sa-filters"><div class="sa-filter-row">'+sel('course','Curso',same(e.map(x=>x.course)))+sel('year','Ano',same(e.map(x=>x.year)))+sel('shift','Turno',uniq(e.map(x=>x.shift)).map(x=>[x,SHIFTS[x]]))+sel('className','Turma',same(e.map(x=>x.className)))+sel('discipline','Disciplina',dis)+sel('modality','Modalidade',Object.entries(MODALITIES))+sel('status','Situação',Object.entries(CELL_STATUS).filter(([k])=>k!=='none'))+
+  act('more-filters','funnel','Filtros avançados','aria-expanded="'+S.more+'"')+(on?act('clear-filters','close','Limpar'):'')+'</div>'+
+  (S.more?'<div class="sa-filter-row">'+sel('teacher','Professor',teachers)+sel('due','Prazo',[['late','Atrasados'],['week','Próximos 7 dias'],['none','Sem prazo']])+'<label>Agrupar colunas por<select data-sa-group>'+opt('shift','Turno',S.group)+opt('course','Curso',S.group)+opt('year','Ano',S.group)+'</select></label></div>':'')+
+  '<div class="sa-quick" role="group" aria-label="Filtros rápidos">'+[['all','Todas'],['todo','Pendências'],['sent','Aguardando revisão'],['changes','Ajustes solicitados'],['shared','Compartilhadas'],['conflict','Incompatibilidades'],['complete','Avaliações completas']].map(([k,t])=>'<button type="button" data-sa="quick" data-k="'+k+'" aria-pressed="'+(f.quick===k)+'">'+t+(k==='all'?'':' <em>'+quickCount(k)+'</em>')+'</button>').join('')+'</div></section>';
+}
+const groupOf={shift:e=>[ 'MVNI'.indexOf(e.shift),SHIFTS[e.shift],'<i class="sun '+e.shift+'"></i>'],course:e=>[e.course,e.course||'Sem curso',''],year:e=>[e.year,e.year||'Sem ano','']};
+export function cellHtml(c,v,mk){
+ const r=c.request,e=S.m.ix.exams.get(r.examId),late=overdue(r.due)&&c.assigned<c.wanted,doubt=c.links.some(x=>doubtsOf(x.question.id).length),codes=c.links.map(x=>x.question.code);
+ const label=r.discipline+', '+examName(e)+': '+CELL_STATUS[c.status]+', '+c.assigned+' de '+c.wanted+(codes.length?', '+codes.join(', '):'')+(late?', prazo vencido':'')+(doubt?', questão parecida com outra':'')+(shared(c)?', questão compartilhada':'');
+ const cls=['sa-cell',c.status,v.hit.has(r.id)?'':'dim',S.sel?.requestId===r.id?'sel':'',mk.same.has(r.id)?'same':'',mk.clash.has(r.id)?'clash':''].join(' ');
+ return '<td><button type="button" class="'+cls+'" data-sa="cell" data-r="'+r.id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><span class="codes">'+(codes.length?esc(codes.slice(0,2).join(' '))+(codes.length>2?' +'+(codes.length-2):''):c.assigned+'/'+c.wanted)+'</span><span class="mini">'+icon(ICONS[c.status])+SMALL[c.status]+'</span>'+
+  (c.wanted>1?'<i class="bar"><b style="width:'+c.coverage+'%"></b></i>':'')+'<span class="flags">'+(shared(c)?icon('diagram'):'')+(late||doubt?icon('warning'):'')+'</span></button></td>';
+}
+function matrixTable(v){
+ if(!v.exams.length)return '<p class="sa-empty">Nenhuma avaliação com estes filtros.</p>';
+ const g=groupOf[S.group],mk=marks(),exams=[...v.exams].sort((a,b)=>{const x=g(a)[0],y=g(b)[0];return (x>y)-(x<y)||a.className.localeCompare(b.className,'pt-BR',{numeric:true})||(a.modality<b.modality?1:-1);});
+ const groups=[];for(const e of exams){const [k,name,ic]=g(e);if(groups.at(-1)?.k!==k)groups.push({k,name,ic,n:0});groups.at(-1).n++;}
+ const starts=new Set();let at=0;for(const x of groups){starts.add(at);at+=x.n;}
+ const foot=(name,key)=>'<tr><th scope="row">'+name+'</th><td class="num">'+percent(coverage(v.cells)[key])+'</td>'+exams.map(e=>{const c=coverage(v.cells.filter(c=>c.request.examId===e.id));return '<td>'+meter(c[key],percent(Math.round(c[key])))+'</td>';}).join('')+'</tr>';
+ return '<div class="sa-scroll" data-keep="matrix"><table class="sa-matrix"><thead><tr class="g"><th rowspan="2" class="corner">Disciplina</th><th rowspan="2">Solic.</th>'+groups.map(x=>'<th colspan="'+x.n+'">'+x.ic+esc(x.name)+'</th>').join('')+'</tr><tr>'+
+  exams.map((e,i)=>'<th scope="col" class="'+(starts.has(i)?'start ':'')+e.modality+'"><button type="button" data-sa="exam" data-e="'+e.id+'" title="'+esc(examName(e)+' · '+[e.course,e.year,SHIFTS[e.shift]].filter(Boolean).join(' · '))+'">'+esc(e.className)+'<small>'+SHORT_MODALITY[e.modality]+(e.status==='final'?' '+icon('shield'):ready(e.id)?' '+icon('circleCheck'):'')+'</small></button></th>').join('')+'</tr></thead><tbody>'+
+  v.disciplines.map(d=>{const row=coverage(v.cells.filter(c=>c.request.disciplineId===d.id));return '<tr><th scope="row" title="'+esc(d.name)+'">'+esc(d.name)+'</th><td class="num" title="Atribuídas / solicitadas">'+row.assigned+'/'+row.wanted+'</td>'+exams.map(e=>{const c=S.m.cellOf(d.id,e.id);return c?cellHtml(c,v,mk):'<td><button type="button" class="sa-cell none'+(S.sel&&!S.sel.requestId&&S.sel.examId===e.id&&S.sel.disciplineId===d.id?' sel':'')+'" data-sa="none" data-e="'+e.id+'" data-d="'+esc(d.id)+'" title="'+esc(d.name+', '+examName(e))+': não se aplica" aria-label="'+esc(d.name+', '+examName(e))+': não se aplica">—</button></td>';}).join('')+'</tr>';}).join('')+'</tbody><tfoot>'+foot('Elaboração','coverage')+foot('Aprovação','approval')+'</tfoot></table></div>';
+}
+export function disciplineTable(v){
+ return '<div class="sa-scroll" data-keep="matrix"><table class="sa-table"><thead><tr><th>Disciplina</th><th>Solicitadas</th><th>Atribuídas</th><th>Aprovadas</th><th>Pendentes</th><th>Questões únicas</th><th>Professores</th><th>Elaboração</th><th>Aprovação</th></tr></thead><tbody>'+v.disciplines.map(d=>{
+  const cells=v.cells.filter(c=>c.request.disciplineId===d.id),s=summary(S.m,cells);
+  return '<tr><td><b>'+esc(d.name)+'</b></td><td>'+s.wanted+'</td><td>'+s.assigned+'</td><td>'+s.approved+'</td><td>'+s.pending+'</td><td>'+s.unique+'</td><td>'+esc(uniq(cells.map(c=>c.request.teacher||'Sem professor')).join(', '))+'</td><td>'+meter(s.coverage)+'</td><td>'+meter(s.approval)+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
+const legend=()=>'<div class="sa-legend" aria-label="Legenda">'+['approved','sent','changes','draft','pending','conflict'].map(chip).join('')+'<span>'+icon('diagram')+'Compartilhada</span><span>'+icon('warning')+'Atenção</span><span>— Não se aplica</span></div>';
+export function matrixView(){
+ const v=visible();
+ return statCards(summary(S.m,v.cells))+filterBar()+'<div class="sa-split'+(S.sel?' open':'')+'"><section class="sa-board"><div class="sa-board-head"><div role="tablist" class="sa-tabs">'+[['class','Matriz por Turma'],['discipline','Resumo por Disciplina']].map(([k,t])=>'<button type="button" role="tab" data-sa="tab" data-k="'+k+'" aria-selected="'+(S.tab===k)+'">'+t+'</button>').join('')+'</div>'+legend()+'</div>'+
+  (S.tab==='class'?matrixTable(v):disciplineTable(v))+'</section>'+(S.sel?'<aside class="sa-panel" data-keep="panel" aria-label="Detalhes da célula">'+panelHtml()+'</aside>':'')+'</div>';
+}
+// ---------- Painel da célula ----------
+export const EVENTS={create:'Criada',link:'Atribuída',unlink:'Desvinculada',sent:'Enviada para revisão',approved:'Aprovada',changes:'Ajuste pedido',edit:'Editada pelo organizador',reopen:'Reaberta pelo professor',duplicate:'Duplicada',delete:'Excluída',teacher:'Professor alterado',due:'Prazo alterado',setup:'Simulado configurado',doc:'Prova montada',final:'Avaliação finalizada','reopen-exam':'Avaliação reaberta'};
+const info=rows=>'<dl class="sa-info">'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
+export function questionActions(q,r,{final=false}={}){
+ const x='data-q="'+q.id+'"'+(r?' data-r="'+r.id+'"':'');
+ return '<div class="sa-actions">'+act('view','eye','Visualizar',x)+act('edit','pencil','Editar',x)+(r&&!final?act('replace','redo','Substituir',x)+act('unlink','close','Desvincular','class="danger" '+x):'')+'</div>'+
+  (q.status==='sent'?'<div class="sa-review">'+act('approve','circleCheck','Aprovar','class="primary" '+x)+act('ask-changes','undo','Solicitar ajustes',x)+'</div>':q.status==='approved'&&!final?'<div class="sa-review">'+act('ask-changes','undo','Solicitar ajustes',x)+'</div>':'')+
+  (S.asking===q.id?'<form class="sa-ask" data-sa-form="changes" data-q="'+q.id+'"><label>O que precisa mudar?<textarea name="note" rows="3" required autofocus></textarea></label><div>'+'<button class="primary">Devolver ao professor</button>'+act('ask-cancel',null,'Cancelar')+'</div></form>':'');
+}
+export const doubtHtml=q=>doubtsOf(q.id).map(d=>{const o=S.m.ix.questions.get(d.a===q.id?d.b:d.a);return '<p class="sa-alert">'+icon('warning')+'<span>Muito parecida com '+esc(o?.code||'outra questão')+' ('+Math.round(d.score*100)+'%), usada em avaliação que não pode repetir questões.</span>'+act('compare','eye','Comparar','data-a="'+d.a+'" data-b="'+d.b+'"')+'</p>';}).join('');
+function panelHtml(){
+ const s=S.sel,e=S.m.ix.exams.get(s.examId),head=t=>'<header><h2>'+t+'</h2>'+act('close-panel','close','','aria-label="Fechar o painel" title="Fechar"')+'</header>';
+ if(!s.requestId&&!s.disciplineId){// avaliação inteira
+  const c=coverage(S.m.examCells(e.id));
+  return head(esc(examName(e)))+info([['Curso',esc(e.course||'—')],['Ano',esc(e.year||'—')],['Turno',SHIFTS[e.shift]],['Questões',c.assigned+' de '+c.wanted],['Aprovadas',c.approved],['Situação',e.status==='final'?'Finalizada':ready(e.id)?'Pronta para montar':'Em andamento']])+meter(c.coverage)+'<div class="sa-actions">'+act('go','clipboardCheck','Ver em Avaliações','data-v="exams"')+'</div>';
+ }
+ if(!s.requestId){
+  const d=S.data.requests.find(r=>r.disciplineId===s.disciplineId);
+  return head('Não se aplica')+'<p><b>'+esc(d?.discipline||'')+'</b> não foi pedida para '+esc(examName(e))+'.</p>'+(e.status==='final'?'':'<form class="sa-ask" data-sa-form="request"><label>Pedir questões desta disciplina<input type="number" name="count" min="1" max="50" value="1"></label><label>Professor<select name="who">'+opt('','Sem professor',d?.invite)+people().map(p=>opt(p.value,p.name,d?.invite)).join('')+'</select></label><button class="primary">Criar solicitação</button></form>');
+ }
+ const list=people(),c=S.m.cells.find(x=>x.request.id===s.requestId),r=c.request,final=e.status==='final';
+ const picked=c.links.find(x=>x.question.id===s.questionId)||c.links[0],q=picked?.question;
+ const others=q?(S.m.ix.byQuestion.get(q.id)||[]).filter(l=>l.requestId!==r.id):[],origin=q?.originId&&S.m.ix.questions.get(q.originId);
+ const log=(S.data.events||[]).filter(x=>x.requestId===r.id||(q&&x.questionId===q.id)).slice(0,14);
+ return head('Detalhes da célula')+'<div class="sa-where"><b>'+esc(r.discipline)+'</b><span>'+esc(shortExam(e))+' · '+SHIFTS[e.shift]+'</span>'+chip(c.status)+'</div>'+
+  info([['Turma',esc(e.className)],['Modalidade',MODALITIES[e.modality]],['Curso',esc(e.course||'—')],['Ano',esc(e.year||'—')]])+
+  '<div class="sa-fields"><label>Professor<select data-sa-set="invite"'+(final?' disabled':'')+'>'+opt('','Sem professor',r.invite)+(r.invite&&!list.some(p=>p.value===r.invite)?opt(r.invite,r.teacher||'Professor',r.invite):'')+list.map(p=>opt(p.value,p.name,r.invite)).join('')+'</select></label><label>Prazo<input type="date" data-sa-set="due" value="'+esc(r.due||'')+'"'+(final?' disabled':'')+' class="'+(overdue(r.due)&&c.assigned<c.wanted?'late':'')+'"></label><label>Quantidade<input type="number" min="1" max="50" data-sa-set="count" value="'+r.count+'"'+(final?' disabled':'')+'></label></div>'+
+  '<div class="sa-progress"><span>Atribuídas '+c.assigned+'/'+c.wanted+' · Aprovadas '+c.approved+'/'+c.wanted+'</span>'+meter(c.coverage)+'</div>'+
+  (r.notes?'<p class="hint">'+esc(r.notes)+'</p>':'')+
+  (c.links.length>1?'<div class="sa-qtabs" role="tablist">'+c.links.map(x=>'<button type="button" role="tab" data-sa="pick-q" data-q="'+x.question.id+'" aria-selected="'+(x===picked)+'" class="'+(x.conflicts.length?'conflict':x.question.status)+'">'+icon(ICONS[x.conflicts.length?'conflict':x.question.status])+x.question.code+'</button>').join('')+'</div>':'')+
+  (q?'<section class="sa-q"><div class="sa-q-head"><b>'+q.code+'</b>'+chip(q.status)+(others.length?'<span class="sa-share">'+icon('diagram')+'Compartilhada ('+(others.length+1)+')</span>':'')+'</div>'+
+   picked.conflicts.map(k=>'<p class="sa-alert bad">'+icon('warning')+'<span>'+esc(k.reason)+'</span></p>').join('')+doubtHtml(q)+
+   (q.status==='changes'&&q.note?'<p class="sa-alert">'+icon('undo')+'<span>Ajuste pedido: '+esc(q.note)+'</span></p>':'')+
+   '<div class="sa-paper" data-preview="'+q.id+'" data-zoom="60"></div><small class="sa-meta">'+esc([KINDS[q.content?.type],q.content?.topic,DIFFICULTY[(q.content?.difficulty||3)-1],q.author,'versão '+q.version].filter(Boolean).join(' · '))+(origin?' · cópia de '+origin.code:'')+'</small>'+questionActions(q,r,{final})+
+   '<h3>Outras avaliações que usam '+q.code+'</h3>'+(others.length?'<ul class="sa-list">'+others.map(l=>'<li><button type="button" class="linkish" data-sa="cell" data-r="'+l.requestId+'" data-q="'+q.id+'">'+esc(examName(S.m.ix.exams.get(l.examId)))+'</button></li>').join('')+'</ul>':'<p class="hint">Só nesta.</p>')+'</section>':'')+
+  (final?'<p class="hint">Avaliação finalizada: a versão usada na prova está guardada.</p>':'<div class="sa-actions">'+(c.missing?act('pick','library','Buscar no banco','class="primary" data-r="'+r.id+'"'):'')+(r.invite?act('remind','mail',c.assigned<c.wanted?'Enviar lembrete':'Mensagem ao professor','data-t="'+esc(r.invite)+'"'):'')+(c.links.length?'':act('drop-request','trash','Retirar solicitação','class="danger" data-r="'+r.id+'"'))+'</div>')+
+  '<details class="sa-log"'+(S.logOpen?' open':'')+'><summary>Histórico</summary>'+(log.length?'<ul>'+log.map(x=>'<li><b>'+esc(EVENTS[x.kind]||x.kind)+'</b> <span>'+esc(x.by||'')+' · '+when(x.at)+'</span>'+(x.note?'<small>'+esc(x.kind==='due'&&x.note?dateBR(x.note):x.note)+'</small>':'')+'</li>').join('')+'</ul>':'<p class="hint">Sem registros.</p>')+'</details>';
+}
+// Prévias pequenas espalhadas pela tela (data-preview = questão).
+export function paintPreviews(root,find=id=>S.m?.ix.questions.get(id)||S.bank?.list?.find(q=>q.id===id)){
+ for(const box of root.querySelectorAll('[data-preview]')){const q=find(box.dataset.preview);if(q?.content)paintPreview(box,q.content,{zoom:Number(box.dataset.zoom)||50,answer:true,number:q.seq||1});}
+}

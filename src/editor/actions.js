@@ -142,7 +142,7 @@ export function initActions(){
    client.signIn(data.get('email'),data.get('password')).then(async()=>{
     await ui.sync.reset();
     paintAccount();dialog.close();
-    await ui.sync.run();
+    await ui.sync.run();dispatchEvent(new Event('prancheta-login'));
    },error=>{warn.textContent=error.message;submit.disabled=false;});
    return;
   }
@@ -289,6 +289,7 @@ export function initActions(){
   if(action==='find')showFind();
   if(action==='paste-questions')showPaste();
   if(action==='cat-up'||action==='cat-down'){const li=control.closest('li');if(action==='cat-up'&&li.previousElementSibling)li.parentNode.insertBefore(li,li.previousElementSibling);if(action==='cat-down'&&li.nextElementSibling)li.parentNode.insertBefore(li.nextElementSibling,li);}
+  if(action==='sim-area')import('./sim-area.js').then(m=>m.openArea());
   if(action==='requests'){ui.sendQueue=null;showRequests();}
   if(action==='req-tab'){ui.reqTab=control.dataset.tab;showRequests();}
   if(action.startsWith('cg-'))catalogAction(action,control);

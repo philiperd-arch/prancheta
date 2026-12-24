@@ -80,5 +80,6 @@ Você faz isso uma vez só e leva cerca de 20 minutos.
   delete from public.editors where email = 'email@exemplo.com';
   ```
 
+- **Simulados com várias turmas (Matriz de Cobertura):** só funcionam depois de rodar o `supabase.sql` atual no SQL Editor. Até lá, o resto do editor e os links já enviados continuam funcionando.
 - **Atualizações do banco:** quando o editor ganhar recursos novos online, como presença e histórico de versões, rode de novo o `supabase.sql` no SQL Editor, com os mesmos e-mails no final. Ele pode ser rodado várias vezes sem perder dados.
 - **Backup:** o botão **Exportar** continua salvando cada avaliação em um arquivo `.json`.

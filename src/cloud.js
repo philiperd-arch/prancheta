@@ -12,6 +12,8 @@ function explain(status,data){
  const text=String(data?.error_description||data?.msg||data?.message||data?.error||'');
  if(/invalid login credentials|invalid_grant/i.test(text)||data?.error_code==='invalid_credentials')return 'E-mail ou senha incorretos.';
  if(/email not confirmed/i.test(text))return 'Este e-mail ainda não foi confirmado no Supabase.';
+ if(data?.code==='PGRST202')return 'Falta ativar esta parte no servidor: rode o arquivo supabase.sql de novo no Supabase.';
+ if(/^PT4/.test(data?.code||''))return text;
  if(status===401)return 'Sua sessão expirou. Entre de novo.';
  if(status===403||data?.code==='42501')return 'Este e-mail não tem permissão para editar as avaliações. Peça para incluí-lo na lista de editores.';
  if(status===404&&!data?.code)return 'Endereço do Supabase não encontrado. Confira a url em src/cloud-config.js.';
@@ -92,7 +94,9 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
   listRequests:()=>rest('GET','?select='+REQUEST_FIELDS+'&order=created_at.desc&limit=500',undefined,undefined,REQUESTS),
   getRequest:rid=>rest('GET','?id=eq.'+eq(rid)+'&select='+REQUEST_FIELDS+',submission,history',undefined,undefined,REQUESTS).then(r=>r[0]||null),
   createRequest:req=>rest('POST','',req,'return=representation',REQUESTS).then(r=>r[0]),
-  updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null)
+  updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null),
+  // Simulados com várias turmas: só por funções do servidor (sim_…), que conferem as regras.
+  rpc:(name,args={})=>rest('POST',name,args,undefined,'/rest/v1/rpc/')
  };
 }
 

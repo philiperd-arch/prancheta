@@ -106,7 +106,7 @@ export function initAccount(){
   client.signIn(data.get('email'),data.get('password')).then(async()=>{
    form.reset();warn.textContent='';submit.disabled=false;
    await ui.sync.reset();paintGate();paintAccount();
-   await ui.sync.run();
+   await ui.sync.run();dispatchEvent(new Event('prancheta-login'));
   },error=>{warn.textContent=error.message;submit.disabled=false;});
  });
 }

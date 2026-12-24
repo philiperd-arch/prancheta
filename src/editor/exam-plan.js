@@ -1,4 +1,6 @@
 // Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
+import {SHIFTS} from '../linking.js';
+import {guessShift} from '../assembly.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
@@ -17,7 +19,7 @@ import {importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,req
 // como as outras partes do espaço de trabalho. O plano do simulado fica na própria avaliação (doc.plan).
 export const plural=(n,one,many)=>n+' '+(n===1?one:many);
 export const catalog=()=>normalizeCatalog(store.data.catalog,store.data.disciplines||[]);
-function changeCatalog(fn){store.change(s=>{s.catalog=normalizeCatalog(s.catalog,s.disciplines||[]);fn(s.catalog);});}
+export function changeCatalog(fn){store.change(s=>{s.catalog=normalizeCatalog(s.catalog,s.disciplines||[]);fn(s.catalog);});}
 export let planDraft=null,batchCache=null;
 const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+extra+'>'+esc(label)+'</option>';
 const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
@@ -235,7 +237,7 @@ export function showCatalog(){
    '<div class="plan-tools">'+button('cg-add-teacher','plus','Novo professor','class="mini primary"')+
    (reqCache.invites.some(i=>!cat.teachers.some(t=>(t.email||'').toLowerCase()===i.email.toLowerCase()))?button('cg-from-invites',null,'Trazer as pessoas já convidadas','class="mini"'):'')+'</div>';
  }else if(ui.catTab==='classes'){
-  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span></span></div>'+cat.classes.map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
+  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+cat.classes.map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),c.shift||guessShift(c.name),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
    '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+'</div>';
  }else{
   const list=cat[ui.catTab],color=ui.catTab==='disciplines';
@@ -244,7 +246,7 @@ export function showCatalog(){
  }
  show('Pedidos de questões',reqTabs()+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com os cursos, anos e disciplinas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação.',disciplines:'Disciplinas: a cor é usada na categoria da prova quando ela entra num simulado.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com os cursos, anos e disciplinas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Disciplinas: a cor é usada na categoria da prova quando ela entra num simulado.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }

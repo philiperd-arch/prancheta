@@ -153,7 +153,7 @@ const CARD_GROUP='Capa e cartão-resposta';
 function paintRail(){
  const entry=(action,ic,name,count=0,attrs='')=>button(action,ic,name,'title="'+name+'" aria-label="'+name+(count?' ('+count+')':'')+'" '+attrs).replace('</button>',count?'<em class="badge">'+count+'</em></button>':'</button>');
  get('#rail').innerHTML=entry('view-left','listTree','Estrutura da avaliação',0,'aria-pressed="'+(view.left&&!view.focus)+'"')+'<hr>'+
-  entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
+  entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('sim-area','table','Matriz de Cobertura (simulados com várias turmas)')+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
   entry('document','gear','Configurações da avaliação',0,'class="rail-end"');
 }
 // Situação da questão: pendência, pronta (com gabarito) ou sem a resposta esperada escrita.

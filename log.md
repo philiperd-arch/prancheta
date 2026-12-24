@@ -172,6 +172,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 14:16:10 | ferramentas ao lado da questão, seleção múltipla, central de revisão, modos de trabalho, modelos e ajustes de aparência | `src/editor/item-tools.js`, `src/editor/multi-select.js`, `src/editor/table-view.js`, `src/editor/page-thumbs.js`, `src/review.js`, `src/document-models.js`, `src/editor/outline.js`, `src/editor/check-find.js`, `src/editor/sheet.js`, `src/editor/view.js`, `src/styles.css`, `tests/`, `README.md` | Seções 2 a 6 da proposta e os itens de prioridade alta da seção 7. Ficaram de fora: biblioteca de cabeçalhos, avaliações adaptadas, comparação entre versões e tema escuro. [Prompt 174](#prompt-174). |
 | 23/12/2026 | 15:16:20 | mais colunas no cartão-resposta | `src/card-layout.js`, `src/render.js`, `src/cardcode.js`, `src/editor/answer-card.js`, `src/styles.css`, `tests/card-layout.test.js`, `README.md` | Até 7 colunas, conforme a largura e o número de alternativas. Com mais colunas, o código de leitura vai para o alto do cartão. O código passou a comportar provas maiores (90 questões ou mais). [Prompt 175](#prompt-175). |
 | 23/12/2026 | 15:16:20 | símbolo na borda para recolher os painéis laterais | `src/editor/core.js`, `src/editor/view.js`, `src/editor/inline-edit.js`, `src/styles.css`, `README.md` | Cada painel lateral tem uma aba com seta na borda, que recolhe e abre. [Prompt 176](#prompt-176). |
+| 23/12/2026 | 21:37:33 | sistema de elaboração colaborativa de questões, com base em duas imagens e uma especificação | `supabase.sql`, `src/linking.js`, `src/question-text.js`, `src/question-editor.js`, `src/assembly.js`, `src/colaborador/`, `src/convite/boot.js`, `src/editor/sim-*.js`, `tests/`, `README.md` | Simulados com várias turmas: portal do professor em três painéis, Matriz de Cobertura, pendências, banco compartilhado, montagem e finalização das provas. Exige rodar o `supabase.sql` de novo. [Prompt 177](#prompt-177). |
 
 ## Prompts usados
 
@@ -936,3 +937,496 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 176
 
 > permita colapsar os paines laterais clicando num s[imbolo nas bordas deles
+
+### Prompt 177
+
+> (duas imagens: Matriz de Cobertura do organizador e Gestão de Questões do colaborador)
+>
+> Prancheta — Sistema de elaboração colaborativa de questões
+>
+> Implemente e aperfeiçoe o sistema de elaboração colaborativa de questões da Prancheta, mantendo a identidade visual, os componentes, a arquitetura e as funcionalidades existentes no projeto.
+>
+> 1. Layout do editor do colaborador
+>
+> Organize a interface em três painéis principais.
+>
+> Painel esquerdo — Editor de texto
+>
+> - Área para escrever ou colar o texto completo da questão.
+> - Reconhecimento automático de enunciado, alternativas e gabarito.
+> - Suporte a imagens, tabelas, equações e formatação de texto.
+> - Ferramentas de edição compatíveis com o editor principal.
+> - Salvamento automático durante a elaboração.
+>
+> Painel central — Prévia da questão
+>
+> - Renderização em tempo real do conteúdo do editor de texto.
+> - Qualquer alteração no texto deve atualizar automaticamente a prévia, sem necessidade de clicar em um botão.
+> - Utilizar o mesmo mecanismo de renderização do editor principal de avaliações.
+> - Exibir a questão com a formatação que será utilizada na avaliação final.
+> - Permitir ajustar o zoom.
+>
+> Painel direito — Vinculação às turmas
+>
+> Manter um painel permanentemente visível no canto direito do editor, contendo:
+>
+> - Disciplina da questão atual.
+> - Turmas da mesma disciplina para as quais o professor possui solicitações.
+> - Agrupamento das turmas por turno.
+> - Identificação das avaliações regulares e de recuperação.
+> - Barras de progresso individuais.
+> - Botões para atribuir e desvincular a questão atual.
+> - Indicadores de questões já atribuídas.
+> - Bloqueio visual de atribuições incompatíveis, informando o motivo.
+> - Opção de buscar questões no banco de questões.
+> - Resumo das regras de vinculação.
+> - Botão para finalizar e vincular a questão.
+>
+> Os três painéis devem possuir divisórias redimensionáveis.
+>
+> 2. Navegação entre questões
+>
+> Disponibilizar os seguintes comandos:
+>
+> - Questão anterior;
+> - Próxima questão;
+> - Nova questão;
+> - Duplicar questão;
+> - Salvar rascunho;
+> - Finalizar e vincular.
+>
+> Cada questão deve possuir uma disciplina associada. Ao navegar entre questões de disciplinas diferentes, atualizar automaticamente o painel de turmas compatíveis.
+>
+> Preservar o conteúdo em elaboração durante a navegação.
+>
+> 3. Solicitações de questões
+>
+> O organizador define quais questões cada professor deverá elaborar, considerando:
+>
+> - Disciplina;
+> - Curso;
+> - Ano;
+> - Turma;
+> - Turno;
+> - Quantidade de questões;
+> - Modalidade: regular ou recuperação;
+> - Prazo de entrega.
+>
+> Normalmente, será solicitada uma questão regular por disciplina e turma, além de uma questão de recuperação, quando necessário.
+>
+> O professor poderá atender múltiplas solicitações utilizando uma única questão, desde que respeite as regras de vinculação.
+>
+> 4. Regras de vinculação
+>
+> Uma questão somente poderá ser atribuída a turmas da mesma disciplina e para as quais o professor possui uma solicitação válida.
+>
+> Combinação de avaliações| Permitido
+> Regular + regular do mesmo turno| Sim
+> Recuperação + recuperação do mesmo turno| Sim
+> Regular + recuperação de turnos diferentes| Sim
+> Regular + regular de turnos diferentes| Não
+> Recuperação + recuperação de turnos diferentes| Não
+> Regular + recuperação do mesmo turno| Não
+> Avaliações de disciplinas diferentes| Não
+>
+> O compartilhamento entre cursos diferentes é permitido, desde que sejam respeitadas as regras de disciplina, turno e modalidade.
+>
+> Validar cada nova atribuição considerando todos os vínculos existentes da questão no simulado.
+>
+> Não permitir que uma mesma questão ocupe duas vagas na mesma avaliação.
+>
+> 5. Exemplos de vinculação
+>
+> Exemplo 1 — Controle Automático
+>
+> Um professor responsável pelas turmas 3M1AID e 3V1AID pode elaborar duas questões para atender quatro solicitações:
+>
+> Questão A:
+>
+> - Regular da 3M1AID;
+> - Recuperação da 3V1AID.
+>
+> Questão B:
+>
+> - Regular da 3V1AID;
+> - Recuperação da 3M1AID.
+>
+> Assim, não será necessário elaborar quatro questões independentes.
+>
+> Exemplo 2 — Circuitos de Corrente Contínua
+>
+> Um professor responsável pela mesma disciplina nas turmas 1M1ELT, 1M1AID e 1M1SER poderá elaborar uma única questão regular e atribuí-la às três turmas, pois pertencem ao mesmo turno.
+>
+> Essa questão não poderá ser utilizada em avaliações regulares do vespertino, mas poderá ser utilizada nas recuperações desse turno, caso existam solicitações compatíveis.
+>
+> 6. Banco de questões
+>
+> Ao selecionar uma turma ou solicitação, permitir que o professor escolha entre:
+>
+> - Elaborar uma nova questão;
+> - Atribuir a questão atualmente aberta;
+> - Buscar uma questão no banco de questões.
+>
+> A busca deve filtrar automaticamente as questões pela disciplina da solicitação.
+>
+> Disponibilizar filtros adicionais por conteúdo, dificuldade, tipo de questão e histórico de utilização.
+>
+> Questões reutilizadas do banco devem respeitar todas as regras de vinculação.
+>
+> Antes de atribuir uma questão do banco, permitir sua pré-visualização e informar eventuais incompatibilidades.
+>
+> 7. Duplicação e prevenção de compartilhamento indevido
+>
+> Diferenciar claramente as operações de vincular e duplicar.
+>
+> Vincular questão: utilizar a mesma questão em múltiplas avaliações compatíveis, mantendo uma única versão durante a elaboração.
+>
+> Duplicar questão: criar uma questão independente, com identificador próprio, permitindo modificar seu conteúdo sem alterar a original.
+>
+> Entretanto, duplicar uma questão não deve permitir contornar as restrições de vinculação.
+>
+> Uma cópia com conteúdo idêntico deve continuar sujeita às mesmas regras de compartilhamento, mesmo possuindo outro identificador.
+>
+> Para isso:
+>
+> - Registrar a origem das questões duplicadas.
+> - Manter uma referência à questão original.
+> - Comparar o conteúdo normalizado das questões.
+> - Utilizar assinaturas de conteúdo (hashes) para identificar duplicações exatas.
+> - Desconsiderar alterações exclusivamente estéticas, como espaçamento, formatação e numeração.
+> - Considerar enunciado, alternativas, imagens e demais elementos relevantes.
+> - Não considerar o simples embaralhamento das alternativas como uma nova questão.
+> - Revalidar todos os vínculos quando uma questão for modificada.
+> - Alertar sobre questões muito semelhantes, encaminhando casos duvidosos para revisão do organizador.
+>
+> Uma questão duplicada somente poderá ser utilizada em avaliações incompatíveis com a original quando seu conteúdo tiver sido efetivamente modificado e não representar apenas uma reprodução da mesma questão.
+>
+> A identificação automática de similaridade deve funcionar como auxílio à revisão, pois não garante, isoladamente, que duas questões sejam pedagogicamente diferentes.
+>
+> 8. Gestão do progresso do colaborador
+>
+> Exibir o progresso individual de cada turma e o progresso geral da contribuição do professor.
+>
+> Diferenciar os seguintes indicadores:
+>
+> - Questões únicas elaboradas;
+> - Solicitações recebidas;
+> - Solicitações atendidas;
+> - Solicitações pendentes;
+> - Questões em elaboração;
+> - Questões enviadas;
+> - Questões aprovadas;
+> - Questões devolvidas para ajustes.
+>
+> Uma única questão vinculada a três avaliações representa uma questão elaborada e três solicitações atendidas.
+>
+> Atualizar os indicadores automaticamente após atribuições, desvinculações e alterações de status.
+>
+> 9. Matriz de Cobertura das Avaliações
+>
+> Criar uma página destinada ao organizador denominada Matriz de Cobertura, permitindo acompanhar simultaneamente todas as avaliações de um simulado.
+>
+> O objetivo é identificar rapidamente:
+>
+> - Quais avaliações estão completas;
+> - Quais disciplinas possuem pendências;
+> - Quais professores ainda precisam contribuir;
+> - Quais questões estão sendo reutilizadas;
+> - Quais avaliações estão prontas para finalização;
+> - Quais questões apresentam incompatibilidades.
+>
+> 9.1. Estrutura da matriz
+>
+> Organizar a matriz como uma tabela dinâmica.
+>
+> Linhas: disciplinas participantes do simulado.
+>
+> Colunas: turmas participantes, subdivididas por modalidade regular e recuperação.
+>
+> Agrupar as colunas por turno, curso e ano, conforme os filtros selecionados.
+>
+> Cada célula representa a cobertura de uma determinada disciplina em uma determinada avaliação.
+>
+> Exemplo ilustrativo:
+>
+> Disciplina| 3M1AID Regular| 3M1AID Rec.| 3V1AID Regular| 3V1AID Rec.
+> Controle Automático| Q-A| Q-B| Q-B| Q-A
+> Sistemas Digitais| Q-C| Pendente| Pendente| Q-C
+> Comandos Elétricos| Q-D| Q-E| Q-E| Q-D
+> Eletrônica de Potência| Pendente| Q-F| Q-F| Pendente
+> Cobertura| 75%| 75%| 75%| 75%
+>
+> Identificadores iguais representam a utilização da mesma questão em avaliações diferentes.
+>
+> Não utilizar células vazias para representar disciplinas que não fazem parte de uma avaliação. Diferenciar explicitamente uma solicitação pendente de uma solicitação inexistente.
+>
+> 9.2. Indicadores visuais
+>
+> Utilizar os seguintes estados nas células:
+>
+> - Cinza claro: solicitação inexistente ou não aplicável.
+> - Vermelho: questão pendente.
+> - Azul: questão em elaboração.
+> - Amarelo: questão enviada e aguardando revisão.
+> - Laranja: ajustes solicitados.
+> - Verde: questão aprovada.
+> - Ícone de alerta: incompatibilidade ou conflito de vinculação.
+> - Ícone de vínculo: questão compartilhada com outras avaliações.
+>
+> Complementar as cores com ícones e textos para garantir acessibilidade.
+>
+> 9.3. Quantidade de questões por disciplina
+>
+> A matriz deve suportar mais de uma questão solicitada por disciplina.
+>
+> Nesse caso, apresentar em cada célula:
+>
+> - Quantidade solicitada;
+> - Quantidade atribuída;
+> - Quantidade aprovada;
+> - Identificadores das questões;
+> - Barra de progresso.
+>
+> Exemplo:
+>
+> Controle Automático — 3M1AID Regular:
+>
+> - Solicitadas: 3;
+> - Atribuídas: 2;
+> - Aprovadas: 1;
+> - Questões: Q-A e Q-B;
+> - Cobertura: 66,7%;
+> - Aprovação: 33,3%.
+>
+> 9.4. Cálculo da cobertura
+>
+> Calcular dois indicadores independentes.
+>
+> Cobertura de elaboração:
+>
+> Cobertura = solicitações com questões válidas atribuídas / total de solicitações × 100.
+>
+> Cobertura de aprovação:
+>
+> Aprovação = solicitações com questões aprovadas / total de solicitações × 100.
+>
+> Cada vínculo válido atende uma solicitação, independentemente de a questão também estar vinculada a outras avaliações.
+>
+> Não contabilizar solicitações inexistentes ou não aplicáveis.
+>
+> Questões com vínculos incompatíveis não devem ser contabilizadas como cobertura válida.
+>
+> Uma avaliação somente deverá ser considerada pronta quando possuir 100% de cobertura de aprovação e nenhuma incompatibilidade impeditiva.
+>
+> 9.5. Interação com as células
+>
+> Ao clicar em uma célula, abrir um painel lateral contendo:
+>
+> - Disciplina;
+> - Turma;
+> - Curso;
+> - Ano;
+> - Turno;
+> - Modalidade;
+> - Professor responsável;
+> - Prazo de entrega;
+> - Quantidade solicitada;
+> - Questões vinculadas;
+> - Prévia das questões;
+> - Situação de revisão;
+> - Histórico de alterações;
+> - Outras avaliações que utilizam as mesmas questões.
+>
+> Disponibilizar ações conforme as permissões do organizador:
+>
+> - Visualizar questão;
+> - Editar questão;
+> - Aprovar questão;
+> - Solicitar ajustes;
+> - Substituir questão;
+> - Desvincular questão;
+> - Buscar questão no banco;
+> - Alterar professor responsável;
+> - Enviar lembrete ao colaborador.
+>
+> Evitar sair da matriz para executar ações simples.
+>
+> 9.6. Visualização dos compartilhamentos
+>
+> Ao selecionar uma questão na matriz, destacar todas as células que utilizam aquela mesma questão.
+>
+> Exemplo:
+>
+> Ao selecionar Q-A em Controle Automático, destacar simultaneamente:
+>
+> - 3M1AID — Regular;
+> - 3V1AID — Recuperação.
+>
+> Permitir identificar visualmente o cruzamento de questões entre turnos e modalidades.
+>
+> Quando houver compartilhamento indevido, destacar todas as células envolvidas no conflito e apresentar o motivo.
+>
+> 9.7. Filtros da matriz
+>
+> Disponibilizar filtros por:
+>
+> - Simulado;
+> - Curso;
+> - Ano;
+> - Turma;
+> - Turno;
+> - Disciplina;
+> - Professor;
+> - Modalidade;
+> - Situação da questão;
+> - Prazo de entrega.
+>
+> Incluir filtros rápidos:
+>
+> - Todas as solicitações;
+> - Apenas pendências;
+> - Aguardando revisão;
+> - Ajustes solicitados;
+> - Questões compartilhadas;
+> - Incompatibilidades;
+> - Avaliações completas.
+>
+> Permitir agrupar ou reorganizar as colunas por curso, turno ou ano.
+>
+> Manter os cabeçalhos e a coluna de disciplinas fixos durante a rolagem.
+>
+> 9.8. Resumo geral
+>
+> Na parte superior da página, apresentar indicadores consolidados:
+>
+> - Total de avaliações;
+> - Avaliações regulares;
+> - Avaliações de recuperação;
+> - Avaliações prontas;
+> - Avaliações pendentes;
+> - Total de solicitações;
+> - Solicitações atendidas;
+> - Solicitações aprovadas;
+> - Questões únicas elaboradas;
+> - Questões aguardando revisão;
+> - Conflitos de vinculação;
+> - Cobertura geral de elaboração;
+> - Cobertura geral de aprovação.
+>
+> Os indicadores devem acompanhar os filtros aplicados.
+>
+> 9.9. Integração com a gestão de pendências
+>
+> A Matriz de Cobertura e a página de Gestão de Pendências devem utilizar a mesma fonte de dados, mas apresentar perspectivas diferentes.
+>
+> Gestão de Pendências: acompanhamento centrado nos professores e nas entregas.
+>
+> Matriz de Cobertura: acompanhamento centrado nas avaliações, disciplinas e turmas.
+>
+> Não duplicar registros ou criar controles de progresso independentes.
+>
+> 9.10. Integração com a montagem das avaliações
+>
+> Ao concluir uma coluna da matriz, permitir abrir a avaliação correspondente no editor principal.
+>
+> Disponibilizar os comandos:
+>
+> - Abrir avaliação;
+> - Montar avaliação;
+> - Atualizar questões;
+> - Verificar avaliação;
+> - Finalizar avaliação;
+> - Gerar PDF.
+>
+> A montagem deve utilizar as questões aprovadas e vinculadas àquela avaliação.
+>
+> Não incluir automaticamente questões pendentes, rejeitadas ou incompatíveis.
+>
+> Permitir montar simultaneamente várias avaliações completas.
+>
+> 10. Armazenamento e consistência
+>
+> Não criar cópias independentes de uma questão apenas para atribuí-la a outras turmas.
+>
+> Manter uma questão original com múltiplos vínculos de aplicação.
+>
+> Utilizar entidades ou estruturas equivalentes para representar:
+>
+> - Simulados;
+> - Avaliações;
+> - Cursos;
+> - Turmas;
+> - Disciplinas;
+> - Professores;
+> - Atribuições docentes;
+> - Solicitações;
+> - Questões;
+> - Versões das questões;
+> - Vínculos entre questões e avaliações;
+> - Histórico de revisão.
+>
+> Alterações na questão devem ser refletidas em todas as avaliações vinculadas que ainda estejam em elaboração.
+>
+> Alterações no conteúdo de uma questão aprovada devem exigir nova revisão.
+>
+> Avaliações finalizadas devem preservar a versão da questão utilizada no momento da finalização.
+>
+> Implementar as validações tanto na interface quanto no backend, evitando que atribuições inválidas sejam realizadas por outros meios.
+>
+> Garantir que alterações simultâneas não permitam vínculos duplicados, incompatíveis ou acima da quantidade solicitada.
+>
+> 11. Permissões de acesso
+>
+> Colaborador
+>
+> - Visualizar suas próprias solicitações.
+> - Elaborar e editar suas questões.
+> - Consultar questões autorizadas do banco.
+> - Vincular questões às suas turmas compatíveis.
+> - Acompanhar seu progresso.
+> - Enviar questões para revisão.
+> - Corrigir questões devolvidas.
+>
+> Organizador
+>
+> - Visualizar todas as solicitações.
+> - Acessar a Matriz de Cobertura.
+> - Gerenciar pendências.
+> - Revisar e aprovar questões.
+> - Solicitar ajustes.
+> - Gerenciar vínculos.
+> - Montar e finalizar avaliações.
+> - Gerar arquivos para aplicação.
+>
+> As permissões devem ser verificadas no backend, não apenas na interface.
+>
+> 12. Diretrizes visuais
+>
+> - Manter a identidade visual azul-petróleo da Prancheta.
+> - Utilizar uma interface compacta, limpa e profissional.
+> - Priorizar o espaço destinado ao editor e à prévia.
+> - Manter o painel de vinculação visível no canto direito.
+> - Utilizar cores consistentes para os estados das solicitações.
+> - Implementar salvamento automático.
+> - Evitar janelas modais desnecessárias.
+> - Utilizar tabelas compactas na Matriz de Cobertura.
+> - Permitir recolher grupos de turmas e disciplinas.
+> - Exibir informações complementares por meio de tooltips e painéis laterais.
+>
+> 13. Orientações para implementação
+>
+> Antes de implementar:
+>
+> 1. Analise a arquitetura e o código existente.
+> 2. Identifique quais funcionalidades já estão implementadas.
+> 3. Reutilize os componentes e estruturas de dados disponíveis.
+> 4. Centralize as regras de compatibilidade em um único módulo reutilizável.
+> 5. Preserve a compatibilidade com o editor principal e o banco de questões.
+> 6. Evite substituir funcionalidades existentes sem necessidade.
+> 7. Planeje eventuais migrações de banco de dados sem perda de informações.
+> 8. Implemente testes automatizados para as combinações permitidas e proibidas.
+> 9. Teste a duplicação de questões e possíveis tentativas de contornar as restrições.
+> 10. Teste os cálculos de cobertura, aprovação e compartilhamento.
+> 11. Garanta a sincronização entre o editor do colaborador, a Gestão de Pendências e a Matriz de Cobertura.
+>
+> O objetivo principal é reduzir o trabalho repetitivo dos professores, garantir a integridade das avaliações e permitir que o organizador acompanhe e finalize múltiplos simulados de maneira centralizada.

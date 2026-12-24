@@ -1182,7 +1182,7 @@ dialog:has(.req-tabs),dialog:has(.plan-form),dialog:has(.batch){width:min(880px,
 .link-head,.link-row{display:grid;grid-template-columns:minmax(0,1.2fr) 90px minmax(0,1.4fr) 32px;gap:6px;align-items:center}
 .link-head{font-size:11.5px;font-weight:700;color:#4b6274;padding:0 2px}
 .link-table{display:flex;flex-direction:column;gap:4px}
-.link-row.classes,.link-head.classes{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 100px 32px}
+.link-row.classes,.link-head.classes{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 90px 110px 32px}
 .link-row.simple{grid-template-columns:minmax(0,1fr) 90px 32px}
 .link-row.simple.with-color{grid-template-columns:44px minmax(0,1fr) 90px 32px}
 .link-row.simple small{color:#647b8e;font-size:12px}

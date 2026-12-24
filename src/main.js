@@ -119,3 +119,7 @@ if(client){
  window.addEventListener('focus',again);
  window.addEventListener('online',again);
 }
+// Link direto para a área de simulados com várias turmas.
+const openSim=()=>{if(location.hash==='#matriz')import('./editor/sim-area.js').then(m=>m.openArea());};
+if(!client||client.user)openSim();
+addEventListener('prancheta-login',openSim);

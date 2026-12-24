@@ -115,3 +115,4 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .compose-actions button.primary{background:#1f6fd1;border-color:#1f6fd1;color:#fff;font-weight:700}
 .compose-actions button[aria-pressed="true"]{background:#e3eefb;border-color:#9fb8cc}
 .muted.small{font-size:12.5px;margin:0}
+.back-portal{display:block;width:100%;border:0;background:#0f2333;color:#d9e6f1;padding:8px;font:inherit;cursor:pointer}

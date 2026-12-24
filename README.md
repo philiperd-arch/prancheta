@@ -95,6 +95,30 @@ O editor pode ser publicado no GitHub Pages, com as avaliações guardadas no Su
 - Sem internet, tudo continua salvo no navegador e é enviado quando a conexão volta. Alterações recebidas de outra pessoa limpam o histórico de Desfazer.
 - Com `src/cloud-config.js` em branco, o editor funciona como antes, só no navegador.
 
+## Simulados com várias turmas (Matriz de Cobertura)
+
+Em **Colaboração → Matriz de Cobertura** (ou no ícone de tabela da barra da esquerda), com a conta online ligada. Serve para pedir questões para muitas provas de uma vez e usar a mesma questão em várias turmas, sem copiar. **Antes do primeiro uso, rode o `supabase.sql` de novo no Supabase** (veja [PUBLICAR ONLINE.md](PUBLICAR%20ONLINE.md)). O pedido de uma prova só, descrito na seção seguinte, continua como era.
+
+1. **Simulados → Novo simulado:** marque as turmas (prova regular e recuperação), confira o turno, diga quantas questões cada disciplina precisa e escolha o professor e o prazo. O turno vem do nome da turma (3**M**1AID, 3**V**1AID) e também fica em Cadastros → Turmas.
+2. **Avisar os professores:** em Gestão de Pendências, **Enviar lembrete** monta a mensagem com o link pessoal. Nada é enviado sozinho.
+3. **O professor escreve** no link dele: texto à esquerda, prévia igual à da prova no meio e, à direita, as turmas em que a questão pode ser usada. Tudo é salvo sozinho.
+4. **Você revisa:** aprova ou pede ajuste. Questão aprovada que for editada volta para revisão.
+5. **Avaliações:** monta as provas no editor, atualiza, verifica, finaliza e gera o PDF, uma prova por vez.
+
+**Regras de vinculação** (mesma disciplina, no mesmo simulado). O servidor confere de novo cada vínculo:
+
+| | Mesmo turno | Turnos diferentes |
+|---|---|---|
+| Regular + Regular | pode | não pode |
+| Recuperação + Recuperação | pode | não pode |
+| Regular + Recuperação | não pode | pode |
+
+- **Cópias:** uma cópia com o mesmo conteúdo segue as regras da original, mesmo com as alternativas em outra ordem ou mudanças só de formatação. Se duas questões forem muito parecidas e estiverem em provas que não podem repetir questão, a aprovação pede confirmação, com as duas lado a lado.
+- **Matriz:** disciplinas nas linhas e provas nas colunas, com cor, ícone e texto em cada célula. Clique numa célula para ver a questão, trocar o professor ou o prazo, aprovar, substituir, desvincular ou buscar no banco. As outras células com a mesma questão ficam contornadas de roxo e as em conflito, de vermelho.
+- **Avaliação pronta:** só com todas as questões aprovadas e nenhum conflito. Ao **finalizar**, a versão de cada questão fica guardada: editar a questão depois não muda essa avaliação.
+- **Banco de Questões:** questões aprovadas; marque **Liberada aos professores** nas que eles podem reutilizar. As do banco do editor podem ser publicadas ali (menos as que têm circuito, gráfico, subitens ou mais de uma resposta).
+- **Relatórios:** planilhas `.csv` de solicitações, avaliações, professores e questões.
+
 ## Solicitar questões a outros professores
 
 Na aba **Colaboração → Solicitar questões** (com a conta online ligada). A janela tem quatro abas: **Painel do simulado**, **Pedidos**, **Central de convites** e **Cadastros**.
@@ -177,6 +201,10 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
 
 ## Arquitetura
 
+- `src/linking.js` — único lugar da interface com as regras de vinculação e as contas de cobertura. O `supabase.sql` repete as regras (funções `sim_…` e `collab_…`) e tem a palavra final; `tests/simulados-sql.test.js` confere se os dois concordam, num Postgres de teste (PGlite).
+- `src/question-text.js` — questão em texto: lê enunciado, alternativas e gabarito, e converte de e para a questão do editor. `src/question-editor.js` é o editor com prévia, usado pelo professor e pelo organizador.
+- `src/assembly.js` — monta e atualiza as provas a partir da matriz.
+- `src/colaborador/` — portal do professor. `src/convite/boot.js` decide, pelo link, se abre o portal ou a página dos pedidos avulsos.
 - `models.js` define os documentos, as questões e blocos JSON, os exemplos iniciais e os modelos visuais.
 - `state.js` concentra as mutações, o histórico em memória e a fila de gravação.
 - `database.js` abre o banco IndexedDB e grava snapshots do workspace em transações.
@@ -227,6 +255,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
   - Os modelos de avaliação ficam em `src/document-models.js`, guardados na lista `templates` com `kind: 'model'`.
   - `requests-dialog.js` — Pedidos de questões a outros professores: convites, revisão e importação.
   - `exam-plan.js` — Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
+  - `sim-area.js` — Área dos simulados com várias turmas (aberta sob demanda): cabeçalho, menu e ações. As telas ficam em `sim-matrix.js` (matriz e painel da célula), `sim-setup.js` (criar e alterar), `sim-views.js` (pendências, avaliações, banco e relatórios) e `sim-question.js` (editar, comparar e escolher questões); `sim-state.js` guarda os dados, os filtros e os convites.
   - `paste-dialog.js` — Importar questões.
   - `comments.js` — Comentários nas questões (não saem na impressão).
   - `presence.js` — Presença: quem está editando o quê.
