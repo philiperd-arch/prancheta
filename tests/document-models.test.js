@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {documentFrom,makeModel,modelsOf} from '../src/document-models.js';
+import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../src/document-models.js';
 import {block,documentModel,question} from '../src/models.js';
 
 const base=()=>{const d=documentModel('Bimestral');d.discipline='Física';d.date='2027-03-01';d.plan={a:1};d.items=[block('heading','Parte 1'),question('multiple_choice')];return d;};
@@ -19,4 +19,11 @@ test('avaliação criada do modelo tem identificações próprias',()=>{
 test('modelo excluído ou vazio vira avaliação em branco; simulado vem com capa e cartão',()=>{
  assert.equal(documentFrom('model:nada','A',{templates:[]}).title,'A');
  assert.deepEqual(documentFrom('type:simulado','S',{templates:[]}).items.map(i=>i.type),['cover','break','answer-card','break']);
+});
+test('com capa e cartão, as questões que chegam entram em uma coluna; nas outras provas, como vieram',()=>{
+ const q=()=>{const x=question('multiple_choice');x.layout={...x.layout,span:true,columns:2,order:'row',size:12};return x;},s=documentFrom('type:simulado','S',{templates:[]});
+ const [a]=oneColumn(s,[q()]);assert.deepEqual(a.layout,{columns:1,keepTogether:true,span:false,size:12});
+ const [b]=oneColumn(documentFrom('type:prova','P',{templates:[]}),[q()]);assert.equal(b.layout.span,true);assert.equal(b.layout.columns,2);
+ const card=s.items.find(i=>i.type==='answer-card');assert.equal(insertAt(s.items,card.id),4);assert.equal(insertAt(s.items,'nada'),4);
+ assert.equal(insertAt([a,b],a.id),1);
 });

@@ -34,7 +34,7 @@ import {restoreVersion,showHistory} from './history.js';
 import {docList,docName,importFinalAssessment,newDocumentForm} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
 import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
-import {documentFrom,makeModel,modelsOf} from '../document-models.js';
+import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
 import {openProp} from './inspector.js';
 
 
@@ -438,12 +438,10 @@ export function initActions(){
   if(action==='insert'){
    const next=control.dataset.kind==='question'?question(control.dataset.type,'Digite o enunciado aqui.'):control.dataset.type==='draft-column'?{...block('draft'),layout:{span:false}}:block(control.dataset.type);
    // Entra logo abaixo da questão (ou bloco) selecionada; sem seleção, no fim da prova.
-   const list=doc().items,sel=list.findIndex(i=>i.id===ui.selected);
-   let at=sel<0?list.length:sel+1;
-   // A quebra de página depois da capa com cartão-resposta fica junto dela.
-   if(['answer-card','cover'].includes(list[sel]?.type)&&list[at]?.type==='break')at++;
-   // Mesma largura do item anterior (ignorando quebras de página).
-   const previous=list.slice(0,at).reverse().find(i=>i.type!=='break');
+   const list=doc().items,at=insertAt(list,ui.selected);
+   // Mesma largura do item anterior (sem contar quebras de página, capa e cartão-resposta).
+   const previous=list.slice(0,at).reverse().find(i=>!['break','cover','answer-card'].includes(i.type));
+   if(!previous)oneColumn(doc(),[next]);
    if(control.dataset.type!=='draft-column'&&control.dataset.type!=='break'&&previous?.layout&&'span' in previous.layout){
     next.layout={...next.layout,span:previous.layout.span};
    }

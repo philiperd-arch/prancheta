@@ -2,6 +2,7 @@
 import {app,button,dialog,get,item,ui} from './core.js';
 import {option,question} from '../models.js';
 import {esc} from '../render.js';
+import {insertAt,oneColumn} from '../document-models.js';
 import {parseQuestions} from '../paste.js';
 import {mutate,render,show} from './sheet.js';
 import {paintStatus} from './account.js';
@@ -57,9 +58,9 @@ export function addPastedQuestions(form){
  dialog.close();
  if(ui.inline)finishInline({silent:true});
  mutate(d=>{
-  let at=current?d.items.findIndex(i=>i.id===current.id):-1;
-  if(emptyCurrent){d.items.splice(at,1);at--;}
-  d.items.splice(at<0?d.items.length:at+1,0,...fresh);
+  let at=insertAt(d.items,current?.id);
+  if(emptyCurrent)d.items.splice(--at,1);
+  d.items.splice(at,0,...oneColumn(d,fresh));
  });
  ui.selected=fresh[0].id;
  render();

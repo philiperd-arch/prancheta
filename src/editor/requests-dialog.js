@@ -1,5 +1,6 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
 import {freshItem} from '../models.js';
+import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
@@ -316,8 +317,7 @@ export function importKeys(keys){
   s.assets??=[];
   const used=new Set(questions.flatMap(q=>[...q.statement,...q.options.flatMap(o=>o.content)]).filter(b=>b.type==='image').map(b=>b.assetId));
   s.assets.push(...assets.filter(a=>used.has(a.id)));
-  const at=current?d.items.findIndex(i=>i.id===current.id):-1;
-  d.items.splice(at<0?d.items.length:at+1,0,...questions);
+  d.items.splice(insertAt(d.items,current?.id),0,...oneColumn(d,questions));
   if(toBank){
    s.bank??=[];
    for(const q of questions){

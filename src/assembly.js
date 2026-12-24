@@ -1,6 +1,6 @@
 // Simulados com várias turmas: monta o que foi pedido a partir do formulário e monta/atualiza as provas no editor.
 // Só contas e textos (nada de tela): tests/assembly.test.js.
-import {documentFrom} from './document-models.js';
+import {documentFrom,oneColumn} from './document-models.js';
 import {applyEvenPoints} from './services.js';
 import {nextColor} from './simulado.js';
 import {examName} from './linking.js';
@@ -82,7 +82,7 @@ const pointsOf=e=>{const n=Number(e.request.points??e.question.content.points);r
 function make(doc,entry,catalog,pool,added){
  const {question:q,request:r}=entry,made=toEditorQuestion(standardize(q.content),{points:pointsOf(entry),categoryId:category(doc,catalog,r),author:q.author,simRef:{questionId:q.id,version:q.version}});
  added.push(...reuseAssets(made.question,made.assets,pool));
- return made.question;
+ return oneColumn(doc,[made.question])[0];
 }
 export function examDocument({exam,simulado,entries,catalog,state}){
  const doc=documentFrom('type:simulado',simulado.title+' – '+examName(exam),state),assets=[],pool=[...(state.assets||[])];

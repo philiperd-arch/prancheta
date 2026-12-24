@@ -2,6 +2,7 @@
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {format,id,score,types,freshItem} from '../models.js';
 import {esc} from '../render.js';
+import {insertAt,oneColumn} from '../document-models.js';
 import {mutate,render,show} from './sheet.js';
 import {paintStatus} from './account.js';
 import {paintOutline} from './outline.js';
@@ -98,8 +99,7 @@ export function insertFromBank(ids){
    if(!found){found={id:id(),name:cat.name,color:cat.color};d.categories.push(found);}
    c.categoryId=found.id;
   }
-  const at=after?d.items.findIndex(i=>i.id===after):-1;
-  d.items.splice(at<0?d.items.length:at+1,0,...copies.map(x=>x.c));
+  d.items.splice(insertAt(d.items,after),0,...oneColumn(d,copies.map(x=>x.c)));
  });
  ui.selected=copies.at(-1).c.id;
  render();
