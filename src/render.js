@@ -177,14 +177,14 @@ function answerCard(b,t){
   '</div></div>';
  // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
  const intro=b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>',above=count&&!beside;
- return '<section class="answer-card'+(above?' ac-wide':'')+(above&&perColumn>15?' ac-dense':'')+(above&&layout==='tight'?' ac-tight':'')+'"><div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
+ return '<section class="answer-card'+(above?' ac-wide':'')+(above&&perColumn>12?' ac-dense':'')+(above&&layout==='tight'?' ac-tight':'')+'">'+(above?'<div class="ac-head-row"><div class="ac-head-text">':'')+'<div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
   // No simulado, a turma vai na mesma linha e com a mesma letra do título do cartão.
   (docTypeOf(t.doc||{})==='simulado'?'<div class="ac-title ac-class" data-document-field="className" title="Turma"><span data-header-text="className">'+esc(t.doc?.className||'')+'</span></div>':'')+'</div>'+
-  // Com o código no alto, as instruções e o preenchimento ficam ao lado dele.
-  (above?'<div class="ac-head-row"><div class="ac-head-text">'+intro+guide+'</div>'+code+'</div>':intro)+
+  // Com o código no alto, o título e as instruções ficam ao lado dele; o preenchimento vai sempre abaixo do cartão.
+  intro+(above?'</div>'+code+'</div>':'')+
   grid+
   (written.length?'<p class="ac-written"><b>Questões discursivas</b> ('+written.map(n=>questionNumber(n,number)).join(', ')+'): responda no próprio caderno de questões.</p>':'')+
-  (count&&!above?guide:'')+
+  (count?guide:'')+
   '</section>';
 }
 export function itemElement(item,state,t,index,selected,start=0,end){

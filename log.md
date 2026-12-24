@@ -173,6 +173,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 23/12/2026 | 15:16:20 | mais colunas no cartão-resposta | `src/card-layout.js`, `src/render.js`, `src/cardcode.js`, `src/editor/answer-card.js`, `src/styles.css`, `tests/card-layout.test.js`, `README.md` | Até 7 colunas, conforme a largura e o número de alternativas. Com mais colunas, o código de leitura vai para o alto do cartão. O código passou a comportar provas maiores (90 questões ou mais). [Prompt 175](#prompt-175). |
 | 23/12/2026 | 15:16:20 | símbolo na borda para recolher os painéis laterais | `src/editor/core.js`, `src/editor/view.js`, `src/editor/inline-edit.js`, `src/styles.css`, `README.md` | Cada painel lateral tem uma aba com seta na borda, que recolhe e abre. [Prompt 176](#prompt-176). |
 | 23/12/2026 | 21:37:33 | sistema de elaboração colaborativa de questões, com base em duas imagens e uma especificação | `supabase.sql`, `src/linking.js`, `src/question-text.js`, `src/question-editor.js`, `src/assembly.js`, `src/colaborador/`, `src/convite/boot.js`, `src/editor/sim-*.js`, `tests/`, `README.md` | Simulados com várias turmas: portal do professor em três painéis, Matriz de Cobertura, pendências, banco compartilhado, montagem e finalização das provas. Exige rodar o `supabase.sql` de novo. [Prompt 177](#prompt-177). |
+| 24/12/2026 | 00:39:10 | instruções de preenchimento sempre abaixo do cartão-resposta | `src/render.js`, `src/styles.css`, `README.md` | O quadro "Preenchimento do cartão" fica sempre abaixo do cartão; com o código no alto, o título e as instruções ficam ao lado dele. [Prompt 178](#prompt-178). |
 
 ## Prompts usados
 
@@ -1430,3 +1431,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > 11. Garanta a sincronização entre o editor do colaborador, a Gestão de Pendências e a Matriz de Cobertura.
 >
 > O objetivo principal é reduzir o trabalho repetitivo dos professores, garantir a integridade das avaliações e permitir que o organizador acompanhe e finalize múltiplos simulados de maneira centralizada.
+
+### Prompt 178
+
+> (imagem do quadro "Preenchimento do cartão") coloque essas instruções de preenchimento sempre abaixo do cartão resposta

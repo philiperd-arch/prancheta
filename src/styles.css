@@ -951,16 +951,22 @@ body.img-drag-active,body.img-drag-active *{cursor:grabbing!important;user-selec
 .ac-head-row{display:flex;align-items:center;justify-content:space-between;gap:6mm;margin-bottom:4mm}
 .ac-head-text{flex:1;min-width:0}
 .ac-head-text .ac-instructions-box{margin:0}
-.ac-head-text .ac-guide{margin:0;padding:0;border:0}
-.ac-head-text .ac-instructions-box+.ac-guide{margin-top:1.5mm}
-.ac-head-text .ac-instructions-box+.ac-guide h3,.ac-dense .ac-instructions-box+.ac-guide p{display:none}
-.ac-head-text .ac-guide p{margin-bottom:1.5mm}
-.ac-head-text .ac-examples{justify-content:flex-start;gap:1.5mm 5mm;font-size:.8em}
-.ac-head-text .ac-examples>div{gap:1.5mm}
-.ac-dense .ac-head-row{margin-bottom:2mm}
+.ac-dense .ac-head-row{margin-bottom:1mm}
 .ac-dense .ac-col{gap:.5mm}
 .ac-dense .ac-sign{margin-top:8mm}
 .ac-dense{padding:3mm 3mm 2mm}
+.ac-wide .ac-guide{margin-top:2.5mm;padding-top:2mm}
+.ac-wide .ac-guide h3{margin-bottom:.8mm}
+.ac-wide .ac-guide p{margin-bottom:1.5mm;line-height:1.3}
+.ac-wide .ac-written{margin-top:1.5mm}
+.ac-dense .ac-guide{margin-top:1mm;padding-top:1mm}
+.ac-dense .ac-guide h3{margin-bottom:.3mm;font-size:.8em;line-height:1.2}
+.ac-dense .ac-top{padding-bottom:1mm;margin-bottom:1.5mm}
+.ac-dense .ac-instructions-box{font-size:.84em;line-height:1.3}
+.ac-dense .ac-instructions li{margin:.2mm 0}
+.ac-dense .ac-guide p{margin-bottom:.6mm;font-size:.74em;line-height:1.2}
+.ac-dense .ac-examples{gap:1mm 9mm;font-size:.8em;line-height:1.2}
+.ac-dense .ac-written{margin-top:.5mm;font-size:.75em}
 .ac-wide .ac-code{width:38mm;height:38mm}
 .ac-wide .ac-sheet{padding:9mm 2mm}
 .ac-tight{padding-left:3mm;padding-right:3mm}
