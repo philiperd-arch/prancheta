@@ -124,6 +124,14 @@ export function inviteMail({name,email},requests,link,from=''){
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
 
+// Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
+export function inviteData({name},requests){
+ const open=requests.filter(r=>r.status==='open'||r.status==='submitted'),items=r=>r.items||[];
+ return {name,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
+  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:items(r).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:Number(it.count)||1,
+   detail:[it.course,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.points?String(it.points).replace('.',',')+' pt cada':'',it.notes].filter(Boolean).join(' · ')}))}))};
+}
+
 // Confere um item do envio: quantidade e questões completas.
 export function checkQuestion(q,type='any'){
  const problems=[];

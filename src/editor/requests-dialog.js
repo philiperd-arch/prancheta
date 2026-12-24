@@ -4,8 +4,9 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
-import {INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteLink,inviteMail,inviteStatus,itemLabel as reqItemLabel,newToken,previousVersion,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,inviteStatus,itemLabel as reqItemLabel,newToken,previousVersion,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {safeImage} from '../util.js';
+import {showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
@@ -177,19 +178,10 @@ export function showInviteMail(token,lead=''){
  const inv=inviteOf(token);if(!inv)return;
  const link=inviteLink(location.href,token);
  const m=inviteMail(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee),link);
- const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email)+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
- const sent='data-action="invite-sent" data-token="'+esc(token)+'"';
- show('Convite para '+inv.name,'<div class="invite-mail">'+(lead?'<p class="req-ok">'+esc(lead)+'</p>':'')+
-  '<p class="hint">O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':'')+'</p>'+
-  '<label>Para<input readonly value="'+esc(inv.email)+'"></label>'+
-  '<label>Assunto<input readonly value="'+esc(m.subject)+'"></label>'+
-  '<label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
-  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener" '+sent+'>'+icon('mail')+'<span>Abrir no Gmail</span></a>'+
-  '<a class="button" href="'+esc(m.mailto)+'" '+sent+'>Outro programa de e-mail</a>'+
-  button('copy-invite',null,'Copiar mensagem','data-token="'+esc(token)+'"')+button('copy-link',null,'Copiar link','data-link="'+esc(link)+'" data-token="'+esc(token)+'"')+
-  (ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar'))+'</div></div>');
- if(ui.sendQueue)dialog.querySelector('.invite-mail').insertAdjacentHTML('afterbegin','<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>');
- dialog.dataset.view='invite';
+ showInviteCard({title:'Convite para '+inv.name,view:'invite',to:inv.email,m,link,token,data:inviteData(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee)),
+  lead:(ui.sendQueue?'<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>':'')+(lead?'<p class="req-ok">'+esc(lead)+'</p>':''),
+  hint:'O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':''),
+  tail:ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar')});
 }
 // O editor abriu o e-mail ou copiou o link: o convite passa a "Enviado".
 export async function markInviteSent(token){

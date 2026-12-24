@@ -33,6 +33,7 @@ import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
 import {MANY,docList,docName,importFinalAssessment,newDocumentForm,paintStart} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
+import {copyCard} from './invite-view.js';
 import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
 import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
 import {openProp} from './inspector.js';
@@ -347,6 +348,7 @@ export function initActions(){
   if(action==='request-due'){const box=control.closest('.req-row').querySelector('.req-due');box.hidden=!box.hidden;}
   if(action==='request-due-save')saveDue(control.dataset.id,control.closest('.req-due').querySelector('input').value);
   if(action==='invite-sent')markInviteSent(control.dataset.token);
+  if(action==='invite-gmail'||action==='copy-card'){if(copyCard(action==='invite-gmail'))markInviteSent(control.dataset.token);else e.preventDefault();}
   if(action==='invite-revoke')inviteRevoke(control.dataset.token);
   if(action==='invite-renew')inviteRenew(control.dataset.token);
   if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1)control.closest('.req-item-row').remove();}

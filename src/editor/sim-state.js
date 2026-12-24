@@ -1,13 +1,13 @@
 // Área de simulados com várias turmas (Matriz de Cobertura): dados, filtros e ajudantes que as telas dividem.
 // Tudo vem do servidor (sim_load) e toda conta sai de linking.js, então as telas mostram sempre os mesmos números.
-import {client,dialog,store,ui} from './core.js';
+import {client,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {inviteLink,newToken,dateBR} from '../requests.js';
 import {CELL_STATUS,QUESTION_STATUS,buildMatrix,examReady,overdue,percent,questionCode,sameQuestion} from '../linking.js';
 import {catalog} from './exam-plan.js';
 import {loadRequests,reqCache} from './requests-dialog.js';
-import {show} from './sheet.js';
+import {showInviteCard} from './invite-view.js';
 
 export const NO_FILTER={course:'',year:'',shift:'',className:'',discipline:'',modality:'',status:'',teacher:'',due:'',quick:'all'};
 export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',picked:new Set(),setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
@@ -109,8 +109,12 @@ export function showTeacherMail(token){
   for(const c of list){const e=S.m.ix.exams.get(c.request.examId);lines.push('   – '+e.className+' '+(e.modality==='recovery'?'Recuperação':'Regular')+': '+(c.missing?c.missing+(c.missing===1?' questão':' questões')+' a fazer':'em elaboração ou com ajuste pedido')+(c.request.due?' (até '+dateBR(c.request.due)+')':''));}
  }
  lines.push('','Pelo link abaixo você escreve as questões, vê a prévia e escolhe em quais turmas usar. Uma mesma questão pode atender várias turmas. O link é individual e não exige senha:','',inviteLink(location.href.split('#')[0],token),'','Por favor, não repasse o link.');
- const body=lines.join('\n'),subject=S.data.simulado.title+' – questões',enc=encodeURIComponent,sent='data-action="invite-sent" data-token="'+esc(token)+'"',b=(a,t,x)=>'<button type="button" data-action="'+a+'" data-token="'+esc(token)+'" '+(x||'')+'>'+t+'</button>';
- show((inv.sent_at?'Lembrete':'Convite')+' para '+inv.name,'<div class="invite-mail"><p class="hint">Confira e envie pelo seu e-mail.</p><label>Para<input readonly value="'+esc(inv.email)+'"></label><label>Assunto<input readonly value="'+esc(subject)+'"></label><label>Mensagem<textarea readonly rows="13" id="invite-body">'+esc(body)+'</textarea></label><div class="account-actions"><a class="button primary" target="_blank" rel="noopener" href="'+esc('https://mail.google.com/mail/?view=cm&fs=1&to='+enc(inv.email)+'&su='+enc(subject)+'&body='+enc(body))+'" '+sent+'>'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc('mailto:'+enc(inv.email)+'?subject='+enc(subject)+'&body='+enc(body))+'" '+sent+'>Outro programa de e-mail</a>'+b('copy-invite','Copiar mensagem')+b('copy-link','Copiar link','data-link="'+esc(inviteLink(location.href.split('#')[0],token))+'"')+'</div></div>');
- dialog.dataset.view='sim-mail';
+ // No cartão, uma linha por ano e disciplina, com as turmas embaixo.
+ const rows=new Map(),list=todo.length?todo:cells,one=new Set(list.map(c=>c.request.due||'')).size<2;
+ for(const c of list){const e=S.m.ix.exams.get(c.request.examId),k=e.year+'|'+c.request.discipline;if(!rows.has(k))rows.set(k,{year:e.year,discipline:c.request.discipline,count:0,at:[]});const r=rows.get(k);r.count+=todo.length?c.missing:c.wanted;r.at.push(e.className+(e.modality==='recovery'?' (recuperação)':'')+(!one&&c.request.due?' até '+dateBR(c.request.due):''));}
+ const total=[...rows.values()].reduce((n,r)=>n+r.count,0),title=S.data.simulado.title,link=inviteLink(location.href.split('#')[0],token);
+ const data={name:inv.name,title,total,done:!todo.length,reminder:Boolean(inv.sent_at),dues:list.map(c=>c.request.due),cards:[{title,note:list.length>1&&todo.length?'Uma mesma questão pode servir para mais de uma turma. O link mostra em quais.':'',rows:[...rows.values()].map(r=>({...r,label:r.count?'':'em ajuste',detail:r.at.join(', ')}))}]};
+ const body=lines.join('\n'),subject=title+' – questões',enc=encodeURIComponent;
+ showInviteCard({title:(inv.sent_at?'Lembrete':'Convite')+' para '+inv.name,view:'sim-mail',to:inv.email,link,token,data,m:{subject,body,mailto:'mailto:'+enc(inv.email)+'?subject='+enc(subject)+'&body='+enc(body)}});
 }
 export {catalog,reqCache,store,ui,client,esc,icon};
