@@ -11,6 +11,5 @@ export const SHOW={
  simHistory:false,// "Histórico"
  simReports:false,// "Relatórios"
  simTopics:false,// "Categorias e conteúdos"
- simQuick:false,// "Acessos rápidos" (repetem o menu)
  simTips:false // sugestões "Aproveitar em outras turmas", na revisão
 };

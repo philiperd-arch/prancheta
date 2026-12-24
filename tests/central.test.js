@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyse,answerSheet,inviteStatus,keyProblems,printKey,printedOk,stages,suggestLinks} from '../src/central.js';
+import {analyse,answerSheet,inviteStatus,keyProblems,printKey,printedOk,steps,tasks,suggestLinks} from '../src/central.js';
 import {buildMatrix,byTeacher} from '../src/linking.js';
 import {cloneDraft,clonePlan,draftFrom,examDocument,examEntries,planSimulado} from '../src/assembly.js';
 import {blankContent,readContent,standardize,tidyText} from '../src/question-text.js';
@@ -18,12 +18,22 @@ test('sugestões respeitam turno, modalidade, ano, vagas e umas às outras',()=>
  const s=suggestLinks(buildMatrix(world())).map(x=>x.question.id+'>'+x.request.id);
  assert.deepEqual(s,['q1>rb','q1>re']);// 3V1 regular é proibida, 1º ano não entra, a vaga usada não se repete
 });
-test('etapas: contas, limite de 99% e provas impressas',()=>{
- const data=world(),m=buildMatrix(data),teachers=byTeacher(m.cells).map(t=>({...t,state:inviteStatus(t,{active:true},data.questions,'2026-01-01')}));
- const l=stages({data,matrix:m,teachers,states:new Map([['a','ok'],['b','stale']]),printed:new Set(['a']),corrected:new Set()}),at=k=>l.find(x=>x.id===k);
- assert.deepEqual([at('plan').value,at('people').value,at('invites').value],[100,80,100]);
- assert.deepEqual([at('writing').done,at('writing').total,at('review').done],[2,6,1]);
- assert.deepEqual([at('build').done,at('print').done,at('results').state],[1,1,'todo']);
+const state=(data,states,printed=[],ready=[])=>{const matrix=buildMatrix(data);return {data,matrix,teachers:byTeacher(matrix.cells).map(t=>({...t,state:inviteStatus(t,{active:true},data.questions,'2026-01-01')})),states:new Map(states),printed:new Set(printed),ready:new Set(ready)};};
+test('passos: contas e o que já foi feito',()=>{
+ const l=steps(state(world(),[['a','ok'],['b','stale']],['a']));
+ assert.deepEqual(l.map(x=>x.view),['setup','team','review','exams','print']);
+ assert.match(l[0].text,/1 pedido sem professor/);assert.match(l[1].text,/2 de 6/);assert.match(l[2].text,/1 questão para revisar · 1 de 6/);assert.match(l[3].text,/1 de 5/);
+ assert.ok(l.every(x=>!x.done));
+});
+test('próximo passo: na ordem, um de cada vez',()=>{
+ const data=world(),ids=s=>tasks(s).map(x=>x.id);
+ assert.deepEqual(ids(state(data,[['a','ok'],['b','stale']],[],['b'])),['people','review','build','print']);
+ data.requests=data.requests.filter(r=>r.invite);data.questions[1].status='approved';
+ assert.deepEqual(ids(state(data,[])),['wait']);
+ const one={...data,exams:data.exams.slice(0,1),requests:data.requests.slice(0,1)};
+ assert.deepEqual(ids(state(one,[['a','ok']],['a'],['a'])),['done']);
+ assert.deepEqual(ids({...state(one,[['a','ok']],['a'],['a']),teachers:[{invite:'t1',name:'Ana',state:'unsent'}]}),['invite']);
+ assert.equal(tasks({...state({...data,requests:[]},[])})[0].id,'plan');
 });
 test('situação do convite conta a partir da criação do simulado',()=>{
  const t={invite:'t9',cells:[{missing:1,links:[]}]},since='2026-06-01T00:00:00Z',st=(inv,q=[])=>inviteStatus(t,inv,q,since);

@@ -15,7 +15,7 @@ export const SHORT_MODALITY={regular:'Reg.',recovery:'Rec.'};
 // Situação da questão.
 export const QUESTION_STATUS={draft:'Em elaboração',sent:'Aguardando revisão',changes:'Ajustes solicitados',approved:'Aprovada'};
 // Situação de uma célula da matriz (disciplina × avaliação).
-export const CELL_STATUS={none:'Não se aplica',pending:'Pendente',draft:'Em elaboração',sent:'Aguardando revisão',changes:'Ajustes solicitados',approved:'Aprovada',conflict:'Incompatibilidade'};
+export const CELL_STATUS={none:'Não se aplica',pending:'Pendente',draft:'Em elaboração',sent:'Aguardando revisão',changes:'Ajustes solicitados',approved:'Aprovada',conflict:'Repetição indevida'};
 
 // Regra única: turno igual pede modalidade igual; turno diferente pede modalidade diferente.
 export const compatible=(a,b)=>(a.shift===b.shift)===(a.modality===b.modality);

@@ -10,7 +10,7 @@ import {loadRequests,reqCache} from './requests-dialog.js';
 import {showInviteCard} from './invite-view.js';
 
 export const NO_FILTER={course:'',year:'',shift:'',className:'',discipline:'',modality:'',status:'',teacher:'',due:'',quick:'all'};
-export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',picked:new Set(),setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
+export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
 // sim-area.js diz aqui como redesenhar.
 export const paint={all:()=>{},main:()=>{},drawer:()=>{},notice:()=>{}};
 export const api=(name,args)=>client.rpc(name,args);
@@ -45,13 +45,13 @@ export async function change(job,ok=''){
 const uses=q=>(S.m.ix.byQuestion.get(q.id)||[]).length;
 export const shared=c=>c.links.some(x=>uses(x.question)>1);
 export const doubtsOf=id=>(S.data?.doubts||[]).filter(d=>d.a===id||d.b===id);
-const QUICK={all:()=>true,todo:c=>c.status!=='approved'||c.missing>0,sent:c=>c.links.some(x=>x.question.status==='sent'),changes:c=>c.links.some(x=>x.question.status==='changes'),shared,conflict:c=>c.status==='conflict'||c.links.some(x=>doubtsOf(x.question.id).length)};
+const QUICK={all:()=>true,todo:c=>c.status!=='approved'||c.missing>0,sent:c=>c.links.some(x=>x.question.status==='sent'),changes:c=>c.links.some(x=>x.question.status==='changes'),conflict:c=>c.status==='conflict'||c.links.some(x=>doubtsOf(x.question.id).length)};
 export const ready=examId=>S.m.ix.exams.get(examId)?.status==='final'||examReady(S.m.examCells(examId));
 export function visible(){
  const f=S.filters,ix=S.m.ix;
- const examOk=e=>(!f.course||e.course===f.course)&&(!f.year||e.year===f.year)&&(!f.shift||e.shift===f.shift)&&(!f.className||e.className===f.className)&&(!f.modality||e.modality===f.modality)&&(f.quick!=='complete'||ready(e.id));
+ const examOk=e=>(!f.course||e.course===f.course)&&(!f.year||e.year===f.year)&&(!f.shift||e.shift===f.shift)&&(!f.className||e.className===f.className)&&(!f.modality||e.modality===f.modality);
  const week=new Date(Date.now()+7*864e5).toLocaleDateString('sv-SE');
- const byCell=Boolean(f.status||f.teacher||f.due||(f.quick!=='all'&&f.quick!=='complete'));
+ const byCell=Boolean(f.status||f.teacher||f.due||f.quick!=='all');
  const cellOk=c=>(!f.discipline||c.request.disciplineId===f.discipline)&&(!f.status||c.status===f.status)&&(!f.teacher||(c.request.invite||'none')===f.teacher)&&
   (!f.due||(f.due==='late'?overdue(c.request.due)&&c.assigned<c.wanted:f.due==='week'?c.request.due&&!overdue(c.request.due)&&c.request.due<=week:!c.request.due))&&(QUICK[f.quick]||QUICK.all)(c);
  let exams=S.data.exams.filter(examOk);
@@ -61,7 +61,7 @@ export function visible(){
  const names=new Map((byCell||f.discipline?cells:S.m.cells.filter(c=>ids.has(c.request.examId))).map(c=>[c.request.disciplineId,c.request.discipline]));
  return {exams,cells,hit:new Set(cells.map(c=>c.request.id)),byCell,disciplines:[...names].map(([id,name])=>({id,name})).sort((a,b)=>pos(a.id)-pos(b.id)||a.name.localeCompare(b.name,'pt-BR')),ix};
 }
-export const quickCount=k=>k==='complete'?S.data.exams.filter(e=>ready(e.id)).length:S.m.cells.filter(QUICK[k]).length;
+export const quickCount=k=>S.m.cells.filter(QUICK[k]).length;
 // Células que usam a questão escolhida (ou uma cópia idêntica) e células em conflito com ela.
 export function marks(){
  const same=new Set(),clash=new Set(),q=S.sel?.questionId&&S.m.ix.questions.get(S.sel.questionId);

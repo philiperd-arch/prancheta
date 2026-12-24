@@ -18,24 +18,42 @@ export function inviteStatus(teacher,invite,questions,since=''){
  return after(invite?.last_access_at)?'opened':after(invite?.sent_at)?'sent':'unsent';
 }
 
-// ---------- Etapas ----------
-// states: Map da avaliação → situação da prova no editor (examStage); printed e corrected: ids das avaliações.
-export function stages({data,matrix,teachers,states,printed,corrected}){
- const c=coverage(matrix.cells),exams=data.exams.length,asked=new Set(data.requests.map(r=>r.examId)),real=teachers.filter(t=>t.invite);
- const reached=real.filter(t=>!['unsent','revoked'].includes(t.state)).length,given=data.requests.filter(r=>r.invite).length;
- const built=data.exams.filter(e=>['ok','final'].includes(states.get(e.id))).length;
- const list=[
-  ['plan','setup','Planejamento',data.exams.filter(e=>asked.has(e.id)).length,exams,'avaliações com disciplinas definidas'],
-  ['people','team','Distribuição de responsabilidades',given,data.requests.length,'solicitações com professor'],
-  ['invites','team','Envio de convites',reached,real.length,'professores avisados'],
-  ['writing','pending','Elaboração das questões',c.assigned,c.wanted,'questões entregues'],
-  ['review','review','Revisão das questões',c.approved,c.wanted,'questões aprovadas'],
-  ['build','exams','Montagem das avaliações',built,exams,'avaliações montadas'],
-  ['print','print','Exportação e impressão',data.exams.filter(e=>printed.has(e.id)).length,exams,'avaliações impressas ou em PDF'],
-  ['results','results','Correção e resultados',data.exams.filter(e=>corrected.has(e.id)).length,exams,'avaliações com notas']
- ];
- // 99% até a última: arredondar para 100% diria que acabou.
- return list.map(([id,view,name,done,total,unit])=>{const value=done<total?Math.min(99,share(done,total)):total?100:0;return {id,view,name,done,total,unit,value,state:value===100?'done':done?'doing':'todo'};});
+// ---------- Passos e próximo passo ----------
+const count=(n,one,many)=>n+' '+(n===1?one:many);
+// states: Map da avaliação → situação da prova no editor (examStage); ready: avaliações com tudo aprovado; printed: já impressas.
+export function steps({data,matrix,teachers,states,printed}){
+ const c=coverage(matrix.cells),exams=data.exams.length,open=data.requests.filter(r=>!r.invite).length,unsent=teachers.filter(t=>t.invite&&t.state==='unsent').length;
+ const sent=new Set(matrix.cells.flatMap(x=>x.links.filter(l=>l.question.status==='sent').map(l=>l.question.id))).size;
+ const built=data.exams.filter(e=>['ok','final'].includes(states.get(e.id))).length,out=data.exams.filter(e=>printed.has(e.id)).length;
+ return [
+  ['setup','Planejar',data.requests.length>0&&!open,open?count(open,'pedido sem professor','pedidos sem professor'):count(exams,'prova','provas')+' · '+count(c.wanted,'questão pedida','questões pedidas')],
+  ['team','Convidar professores',c.wanted>0&&c.assigned>=c.wanted,(unsent?'Falta convidar '+unsent+' · ':'')+c.assigned+' de '+c.wanted+' questões entregues'],
+  ['review','Revisar questões',c.wanted>0&&c.approved>=c.wanted,(sent?count(sent,'questão para revisar','questões para revisar')+' · ':'')+c.approved+' de '+c.wanted+' aprovadas'],
+  ['exams','Montar as provas',exams>0&&built===exams,built+' de '+exams+' montadas'],
+  ['print','Imprimir',exams>0&&out===exams,out+' de '+exams+' impressas ou em PDF']
+ ].map(([view,name,done,text],i)=>({n:i+1,view,name,done,text}));
+}
+// O que depende do organizador agora, em ordem: o primeiro é o "próximo passo" da tela inicial.
+export function tasks({data,matrix,teachers,states,printed,ready,late=0}){
+ const c=coverage(matrix.cells),out=[],add=(id,view,title,text,button,more={})=>out.push({id,view,title,text,button,...more});
+ const open=data.requests.filter(r=>!r.invite).length,unsent=teachers.filter(t=>t.invite&&t.state==='unsent');
+ const sent=new Set(matrix.cells.flatMap(x=>x.links.filter(l=>l.question.status==='sent').map(l=>l.question.id))).size;
+ const bad=matrix.cells.filter(x=>x.status==='conflict').length+(data.doubts||[]).length;
+ const build=data.exams.filter(e=>ready.has(e.id)&&['none','stale'].includes(states.get(e.id))).length;
+ const print=data.exams.filter(e=>['ok','final'].includes(states.get(e.id))&&!printed.has(e.id)).length;
+ if(!data.requests.length)add('plan','setup','Planeje o simulado','Escolha as turmas, as disciplinas e quantas questões cada uma terá.','Planejar');
+ if(open)add('people','setup','Escolha os professores',count(open,'pedido ainda está','pedidos ainda estão')+' sem professor.','Escolher professores');
+ if(unsent.length)add('invite','team',unsent.length===1?'Convide '+unsent[0].name:'Convide os professores',(unsent.length===1?'O convite ainda não foi enviado.':unsent.length+' professores ainda não receberam o convite.')+' Cada um recebe um link próprio para escrever as questões.',unsent.length===1?'Preparar convite':'Convidar '+unsent[0].name,{teacher:unsent[0].invite});
+ if(bad)add('conflict','matrix','Resolva as questões repetidas ou parecidas',count(bad,'caso','casos')+' em provas que não podem repetir questão.','Ver os casos',{quick:'conflict'});
+ if(sent)add('review','review','Revise as questões que chegaram',count(sent,'questão espera','questões esperam')+' a sua aprovação.','Revisar');
+ if(build)add('build','exams','Monte as provas',count(build,'prova está pronta','provas estão prontas')+' para montar ou atualizar.','Montar');
+ if(print)add('print','print','Imprima ou gere o PDF',count(print,'prova montada ainda não foi impressa','provas montadas ainda não foram impressas')+'.','Imprimir');
+ if(late)add('late','team','Lembre quem está atrasado',count(late,'pedido passou','pedidos passaram')+' do prazo.','Ver professores');
+ if(!out.length){
+  if(c.approved<c.wanted)add('wait','team','Aguarde os professores',(c.wanted-c.assigned?count(c.wanted-c.assigned,'questão ainda não chegou','questões ainda não chegaram'):'Há questões em ajuste')+'. Não há nada para você fazer agora.','Ver quem falta');
+  else add('done','','Tudo pronto','As provas foram montadas e impressas. Depois da aplicação, corrija os cartões com a câmera do celular.','Corrigir pelo celular');
+ }
+ return out;
 }
 // Marca de impressão: vale enquanto as questões da prova forem as mesmas.
 export const printKey=doc=>JSON.stringify(docVersions(doc));
