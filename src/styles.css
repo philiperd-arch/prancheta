@@ -1068,8 +1068,10 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .req-item-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;padding-bottom:8px;border-bottom:1px dashed #e1e9ef}
 .req-item-row>label{grid-column:span 2}
 .req-item-row>label.narrow{grid-column:span 1}
-.req-item-row:not(.with-doc)>label:has([name=discipline]),.req-item-row:not(.with-doc)>label:has([name=course]){grid-column:span 3}
+.req-item-row>label.req-dis{grid-column:span 3}
+.req-item-row:not(.with-doc)>label.req-course{grid-column:span 4}
 .req-item-row>label.wide{grid-column:span 5}
+.req-item-row>.req-cat:not([hidden])+label.wide{grid-column:span 3}
 .request-form label[hidden]{display:none}
 .inv-chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#e8eef3;color:#4b6274;vertical-align:1px}
 .inv-chip.sent{background:#e3eefb;color:#1d4f87}.inv-chip.accessed{background:#efe9fb;color:#55409a}.inv-chip.editing{background:#fff1df;color:#8a5200}
@@ -1083,7 +1085,7 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .req-due[hidden]{display:none}
 .req-due label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
 .req-due input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid #cbd7e1;border-radius:6px}
-@media (max-width:760px){.req-item-row{grid-template-columns:1fr 1fr}.req-item-row>label,.req-item-row>label.wide{grid-column:span 2}.req-item-row>label.narrow{grid-column:span 1}}
+@media (max-width:760px){.req-item-row{grid-template-columns:1fr 1fr}.req-item-row>label,.req-item-row>label.wide{grid-column:span 2}.req-item-row>label.narrow,.req-item-row>label.req-course,.req-item-row:not(.with-doc)>label.req-course,.req-item-row>label.req-year,.req-item-row>label.req-type{grid-column:span 1}.req-item-row>.req-cat:not([hidden])+label.wide,.req-item-row>label.req-dis{grid-column:span 2}}
 
 /* Ordem das categorias (Organizar para economizar espaço) */
 .cat-order-field{border:1px solid #e1e9ef;border-radius:6px;padding:8px 12px;margin:10px 0}

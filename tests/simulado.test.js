@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass,linkChoices,fitLink} from '../src/simulado.js';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass,linkChoices,fitLink,disciplinesNamed} from '../src/simulado.js';
 import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
 
 const cat=()=>{
@@ -71,6 +71,14 @@ test('vínculo do professor: ano e curso seguem a disciplina escolhida',()=>{
  l.courseId=aut.id;l.yearId=y2.id;fitLink(c,l);assert.equal(l.courseId,ele.id);// no 2º ano só há Eletrotécnica
  const free={disciplineId:'',yearId:y2.id,courseId:aut.id};fitLink(c,free);assert.deepEqual([free.yearId,free.courseId],[y2.id,aut.id]);
  assert.equal(linkChoices(c,free).years.length,3);
+});
+
+test('disciplinas possíveis pelo nome do curso e do ano, juntos ou só um',()=>{
+ const {c,ele,aut,y2,y3,cmd,pot,bas}=cat(),n=(a,b)=>disciplinesNamed(c,a,b).filter(d=>[cmd,pot,bas].includes(d));
+ setOffer(pot,ele.id,y3.id,true);setOffer(cmd,aut.id,y2.id,true);
+ assert.deepEqual(n(ele.name,y3.name),[cmd,pot,bas].filter(d=>d!==cmd&&c.disciplines.includes(d)).sort((a,b)=>c.disciplines.indexOf(a)-c.disciplines.indexOf(b)));
+ assert.ok(!n(ele.name,y2.name).includes(pot));assert.ok(n(ele.name,'').includes(pot));assert.ok(!n('',y2.name).includes(pot));
+ assert.equal(n('','').length,3);assert.equal(n('Curso antigo','').length,3);
 });
 
 test('plano: total automático e um pedido por professor, só das partes ainda não pedidas',()=>{

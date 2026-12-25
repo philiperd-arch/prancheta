@@ -191,6 +191,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 13:05:01 | Central de simulados sem piscar ao atualizar a página | `index.html`, `src/main.js` | Com o endereço da Central, uma tela de espera cobre o editor desde o começo e sai quando a Central está desenhada (ou se ela não puder abrir). [Prompt 193](#prompt-193). |
 | 25/12/2026 | 13:08:02 | Janela Cadastrar com abas | `src/editor/exam-plan.js`, `src/editor/sim-area.js`, `src/styles.css`, `README.md` | A janela aberta pelo grupo Cadastrar passa a se chamar "Cadastrar" e tem abas para alternar entre Professores, Cursos, Anos, Turmas e Disciplinas sem fechar. [Prompt 194](#prompt-194). |
 | 25/12/2026 | 13:10:55 | Cadastro de professores: disciplina, ano e curso; lista recolhida | `src/simulado.js`, `src/editor/exam-plan.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | O vínculo do professor é preenchido na ordem disciplina, ano e curso; o ano e o curso mostram só onde a disciplina é dada e se preenchem quando há uma opção só. Cada professor pode ser recolhido, e **Novo professor** recolhe os já cadastrados. [Prompt 195](#prompt-195). |
+| 25/12/2026 | 13:27:19 | Disciplina do pedido de questões em lista igual às outras | `src/editor/requests-dialog.js` | No pedido avulso, o campo Disciplina era de digitar com sugestões, desenhadas pelo navegador em outro estilo. Virou uma lista com as disciplinas do cadastro e as categorias da prova; "Outra (digitar)…" abre um campo de texto. [Prompt 196](#prompt-196). |
+| 25/12/2026 | 13:29:38 | Pedido de questões: curso e ano antes, filtrando as disciplinas | `src/simulado.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/simulado.test.js` | No pedido avulso, a ordem passa a ser prova, curso, ano e disciplina. A lista de disciplinas mostra só as marcadas para aquele curso e ano em Cadastrar → Disciplinas (e as que ainda não têm nada marcado). [Prompt 197](#prompt-197). |
 
 ## Prompts usados
 
@@ -1530,3 +1532,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 195
 
 > ao casdastrar professores, coloque primeiro a disciplina, depois o ano, depois o curso. Ao adicionar novo professor, colapse as informações dos professores que já estão cadastrados
+
+### Prompt 196
+
+> (imagem do Novo pedido de questões com a lista de Disciplina aberta) a drop down list aqui tá com o estilo diferente das outras
+
+### Prompt 197
+
+> se o curso e o ano aparecerem antes, fica mais fácil filtrar quais as disciplina possíveis

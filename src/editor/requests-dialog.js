@@ -1,4 +1,5 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
+import {disciplinesNamed} from '../simulado.js';
 import {freshItem} from '../models.js';
 import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
@@ -100,6 +101,16 @@ function reviewSummary(r){
  const parts=[['imported','importada','importadas'],['approved','aprovada','aprovadas'],['rejected','rejeitada','rejeitadas'],['correction','correção pedida','correções pedidas'],['resubmitted','corrigida','corrigidas']].filter(([k])=>n[k]).map(([k,a,b])=>n[k]+' '+(n[k]===1?a:b));
  return parts.length?' · '+parts.join(' · '):'';
 }
+// Disciplina: lista com as do curso e ano escolhidos e as categorias próprias da prova; "Outra…" troca a lista por um
+// campo de digitar. keep: mantém a escolhida mesmo que não seja dada naquele curso e ano (pedido já feito).
+const OTHER='__other';
+function disciplineSelect(d,{course='',year='',cur='',keep=false}={}){
+ const cat=catalog(),known=new Set(cat.disciplines.map(x=>x.name));
+ const names=[...new Set([...disciplinesNamed(cat,course,year).map(x=>x.name),...categoriesOf(d).map(c=>c.name).filter(n=>!known.has(n)),...(keep?[cur]:[])].map(n=>String(n||'').trim()).filter(Boolean))];
+ return '<select name="discipline" required><option value="">— escolha —</option>'+names.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
+}
+const rowList=(row,cur='')=>disciplineSelect(rowDoc(row),{course:row.querySelector('[name="course"]').value,year:row.querySelector('[name="year"]').value,cur});
+const rowDoc=row=>store.data.docs.find(x=>x.id===(row.querySelector('[name="docId"]')?.value||row.closest('form').dataset.docId))||doc();
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
@@ -107,18 +118,17 @@ export function requestRow(it={},{withDoc=true}={}){
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
  return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'">'+
   (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
-  '<label>Disciplina<input name="discipline" list="req-disciplines" required value="'+esc(it.discipline||'')+'"></label>'+
-  '<label>Curso<select name="course">'+opt('','—',it.course)+[...new Set([...catalog().courses.map(c=>c.name),...(it.course?[it.course]:[])])].map(c=>opt(c,c,it.course)).join('')+'</select></label>'+
-  '<label class="narrow">Ano<select name="year">'+opt('','—',it.year)+[...new Set([...catalog().years.map(y=>y.name),...(it.year?[it.year]:[])])].map(y=>opt(y,y,it.year)).join('')+'</select></label>'+
+  '<label class="req-course">Curso<select name="course">'+opt('','—',it.course)+[...new Set([...catalog().courses.map(c=>c.name),...(it.course?[it.course]:[])])].map(c=>opt(c,c,it.course)).join('')+'</select></label>'+
+  '<label class="req-year">Ano<select name="year">'+opt('','—',it.year)+[...new Set([...catalog().years.map(y=>y.name),...(it.year?[it.year]:[])])].map(y=>opt(y,y,it.year)).join('')+'</select></label>'+
+  '<label class="req-dis">Disciplina'+disciplineSelect(d,{course:it.course,year:it.year,cur:it.discipline||'',keep:true})+'</label>'+
   '<label class="narrow">Quantidade<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
-  '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
+  '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
 }
 export function showRequestForm(edit=null){
  const people=reqCache.invites.filter(i=>i.active!==false);
- const names=[...new Set([...categoriesOf(doc()).map(c=>c.name),...catalog().disciplines.map(x=>x.name).filter(Boolean),...(store.data.disciplines||[])])];
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(edit.id)+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
@@ -130,7 +140,6 @@ export function showRequestForm(edit=null){
   (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p>'+'</fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
-  '<datalist id="req-disciplines">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
   '<p class="warning" role="status"></p>'+
   '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button>'+button('requests',null,'Voltar')+'</div></form>');
  dialog.dataset.view='request-new';
@@ -356,14 +365,21 @@ export function initRequestsDialog(){
    const box=row.querySelector('.req-cat');box.hidden=!cats.length;
    box.querySelector('select').innerHTML='<option value="">—</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
   }
+  // Trocou a prova, o curso ou o ano: a lista de disciplinas acompanha.
+  if(['docId','course','year'].includes(e.target.name)&&row){const dis=row.querySelector('select[name="discipline"]');if(dis)dis.outerHTML=rowList(row,dis.value);}
+  if(e.target.name==='discipline'&&e.target.value===OTHER){
+   const box=document.createElement('input');box.name='discipline';box.required=true;box.maxLength=80;box.placeholder='Nome da disciplina';
+   e.target.replaceWith(box);box.focus();return;
+  }
   // Disciplina com o mesmo nome de uma categoria da prova: já escolhe a categoria.
   if(e.target.name==='discipline'&&row){
-   const d=store.data.docs.find(x=>x.id===(row.querySelector('[name="docId"]')?.value||form.dataset.docId))||doc();
-   const sel=row.querySelector('[name="categoryId"]');
+   const d=rowDoc(row),sel=row.querySelector('[name="categoryId"]');
    const cat=categoriesOf(d).find(c=>c.name.trim().toLowerCase()===e.target.value.trim().toLowerCase());
    if(sel&&cat&&!sel.value)sel.value=cat.id;
   }
  });
+ // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
+ get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t)t.outerHTML=rowList(t.closest('.req-item-row'));});});
  // Validade do link (Pessoas convidadas): salva ao escolher a data.
  get('#dialog').addEventListener('change',async e=>{
   const t=e.target.dataset?.exp;if(!t)return;

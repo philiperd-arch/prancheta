@@ -91,6 +91,12 @@ export function fitLink(catalog,l){
   if(!l[k]&&c.length===1)l[k]=c[0].id;
  }
 }
+// Disciplinas possíveis para um curso e um ano dados pelo nome; dá para informar só um dos dois.
+// As que não têm curso e ano marcados no cadastro entram sempre; um nome fora do cadastro não filtra.
+export function disciplinesNamed(catalog,course,year){
+ const c=catalog.courses.find(x=>x.name===course)?.id,y=catalog.years.find(x=>x.name===year)?.id;
+ return (catalog.disciplines||[]).filter(d=>{const o=offersOf(catalog,d);return !o.length||o.some(x=>(!c||x.courseId===c)&&(!y||x.yearId===y));});
+}
 // Marca ou desmarca um curso e ano na disciplina.
 export function setOffer(d,courseId,yearId,on){
  d.offers=(d.offers||[]).filter(o=>!(o.courseId===courseId&&o.yearId===yearId));
