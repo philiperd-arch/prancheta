@@ -186,6 +186,9 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .ask-head>:first-child{min-width:0;max-width:100%}.asked-by{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ask-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media(max-width:560px){.ask-tags{justify-content:flex-start}.due{padding:7px 13px}}
+/* Celular: turma, turno e situação cabem numa linha só */
+@media(max-width:560px){.class-card{padding:14px 12px}.cc-head{gap:5px}.cc-head .shift{padding:3px 6px}.cc-head .chip{padding:3px 6px;gap:3px;white-space:nowrap}.cc-head .chip svg{width:13px;height:13px}}
+@media(max-width:380px){.cc-head>b{font-size:16px}.cc-head .shift,.cc-head .chip{font-size:11.5px}.cc-head .chip svg{display:none}}
 /* Questão que está sendo escrita e questões prontas recolhidas */
 .now{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.now-n{background:#0f5fd0;color:#fff;font-weight:700;font-size:15px;border-radius:99px;padding:6px 14px}.now label{font-weight:600;color:#36506b}
 .composer.editing .now-n{background:#8a5200}

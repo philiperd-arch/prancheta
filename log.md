@@ -204,6 +204,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 15:29:07 | Pedido avulso: limpar o quadro e excluir questão pronta | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | Botão Limpar no quadro (com Desfazer limpar) e Excluir também na questão recolhida, com confirmação [Prompt 206](#prompt-206). |
 | 25/12/2026 | 15:34:24 | Pedido avulso: informações do pedido em linhas separadas | `src/convite/app.js`, `src/convite/convite.css` | Na tela inicial, "Pedido por" ocupa uma linha só dele. Na edição das questões, título do documento, questões solicitadas, tipo e prazo ficam cada um na sua linha [Prompt 207](#prompt-207). |
 | 25/12/2026 | 15:39:52 | Pedido avulso: botão Cancelar no quadro | `src/convite/app.js`, `README.md` | Cancelar também na questão nova: volta para a página das turmas e pergunta antes se houver texto. Na edição, pergunta se algo foi mudado [Prompt 208](#prompt-208). |
+| 25/12/2026 | 15:48:26 | Pedido avulso: situação da turma na linha do turno | `src/convite/convite.css` | No celular, a etiqueta da situação (Em elaboração, Pendente, Concluída) fica na mesma linha da turma e do turno [Prompt 209](#prompt-209). |
 
 ## Prompts usados
 
@@ -1595,3 +1596,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 208
 
 > (imagem do quadro no celular) Adicione um botão de cancelar que volta pra página anterior. Pergunte se realmente deseja cancelar, caso a questão não esteja vazia
+
+### Prompt 209
+
+> (imagem da tela inicial no celular) A tag "em elaboração" deve se movida pra altura da tag "matutino"
