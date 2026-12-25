@@ -193,11 +193,10 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 /* Prévia editável */
 .composer .tools{display:flex;flex-direction:column;gap:6px}
 .composer:has(.pv) .tools{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0}
-@media(max-width:640px){.composer:has(.pv) .fmt{flex-wrap:nowrap;overflow-x:auto}.composer:has(.pv) .fmt button{flex:none}.composer:has(.pv) .fmt [data-fmt=eq]{order:-1}}
+@media(max-width:640px){.composer:has(.pv) .symbols{max-height:104px;overflow-y:auto}}
 .pv+.pv{margin-top:10px}
 /* A prévia ocupa a mesma largura do quadro, com o texto alinhado ao dele */
 .q.pv{padding:10px 4px 8px;gap:6px}.pv .q-head,.pv .problem{padding:0 5px}.pv-add{margin-left:4px}
-.composer:has(.pv) .fmt{scrollbar-width:none}.composer:has(.pv) .fmt::-webkit-scrollbar{display:none}
 .pv-field{min-height:34px;padding:4px;border:1px solid transparent;border-radius:8px;outline:0;overflow-wrap:anywhere;cursor:text;font-size:16px;line-height:1.5}
 .pv-field:hover{border-color:#d3e0ee}.pv-field:focus{border-color:#7fa9c8;box-shadow:0 0 0 2px #cfe2f6;background:#fff}
 .pv-field:empty::before,.pv-field:has(>br:only-child)::before{content:attr(data-hint);color:#8a9bab;position:absolute;pointer-events:none}
