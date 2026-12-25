@@ -1,6 +1,6 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
 import {disciplinesNamed} from '../simulado.js';
-import {attachClasses,classesOf,splitItem} from '../request-classes.js';
+import {attachClasses,classesOf,splitItem,requestOptions} from '../request-classes.js';
 import {SHIFTS} from '../linking.js';
 import {freshItem} from '../models.js';
 import {insertAt,oneColumn} from '../document-models.js';
@@ -133,38 +133,72 @@ function reviewSummary(r){
 // Disciplina: lista com as do curso e ano escolhidos e as categorias próprias da prova; "Outra…" troca a lista por um
 // campo de digitar. keep: mantém a escolhida mesmo que não seja dada naquele curso e ano (pedido já feito).
 const OTHER='__other';
-function disciplineSelect(d,{course='',year='',cur='',keep=false}={}){
- const cat=catalog(),known=new Set(cat.disciplines.map(x=>x.name));
- const names=[...new Set([...disciplinesNamed(cat,course,year).map(x=>x.name),...categoriesOf(d).map(c=>c.name).filter(n=>!known.has(n)),...(keep?[cur]:[])].map(n=>String(n||'').trim()).filter(Boolean))];
- return '<select name="discipline" required><option value="">— escolha —</option>'+names.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
+function disciplineSelect(d,{course='',year='',cur='',names=[],keep=false}={}){
+ const cat=catalog(),known=new Set(cat.disciplines.map(x=>x.name)),o=requestOptions(cat,{course,year,names});
+ const list=[...new Set([...(o?o.disciplines:disciplinesNamed(cat,course,year).map(x=>x.name)),...categoriesOf(d).map(c=>c.name).filter(n=>!known.has(n)),...(keep?[cur]:[])].map(n=>String(n||'').trim()).filter(Boolean))];
+ return '<select name="discipline" required><option value="">— escolha —</option>'+list.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
 }
-const rowList=(row,cur='')=>disciplineSelect(rowDoc(row),{course:row.querySelector('[name="course"]').value,year:row.querySelector('[name="year"]').value,cur});
+const val=(row,n)=>row.querySelector('[name="'+n+'"]')?.value||'';
+const ticked=row=>[...row.querySelectorAll('[name="cls"]:checked')].map(b=>({name:b.value,shift:b.dataset.shift,course:b.dataset.course,year:b.dataset.year}));
+const rowList=(row,cur='')=>disciplineSelect(rowDoc(row),{course:val(row,'course'),year:val(row,'year'),cur,names:row.dataset.pick?ticked(row).map(c=>c.name):[]});
 const rowDoc=row=>store.data.docs.find(x=>x.id===(row.querySelector('[name="docId"]')?.value||row.closest('form').dataset.docId))||doc();
-// Turmas do curso e ano da linha: todas marcadas, ou as do pedido que está sendo editado (on).
-function classBox(course,year,on=null){
- const list=classesOf(catalog(),course,year,extraClasses||[]);
+// Curso ou ano: só os que combinam com o resto da linha; o já escolhido continua na lista.
+function choices(kind,{course='',year='',discipline=''}={}){
+ const o=requestOptions(catalog(),{course,year,discipline}),cur=kind==='courses'?course:year,list=o?o[kind]:catalog()[kind].map(x=>x.name);
+ return '<option value="">—</option>'+[...new Set([...list,...(cur?[cur]:[])])].map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('');
+}
+// Turmas cadastradas que combinam com a linha. on: as marcadas; sem dizer quais, todas as do curso (sem curso, nenhuma).
+function classBox({course='',year='',discipline=''}={},on=null){
+ const o=requestOptions(catalog(),{course,year,discipline}),list=o?o.classes:classesOf(catalog(),course,year,extraClasses||[]);
  for(const c of on||[])if(!list.some(x=>x.name===c.name))list.push(c);
- if(!list.length)return '<div class="req-classes"><span class="hint">'+(course?'Nenhuma turma cadastrada para este curso e ano. O pedido vai sem turma; para incluir, cadastre em Cadastrar → Turmas.':'Escolha o curso para marcar as turmas.')+'</span></div>';
- return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-year="'+esc(c.year||'')+'"'+(!on||on.some(x=>x.name===c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'<small class="req-sum" role="status"></small></div>';
+ const clear=course||year||discipline?button('request-clear-row',null,'Limpar escolhas','class="mini req-clear" title="Mostra de novo todos os cursos, anos, disciplinas e turmas"'):'';
+ if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastrar → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastrar → Turmas.')+'</span>'+clear+'</div>';
+ return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
+}
+// Mudou um campo da linha: os outros passam a mostrar só o que combina com ele.
+function refitRow(row,from=''){
+ const on=ticked(row);
+ // Marcou uma turma antes do curso: o curso e o ano são os dela.
+ if(from==='cls'){
+  row.dataset.pick='1';
+  if(on.length&&!val(row,'course'))for(const k of ['course','year']){const s=row.querySelector('[name="'+k+'"]'),v=on[0][k];if(v&&!s.value){if(![...s.options].some(o=>o.value===v))s.add(new Option(v,v));s.value=v;}}
+ }
+ const now=()=>({course:val(row,'course'),year:val(row,'year'),discipline:val(row,'discipline')});
+ const dis=row.querySelector('select[name="discipline"]');if(dis)dis.outerHTML=rowList(row,dis.value);
+ const f=now(),fit=requestOptions(catalog(),f)?.classes.map(c=>c.name)||on.map(c=>c.name),left=on.filter(c=>fit.includes(c.name));
+ row.querySelector('[name="course"]').innerHTML=choices('courses',f);
+ row.querySelector('[name="year"]').innerHTML=choices('years',f);
+ // As marcadas uma a uma continuam, se ainda combinam; senão, valem todas as do curso.
+ const keep=row.dataset.pick&&(from==='cls'||left.length);if(!keep)delete row.dataset.pick;
+ const focus=from==='cls'&&document.activeElement?.name==='cls'?document.activeElement.value:'';
+ row.querySelector('.req-classes').outerHTML=classBox(f,keep?left:null);
+ if(focus)[...row.querySelectorAll('[name="cls"]')].find(b=>b.value===focus)?.focus();
+ paintSum(row);
+}
+export function clearRow(row){
+ for(const n of ['course','year'])row.querySelector('[name="'+n+'"]').value='';
+ delete row.dataset.pick;const d=row.querySelector('[name="discipline"]');d.value='';
+ if(d.tagName==='INPUT')d.outerHTML=rowList(row);
+ refitRow(row);row.querySelector('[name="course"]').focus();
 }
 export function paintSum(row){
  const out=row.querySelector('.req-sum');if(!out)return;
  const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(row.querySelector('[name="count"]').value)||1;
- out.textContent=!n?'Marque ao menos uma turma.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma · '+each*n+' no total';
+ out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma · '+each*n+' no total';
 }
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
  const cats=categoriesOf(d);
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
- return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+'>'+
+ return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+'>'+
   (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
-  '<label class="req-course">Curso<select name="course">'+opt('','—',it.course)+[...new Set([...catalog().courses.map(c=>c.name),...(it.course?[it.course]:[])])].map(c=>opt(c,c,it.course)).join('')+'</select></label>'+
-  '<label class="req-year">Ano<select name="year">'+opt('','—',it.year)+[...new Set([...catalog().years.map(y=>y.name),...(it.year?[it.year]:[])])].map(y=>opt(y,y,it.year)).join('')+'</select></label>'+
+  '<label class="req-course">Curso<select name="course">'+choices('courses',it)+'</select></label>'+
+  '<label class="req-year">Ano<select name="year">'+choices('years',it)+'</select></label>'+
   '<label class="req-dis">Disciplina'+disciplineSelect(d,{course:it.course,year:it.year,cur:it.discipline||'',keep:true})+'</label>'+
   '<label class="narrow">Questões<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
-  classBox(it.course,it.year,it.classes?.length?it.classes:null)+
+  classBox(it,it.classes?.length?it.classes:null)+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
@@ -194,7 +228,7 @@ export async function createRequestFrom(form){
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
   const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim()};
   const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,year:b.dataset.year}));
-  return {docId:v('docId'),item,missing:boxes.length>0&&!on.length,items:row.dataset.shared?[{...item,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(item,on,JSON.parse(row.dataset.ids||'{}'))};
+  return {docId:v('docId'),item,missing:boxes.length>0&&!on.length&&!!item.course,items:row.dataset.shared?[{...item,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(item,on,JSON.parse(row.dataset.ids||'{}'))};
  }).filter(x=>x.item.discipline);
  if(rows.some(x=>x.missing)){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
@@ -425,10 +459,7 @@ export function initRequestsDialog(){
    const box=row.querySelector('.req-cat');box.hidden=!cats.length;
    box.querySelector('select').innerHTML='<option value="">—</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
   }
-  // Trocou a prova, o curso ou o ano: a lista de disciplinas acompanha.
-  if(['course','year'].includes(e.target.name)&&row)row.querySelector('.req-classes').outerHTML=classBox(row.querySelector('[name="course"]').value,row.querySelector('[name="year"]').value);
   if(row)paintSum(row);
-  if(['docId','course','year'].includes(e.target.name)&&row){const dis=row.querySelector('select[name="discipline"]');if(dis)dis.outerHTML=rowList(row,dis.value);}
   if(e.target.name==='discipline'&&e.target.value===OTHER){
    const box=document.createElement('input');box.name='discipline';box.required=true;box.maxLength=80;box.placeholder='Nome da disciplina';
    e.target.replaceWith(box);box.focus();return;
@@ -439,9 +470,13 @@ export function initRequestsDialog(){
    const cat=categoriesOf(d).find(c=>c.name.trim().toLowerCase()===e.target.value.trim().toLowerCase());
    if(sel&&cat&&!sel.value)sel.value=cat.id;
   }
+  // Prova, curso, ano, disciplina ou turma: as listas dos outros campos acompanham.
+  if(row&&['docId','course','year','discipline','cls'].includes(e.target.name)){
+   const n=e.target.name;refitRow(row,n);if(n==='discipline')row.querySelector('select[name="discipline"]')?.focus();
+  }
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
- get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t)t.outerHTML=rowList(t.closest('.req-item-row'));});});
+ get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
  // Validade do link (Pessoas convidadas): salva ao escolher a data.
  get('#dialog').addEventListener('change',async e=>{
   const t=e.target.dataset?.exp;if(!t)return;

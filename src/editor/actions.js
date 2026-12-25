@@ -26,7 +26,7 @@ import {canInline,finishInline,startInline} from './inline-edit.js';
 import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js';
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
-import {cancelRequest,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
+import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {catalog,catalogAction,importBatch,paintPlanForm,planDraft,plural,savePlan,showImportBatch,showPlanForm,startCentralSend,suggestAll} from './exam-plan.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
@@ -345,6 +345,7 @@ export function initActions(){
   if(action==='rq-back')paintReview();
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
+  if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
   if(action==='request-edit'){const r=reqCache.requests.find(x=>x.id===control.dataset.id);if(r)showRequestForm(r);}
   if(action==='request-due'){const box=control.closest('.req-row').querySelector('.req-due');box.hidden=!box.hidden;}
   if(action==='request-due-save')saveDue(control.dataset.id,control.closest('.req-due').querySelector('input').value);

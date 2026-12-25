@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachClasses,classesOf,splitItem} from '../src/request-classes.js';
+import {attachClasses,classesOf,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
 import {classText,groupItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
@@ -51,4 +51,19 @@ test('turma sem curso ou sem ano no cadastro: o nome completa; turmas de simulad
  assert.deepEqual(classesOf({...cat,classes:[]},it.course,'3º ano',extra).map(x=>x.name),['3V1SER']);
  assert.equal(classesOf(cat,it.course,'3º ano',extra).length,2);
  assert.equal(attachClasses([it],{...cat,classes:[]},()=>false,extra).length,1);
+});
+test('campos do pedido: cada escolha filtra as outras pelas turmas cadastradas',()=>{
+ const o=(c,y)=>({courseId:c,yearId:y});
+ const c={...cat,courses:[...cat.courses,{id:'m',name:'Mecânica'}],years:[{id:'1',name:'1º ano'},...cat.years],teachers:[],disciplines:[{id:'A',name:'Solar',offers:[o('s','2'),o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3')]},{id:'C',name:'Tornearia',offers:[o('m','1')]},{id:'D',name:'Livre'}]};
+ const all=requestOptions(c);
+ assert.deepEqual(all.courses,['Sistemas de Energia Renovável','Eletrotécnica']);assert.deepEqual(all.years,['2º ano','3º ano']);
+ assert.deepEqual(all.disciplines,['Solar','Motores','Livre']);assert.equal(all.classes.length,4);
+ const m=requestOptions(c,{discipline:'Motores'});
+ assert.deepEqual([m.courses,m.years,m.classes.map(k=>k.name)],[['Eletrotécnica'],['3º ano'],['3M1ELT']]);
+ assert.deepEqual(requestOptions(c,{year:'2º ano'}).courses,['Sistemas de Energia Renovável']);
+ assert.deepEqual(requestOptions(c,{names:['3M1ELT']}).disciplines,['Motores','Livre']);
+ const semCurso={...c,classes:[...c.classes,{id:'z',name:'3N1XYZ',courseId:'',yearId:''}]};// só aparece enquanto nenhum curso foi escolhido
+ assert.equal(requestOptions(semCurso).classes.length,5);assert.deepEqual(requestOptions(semCurso,{course:'Eletrotécnica'}).classes.map(k=>k.name),['3M1ELT']);
+ assert.deepEqual(unusedDisciplines(c).map(d=>d.name),['Tornearia']);
+ assert.equal(requestOptions({...c,classes:[]}),null);assert.deepEqual(unusedDisciplines({...c,classes:[]}),[]);
 });

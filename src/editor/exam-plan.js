@@ -14,6 +14,7 @@ import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
 
+import {unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote ----
 // O cadastro (cursos, anos, turmas, disciplinas e professores com vínculos) é compartilhado entre os editores
 // como as outras partes do espaço de trabalho. O plano do simulado fica na própria avaliação (doc.plan).
@@ -262,7 +263,7 @@ export function showCatalog(alone=catAlone){
  }else{
   const list=cat[ui.catTab],color=ui.catTab==='disciplines';
   body='<div class="cat-simple">'+(list.length?list.map(x=>{const n=usage(cat,ui.catTab,x.id);return '<div class="link-row simple'+(color?' with-color':'')+'" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'">'+(color?'<input type="color" data-cat-field="color" value="'+esc(x.color||'#1f6fd1')+'" aria-label="Cor">':'')+'<input data-cat-field="name" value="'+esc(x.name)+'" aria-label="Nome"><small>'+(n?n+' em uso':'')+'</small>'+del(ui.catTab,x.id,' data-used="'+n+'"')+(color?offersBox(cat,x):'')+'</div>';}).join(''):'<p class="hint">Lista vazia.</p>')+'</div>'+
-   '<div class="plan-tools">'+button('cg-add','plus',{courses:'Curso',years:'Ano',disciplines:'Disciplina'}[ui.catTab],'class="mini primary" data-kind="'+ui.catTab+'"')+'</div>';
+   '<div class="plan-tools">'+button('cg-add','plus',{courses:'Curso',years:'Ano',disciplines:'Disciplina'}[ui.catTab],'class="mini primary" data-kind="'+ui.catTab+'"')+(color&&unusedDisciplines(cat).length?button('cg-clean',null,'Excluir as sem turma cadastrada ('+unusedDisciplines(cat).length+')','class="mini danger" title="Disciplinas dadas só em cursos e anos que não têm nenhuma turma no cadastro"'):'')+'</div>';
  }
  show(alone?'Cadastrar':'Pedidos de questões',(alone?'':reqTabs())+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
@@ -291,6 +292,13 @@ export function catalogAction(action,control){
   const used=Number(control.dataset.used)||0;
   if(kind==='teachers'?!confirm('Excluir '+(x?.name||'este professor')+' do cadastro?\n\nOs pedidos já feitos a ele continuam.'):used&&!confirm('“'+(x?.name||'')+'” está em uso ('+used+'). Excluir mesmo assim? Os vínculos e turmas ficam sem esse item.'))return;
   changeCatalog(c=>{c[kind]=c[kind].filter(y=>y.id!==idv);});showCatalog();return;
+ }
+ if(action==='cg-clean'){
+  const gone=unusedDisciplines(cat),ids=new Set(gone.map(d=>d.id));if(!gone.length)return;
+  const links=cat.teachers.flatMap(t=>t.links).filter(l=>ids.has(l.disciplineId)).length;
+  if(!confirm('Excluir '+plural(gone.length,'disciplina','disciplinas')+' de cursos e anos sem turma cadastrada?\n\n'+gone.map(d=>'• '+d.name+' ('+offersText(cat,d)+')').join('\n')+'\n\n'+(links?plural(links,'vínculo de professor com elas também sai','vínculos de professores com elas também saem')+'. ':'')+'As provas e os pedidos já feitos continuam.'))return;
+  changeCatalog(c=>{c.disciplines=c.disciplines.filter(d=>!ids.has(d.id));for(const t of c.teachers)t.links=t.links.filter(l=>!ids.has(l.disciplineId));});
+  ui.notice=plural(gone.length,'disciplina excluída','disciplinas excluídas')+'.';paintStatus();showCatalog();return;
  }
  if(action==='cg-up'||action==='cg-down'){
   const idv=control.closest('[data-id]').dataset.id,to=cat.classes[cat.classes.findIndex(c=>c.id===idv)+(action==='cg-up'?-1:1)];if(!to)return;

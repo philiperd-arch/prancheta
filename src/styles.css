@@ -1704,6 +1704,7 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 .req-classes>label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid #cddbe6;border-radius:8px;padding:5px 9px;background:#fff;font-weight:600;cursor:pointer}
 .req-classes>label:has(:checked){border-color:#7fa9d6;background:#eaf3fc}
 .req-classes input{width:auto;min-height:0;margin:0}.req-classes label small{font-weight:400;color:#647b8e}
+.req-classes .req-clear{margin-left:auto}
 .req-sum{flex-basis:100%;color:#36506b}
 /* Aba Inserir: botões pequenos em duas linhas por grupo */
 .rb-two .rb-row{display:grid;grid-template-rows:repeat(2,26px);grid-auto-flow:column;justify-content:start;gap:0 2px}
