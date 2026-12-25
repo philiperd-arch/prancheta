@@ -21,14 +21,16 @@ export function documentFrom(from,title,state){
  }
  const next=documentModel(title),type=kind==='type'&&documentTypes.find(t=>t[0]===key);
  if(type)Object.assign(next,{docType:key},type[2]);
- if(key==='simulado')next.items=[{...block('cover'),layout:{span:true}},block('break'),{...block('answer-card'),layout:{span:true},cardInstructions:'0'},block('break')];
+ // Simulado: a primeira folha é só o cabeçalho e o cartão-resposta, com as instruções e as
+ // bolinhas em quatro colunas; as questões vêm em duas colunas, com margens estreitas.
+ if(key==='simulado')Object.assign(next,{columns:2,margins:{top:12.7,bottom:12.7,left:12.7,right:12.7},items:[{...block('answer-card'),layout:{span:true},cardColumns:4},block('break')]});
  return next;
 }
-// Prova com capa e cartão-resposta: as questões que chegam (banco, texto colado, pedidos, matriz) entram com a
+// Simulado com cartão-resposta (ou prova com capa e cartão): as questões que chegam (banco, texto colado, pedidos, matriz) entram com a
 // diagramação em uma coluna, sem trazer a largura nem as colunas de alternativas da prova de onde vieram.
-export const hasCoverAndCard=d=>['cover','answer-card'].every(t=>d.items.some(i=>i.type===t));
+export const cardExam=d=>d.items.some(i=>i.type==='answer-card')&&(d.docType==='simulado'||d.items.some(i=>i.type==='cover'));
 export function oneColumn(d,questions){
- if(hasCoverAndCard(d))for(const q of questions)if(q.kind==='question'){q.layout={...q.layout,span:false,columns:1};delete q.layout.column;delete q.layout.order;}
+ if(cardExam(d))for(const q of questions)if(q.kind==='question'){q.layout={...q.layout,span:false,columns:1};delete q.layout.column;delete q.layout.order;}
  return questions;
 }
 // Onde entram os itens novos: depois do selecionado, ou no fim. A quebra de página da capa e do cartão fica junto deles.

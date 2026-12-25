@@ -16,14 +16,15 @@ test('avaliação criada do modelo tem identificações próprias',()=>{
  assert.equal(q.options.length,old.options.length);assert.notEqual(q.options[0].id,old.options[0].id);
  assert.ok(q.answer.correctOptionIds.every(x=>q.options.some(o=>o.id===x)));
 });
-test('modelo excluído ou vazio vira avaliação em branco; simulado vem com capa e cartão',()=>{
+test('modelo excluído ou vazio vira avaliação em branco; simulado vem com o cartão, em duas colunas',()=>{
  assert.equal(documentFrom('model:nada','A',{templates:[]}).title,'A');
- assert.deepEqual(documentFrom('type:simulado','S',{templates:[]}).items.map(i=>i.type),['cover','break','answer-card','break']);
+ assert.deepEqual(documentFrom('type:simulado','S',{templates:[]}).items.map(i=>i.type),['answer-card','break']);
+ const s=documentFrom('type:simulado','S',{templates:[]});assert.equal(s.columns,2);assert.equal(s.margins.left,12.7);assert.equal(s.items[0].cardInstructions,undefined);
 });
-test('com capa e cartão, as questões que chegam entram em uma coluna; nas outras provas, como vieram',()=>{
+test('no simulado com cartão, as questões que chegam entram em uma coluna; nas outras provas, como vieram',()=>{
  const q=()=>{const x=question('multiple_choice');x.layout={...x.layout,span:true,columns:2,order:'row',size:12};return x;},s=documentFrom('type:simulado','S',{templates:[]});
  const [a]=oneColumn(s,[q()]);assert.deepEqual(a.layout,{columns:1,keepTogether:true,span:false,size:12});
  const [b]=oneColumn(documentFrom('type:prova','P',{templates:[]}),[q()]);assert.equal(b.layout.span,true);assert.equal(b.layout.columns,2);
- const card=s.items.find(i=>i.type==='answer-card');assert.equal(insertAt(s.items,card.id),4);assert.equal(insertAt(s.items,'nada'),4);
+ const card=s.items.find(i=>i.type==='answer-card');assert.equal(insertAt(s.items,card.id),2);assert.equal(insertAt(s.items,'nada'),2);
  assert.equal(insertAt([a,b],a.id),1);
 });

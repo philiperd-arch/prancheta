@@ -21,7 +21,7 @@ function commitRename(field,save){
 }
 // Nova avaliação: em branco, a partir de um tipo pronto ou de um modelo salvo. O simulado para várias turmas abre a Central.
 export const MANY='central';
-const startHint=from=>from==='type:simulado'?'Uma prova só, com capa e cartão-resposta. Você escreve, cola ou busca as questões no seu banco.':
+const startHint=from=>from==='type:simulado'?'Uma prova só, com o cartão-resposta na primeira folha e as questões em duas colunas. Você escreve, cola ou busca as questões no seu banco.':
  from===MANY?'Uma prova por turma, com regular e recuperação, e questões pedidas a outros professores. Abre o planejamento na Central de simulados.':'';
 export function paintStart(form){
  const from=form.elements.from.value,hint=form.querySelector('#start-hint');
