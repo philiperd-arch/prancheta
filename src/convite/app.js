@@ -13,6 +13,7 @@ import {insideMath} from '../mathtext.js';
 import {icon} from '../icons.js';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
+import {overdue} from '../linking.js';
 import {equationHtml,htmlToText,sourceToHtml,supportHtml,tableHtml} from './live-preview.js';
 
 const app=document.getElementById('app');
@@ -170,7 +171,9 @@ function fixedSubmission(r){
 }
 const fixesReady=r=>fixesOf(r).every(f=>checkItem(fixItem(r,f),questionsOf(r.id,'fix:'+f.key)).ok);
 // Progresso: questões prontas (completas e com gabarito), contadas até o número pedido em cada item.
-const openRequests=()=>(invite?.requests||[]).filter(r=>r.status==='open');
+// Prazo vencido sem envio (late, visto ao carregar): o pedido se encerra e volta a abrir se o prazo for prorrogado.
+const openRequests=()=>(invite?.requests||[]).filter(r=>r.status==='open'&&!r.late);
+const isClosed=r=>r.status==='imported'||Boolean(r.late);
 function itemProgress(check){return {done:Math.min(check.want,check.perQuestion.filter((p,i)=>!p.length&&i<check.want).length),want:check.want};}
 function requestProgress(r){
  const c=checkSubmission(r,submissionOf(r));
@@ -252,13 +255,13 @@ function checkCurrent(){
 function homeHtml(){
  const open=openRequests(),groups=groupsOf(open.filter(r=>!examPick||r.id===examPick));
  const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
- const live=invite.requests.some(r=>r.status!=='imported');
+ const live=invite.requests.some(r=>!isClosed(r));
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
   '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   groups.map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+overallHtml()+tipsHtml()+'</div>':'')+
-  sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+(open.length?matrixHtml():'');
+  sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
 }
 function groupHtml({r,g},exams){
  return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+(r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'')+'</div>'+
@@ -409,11 +412,21 @@ function paintCompose(box){
  const c=compose[itemKey(current.rid,current.iid)],it=invite.requests.find(x=>x.id===current.rid)?.items.find(x=>x.id===current.iid);
  pvRange=null;if(c.preview)box.querySelector('.compose-preview').innerHTML=composePreview(c.text,it||{});
 }
-// Pedido já enviado: tudo travado, com a situação de cada questão; só as devolvidas abrem para edição.
-function sentCard(r){
- const fixes=r.status==='correction'?fixesOf(r):[];
- const head='<div class="req-head"><div><h2>'+esc(r.docTitle||'Avaliação')+'</h2><p class="muted">'+(r.requestedBy?'Pedido por '+esc(r.requestedBy)+' · ':'')+(r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':'Sem prazo definido')+'</p></div><span class="chip '+esc(r.status)+'">'+esc(STATUS[r.status]||r.status)+'</span></div>';
- const items=(r.items||[]).map(it=>{
+// Pedidos que não esperam mais nada: atendidos (revisão terminada) ou expirados (prazo vencido sem envio). Um toque abre.
+function closedHtml(){
+ const list=invite.requests.filter(isClosed).reverse();
+ if(!list.length)return '';
+ return '<section class="card closed"><h2>'+icon('clipboardCheck')+'Solicitações encerradas</h2>'+list.map(r=>{
+  const p=r.late?requestProgress(r):null,what=groupItems(r.items||[]).map(g=>[g.discipline||'Disciplina',g.course,g.year,g.items.flatMap(classNames).join(', ')].filter(Boolean).join(' · '));
+  return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
+   (r.requestedBy?'<p class="muted asked-by">Pedido por '+esc(r.requestedBy)+'</p>':'')+
+   (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu neste navegador':'')+'.</p>'
+    :(r.submittedAt?'<p class="muted">Enviada em '+new Date(r.submittedAt).toLocaleDateString('pt-BR')+'.</p>':'')+'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r))+'</details>';
+ }).join('')+'</section>';
+}
+// Questões enviadas, travadas, com a situação de cada uma; as devolvidas (fixes) abrem para edição.
+function sentItems(r,fixes=[]){
+ return (r.items||[]).map(it=>{
   const qs=(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
   return '<div class="item sent"><div class="item-head"><h3>'+esc(itemLabel(it))+'</h3></div>'+qs.map((q,i)=>{
    const key=questionKey(q,it.id,i),st=reviewOf(r,key),fix=fixes.find(f=>f.key===key);
@@ -426,13 +439,17 @@ function sentCard(r){
    return '<div class="q locked"><div class="q-head"><b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small><span class="qchip '+esc(st)+'">'+esc(st==='pending'?'Enviada':Q_STATUS[st]||st)+'</span></div>'+staticQuestion(q)+'</div>';
   }).join('')+'</div>';
  }).join('');
+}
+// Pedido já enviado: tudo travado, com a situação de cada questão; só as devolvidas abrem para edição.
+function sentCard(r){
+ const fixes=r.status==='correction'?fixesOf(r):[];
+ const head='<div class="req-head"><div><h2>'+esc(r.docTitle||'Avaliação')+'</h2><p class="muted">'+(r.requestedBy?'Pedido por '+esc(r.requestedBy)+' · ':'')+(r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':'Sem prazo definido')+'</p></div><span class="chip '+esc(r.status)+'">'+esc(STATUS[r.status]||r.status)+'</span></div>';
+ const items=sentItems(r,fixes);
  let foot='';
  if(r.status==='correction'){
   const ok=fixesReady(r);
   foot='<div class="send">'+(sentMsg[r.id]?'<p class="saved">'+esc(sentMsg[r.id])+'</p>':'')+'<p class="muted">'+(fixes.length===1?'Só a questão devolvida pode ser alterada.':'Só as questões devolvidas podem ser alteradas.')+' As outras já estão com o professor.</p>'+
    '<button class="primary" data-act="send-fix" '+(ok&&!busy[r.id]?'':'disabled')+'>'+(busy[r.id]?'Enviando…':'Reenviar '+(fixes.length===1?'a questão corrigida':'as questões corrigidas'))+'</button></div>';
- }else if(r.status==='imported'){
-  foot='<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>';
  }else{
   foot=(sentMsg[r.id]?'<p class="saved">'+esc(sentMsg[r.id])+'</p>':'')+'<p class="muted">Enviado em '+(r.submittedAt?new Date(r.submittedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'')+'. As questões estão com o professor para revisão; se alguma precisar de ajuste, ela volta a abrir aqui e você recebe um aviso.</p>';
  }
@@ -706,7 +723,7 @@ async function sendFix(rid){
 }
 function adopt(data){
  invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
- for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};ensureFixDrafts(r);}
+ for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};r.late=r.status==='open'&&overdue(r.due);ensureFixDrafts(r);}
 }
 async function start(){
  render();
