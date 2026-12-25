@@ -418,10 +418,11 @@ function closedHtml(){
  if(!list.length)return '';
  return '<section class="card closed"><h2>'+icon('clipboardCheck')+'Solicitações encerradas</h2>'+list.map(r=>{
   const p=r.late?requestProgress(r):null,what=groupItems(r.items||[]).map(g=>[g.discipline||'Disciplina',g.course,g.year,g.items.flatMap(classNames).join(', ')].filter(Boolean).join(' · '));
-  return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
+  const when=r.late?'Prazo terminou em '+dateBR(r.due):r.submittedAt?'Enviada em '+new Date(r.submittedAt).toLocaleDateString('pt-BR'):'';
+  return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+(when?'<small class="closed-when">'+esc(when)+'</small>':'')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
    (r.requestedBy?'<p class="muted asked-by">Pedido por '+esc(r.requestedBy)+'</p>':'')+
    (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu neste navegador':'')+'.</p>'
-    :(r.submittedAt?'<p class="muted">Enviada em '+new Date(r.submittedAt).toLocaleDateString('pt-BR')+'.</p>':'')+'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r))+'</details>';
+    :'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r))+'</details>';
  }).join('')+'</section>';
 }
 // Questões enviadas, travadas, com a situação de cada uma; as devolvidas (fixes) abrem para edição.

@@ -207,6 +207,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 15:48:26 | Pedido avulso: situação da turma na linha do turno | `src/convite/convite.css` | No celular, a etiqueta da situação (Em elaboração, Pendente, Concluída) fica na mesma linha da turma e do turno [Prompt 209](#prompt-209). |
 | 25/12/2026 | 16:43:58 | Pedido avulso: cinco alternativas no exemplo e na prévia em branco | `src/convite/app.js` | O exemplo do quadro de questão objetiva mostra as alternativas de a) a e), e a prévia em branco abre com cinco alternativas [Prompt 210](#prompt-210). |
 | 25/12/2026 | 16:53:50 | Pedido avulso: seção Solicitações encerradas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | Abaixo do envio, os pedidos encerrados ficam recolhidos, com a etiqueta Atendida ou Expirada. Pedido com prazo vencido e sem envio deixa de poder ser respondido até o prazo ser prorrogado [Prompt 211](#prompt-211). |
+| 25/12/2026 | 18:59:00 | Data nas solicitações encerradas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O cartão de cada solicitação encerrada mostra a data sem precisar abrir: "Enviada em" nas atendidas e "Prazo terminou em" nas expiradas [Prompt 212](#prompt-212). |
 
 ## Prompts usados
 
@@ -1610,3 +1611,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 211
 
 > (imagem da tela inicial no celular) Coloque abaixo do botão de enviar as questões uma seção de "Solicitações encerradas", indique se foi atendida ou expirada
+
+### Prompt 212
+
+> Coloque a data também na solicitação encerrada
