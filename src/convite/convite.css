@@ -123,7 +123,7 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 @media(max-width:560px){textarea{font-size:16px}}
 
 /* ---------- Topo, tela inicial e turmas ---------- */
-svg.lucide,.top svg,.hello svg,.facts svg,.ask svg,.overall svg,.tips svg,.card svg,.cc-head svg{width:20px;height:20px;flex:none}
+svg.lucide,.top svg,.hello svg,.ask svg,.overall svg,.tips svg,.card svg,.cc-head svg{width:20px;height:20px;flex:none}
 .top{gap:18px;background:#0b2a4a;flex-wrap:wrap}
 .logo{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1769d2}.brand .logo svg{color:#fff;width:26px;height:26px}
 .top-what{display:flex;align-items:center;gap:10px;border-left:1px solid #ffffff55;padding-left:18px;min-width:0}
@@ -137,9 +137,6 @@ svg.lucide,.top svg,.hello svg,.facts svg,.ask svg,.overall svg,.tips svg,.card 
 .avatar{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#d9e8fc;border:1px solid #b9d3f5;color:#0f4fae;flex:none}.hello .avatar svg{width:38px;height:38px}
 .waiting{display:flex;align-items:center;gap:10px;background:#dbe8fb;border:1px solid #b9d3f5;border-radius:99px;padding:10px 18px;color:#0f3f86;font-size:13.5px}.waiting b{display:block;font-size:14.5px}
 .waiting.ok{background:#e0f4e6;border-color:#afdcbd;color:#1c6b3b}
-.facts{display:grid;grid-template-columns:repeat(4,auto);background:#e8f0fc;border:1px solid #c6daf5;border-radius:12px;padding:14px 6px}
-.facts>div{display:flex;align-items:center;gap:12px;padding:2px 16px;min-width:0}.facts>div+div{border-left:1px solid #86aede}
-.facts svg{width:32px;height:32px;color:#0f4fae}.facts small{display:block;font-size:12.5px;color:#36506b}.facts b{font-size:15px;color:#0c1f4d;overflow-wrap:anywhere}
 .ask{background:#fff;border:1px solid #c6daf5;border-radius:14px;overflow:hidden;box-shadow:0 2px 6px rgba(20,60,110,.08)}
 .ask>header{display:flex;align-items:center;gap:12px;background:#0f416b;color:#fff;padding:12px 18px;font-size:16px}.ask>header small{margin-left:auto;opacity:.9;font-size:13px;text-align:right}
 .ask-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
@@ -176,12 +173,13 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .class-tabs button{border:1px solid #c6daf5;background:#fff;border-radius:10px;font:inherit;font-weight:700;color:#24435f;padding:8px 12px;min-height:42px;cursor:pointer}.class-tabs button.on{border-color:#0f5fd0;box-shadow:0 0 0 2px rgba(15,95,208,.18);color:#0f4fae}
 .reuse{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border:1px dashed #6f9fdf;background:#f3f8ff;color:#0f4fae;border-radius:10px;font:inherit;font-weight:650;font-size:14px;padding:9px 14px;cursor:pointer}
 .next-step{display:none}.next-step.on{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e6f4ea;color:#1c6b3b;font-weight:700;border-radius:12px;padding:10px 14px}.next-step .primary{margin-left:auto;font-size:15px}
-@media(max-width:860px){.facts{grid-template-columns:1fr 1fr;gap:12px 0}.facts>div:nth-child(3){border-left:0}.two{grid-template-columns:1fr}}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
 @media(max-width:560px){
  .top{gap:10px;padding:10px 12px}.top-what{order:3;flex-basis:100%;border-left:0;padding-left:0}.top-what svg{width:22px;height:22px}.exam-pick{order:4;flex-basis:100%;margin:0}.exam-pick select{flex:1;max-width:none}.exam-pick+.help{margin-left:auto}
  .top{position:static}.hello{flex-wrap:wrap;gap:12px}.hello h1{font-size:23px}.avatar{width:50px;height:50px}.hello .avatar svg{width:28px;height:28px}.waiting{flex-basis:100%;padding:8px 16px}.waiting b{display:inline}
- .facts{padding:12px 2px}.facts>div{padding:2px 10px;gap:9px}.facts svg{width:24px;height:24px}.facts b{font-size:14px}
  .ask-body{padding:14px 12px}.ask-head{flex-wrap:wrap;gap:8px}.class-cards{grid-template-columns:1fr}.tips{flex-direction:column;align-items:stretch}.matrix-btn{width:auto;justify-content:center}.next-step .primary{margin:0;width:100%}
 }
 /* Turma, turno e situação numa linha só */
 .cc-head{gap:7px}.cc-head>b{font-size:18px}.cc-icon svg{width:25px;height:25px}.cc-head .shift{padding:3px 9px;font-size:12px}.cc-head .chip{padding:4px 9px;font-size:12px;gap:4px}
+.ask-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:560px){.ask-tags{justify-content:flex-start}.due{padding:7px 13px}}

@@ -203,7 +203,7 @@ const typeText=it=>it.type==='essay'?'Discursiva':it.type&&it.type!=='any'?'Múl
 const SHIFT_ICON={M:'sun',V:'sunset',N:'moon',I:'sun'};
 const shiftOf=it=>{const l=[...new Set((it.classes||[]).map(c=>c.shift||''))];return l.length===1?l[0]:'';};
 const shiftChip=it=>{const x=shiftOf(it);return SHIFTS[x]?'<span class="shift '+x+'">'+SHIFTS[x]+'</span>':'';};
-const className=it=>classNames(it).join(', ')||'Todas as turmas';
+const className=it=>classNames(it).join(', ')||'Todas as turmas'+(it.course?' de '+it.course:'');
 const stateOf=p=>p.done>=p.want?['done','Concluída','circleCheck']:p.done?['editing','Em elaboração','pencil']:['pending','Pendente','circleAlert'];
 const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id)));
 // O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
@@ -253,17 +253,13 @@ function homeHtml(){
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
   '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
-  (groups.length===1?factsHtml(groups[0].g):'')+
-  groups.map(x=>groupHtml(x,groups.length>1,open.length>1)).join('')+
+  groups.map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+overallHtml()+tipsHtml()+'</div>':'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+(open.length?matrixHtml():'');
 }
-function factsHtml(g){
- return '<section class="facts">'+[['graduation','Curso',g.course||'A combinar'],['calendar','Ano',g.year||'A combinar'],['book','Disciplina',g.discipline||'A combinar'],['clipboardCheck','Tipo',typeText(g)]].map(([i,k,v])=>'<div>'+icon(i)+'<span><small>'+k+'</small><b>'+esc(v)+'</b></span></div>').join('')+'</section>';
-}
-function groupHtml({r,g},several,exams){
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year,several?typeText(g):''].filter(Boolean).join(' • ')||'Curso a combinar')+(r.requestedBy?' <small class="muted">· pedido por '+esc(r.requestedBy)+'</small>':'')+'</p></div>'+
-  '<span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div>'+
+function groupHtml({r,g},exams){
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+(r.requestedBy?' <small class="muted">· pedido por '+esc(r.requestedBy)+'</small>':'')+'</p></div>'+
+  '<div class="ask-tags"><span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span><span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div></div>'+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+(g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'')+
   '<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div></div></section>';
 }

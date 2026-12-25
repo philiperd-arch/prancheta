@@ -30,18 +30,28 @@ export const receivedPill=()=>{const n=reqReceived().length;return n?button('req
 export function paintReceived(){const slot=get('#received-slot');if(slot)slot.innerHTML=receivedPill();}
 // Pedidos avulsos em aberto feitos antes de existirem turmas: passam a valer para todas as turmas do curso.
 // Só depois de sincronizar (o cadastro daqui precisa ser o mais novo) e só enquanto a pessoa não enviou.
-let filling=false;
+let filling=false,extraClasses=null,classError='';
+// Turmas que aparecem em provas e simulados, para cursos sem turma no cadastro. Lidas uma vez, só se fizerem falta.
+async function readExtra(){
+ const cat=catalog(),name=(l,id)=>l.find(x=>x.id===id)?.name||'';
+ const out=(store.data.docs||[]).filter(d=>d.className).map(d=>({name:d.className,course:name(cat.courses,d.courseId),year:name(cat.years,d.yearId)}));
+ try{for(const s of (await client.rpc('sim_list')||[]).slice(0,8))for(const e of (await client.rpc('sim_load',{p_simulado:s.id}))?.exams||[])out.push({name:e.className,course:e.course,year:e.year,shift:e.shift});}catch{}
+ extraClasses=out;
+}
+const lacking=r=>r.status==='open'&&(r.items||[]).some(it=>it.course&&!it.classes?.length);
 export async function fillClasses(){
  if(filling||!client?.user||ui.cloudState!=='synced'||!reqCache.loaded)return;
  const planned=new Set((store.data.docs||[]).flatMap(d=>(d.plan?.parts||[]).filter(p=>p.requestId).map(p=>p.requestId+'/'+p.itemId)));
- const todo=reqCache.requests.filter(r=>r.status==='open').map(r=>[r,attachClasses(r.items,catalog(),it=>planned.has(r.id+'/'+it.id))]).filter(x=>x[1]);
- if(!todo.length)return;
+ if(!reqCache.requests.some(lacking))return;
  filling=true;
  try{
+  if(!extraClasses&&reqCache.requests.some(r=>lacking(r)&&r.items.some(it=>it.course&&!it.classes?.length&&!classesOf(catalog(),it.course,it.year).length)))await readExtra();
+  const todo=reqCache.requests.filter(r=>r.status==='open').map(r=>[r,attachClasses(r.items,catalog(),it=>planned.has(r.id+'/'+it.id),extraClasses||[])]).filter(x=>x[1]);
   let n=0;
   for(const [r,items] of todo){const u=await client.updateOpenRequest(r.id,{items});if(u){n++;reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}}
   if(n){ui.notice=(n===1?'1 pedido em aberto passou':n+' pedidos em aberto passaram')+' a valer para todas as turmas do curso.';paintStatus();if(dialog.open&&dialog.dataset.view==='requests')showRequests();}
- }catch{}
+ classError='';
+ }catch(e){classError=e.message;}
  filling=false;
 }
 export async function loadRequests(){
@@ -83,7 +93,7 @@ function showRequestList(){
   const inv=inviteOf(r.invite_token)||{};
   const live=!['imported','cancelled'].includes(r.status);
   return '<div class="req-row" data-req="'+esc(r.id)+'"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small> '+(inv.token?invChip(inv):'')+'</div>'+
-   '<ul>'+requestLabels(r.items).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+
+   '<ul>'+requestLabels(r.items).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+(lacking(r)?'<p class="warning">'+(classError?'Não foi possível gravar as turmas neste pedido: '+esc(classError):'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.')+'</p>':'')+
    '<small>'+(r.due?'Prazo '+dateBR(r.due)+' · ':'')+(r.status==='open'?'Pedido em '+reqWhen(r.created_at):r.submitted_at?'Recebido em '+reqWhen(r.submitted_at):'')+reviewSummary(r)+'</small></div>'+
    '<span class="req-chip '+esc(r.status)+'">'+esc(REQ_STATUS[r.status]||r.status)+'</span>'+
    '<div class="req-actions">'+(r.status==='submitted'?button('request-review','check','Revisar e importar','class="mini primary" data-id="'+esc(r.id)+'"'):['reviewed','correction','imported'].includes(r.status)?button('request-review','check','Ver questões','class="mini" data-id="'+esc(r.id)+'"'):'')+
@@ -132,7 +142,7 @@ const rowList=(row,cur='')=>disciplineSelect(rowDoc(row),{course:row.querySelect
 const rowDoc=row=>store.data.docs.find(x=>x.id===(row.querySelector('[name="docId"]')?.value||row.closest('form').dataset.docId))||doc();
 // Turmas do curso e ano da linha: todas marcadas, ou as do pedido que está sendo editado (on).
 function classBox(course,year,on=null){
- const list=classesOf(catalog(),course,year);
+ const list=classesOf(catalog(),course,year,extraClasses||[]);
  for(const c of on||[])if(!list.some(x=>x.name===c.name))list.push(c);
  if(!list.length)return '<div class="req-classes"><span class="hint">'+(course?'Nenhuma turma cadastrada para este curso e ano. O pedido vai sem turma; para incluir, cadastre em Cadastrar → Turmas.':'Escolha o curso para marcar as turmas.')+'</span></div>';
  return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-year="'+esc(c.year||'')+'"'+(!on||on.some(x=>x.name===c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'<small class="req-sum" role="status"></small></div>';

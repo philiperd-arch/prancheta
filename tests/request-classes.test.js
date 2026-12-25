@@ -44,3 +44,11 @@ test('mesma questão em duas turmas: compara o conteúdo, não o código',()=>{
  const q={id:'1',type:'essay',statement:'Oi',options:[],images:[]};
  assert.ok(sameSent(q,{...q,id:'2'}));assert.ok(!sameSent(q,{...q,statement:'Oi!'}));
 });
+test('turma sem curso ou sem ano no cadastro: o nome completa; turmas de simulados só quando faltam no cadastro',()=>{
+ const c={...cat,classes:[{id:'1',name:'3M1SER',courseId:'',yearId:''},{id:'2',name:'3V1SER',courseId:'s',yearId:''},{id:'3',name:'2M1SER',courseId:'s',yearId:''},{id:'4',name:'3M1ELT',courseId:'',yearId:''}]};
+ assert.deepEqual(classesOf(c,it.course,'3º ano'),[{name:'3M1SER',shift:'M',year:'3º ano'},{name:'3V1SER',shift:'V',year:'3º ano'}]);
+ const extra=[{name:'3V1SER',course:it.course,year:'3º ano',shift:'V'},{name:'3V1SER',course:it.course,year:'3º ano',shift:'V'},{name:'3M1AID',course:'Automação Industrial',year:'3º ano',shift:'M'}];
+ assert.deepEqual(classesOf({...cat,classes:[]},it.course,'3º ano',extra).map(x=>x.name),['3V1SER']);
+ assert.equal(classesOf(cat,it.course,'3º ano',extra).length,2);
+ assert.equal(attachClasses([it],{...cat,classes:[]},()=>false,extra).length,1);
+});
