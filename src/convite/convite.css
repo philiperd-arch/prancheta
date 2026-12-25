@@ -96,6 +96,9 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .composer textarea{width:100%;box-sizing:border-box}
 .compose-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .compose-actions button{font:inherit;border:1px solid #c9d6e0;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+/* Limpar só aparece com texto no quadro; Desfazer limpar, só com ele vazio */
+.compose-actions :is(.clear,.unclear){margin-right:auto}.compose-actions .clear{color:#b03a2e}
+.composer:has(#compose-ta:placeholder-shown) .clear,.composer:has(#compose-ta:not(:placeholder-shown)) .unclear{display:none}
 .compose-actions button.primary{background:#1f6fd1;border-color:#1f6fd1;color:#fff;font-weight:700}
 .compose-actions button[aria-pressed="true"]{background:#e3eefb;border-color:#9fb8cc}
 .muted.small{font-size:12.5px;margin:0}
@@ -186,7 +189,7 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .now{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.now-n{background:#0f5fd0;color:#fff;font-weight:700;font-size:15px;border-radius:99px;padding:6px 14px}.now label{font-weight:600;color:#36506b}
 .composer.editing .now-n{background:#8a5200}
 .fold{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;font:inherit;padding:6px 6px 6px 0;min-height:36px;cursor:pointer}.fold i{font-style:normal;color:#0f5fd0}
-.q.folded{gap:0;padding:5px 12px 9px}.q.folded .edit-q{min-height:36px;font-size:14px}
+.q.folded{gap:0;padding:5px 12px 9px}.q.folded :is(.edit-q,.del-q){min-height:36px;font-size:14px}
 .q-short{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4b6274;font-size:14px;cursor:pointer}
 .q-head b{white-space:nowrap}
 @media(max-width:560px){.q[data-q]:not(.folded) .q-head small{display:none}}

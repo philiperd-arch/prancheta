@@ -201,6 +201,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 15:12:19 | Pedido avulso: mesma largura ao editar uma questão pronta | `src/convite/convite.css` | O quadro de edição perdeu a moldura que estreitava o texto; a etiqueta marrom e uma linha no alto continuam indicando a edição [Prompt 203](#prompt-203). |
 | 25/12/2026 | 15:20:43 | Pedido avulso: prévia na largura do quadro | `src/convite/convite.css` | A prévia perdeu a moldura tracejada e as folgas: ocupa a mesma largura do quadro de texto. A barra de rolagem dos botões não aparece mais por cima deles [Prompt 204](#prompt-204). |
 | 25/12/2026 | 15:26:17 | Pedido avulso: todos os botões à vista com a prévia aberta | `src/convite/convite.css` | A barra de botões não vira mais uma linha só no celular: fica igual com a prévia aberta ou fechada [Prompt 205](#prompt-205). |
+| 25/12/2026 | 15:29:07 | Pedido avulso: limpar o quadro e excluir questão pronta | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | Botão Limpar no quadro (com Desfazer limpar) e Excluir também na questão recolhida, com confirmação [Prompt 206](#prompt-206). |
 
 ## Prompts usados
 
@@ -1580,3 +1581,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 205
 
 > (imagem do quadro no celular) Os ícones colapsaram pra um linha só
+
+### Prompt 206
+
+> Permita limpar o texto já digitado na questão. Coloque a opção de excluir uma questão já criada

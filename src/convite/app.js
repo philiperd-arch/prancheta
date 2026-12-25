@@ -327,11 +327,11 @@ function editorHtml(){
 function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=questionsOf(current.rid,it.id).length,n=editing?c.editing+1:have+1;
  // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
- if(!editing&&have>=want&&!c.text.trim())return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
+ if(!editing&&have>=want&&!c.text.trim()&&!c.cleared)return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
  return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
   '<div class="compose-preview"'+(c.preview?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
-  '<div class="compose-actions">'+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
+  '<div class="compose-actions"><button type="button" class="clear" data-act="compose-clear">Limpar</button>'+(c.cleared?'<button type="button" class="unclear" data-act="compose-unclear">Desfazer limpar</button>':'')+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
   '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar questão '+n:'Adicionar questão'+(n<=want?' '+n:''))+'</button></div>'+
   '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, toque na questão para abrir e use <b>+ Imagem</b>.</p></div>';
@@ -462,7 +462,7 @@ function previewHtml(r,it,check){
   const ready=!fix&&!probs.length&&!extra,fold=ready&&!opened.has(q.id),right=(q.options||[]).findIndex(o=>o.correct);
   const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'';
   const title=ready?'<button type="button" class="fold" data-act="fold" aria-expanded="'+!fold+'"><i aria-hidden="true">'+(fold?'▸':'▾')+'</i><b>Questão '+(i+1)+'</b></button>':'<b>Questão '+(it.number??i+1)+'</b>';
-  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
+  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
    '<div class="q-head">'+title+'<small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span>')+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
@@ -594,10 +594,10 @@ app.addEventListener('click',async e=>{
  }else if(act==='fold'){
   const q=questionsOf(w.rid,w.iid)[w.q];if(!opened.delete(q.id))opened.add(q.id);refresh(w.rid,w.iid);
  }else if(act==='del-q'){
-  if(!confirm('Excluir a questão '+(w.q+1)+' deste quadro?'))return;
+  if(!confirm('Excluir a questão '+(w.q+1)+'? Não dá para desfazer.'))return;
   const y=scrollY,c=compose[itemKey(w.rid,w.iid)];
   questionsOf(w.rid,w.iid).splice(w.q,1);
-  if(c?.editing===w.q)Object.assign(c,{text:'',editing:null,preview:false});else if(c?.editing>w.q)c.editing--;
+  if(c?.editing===w.q)Object.assign(c,{text:'',editing:null,preview:false,cleared:''});else if(c?.editing>w.q)c.editing--;
   touch();render();scrollTo(0,y);
  }else if(act==='pick'){
   openItem({rid:b.dataset.rid,iid:b.dataset.iid});
@@ -612,10 +612,14 @@ app.addEventListener('click',async e=>{
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
   if(c.text.trim()&&c.editing!==w.q&&!confirm('O quadro tem um texto ainda não adicionado. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
-  Object.assign(c,{text:questionText(q,true),editing:w.q,preview:false,base:null});render();
+  Object.assign(c,{text:questionText(q,true),editing:w.q,preview:false,base:null,cleared:''});render();
   const ta=app.querySelector('#compose-ta');ta?.scrollIntoView({behavior:'smooth',block:'center'});ta?.focus({preventScroll:true});
  }else if(act==='compose-cancel'){
-  Object.assign(compose[itemKey(w.rid,w.iid)],{text:'',editing:null,preview:false,base:null});saveDraft();const y=scrollY;render();scrollTo(0,y);
+  Object.assign(compose[itemKey(w.rid,w.iid)],{text:'',editing:null,preview:false,base:null,cleared:''});saveDraft();const y=scrollY;render();scrollTo(0,y);
+ }else if(act==='compose-clear'||act==='compose-unclear'){// o texto apagado fica guardado até a questão ser adicionada
+  const c=compose[itemKey(w.rid,w.iid)],y=scrollY;
+  if(act==='compose-clear')Object.assign(c,{cleared:c.text,text:''});else Object.assign(c,{text:c.cleared,cleared:''});
+  pvRange=null;touch();render();scrollTo(0,y);
  }else if(act==='compose-preview'){
   const c=compose[itemKey(w.rid,w.iid)],box=b.closest('.composer');c.preview=!c.preview;
   box.querySelector('.compose-preview').hidden=!c.preview;b.setAttribute('aria-pressed',c.preview);paintCompose(box);
@@ -652,7 +656,7 @@ function composeAdd(rid,iid){
  fresh[0]=merged(fresh[0],editing||c.base);
  for(const q of fresh)q.id??=newQid();
  if(editing)list.splice(c.editing,1,...fresh);else list.push(...fresh);
- Object.assign(c,{text:'',editing:null,preview:false,base:null});
+ Object.assign(c,{text:'',editing:null,preview:false,base:null,cleared:''});
  opened.clear();
  touch();
  const y=scrollY;render();scrollTo(0,y);
