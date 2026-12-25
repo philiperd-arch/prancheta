@@ -9,6 +9,7 @@
 //   questions:[{id,code,disciplineId,status,hash,content,…}]                        a questão, uma vez só
 //   links:[{id,simuladoId,questionId,requestId,examId}]                             onde ela é usada
 
+import {KINDS} from './question-text.js';
 export const SHIFTS={M:'Matutino',V:'Vespertino',N:'Noturno',I:'Integral'};
 export const MODALITIES={regular:'Regular',recovery:'Recuperação'};
 export const SHORT_MODALITY={regular:'Reg.',recovery:'Rec.'};
@@ -41,12 +42,19 @@ export function indexData(data){
 // Mesma questão: a própria ou uma cópia com o mesmo conteúdo (a assinatura vem do servidor).
 export const sameQuestion=(a,b)=>Boolean(a&&b&&(a.id===b.id||(a.hash&&a.hash===b.hash)));
 
+// Tipo de questão pedido. Fica nas observações da solicitação, numa linha "Tipo: Dissertativa"; '' = quem pediu não definiu.
+const TYPE_LINE=/^Tipo: (.+)$/m;
+export const requestType=r=>{const name=String(r?.notes||'').match(TYPE_LINE)?.[1]?.trim();return Object.keys(KINDS).find(k=>KINDS[k]===name)||'';};
+export const notesWithType=(notes,type)=>[KINDS[type]&&'Tipo: '+KINDS[type],String(notes||'').replace(TYPE_LINE,'').trim()].filter(Boolean).join('\n');
+
 // Pode atribuir esta questão a esta solicitação? Devolve o motivo do impedimento ou ''.
 export function linkProblem(ix,question,request){
  const exam=ix.exams.get(request.examId);
  if(!exam)return 'Avaliação não encontrada.';
  if(exam.status==='final')return 'Esta avaliação já foi finalizada.';
  if(question.disciplineId!==request.disciplineId)return 'A questão é de outra disciplina.';
+ const type=requestType(request);
+ if(type&&question.content?.type&&question.content.type!==type)return 'O pedido é de questão do tipo '+KINDS[type]+'.';
  const here=ix.byExam.get(exam.id)||[];
  if(here.some(l=>l.questionId===question.id))return 'A questão já está nesta avaliação.';
  if(here.some(l=>sameQuestion(question,ix.questions.get(l.questionId))))return 'Uma cópia desta questão já está nesta avaliação.';

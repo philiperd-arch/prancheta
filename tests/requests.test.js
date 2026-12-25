@@ -5,7 +5,7 @@ import {inviteData,newToken,inviteLink,inviteMail,checkSubmission,submissionToEd
 
 const PNG='data:image/png;base64,iVBORw0KGgo=';
 const request={id:'r1',docTitle:'Simulado Técnico',due:'2027-03-10',status:'open',items:[
- {id:'a',discipline:'Eletrônica',course:'Técnico em Eletrotécnica',count:2,type:'multiple_choice',points:1,categoryId:'c1'},
+ {id:'a',discipline:'Eletrônica',course:'Técnico em Eletrotécnica',count:2,type:'multiple_choice',points:7,categoryId:'c1'},
  {id:'b',discipline:'Desenho',course:'Edificações',count:1,type:'essay'}]};
 
 test('pedidos: chave longa, link e e-mail com todos os pedidos',()=>{
@@ -21,7 +21,6 @@ test('pedidos: chave longa, link e e-mail com todos os pedidos',()=>{
  assert.match(m.body,new RegExp(t));
  assert.ok(m.mailto.startsWith('mailto:maria%40x.br?subject='));
  assert.equal(itemLabel(request.items[0]),'2 questões (múltipla escolha) de Eletrônica – Técnico em Eletrotécnica');
- assert.match(itemLabel(request.items[0],{points:true}),/, 1 pt cada$/);// só para quem organiza
  assert.doesNotMatch(m.body+JSON.stringify(inviteData({name:'M'},[request])),/pt cada/);
 });
 
@@ -53,7 +52,7 @@ test('pedidos: envio vira questões do editor com imagens, gabarito e categoria;
  assert.equal(q.statement[1].assetId,assets[0].id);
  assert.deepEqual(q.answer.correctOptionIds,[q.options[1].id]);
  assert.equal(q.options[1].content[1].assetId,assets[0].id);
- assert.equal(q.categoryId,'c1');assert.equal(q.points,1);assert.equal(q.disciplineId,'Eletrônica');
+ assert.equal(q.categoryId,'c1');assert.equal(q.points,1);/* os pontos do pedido não contam */assert.equal(q.disciplineId,'Eletrônica');
  assert.equal(questions[1].type,'essay');assert.equal(questions[1].answer.explanation,'Resposta esperada');
 });
 
@@ -121,7 +120,7 @@ test('pedidos: a questão escrita na folha vai no envio e volta igual, com a ima
  const pics={r1:{url,width:4,height:2,name:'motor'}};
  assert.equal(sentToContent(p,pics).statement,c.statement);
  const {questions,assets}=submissionToEditor({id:'r',items:[{id:'a',points:2}]},{images:pics,items:[{itemId:'a',questions:[{...p,id:'q1'},{...p,id:'q2'}]}]});
- assert.deepEqual(questions[0].statement.map(b=>b.type),['text','image','text','table']);assert.equal(assets.length,1);assert.equal(questions[1].statement[1].assetId,assets[0].id);assert.equal(questions[0].points,2);
+ assert.deepEqual(questions[0].statement.map(b=>b.type),['text','image','text','table']);assert.equal(assets.length,1);assert.equal(questions[1].statement[1].assetId,assets[0].id);assert.equal(questions[0].points,1);
  // Edição em texto feita pelo organizador: a tabela continua tabela e a imagem não se perde.
  const ed=editedQuestion(p,sentQuestionText(p).replace('Antes','Antes disso'));
  const e2=submissionToEditor({id:'r',items:[{id:'a'}]},{images:pics,items:[{itemId:'a',questions:[ed]}]}).questions[0];
@@ -132,4 +131,14 @@ test('pedidos: sublinhado com __ e lacunas como estão',async()=>{
  const {inlineRich}=await import('../src/requests.js');
  assert.equal(inlineRich('Um __rele térmico__, _fino_ e H~2~O'),'Um <u>rele térmico</u>, <i>fino</i> e H<sub>2</sub>O');
  for(const t of ['A corrente é ______ A.','____ e ____ são','$V__{a}__$'])assert.equal(inlineRich(t),t);
+});
+
+test('pedidos: quem pede define o tipo, não o texto de quem escreve',async()=>{
+ const {asType,editedQuestion,checkQuestion}=await import('../src/requests.js');
+ const mc={type:'multiple_choice',statement:'Explique:',options:[{text:'o relé',correct:true},{text:'o contator'}]};
+ assert.deepEqual(asType(mc,'essay'),{type:'essay',statement:'Explique:\na) o relé\nb) o contator',options:[]});
+ const open=asType({type:'essay',statement:'Qual?',options:[]},'multiple_choice');
+ assert.equal(open.type,'multiple_choice');assert.match(checkQuestion(open,'multiple_choice').join(),/2 alternativas/);
+ assert.equal(asType(mc,'any'),mc);
+ assert.equal(editedQuestion({type:'essay'},'1) Explique:\na) x\nb) y','essay').type,'essay');
 });

@@ -93,7 +93,7 @@ show('Pedidos de questões',reqTabs()+'<div class="requests">'+
  dialog.dataset.view='requests';
 }
 let reqPeopleOpen=false;
-const itemLabelFor=it=>reqItemLabel(it,{points:true});
+const itemLabelFor=reqItemLabel;
 // Resumo da revisão: "3 importadas · 1 correção pedida".
 function reviewSummary(r){
  const n={};for(const v of Object.values(r.review||{}))n[v.status]=(n[v.status]||0)+1;
@@ -111,8 +111,7 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label>Curso<select name="course">'+opt('','—',it.course)+[...new Set([...catalog().courses.map(c=>c.name),...(it.course?[it.course]:[])])].map(c=>opt(c,c,it.course)).join('')+'</select></label>'+
   '<label class="narrow">Ano<select name="year">'+opt('','—',it.year)+[...new Set([...catalog().years.map(y=>y.name),...(it.year?[it.year]:[])])].map(y=>opt(y,y,it.year)).join('')+'</select></label>'+
   '<label class="narrow">Quantidade<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
-  '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
-  '<label class="narrow">Pontos cada<input name="points" type="number" min="0" max="100" step="0.1" placeholder="—" value="'+esc(it.points??'')+'"></label>'+
+  '<label>Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
@@ -128,7 +127,7 @@ export function showRequestForm(edit=null){
   '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?(edit.items||[]).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
-  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'</fieldset>'+
+  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p>'+'</fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
   '<datalist id="req-disciplines">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
@@ -141,7 +140,7 @@ export async function createRequestFrom(form){
  const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
  const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
-  return {docId:v('docId'),item:{id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',points:v('points')===''?null:Number(v('points')),categoryId:v('categoryId')||null,notes:v('notes').trim()}};
+  return {docId:v('docId'),item:{id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim()}};
  }).filter(x=>x.item.discipline);
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;

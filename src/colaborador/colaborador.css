@@ -39,6 +39,7 @@ body{overflow:hidden}
 .co-row h2{font-size:17px}.grow{flex:1}.co-row .lbl{font-weight:650}
 .co-code{background:#1d4f87;color:#fff;border-radius:6px;padding:6px 12px;font-size:15px}
 .co-kinds{display:flex;gap:6px;flex-wrap:wrap}
+.co-type{color:#173d5e}.co-by{color:#5d7284}
 .co-kinds button{padding:.38rem .8rem}
 .co-kinds button::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid #8aa0b2}
 .co-kinds button[aria-checked=true]{background:#2563a6;border-color:#2563a6;color:#fff}

@@ -10,7 +10,7 @@ import {publicRpc} from '../cloud.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {dateBR} from '../requests.js';
-import {MODALITIES,QUESTION_STATUS,SHIFTS,buildMatrix,coverage,examName,indexData,linkProblem,overdue,percent,questionCode,shortExam} from '../linking.js';
+import {MODALITIES,QUESTION_STATUS,SHIFTS,buildMatrix,coverage,examName,indexData,linkProblem,overdue,percent,questionCode,requestType,shortExam} from '../linking.js';
 import {SHOW} from '../features.js';
 import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,changeType,contentProblems,levelName,readContent,setAnswer,shortText,trimOptions} from '../question-text.js';
 import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
@@ -60,7 +60,22 @@ async function load(){
  if(!currentId||(!work.has(currentId)&&!data.questions.some(q=>q.id===currentId)))currentId='';
 }
 const pendingRequest=()=>{const m=buildMatrix(here());return m.cells.find(c=>c.missing>0)?.request||requestsHere()[0];};
-function newQuestion(disciplineId=current()?.disciplineId||pendingRequest()?.disciplineId,content=blankContent()){
+// Quem define o tipo é quem pede. wanted: tipos pedidos na disciplina; defined: algum deles foi escolhido de fato (pedidos antigos não têm).
+function askedTypes(disciplineId){
+ const list=requestsHere().filter(r=>r.disciplineId===disciplineId).map(requestType);
+ return {wanted:[...new Set(list.map(t=>t||'multiple_choice'))],defined:list.length>0&&list.every(Boolean)};
+}
+const wrongType=w=>{const {wanted,defined}=askedTypes(w.disciplineId);return defined&&!wanted.includes(w.content.type)?wanted:null;};
+const isBlank=c=>!c.text.trim()||(c.type==='matching'&&c.text===MATCHING_MODEL)||(!c.statement.trim()&&(c.type==='true_false'||!c.options.some(o=>o.text.trim())));
+const typed=(type,c=blankContent())=>changeType({...c,...(isBlank(c)?{text:'',statement:'',options:[]}:{})},type,MATCHING_MODEL);
+// Questão ainda em branco: passa para o tipo pedido.
+function fitType(w,prefer=''){
+ const {wanted}=askedTypes(w.disciplineId),type=prefer||(wanted.includes(w.content.type)?w.content.type:wanted[0]);
+ if(type&&!locked(w)&&isBlank(w.content)&&w.content.type!==type)w.content=typed(type,w.content);
+}
+const typeFor=(disciplineId,r)=>requestType(r||buildMatrix(here()).cells.find(c=>c.missing>0&&c.request.disciplineId===disciplineId)?.request)||askedTypes(disciplineId).wanted[0]||'multiple_choice';
+function newQuestion(disciplineId=current()?.disciplineId||pendingRequest()?.disciplineId,content=null,r=null){
+ content??=typed(typeFor(disciplineId,r));
  const w={id:crypto.randomUUID(),simuladoId:simId,disciplineId,content,version:0,status:'draft',note:'',dirty:false};
  work.set(w.id,w);currentId=w.id;return w;
 }
@@ -133,16 +148,23 @@ const meter=(value,text=percent(value))=>'<div class="co-meter"><i><b style="wid
 const chip=s=>'<span class="st '+s+'">'+icon({draft:'pencil',sent:'history',changes:'undo',approved:'circleCheck',pending:'close',conflict:'warning'}[s])+(s==='pending'?'Pendente':s==='conflict'?'Incompatível':QUESTION_STATUS[s])+'</span>';
 
 // ---------- Questão e turmas ----------
+// Um tipo pedido: só informa. Mais de um na mesma disciplina: a pessoa diz a qual pedido a questão responde.
+function typeHtml(w,dis){
+ const {wanted}=askedTypes(w.disciplineId);
+ return wanted.length>1?'<div class="co-kinds" role="radiogroup" aria-label="Tipo pedido que esta questão atende">'+wanted.map(k=>'<button type="button" role="radio" data-act="kind" data-kind="'+k+'" aria-checked="'+(w.content.type===k)+'"'+dis+'>'+KINDS[k]+'</button>').join('')+'</div><small class="co-by">Tipos pedidos nesta disciplina: escolha qual você vai atender.</small>':
+  '<b class="co-type">'+KINDS[w.content.type]+'</b><small class="co-by">Definido por quem pediu a questão.</small>';
+}
 function editView(){
- ensureCurrent();
+ ensureCurrent();fitType(current());
  const w=current(),list=mine(),at=list.findIndex(q=>q.id===w.id),q=list[at],lock=locked(w),c=w.content,own=[...new Map(requestsHere().map(r=>[r.disciplineId,r.discipline]))];
  const dis=lock?' disabled':'';
  return '<section class="co-head"><div class="co-row"><b class="co-code">'+esc(q?.code||'Nova')+'</b><h2>Questão '+(at+1)+' de '+list.length+'</h2>'+chip(w.status)+'<span class="grow"></span>'+
   act('prev','chevronLeft','Anterior',at<=0?'disabled':'')+act('next','chevronRight','Próxima',at>=list.length-1?'disabled':'')+act('new','plus','Nova questão','class="primary"')+(SHOW.teacherDuplicate?act('duplicate','copy','Duplicar','title="Criar outra questão a partir desta, para modificar"'+(w.version?'':' disabled')):'')+act('delete','trash','','class="danger" title="Excluir esta questão" aria-label="Excluir esta questão"'+dis)+'</div>'+
-  '<div class="co-row"><span class="lbl">Tipo:</span><div class="co-kinds" role="radiogroup" aria-label="Tipo da questão">'+Object.entries(KINDS).map(([k,n])=>'<button type="button" role="radio" data-act="kind" data-kind="'+k+'" aria-checked="'+(c.type===k)+'"'+dis+'>'+n+'</button>').join('')+'</div></div>'+
+  '<div class="co-row"><span class="lbl">Tipo:</span>'+typeHtml(w,dis)+'</div>'+
   '<div class="co-row meta"><label>Disciplina<select data-meta="discipline"'+dis+'>'+own.map(([id,n])=>option(id,n,w.disciplineId)).join('')+'</select></label><label class="wide">Conteúdo<input data-meta="topic" maxlength="120" value="'+esc(c.topic||'')+'" placeholder="Ex.: Malha fechada"'+dis+'></label>'+(SHOW.level?'<label>Dificuldade<select data-meta="difficulty"'+dis+'>'+DIFFICULTY.map((n,i)=>option(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'</div></section>'+
   (w.status==='changes'&&w.note?'<p class="co-note">'+icon('warning')+'<span><b>Ajuste pedido:</b> '+esc(w.note)+'</span></p>':'')+
   (lock?'<p class="co-note calm">'+icon('info')+'<span>'+(w.status==='sent'?'Questão enviada: o organizador está revisando.':'Questão aprovada.')+' Para mudar o texto, reabra; ela precisará de nova revisão.</span>'+act('reopen','pencil','Reabrir para editar')+'</p>':'')+
+  (!lock&&wrongType(w)?'<p class="co-note">'+icon('warning')+'<span>Esta questão é do tipo '+KINDS[w.content.type]+', mas o pedido é de '+wrongType(w).map(k=>KINDS[k]).join(' ou ')+'.</span>'+wrongType(w).map(k=>act('kind',null,'Mudar para '+KINDS[k],'data-kind="'+k+'"')).join('')+'</p>':'')+
   '<p class="co-note" id="co-conflict" hidden></p>'+
   '<div class="co-panes" style="--right:'+prefs.right+'px"><section class="co-pane" id="co-editor" aria-label="Questão"></section>'+
   '<div class="co-split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Largura do painel de turmas" tabindex="0"></div><aside class="co-pane co-side" id="co-side" aria-label="Vinculação às turmas"></aside></div>'+
@@ -151,14 +173,14 @@ function editView(){
 // A folha de edição é uma só e passa de uma questão para a outra; a tela em volta é que é redesenhada.
 function mountEditor(){
  const w=current();
- studio??=createStudio({onError:m=>say(m,'error'),
+ studio??=createStudio({fixedType:true,onError:m=>say(m,'error'),
   onChange(c){const w=current();if(!w||locked(w))return;w.content=c;touch(w);paintAnswer();},
   onMany(texts){
    const w=current();
    if(!confirm('O texto tem '+texts.length+' questões. Criar uma questão para cada uma?'))return false;
    const [first,...rest]=texts;
    w.content=readContent(w.content,first);touch(w);
-   for(const t of rest)touch(newQuestion(w.disciplineId,readContent(blankContent({type:/^\s*\(?b\s*[).]/im.test(t)?'multiple_choice':'essay'}),t)));
+   for(const t of rest)touch(newQuestion(w.disciplineId,readContent(blankContent({type:w.content.type}),t)));
    currentId=w.id;render();say(texts.length+' questões criadas. Use Anterior e Próxima para conferir cada uma.','ok');
   }});
  studio.mount(get('#co-editor'));
@@ -182,7 +204,7 @@ function paintSave(){
 function requestRow(ix,q,r,m){
  const exam=ix.exams.get(r.examId),links=ix.byRequest.get(r.id)||[],has=links.some(l=>l.questionId===q.id),why=has?'':linkProblem(ix,q,r);
  const part=coverage(m.examCells(r.examId)),codes=links.filter(l=>l.questionId!==q.id).map(l=>ix.questions.get(l.questionId)).filter(Boolean),conflict=links.find(l=>l.questionId===q.id&&m.conflicts.has(l.id));
- return '<li class="co-req'+(has?' on':why?' off':'')+(target===r.id?' target':'')+'"><div class="co-req-main"><b>'+esc(exam.className)+'</b> <span>– '+MODALITIES[exam.modality]+'</span><small>'+esc([exam.course,exam.year].filter(Boolean).join(' · '))+(r.due?' · <span class="'+(overdue(r.due)&&part.pending?'late':'')+'">até '+dateBR(r.due)+'</span>':'')+'</small></div>'+
+ return '<li class="co-req'+(has?' on':why?' off':'')+(target===r.id?' target':'')+'"><div class="co-req-main"><b>'+esc(exam.className)+'</b> <span>– '+MODALITIES[exam.modality]+'</span><small>'+esc([exam.course,exam.year].filter(Boolean).join(' · '))+(requestType(r)?' · '+KINDS[requestType(r)]:'')+(r.due?' · <span class="'+(overdue(r.due)&&part.pending?'late':'')+'">até '+dateBR(r.due)+'</span>':'')+'</small></div>'+
   '<div class="co-req-meter" title="Suas solicitações nesta avaliação">'+meter(part.coverage,part.assigned+'/'+part.wanted+' ('+percent(part.coverage)+')')+'</div>'+
   (has?'<button type="button" class="co-assigned" data-act="unlink" data-q="'+q.id+'" data-r="'+r.id+'" title="Clique para desvincular"'+(exam.status==='final'?' disabled':'')+'>'+icon('circleCheck')+'<span>Atribuída</span></button>':'<button type="button" class="co-assign" data-act="link" data-q="'+q.id+'" data-r="'+r.id+'"'+(why?' disabled':'')+' title="'+esc(why||'Usar esta questão nesta avaliação')+'">'+icon(why?'close':'plus')+'<span>'+(why?'Bloqueada':'Atribuir')+'</span></button>')+
   (codes.length?'<small class="co-with">'+(codes.length>1?'Questões':'Questão')+' atribuída: '+codes.map(x=>x.mine?'<button type="button" class="linkish" data-act="open" data-id="'+x.id+'">'+x.code+'</button>':esc(x.code||'do banco')).join(', ')+'</small>':'')+
@@ -270,16 +292,16 @@ async function onAct(el){
  else if(a==='prev'||a==='next'){const l=mine(),i=l.findIndex(q=>q.id===currentId)+(a==='next'?1:-1);if(l[i]){saveAll().catch(()=>{});open(l[i].id);say('');render();}}
  else if(a==='new'||a==='request-new'){
   const r=data.requests.find(x=>x.id===el.dataset.r);saveAll().catch(()=>{});
-  const blank=mine().find(q=>!q.version&&!work.get(q.id)?.content.text.trim());
-  if(blank){currentId=blank.id;if(r)current().disciplineId=r.disciplineId;}else newQuestion(r?.disciplineId);
+  const blank=mine().find(q=>!q.version&&isBlank(work.get(q.id)?.content||blankContent()));
+  if(blank){currentId=blank.id;if(r){current().disciplineId=r.disciplineId;fitType(current(),typeFor(r.disciplineId,r));}}else newQuestion(r?.disciplineId,null,r);
   target=r?.id||'';side='link';go('edit');studio.focus();
  }
  else if(a==='open'){open(el.dataset.id);go('edit');}
- else if(a==='request-bank'){const r=data.requests.find(x=>x.id===el.dataset.r);target=r.id;bank=null;const open_=mine().find(q=>q.disciplineId===r.disciplineId);if(open_)open(open_.id);else newQuestion(r.disciplineId);side='bank';go('edit');}
+ else if(a==='request-bank'){const r=data.requests.find(x=>x.id===el.dataset.r);target=r.id;bank=null;const open_=mine().find(q=>q.disciplineId===r.disciplineId);if(open_)open(open_.id);else newQuestion(r.disciplineId,null,r);side='bank';go('edit');}
  else if(a==='kind'){
-  const type=el.dataset.kind;if(w.content.type===type)return;
-  studio.update(c=>changeType(c,type,MATCHING_MODEL));
-  app.querySelectorAll('[data-act=kind]').forEach(b=>b.setAttribute('aria-checked',b.dataset.kind===type));
+  const type=el.dataset.kind;if(w.content.type===type||!askedTypes(w.disciplineId).wanted.includes(type))return;
+  if(type==='essay'&&w.content.options.some(o=>o.text.trim())&&!confirm('Mudar para dissertativa? As alternativas passam a fazer parte do enunciado.'))return;
+  studio.update(c=>typed(type,c));render();
  }
  else if(a==='expected')studio.showAnswer();
  else if(a==='save'){if(!w.content.text.trim())return say('A questão está em branco.','error');touch(w);clearTimeout(saveTimer);saveAll().then(()=>say('Rascunho salvo.','ok'),e=>say(e.message,'error'));}
@@ -295,6 +317,7 @@ async function onAct(el){
  else if(a==='reopen'){if(w.status==='approved'&&!confirm('Reabrir uma questão aprovada?\n\nEla volta para “Em elaboração” e precisará ser enviada e aprovada de novo.'))return;await change(()=>call('collab_reopen',{p_question:w.id}),'Questão reaberta.');}
  else if(a==='finish'){
   if(trimOptions(w.content)!==w.content)studio.update(trimOptions);
+  if(wrongType(w))return say('O pedido é de questão do tipo '+wrongType(w).map(k=>KINDS[k]).join(' ou ')+'.','error');
   const miss=contentProblems(w.content);if(miss.length)return say(miss.join(' '),'error');
   if(!data.links.some(l=>l.questionId===w.id)){side='link';paintSide();get('#co-side').classList.add('flash');setTimeout(()=>get('#co-side')?.classList.remove('flash'),1200);return say('Falta vincular: clique em Atribuir em pelo menos uma turma, no painel da direita.','error');}
   await change(()=>call('collab_send',{p_question:w.id}),'Questão enviada para revisão.');
@@ -313,7 +336,7 @@ function onChange(e){
  if(k==='answer'){studio.update(c=>setAnswer(c,t.value===''?-1:Number(t.value)));return;}
  if(k==='discipline'){
   if(data.links.some(l=>l.questionId===w.id)){say('Desvincule a questão das turmas antes de mudar a disciplina.','error');t.value=w.disciplineId;return;}
-  w.disciplineId=t.value;bank=null;touch(w);paintSide();return;
+  w.disciplineId=t.value;bank=null;fitType(w);touch(w);render();return;
  }
  const v=k==='shuffle'?t.checked:k==='difficulty'?Number(t.value):t.value.trim();
  studio.update(c=>({...c,[k]:v}));

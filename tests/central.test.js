@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyse,answerSheet,inviteStatus,keyProblems,printKey,printedOk,steps,tasks,suggestLinks} from '../src/central.js';
-import {buildMatrix,byTeacher} from '../src/linking.js';
+import {buildMatrix,byTeacher,requestType} from '../src/linking.js';
 import {cloneDraft,clonePlan,draftFrom,examDocument,examEntries,planSimulado} from '../src/assembly.js';
 import {blankContent,readContent,standardize,tidyText} from '../src/question-text.js';
 
@@ -44,21 +44,15 @@ test('situação do convite conta a partir da criação do simulado',()=>{
  assert.equal(st({active:false}),'revoked');
  assert.equal(inviteStatus({invite:'',cells:[]},null,[]),'none');
 });
-test('clonar leva turmas, quantidades, valores e professores, com identificadores novos e sem prazo',()=>{
- const data=world();data.requests[0].points=0.5;data.requests[1].points=1;data.requests[1].invite='t2';data.requests[0].due='2026-10-10';
+test('clonar leva turmas, quantidades, tipos e professores, com identificadores novos e sem prazo',()=>{
+ const data=world();data.requests[0].notes='Tipo: Dissertativa';data.requests[1].notes='Tipo: V ou F';data.requests[1].invite='t2';data.requests[0].due='2026-10-10';
  const plan=clonePlan(cloneDraft(data,'Novo'),catalog.disciplines);
  assert.equal(plan.title,'Novo');assert.equal(plan.exams.length,5);assert.deepEqual([plan.removedExams,plan.removedRequests],[[],[]]);
  const of=n=>plan.requests.find(r=>r.examId===plan.exams.find(e=>e.className===n&&e.modality==='regular').id);
- assert.deepEqual([of('3M1').count,of('3M1').points,of('3M1').invite,of('3M1').due],[2,0.5,'t1','']);
- assert.deepEqual([of('3M2').count,of('3M2').points,of('3M2').invite],[1,1,'t2']);// o que variava entre as turmas continua igual
+ assert.deepEqual([of('3M1').count,requestType(of('3M1')),of('3M1').invite,of('3M1').due],[2,'essay','t1','']);
+ assert.deepEqual([of('3M2').count,requestType(of('3M2')),of('3M2').invite],[1,'true_false','t2']);// o que variava entre as turmas continua igual
  const old=new Set([...data.exams,...data.requests].map(x=>x.id));
  assert.ok([...plan.exams,...plan.requests].every(x=>!old.has(x.id)));assert.notEqual(plan.id,'s');
-});
-test('valor por disciplina entra no plano e o vazio limpa',()=>{
- const data=world(),d=draftFrom(data),k='Automação|3º ano|d';data.requests.forEach(r=>{r.points=2;});
- assert.equal(planSimulado({...d,points:undefined},data,catalog.disciplines).requests[0].points,2);
- d.points[k]=0.25;assert.equal(planSimulado(d,data,catalog.disciplines).requests[0].points,0.25);
- d.points[k]='';assert.equal(planSimulado(d,data,catalog.disciplines).requests[0].points,'');
 });
 const build=(data,id='a')=>examDocument({exam:data.exams.find(e=>e.id===id),simulado:data.simulado,entries:examEntries(buildMatrix(data),id,catalog),catalog,state:{docs:[],assets:[],templates:[],settings:{}}}).doc;
 test('gabarito: linhas, resposta faltando e resposta trocada depois da aprovação',()=>{

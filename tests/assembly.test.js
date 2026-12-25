@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {docState,docVersions,draftFrom,examDocument,examEntries,guessShift,planSimulado,updateExamDocument} from '../src/assembly.js';
-import {buildMatrix} from '../src/linking.js';
+import {cloneDraft,clonePlan,docState,docVersions,draftFrom,examDocument,examEntries,guessShift,planSimulado,updateExamDocument} from '../src/assembly.js';
+import {buildMatrix,indexData,linkProblem,requestType} from '../src/linking.js';
 import {readContent,blankContent} from '../src/question-text.js';
 
 const dis=[{id:'d-a',name:'Comandos',color:'#111111'},{id:'d-b',name:'Controle',color:'#222222'}];
@@ -64,7 +64,21 @@ test('atualizar troca só o que mudou e preserva a ordem e a diagramação',()=>
  data.links=data.links.filter(l=>l.id!=='e1q2');m=buildMatrix(data);e=examEntries(m,'e1',catalog);
  n=updateExamDocument(doc,e,{catalog,state});assert.deepEqual([n.updated,n.added,n.removed],[0,0,1]);assert.equal(docState(doc,e),'ok');
 });
-test('pontos definidos no pedido ou na questão aparecem na prova',()=>{
- const data=scene();data.requests[0].points=4;const m=buildMatrix(data),{doc}=examDocument({exam:data.exams[0],simulado:{id:'s',title:'S'},entries:examEntries(m,'e1',catalog),catalog,state:{templates:[],assets:[]}});
- assert.equal(doc.showQuestionPoints,true);assert.deepEqual(doc.items.filter(i=>i.kind==='question').map(q=>q.points),[4,6]);
+test('pontos do pedido e da questão não entram na prova; quem define é o editor',()=>{
+ const data=scene();data.requests[0].points=4;data.questions[0].content.points=3;const entries=()=>examEntries(buildMatrix(data),'e1',catalog),{doc}=examDocument({exam:data.exams[0],simulado:{id:'s',title:'S'},entries:entries(),catalog,state:{templates:[],assets:[]}});
+ const points=()=>doc.items.filter(i=>i.kind==='question').map(q=>q.points);
+ assert.equal(doc.showQuestionPoints,false);assert.deepEqual(points(),[5,5]);
+});
+test('tipo pedido no simulado: guardado, copiado e exigido ao atribuir',()=>{
+ const draft={id:null,title:'S',due:'',classes:[cls('3M1','M',true,false),cls('3M2','M',true,false)],counts:{[g+'regular|d-a']:1,[g+'regular|d-b']:1},teachers:{},types:{[g+'d-a']:'essay'}};
+ const p=planSimulado(draft,null,dis),data={simulado:{id:p.id,title:'S'},exams:p.exams,requests:p.requests,links:[],questions:[]};
+ assert.deepEqual(p.requests.map(requestType),['essay','multiple_choice','essay','multiple_choice']);
+ assert.equal(draftFrom(data).types[g+'d-a'],'essay');assert.deepEqual(clonePlan(cloneDraft(data,'T'),dis).requests.map(requestType),p.requests.map(requestType));
+ const q=type=>({id:'q',disciplineId:'d-a',content:{type}}),r={...p.requests[0],simuladoId:p.id};
+ const ix=indexData({...data,questions:[q('essay')]});
+ assert.equal(linkProblem(ix,q('essay'),r),'');assert.match(linkProblem(ix,q('multiple_choice'),r),/Dissertativa/);
+ // pedido antigo, sem tipo: aceita qualquer um e continua sem tipo ao salvar o simulado
+ data.requests[0].notes='assunto X';assert.equal(linkProblem(ix,q('multiple_choice'),{...r,notes:'assunto X'}),'');
+ const d2=draftFrom(data);assert.equal(d2.types[g+'d-a'],'*');assert.equal(planSimulado(d2,data,dis).requests[0].notes,'assunto X');
+ d2.types[g+'d-a']='true_false';const n=planSimulado(d2,data,dis).requests[0].notes;assert.equal(n,'Tipo: V ou F\nassunto X');
 });

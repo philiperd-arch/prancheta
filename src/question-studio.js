@@ -18,8 +18,9 @@ function sheetQuestion(content){
  if(q.type==='multiple_choice'&&q.options.length<2)while(q.options.length<5)q.options.push(option(''));
  return made;
 }
+// fixedType: colar uma questão não muda o tipo (quem pediu é que define).
 // onChange(conteúdo) a cada mudança; onMany(textos) quando colam várias questões de uma vez: devolve false se a pessoa desistir.
-export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(m)}={}){
+export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(m),fixedType=false}={}){
  let content=null,shown=null,fresh=true,number=1,lock=false,api=null,timer=0,wantFocus=false,texting=false;
  try{texting=localStorage.getItem(PREF)==='1';}catch{}
  const root=document.createElement('div');root.className='qs';
@@ -34,7 +35,7 @@ export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(
   const source=/<(table|b|strong|i|em|u|sup|sub)\b/i.test(html)?htmlToSource(html):plain,list=splitQuestions(source);
   if(list.length>1)return onMany(list)!==false;
   if(content.statement.trim()||content.options.some(o=>o.text.trim()))return false;// já há uma questão: cola onde está o cursor
-  api_update(readContent({...content,type:content.type!=='matching'&&hasOptions(source)?'multiple_choice':content.type},source));return true;
+  api_update(readContent({...content,type:!fixedType&&content.type!=='matching'&&hasOptions(source)?'multiple_choice':content.type},source));return true;
  }
  function send(){
   clearTimeout(timer);

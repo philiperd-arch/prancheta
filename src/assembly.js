@@ -3,8 +3,8 @@
 import {documentFrom,oneColumn} from './document-models.js';
 import {applyEvenPoints} from './services.js';
 import {nextColor} from './simulado.js';
-import {examName} from './linking.js';
-import {standardize,toEditorQuestion} from './question-text.js';
+import {examName,notesWithType,requestType} from './linking.js';
+import {KINDS,standardize,toEditorQuestion} from './question-text.js';
 
 const uid=()=>crypto.randomUUID();
 // "3M1AID" → M, "3V2SER" → V. Sem a letra do turno no nome, devolve ''.
@@ -13,9 +13,9 @@ export const groupKey=x=>(x.course||'')+'|'+(x.year||'');
 
 // ---------- Formulário do simulado ----------
 // Rascunho: classes [{className,course,year,shift,regular,recovery}], counts {'curso|ano|modalidade|disciplina':n},
-// teachers {'curso|ano|disciplina':convite}. Valor que varia entre as turmas do grupo fica '*' e só muda se a pessoa escolher outro.
+// teachers {'curso|ano|disciplina':convite}, types {'curso|ano|disciplina':tipo de questão}. Valor que varia entre as turmas do grupo fica '*' e só muda se a pessoa escolher outro.
 export function draftFrom(data,title=''){
- const d={id:data?.simulado?.id||null,title:data?.simulado?.title||title,due:'',classes:[],counts:{},teachers:{},points:{}};
+ const d={id:data?.simulado?.id||null,title:data?.simulado?.title||title,due:'',classes:[],counts:{},teachers:{},types:{}};
  if(!data)return d;
  const at=new Map(data.exams.map(e=>[e.id,e])),set=(o,k,v)=>{o[k]=k in o&&o[k]!==v?'*':v;};
  for(const e of data.exams){
@@ -26,7 +26,7 @@ export function draftFrom(data,title=''){
  const names=[...new Set(data.requests.map(r=>r.disciplineId))];
  for(const e of data.exams)for(const k of names)set(d.counts,groupKey(e)+'|'+e.modality+'|'+k,data.requests.find(r=>r.examId===e.id&&r.disciplineId===k)?.count||0);
  for(const r of data.requests)set(d.teachers,groupKey(at.get(r.examId))+'|'+r.disciplineId,r.invite||'');
- for(const r of data.requests)set(d.points,groupKey(at.get(r.examId))+'|'+r.disciplineId,r.points??'');
+ for(const r of data.requests)set(d.types,groupKey(at.get(r.examId))+'|'+r.disciplineId,requestType(r));
  const dues=[...new Set(data.requests.map(r=>r.due||''))];d.due=dues.length===1?dues[0]:dues.length?'*':'';
  return d;
 }
@@ -41,15 +41,15 @@ export function planSimulado(draft,data,disciplines){
   for(const d of disciplines){
    const before=was&&data.requests.find(r=>r.examId===was.id&&r.disciplineId===d.id),v=draft.counts[groupKey(c)+'|'+modality+'|'+d.id],n=v==='*'?before?before.count:was?0:1:Number(v)||0;
    if(!n){if(before)out.removedRequests.push(before.id);continue;}
-   const t=draft.teachers[groupKey(c)+'|'+d.id],p=draft.points?.[groupKey(c)+'|'+d.id];
-   out.requests.push({id:before?.id||uid(),examId:exam.id,disciplineId:d.id,discipline:d.name,count:n,invite:t==='*'?before?.invite||'':t??before?.invite??'',due:draft.due==='*'?before?.due||'':draft.due||'',points:p==='*'||p===undefined?before?.points??'':p,notes:before?.notes||''});
+   const t=draft.teachers[groupKey(c)+'|'+d.id],type=draft.types?.[groupKey(c)+'|'+d.id];
+   out.requests.push({id:before?.id||uid(),examId:exam.id,disciplineId:d.id,discipline:d.name,count:n,invite:t==='*'?before?.invite||'':t??before?.invite??'',due:draft.due==='*'?before?.due||'':draft.due||'',notes:KINDS[type]?notesWithType(before?.notes,type):before?before.notes||'':notesWithType('','multiple_choice')});
   }
  }
  const kept=new Set(out.exams.map(e=>e.id));
  for(const e of old)if(!kept.has(e.id))out.removedExams.push(e.id);
  return out;
 }
-// Simulado novo com as configurações de outro: mesmas turmas, disciplinas, quantidades, valores e professores.
+// Simulado novo com as configurações de outro: mesmas turmas, disciplinas, quantidades, tipos e professores.
 // Nada do antigo muda; questões e prazos não vêm junto.
 export const cloneDraft=(data,title='')=>({...draftFrom(data),id:null,title,due:'',source:data});
 export function clonePlan(draft,disciplines){
@@ -78,9 +78,9 @@ function reuseAssets(q,assets,pool){
  q.statement.forEach(walk);q.options.forEach(o=>o.content.forEach(walk));
  return fresh;
 }
-const pointsOf=e=>{const n=Number(e.request.points??e.question.content.points);return n>0?n:null;};
+// Os pontos não vêm do pedido nem da questão: são definidos na prova, no editor.
 function make(doc,entry,catalog,pool,added){
- const {question:q,request:r}=entry,made=toEditorQuestion(standardize(q.content),{points:pointsOf(entry),categoryId:category(doc,catalog,r),author:q.author,simRef:{questionId:q.id,version:q.version}});
+ const {question:q,request:r}=entry,made=toEditorQuestion(standardize(q.content),{categoryId:category(doc,catalog,r),author:q.author,simRef:{questionId:q.id,version:q.version}});
  added.push(...reuseAssets(made.question,made.assets,pool));
  return oneColumn(doc,[made.question])[0];
 }
@@ -89,12 +89,8 @@ export function examDocument({exam,simulado,entries,catalog,state}){
  doc.className=exam.className;doc.subtitle=exam.modality==='recovery'?'Recuperação':'';
  doc.courseId=catalog?.courses?.find(c=>c.name===exam.course)?.id||'';doc.yearId=catalog?.years?.find(y=>y.name===exam.year)?.id||'';
  doc.simExam={examId:exam.id,simuladoId:simulado.id};
- const items=entries.map(e=>make(doc,e,catalog,pool,assets)),fixed=entries.map(pointsOf);
- if(fixed.some(Boolean)){// há valor definido por quem pediu ou escreveu: mostra os pontos e reparte o que sobra
-  const rest=(Number(doc.target)||10)-fixed.reduce((a,b)=>a+(b||0),0),open=fixed.filter(x=>!x).length;
-  items.forEach((q,i)=>{if(!fixed[i])q.points=rest>0?Math.round(rest/open*100)/100:1;});
-  doc.target=Math.round(items.reduce((a,q)=>a+q.points,0)*100)/100;doc.showQuestionPoints=true;
- }else doc.showQuestionPoints=false;
+ const items=entries.map(e=>make(doc,e,catalog,pool,assets));
+ doc.showQuestionPoints=false;
  doc.items.push(...items);applyEvenPoints(doc);
  return {doc,assets};
 }
@@ -116,7 +112,7 @@ export function updateExamDocument(doc,entries,{catalog,state}){
   if(i.simRef.version===e.question.version)return i;
   n.updated++;const q=make(doc,e,catalog,pool,assets);
   for(const k of ['id','layout','group','section','shuffleLocked','comments'])if(i[k]!==undefined)q[k]=i[k];
-  if(!pointsOf(e))q.points=i.points;
+  q.points=i.points;
   return q;
  });
  for(const e of want.values()){

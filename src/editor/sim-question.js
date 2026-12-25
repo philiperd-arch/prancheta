@@ -1,7 +1,7 @@
 // Gaveta sobre a matriz: ver, editar, comparar e escolher questões sem sair do lugar.
 import {S,act,api,catalog,change,dateBR,esc,icon,opt,paint,say,when} from './sim-state.js';
 import {paintPreviews} from './sim-matrix.js';
-import {examName,indexData,linkProblem} from '../linking.js';
+import {examName,indexData,linkProblem,requestType} from '../linking.js';
 import {SHOW} from '../features.js';
 import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,contentProblems,fromEditorQuestion,changeType,levelName,setAnswer,shortText,trimOptions} from '../question-text.js';
 import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
@@ -18,12 +18,12 @@ export function drawerNote(text){const n=document.querySelector('.sa-drawer-note
 
 // ---------- Editar ou criar ----------
 export function editQuestion(id){const q=find(id);if(q)openDrawer({kind:'edit',id,version:q.version,content:q.content,status:q.status,code:q.code||'Questão do banco',discipline:q.disciplineId});}
-export const newQuestion=(discipline,requestId='')=>openDrawer({kind:'edit',id:null,content:blankContent(),discipline,requestId,code:'Nova questão'});
+export const newQuestion=(discipline,requestId='')=>openDrawer({kind:'edit',id:null,content:changeType(blankContent(),requestType(S.m?.ix.requests.get(requestId))||'multiple_choice',MATCHING_MODEL),discipline,requestId,code:'Nova questão'});
 function editHtml(d){
  const c=d.content,links=d.id?(S.m?.ix.byQuestion.get(d.id)||[]).map(l=>examName(S.m.ix.exams.get(l.examId))):[],name=catalog().disciplines.find(x=>x.id===d.discipline)?.name||find(d.id)?.discipline||'';
  return shell((d.id?'Editar ':'')+esc(d.code)+' <small>'+esc(name)+'</small>',
   (links.length?'<p class="sa-alert">'+icon('diagram')+'<span>A mudança vale para '+(links.length>1?'todas as avaliações em aberto que usam esta questão: ':'')+esc(links.join(', '))+'.'+(d.status==='approved'?' Como ela já estava aprovada, volta para revisão.':'')+'</span></p>':d.id?'':'<p class="hint">A questão entra no banco compartilhado já aprovada'+(d.requestId?' e é atribuída a esta solicitação':'')+'.</p>')+
-  '<div class="sa-fields wide q"><label>Tipo<select data-qm="type">'+Object.entries(KINDS).map(([k,n])=>opt(k,n,c.type)).join('')+'</select></label><label>Conteúdo<input data-qm="topic" maxlength="120" value="'+esc(c.topic||'')+'"></label>'+(SHOW.level?'<label>Dificuldade<select data-qm="difficulty">'+DIFFICULTY.map((n,i)=>opt(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'<label>Gabarito<select data-qm="answer" id="sa-answer"></select></label><label>Pontos<input data-qm="points" type="number" min="0" max="100" step="0.01" value="'+esc(c.points??'')+'" placeholder="auto"></label></div>'+
+  '<div class="sa-fields wide q"><label>Tipo<select data-qm="type">'+Object.entries(KINDS).map(([k,n])=>opt(k,n,c.type)).join('')+'</select></label><label>Conteúdo<input data-qm="topic" maxlength="120" value="'+esc(c.topic||'')+'"></label>'+(SHOW.level?'<label>Dificuldade<select data-qm="difficulty">'+DIFFICULTY.map((n,i)=>opt(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'<label>Gabarito<select data-qm="answer" id="sa-answer"></select></label></div>'+
   '<div class="sa-edit" id="sa-editor"></div>',
   act('close-drawer',null,'Cancelar')+act('save-question','save',d.id?'Salvar questão':d.requestId?'Criar e atribuir':'Guardar no banco','class="primary"'));
 }
@@ -37,7 +37,7 @@ export function drawerInput(t){
  const k=t.dataset.qm;if(!k||!editor)return;
  if(k==='answer')editor.update(c=>setAnswer(c,t.value===''?-1:Number(t.value)));
  else if(k==='type')editor.update(c=>changeType(c,t.value,MATCHING_MODEL));
- else editor.update(c=>({...c,[k]:k==='points'?(t.value===''?null:Math.max(0,Number(t.value)||0)):k==='difficulty'?Number(t.value):t.value.trim()}));
+ else editor.update(c=>({...c,[k]:k==='difficulty'?Number(t.value):t.value.trim()}));
 }
 export async function saveQuestion(){
  if(editor&&trimOptions(editor.content)!==editor.content)editor.update(trimOptions);

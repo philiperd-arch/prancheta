@@ -1,7 +1,7 @@
 // Pedidos de questões a outros professores: regras usadas pelo editor e pela página do convidado.
 //
 // Pedido (question_requests): { id, docTitle, items:[Item], message, due, status, submission }
-//   Item: { id, discipline, course, year, count, type:'multiple_choice'|'essay'|'any', points, categoryId, notes }
+//   Item: { id, discipline, course, year, count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
 import {esc,safeImage} from './util.js';
@@ -101,11 +101,11 @@ export function newToken(){
 export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#')[0]+'#'+token;
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
-// points: os pontos são assunto de quem organiza a prova; quem escreve as questões não os vê.
-export function itemLabel(it,{points=false}={}){
+// Pontos não fazem parte do pedido: são definidos na prova, no editor.
+export function itemLabel(it){
  const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
  const where=[it.course,it.year].filter(Boolean).join(' · ');
- return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'')+(points&&it.points?', '+String(it.points).replace('.',',')+' pt cada':'');
+ return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 
@@ -134,6 +134,11 @@ export function inviteData({name},requests){
    detail:[it.course,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
 }
 
+// O tipo é o do pedido, não o do texto: na discursiva, "a) … b) …" são itens do enunciado; na de múltipla escolha, faltam alternativas.
+export function asType(q,type){
+ if(type==='essay')return {...q,type,statement:[q.statement,...(q.options||[]).map((o,k)=>'abcdefgh'[k]+') '+(o.text||''))].filter(Boolean).join('\n'),options:[]};
+ return type==='multiple_choice'&&q.type==='essay'?{...q,type}:q;
+}
 // Confere um item do envio: quantidade e questões completas.
 export function checkQuestion(q,type='any'){
  const problems=[];
@@ -177,11 +182,11 @@ export function withEdits(request){
 // Questão do envio → texto no formato de colar questões (alternativa correta com *), para editar.
 export const sentQuestionText=q=>'1) '+(q.statement||'')+(q.options||[]).map((o,k)=>'\n'+'abcdefgh'[k]+') '+(o.text||'')+(o.correct?' *':'')).join('');
 // Texto editado → questão do envio. Imagens e resposta esperada continuam as da questão original.
-export function editedQuestion(original,text){
+export function editedQuestion(original,text,type=''){
  const p=parseMarked(text)[0];
  if(!p)return null;
  const options=(p.options||[]).map((o,k)=>({text:o.text,correct:!!o.correct,image:original?.options?.[k]?.image||null}));
- return {type:options.length?(options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice'):'essay',statement:p.statement,images:[...(original?.images||[])],options,expected:original?.expected||'',...(original?.rich?{rich:original.rich}:{})};
+ return asType({type:options.length?(options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice'):'essay',statement:p.statement,images:[...(original?.images||[])],options,expected:original?.expected||'',...(original?.rich?{rich:original.rich}:{})},type);
 }
 // ---------- Questão do envio ↔ questão do editor ----------
 // No envio, o texto fica sem as imagens (images: códigos) e a formatação que o texto não mostra vai em rich (veja question-text.js),
@@ -220,7 +225,6 @@ export function submissionToEditor(request,submission,{only=null}={}){
    const {question:q,assets:own}=sentToEditor(p,pics),same=new Map();
    for(const {ref,...a} of own){if(!made.has(ref)){made.set(ref,a);assets.push(a);}same.set(a.id,made.get(ref).id);}
    for(const b of [...q.statement,...q.options.flatMap(o=>o.content)])if(b.type==='image')b.assetId=same.get(b.assetId);
-   if(it.points)q.points=Number(it.points)||q.points;
    if(it.discipline)q.disciplineId=it.discipline;
    if(it.categoryId)q.categoryId=it.categoryId;
    q.requestInfo={requestId:request.id,itemId:it.id,key,from:request.inviteName||''};

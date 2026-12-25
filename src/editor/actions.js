@@ -322,7 +322,7 @@ export function initActions(){
   if(action==='rq-edit-save'){
    const {r}=reviewCache,key=control.dataset.key,x=sentQuestions(r).find(y=>y.key===key);
    const text=control.closest('.rq-edit').querySelector('textarea').value;
-   const q=x&&editedQuestion(r.review[key]?.edited||x.q,text);
+   const q=x&&editedQuestion(r.review[key]?.edited||x.q,text,r.items?.find(it=>it.id===x.itemId)?.type);
    if(!q)alert('Não foi possível reconhecer a questão. Escreva o enunciado e as alternativas a) b) c)…, com * depois da correta.');
    else saveReview(rv=>{rv[key]={...(rv[key]||{}),edited:q,editedAt:new Date().toISOString(),editedBy:client?.user||''};},'Questão editada. O original enviado pelo professor continua guardado.');
   }

@@ -5,7 +5,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {STATUS,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -119,12 +119,13 @@ const migrated=d=>d.list?d:{list:parseMarked(d.text).map((p,i)=>{
 // Questão → texto do quadro (o mesmo formato de colar questões).
 const questionText=(q,marks=false)=>(q.statement||'')+(q.options||[]).map((o,k)=>'\n'+'abcdefgh'[k]+') '+o.text+(marks&&o.correct?' *':'')).join('');
 // Texto do quadro "Colar questão em texto" → questões (uma questão sem número também vale).
-function parseCompose(text){
+function parseCompose(text,type){
  const t=String(text||'').trim();if(!t)return [];
  let list=parseMarked(t);
  if(!list.length||!/^\s*(\d+\s*[).:-]|quest)/i.test(t))list=parseMarked('1) '+t);
- return list.map(p=>({type:p.options.length?p.type:'essay',statement:p.statement,images:[],options:p.options.map(o=>({text:o.text,correct:!!o.correct,image:null})),expected:''}));
+ return list.map(p=>asType({type:p.options.length?p.type:'essay',statement:p.statement,images:[],options:p.options.map(o=>({text:o.text,correct:!!o.correct,image:null})),expected:''},type));
 }
+const itemOf=(rid,iid)=>{const r=invite.requests.find(x=>x.id===rid);return (r?.items||[]).find(x=>x.id===iid)||(r&&String(iid).startsWith('fix:')?fixesOf(r).map(f=>fixItem(r,f)).find(x=>x.id===iid):null);};
 // Texto mudado: imagens, resposta esperada e código continuam os da questão de antes.
 const merged=(q,base)=>base?{...q,images:base.images||[],expected:base.expected||'',options:q.options.map((o,k)=>({...o,image:base.options?.[k]?.image||null})),...(base.rich?{rich:base.rich}:{}),...(base.id?{id:base.id}:{})}:q;
 function submissionOf(r){
@@ -211,7 +212,7 @@ function render(){
   '<p>'+(open.length?'Abaixo estão as questões pedidas a você, por curso, ano e disciplina. Escolha uma solicitação, cole ou escreva as questões em <b>Colar questão em texto</b> e toque em <b>Adicionar questão</b>. Quando todas estiverem completas, toque em <b>Enviar todas as questões</b>.':'Não há pedidos em aberto para você agora.')+'</p>'+
   (open.length?'<details><summary>Como escrever as questões</summary><ul>'+
    '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
-   '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… Questão sem alternativas é discursiva.</li>'+
+   '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
    '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
@@ -259,7 +260,7 @@ function editorHtml(){
  const where=[it.course,it.year].filter(Boolean).join(' · ');
  return '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
   '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+'</h2><p class="muted">'+esc([where,r.docTitle].filter(Boolean).join(' · '))+'</p>'+
-  '<p class="muted">Questões solicitadas: <b>'+check.want+'</b>'+(it.type&&it.type!=='any'?' ('+(it.type==='essay'?'discursivas':'múltipla escolha')+')':'')+(r.due?' · Prazo: <b>'+dateBR(r.due)+'</b>':'')+(r.requestedBy?' · Pedido por '+esc(r.requestedBy):'')+'</p></div></div>'+
+  '<p class="muted">Questões solicitadas: <b>'+check.want+'</b>'+(it.type&&it.type!=='any'?' · Tipo: <b>'+(it.type==='essay'?'Discursiva':'Múltipla escolha')+'</b> (definido por quem pediu)':'')+(r.due?' · Prazo: <b>'+dateBR(r.due)+'</b>':'')+(r.requestedBy?' · Pedido por '+esc(r.requestedBy):'')+'</p></div></div>'+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
@@ -274,11 +275,11 @@ function composerHtml(it,c){
   '<div class="compose-actions">'+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
   '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar alterações':'Adicionar questão')+'</button></div>'+
-  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. Imagens: depois de adicionar, use <b>+ Imagem</b> na questão.</p></div>';
+  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, use <b>+ Imagem</b> na questão.</p></div>';
 }
 function composePreview(text,it){
- const list=parseCompose(text);
- if(!list.length)return '<p class="muted">Nada reconhecido ainda: escreva o enunciado e as alternativas a) b) c)…</p>';
+ const list=parseCompose(text,it.type);
+ if(!list.length)return '<p class="muted">Nada reconhecido ainda: escreva o enunciado'+(it.type==='essay'?'':' e as alternativas a) b) c)…')+'</p>';
  return list.map((q,i)=>{const probs=checkQuestion(q,it.type).filter(x=>!/gabarito/.test(x));return '<div class="q '+(probs.length?'bad':'good')+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small></div>'+(probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+staticQuestion(q)+'</div>';}).join('');
 }
 const touch=()=>{if(!touched){touched=true;publicRpc(cloudConfig,'invite_touch',{p_token:token}).catch(()=>{});}saveDraft();};
@@ -396,8 +397,8 @@ app.addEventListener('input',e=>{
  if(act==='compose'){compose[itemKey(current.rid,current.iid)].text=t.value;paintCompose(t.closest('.composer'));touch();return;}
  if(act!=='text'&&act!=='expected')return;
  const w=where(t),d=draftOf(w.rid,w.iid);
- if(act==='text'){const q=parseCompose(t.value)[0];d.text=t.value;d.base??=d.list[0];
-  const next=merged(q||{type:'essay',statement:'',images:[],options:[],expected:''},d.base);
+ if(act==='text'){const q=parseCompose(t.value,itemOf(w.rid,w.iid)?.type)[0];d.text=t.value;d.base??=d.list[0];
+  const next=merged(q||{type:itemOf(w.rid,w.iid)?.type==='multiple_choice'?'multiple_choice':'essay',statement:'',images:[],options:[],expected:''},d.base);
   // O gabarito marcado nas letras continua valendo, a não ser que o texto marque outro.
   if(next.options.length&&!next.options.some(o=>o.correct)&&d.base.options?.some(o=>o.correct)){next.options.forEach((o,k)=>{o.correct=Boolean(d.base.options[k]?.correct);});next.type=d.base.type;}
   d.list=[next];refresh(w.rid,w.iid);}
@@ -470,7 +471,7 @@ app.addEventListener('drop',e=>{
 });
 
 function composeAdd(rid,iid){
- const c=compose[itemKey(rid,iid)],fresh=parseCompose(c.text),list=questionsOf(rid,iid);
+ const c=compose[itemKey(rid,iid)],fresh=parseCompose(c.text,itemOf(rid,iid)?.type),list=questionsOf(rid,iid);
  if(!fresh.length){alert('Não reconheci nenhuma questão. Escreva o enunciado e, se for de múltipla escolha, as alternativas a) b) c)…');return;}
  const editing=c.editing!=null&&list[c.editing];
  fresh[0]=merged(fresh[0],editing||c.base);
