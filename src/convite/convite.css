@@ -94,7 +94,6 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .composer{margin-top:16px;border-top:1px solid #e3eaf0;padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .composer.editing{border-top:2px solid #8a5200}/* sem moldura: a mesma largura de quando se escreve uma questão nova */
 .composer textarea{width:100%;box-sizing:border-box}
-.compose-preview{border:1px dashed #c9d6e0;border-radius:10px;padding:8px 10px;background:#fbfdfe}
 .compose-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .compose-actions button{font:inherit;border:1px solid #c9d6e0;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
 .compose-actions button.primary{background:#1f6fd1;border-color:#1f6fd1;color:#fff;font-weight:700}
@@ -196,11 +195,14 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .composer:has(.pv) .tools{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0}
 @media(max-width:640px){.composer:has(.pv) .fmt{flex-wrap:nowrap;overflow-x:auto}.composer:has(.pv) .fmt button{flex:none}.composer:has(.pv) .fmt [data-fmt=eq]{order:-1}}
 .pv+.pv{margin-top:10px}
-.pv-field{min-height:36px;padding:6px 8px;border:1px solid transparent;border-radius:8px;outline:0;overflow-wrap:anywhere;cursor:text;font-size:16px;line-height:1.5}
+/* A prévia ocupa a mesma largura do quadro, com o texto alinhado ao dele */
+.q.pv{padding:10px 4px 8px;gap:6px}.pv .q-head,.pv .problem{padding:0 5px}.pv-add{margin-left:4px}
+.composer:has(.pv) .fmt{scrollbar-width:none}.composer:has(.pv) .fmt::-webkit-scrollbar{display:none}
+.pv-field{min-height:34px;padding:4px;border:1px solid transparent;border-radius:8px;outline:0;overflow-wrap:anywhere;cursor:text;font-size:16px;line-height:1.5}
 .pv-field:hover{border-color:#d3e0ee}.pv-field:focus{border-color:#7fa9c8;box-shadow:0 0 0 2px #cfe2f6;background:#fff}
 .pv-field:empty::before,.pv-field:has(>br:only-child)::before{content:attr(data-hint);color:#8a9bab;position:absolute;pointer-events:none}
-.pv .opts li{padding:2px 4px}.pv .letter{width:34px;height:34px}
-.pv-x{border:0;background:none;color:#8a9bab;font-size:20px;width:34px;height:36px;cursor:pointer;flex:none}.pv-x:hover{color:#b03a2e}
+.pv .opts li{padding:2px 0 2px 4px;gap:4px}.pv .opts{gap:3px}.pv .letter{width:34px;height:34px}
+.pv-x{border:0;background:none;color:#8a9bab;font-size:20px;width:32px;height:36px;cursor:pointer;flex:none}.pv-x:hover{color:#b03a2e}
 .pv-add{align-self:flex-start}
 .pv-eq{cursor:pointer;border-radius:5px;padding:0 2px;background:#eef5fd}.pv-eq.own{display:block;text-align:center;padding:4px}
 .pv-field table{border-collapse:collapse;width:100%;margin:6px 0}.pv-field th,.pv-field td{border:1px solid #b5c7d4;padding:4px 8px;text-align:left}.pv-field th{background:#edf2f6}

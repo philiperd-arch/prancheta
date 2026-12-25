@@ -199,6 +199,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 14:54:41 | Pedido avulso: questão atual indicada e questões prontas recolhidas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O botão Equação só fica marcado com o cursor numa equação. O quadro mostra qual questão está sendo escrita ou editada (Questão 2 de 3) e some quando todas foram adicionadas. A questão pronta fica recolhida numa linha, com o gabarito; a incompleta fica aberta até ser resolvida [Prompt 201](#prompt-201). |
 | 25/12/2026 | 15:04:50 | Pedido avulso: edição direta na prévia | `src/convite/live-preview.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/paste.js`, `tests/paste-check.test.js`, `README.md` | A prévia da questão é editável (enunciado, alternativas, gabarito, formatação, equações, tabela, texto de apoio) e fica igual ao quadro de texto. Letra sozinha na linha (“A)” com o texto embaixo) é reconhecida como alternativa [Prompt 202](#prompt-202). |
 | 25/12/2026 | 15:12:19 | Pedido avulso: mesma largura ao editar uma questão pronta | `src/convite/convite.css` | O quadro de edição perdeu a moldura que estreitava o texto; a etiqueta marrom e uma linha no alto continuam indicando a edição [Prompt 203](#prompt-203). |
+| 25/12/2026 | 15:20:43 | Pedido avulso: prévia na largura do quadro | `src/convite/convite.css` | A prévia perdeu a moldura tracejada e as folgas: ocupa a mesma largura do quadro de texto. A barra de rolagem dos botões não aparece mais por cima deles [Prompt 204](#prompt-204). |
 
 ## Prompts usados
 
@@ -1570,3 +1571,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 203
 
 > (imagem do quadro no celular) Não gostei da largura do espaço da edição de texto ter ficado menor quando vou editar uma questão já pronta
+
+### Prompt 204
+
+> (imagem da prévia no celular) A prévia também diminuiu de tamanho.
