@@ -1185,6 +1185,8 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .central-sum{margin:0;display:flex;flex-direction:column;gap:4px;border-top:1px solid #e1e9ef;padding-top:8px}
 .central-sum div{display:flex;justify-content:space-between}.central-sum dt{color:#4b6274}.central-sum dd{margin:0;font-weight:700}
 .queue-step{margin:0;font-size:12px;font-weight:700;color:#2563a6;text-transform:uppercase;letter-spacing:.04em}
+/* A janela começa sempre na mesma altura: as abas não mudam de lugar ao trocar de cadastro. */
+@media (min-width:761px){dialog:has(#catalog-view){margin-top:6vh}}
 .cat-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .cat-tabs button{padding:.4rem .7rem;font-size:13px}
 .cat-tabs small{color:#647b8e}

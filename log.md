@@ -189,6 +189,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 12:52:55 | Grupo Cadastrar no menu da Central de simulados | `src/editor/sim-area.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/sim-setup.js`, `src/editor/sim-state.js`, `src/icons.js`, `README.md` | O item único Cadastros saiu de Consultar. Logo abaixo entrou **Cadastrar**, com Professores, Cursos, Anos, Turmas e Disciplinas; cada item abre só o seu cadastro. [Prompt 191](#prompt-191). |
 | 25/12/2026 | 12:52:55 | Filtros e ordem das turmas | `src/simulado.js`, `src/editor/sim-setup.js`, `src/editor/exam-plan.js`, `src/editor/sim-state.js`, `src/editor/sim-matrix.js`, `src/editor/sim-print.js`, `src/editor/sim-area.css`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Planejar ganhou filtros de curso e turno na lista de turmas; marcar todas vale só para as que aparecem. Em Cadastrar → Turmas, dá para mudar a ordem arrastando ou com as setas, e ela vale em Planejar, no Quadro geral e na impressão. [Prompt 192](#prompt-192). |
 | 25/12/2026 | 13:05:01 | Central de simulados sem piscar ao atualizar a página | `index.html`, `src/main.js` | Com o endereço da Central, uma tela de espera cobre o editor desde o começo e sai quando a Central está desenhada (ou se ela não puder abrir). [Prompt 193](#prompt-193). |
+| 25/12/2026 | 13:08:02 | Janela Cadastrar com abas | `src/editor/exam-plan.js`, `src/editor/sim-area.js`, `src/styles.css`, `README.md` | A janela aberta pelo grupo Cadastrar passa a se chamar "Cadastrar" e tem abas para alternar entre Professores, Cursos, Anos, Turmas e Disciplinas sem fechar. [Prompt 194](#prompt-194). |
 
 ## Prompts usados
 
@@ -1520,3 +1521,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > quando eu atualizo a página na central de simulados, a página pisca mostrando o editor por um breve momento. pq isso?
 
 > Corrigir e publicar
+
+### Prompt 194
+
+> (imagem da janela Cadastro de professores) Mude o título pra "Cadastrar". Permita alternar entre categorias sem precisar sair dessa tela
