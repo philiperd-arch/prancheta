@@ -20,13 +20,15 @@ const token=decodeURIComponent(location.hash.slice(1)).trim();
 let invite=null,drafts={},images={},error='',busy={},sentMsg={},sendingAll=false,allMsg='',touched=false;
 // Turma aberta para elaborar (pedido e linha; null = tela inicial), prova escolhida no topo e o quadro "Colar questão em texto" de cada linha.
 let current=null,examPick='',compose={};
+// Questões prontas ficam recolhidas; aqui, as que a pessoa abriu (código da questão).
+const opened=new Set();
 
 // ---------- Ferramentas do quadro de texto ----------
 const WRAP={b:['**','texto'],i:['_','texto'],u:['__','texto'],sup:['^','2'],sub:['~','2']};
 const BLOCKS={table:'| Grandeza | Valor |\n| Tensão | 220 V |\n| Corrente | 10 A |',support:'> Escreva aqui o texto de apoio.\n> Fonte: autor, obra, ano.',list:'- primeiro item\n- segundo item'};
 const SYMBOLS=['Ω','µ','Δ','π','α','β','θ','λ','ω','τ','φ','°','±','×','·','÷','≤','≥','≠','≈','→','⇒','∞','½','²','³'];
 const TOOLS=[['undo','↶','Desfazer'],['redo','↷','Refazer'],['b','<b>N</b>','Negrito'],['i','<i>I</i>','Itálico'],['u','<u>S</u>','Sublinhado'],['sup','x²','Sobrescrito'],['sub','x₂','Subscrito'],['clear','A<small>✕</small>','Limpar a formatação do trecho selecionado'],['symbols','Ω','Símbolos'],['eq','∑ Equação','Equação: monte com botões. Com o cursor numa equação do texto, abre essa equação'],['list','• Lista','Lista'],['table','▦ Tabela','Tabela'],['support','❝ Texto de apoio','Texto de apoio']];
-const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" class="'+(k==='eq'?'main':'')+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div>';
+const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div>';
 // insertText mantém o Desfazer do navegador.
 function put(ta,text,from=ta.selectionStart,to=ta.selectionEnd){
  ta.focus({preventScroll:true});ta.setSelectionRange(from,to);
@@ -210,14 +212,14 @@ const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id)));
 const groupsOf=rs=>rs.flatMap(r=>groupItems(r.items).map(g=>({r,g})));
 function helpHtml(){
  return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><ul>'+
-   '<li>Toque em <b>Elaborar questões</b> na turma, cole ou escreva em <b>Colar questão em texto</b> e toque em <b>Adicionar questão</b>. Quando todas as turmas estiverem completas, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
+   '<li>Toque em <b>Elaborar questões</b> na turma, escreva ou cole no quadro e toque em <b>Adicionar questão</b>. Quando todas as turmas estiverem completas, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
    '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
    '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
    '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>.</li>'+
-   '<li>Para mudar uma questão já adicionada, toque em <b>Editar</b> nela; para tirar, em <b>Excluir questão</b>.</li>'+
+   '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes.</li>'+
    '<li>O rascunho fica guardado neste navegador enquanto você não envia.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
@@ -322,14 +324,16 @@ function editorHtml(){
   composerHtml(it,c)+nextHtml()+'</section>';
 }
 function composerHtml(it,c){
- const editing=c.editing!=null;
- return '<div class="composer'+(editing?' editing':'')+'"><label for="compose-ta"><b>'+(editing?'Editando a questão '+(c.editing+1):'Colar questão em texto')+'</b></label>'+toolbar()+
+ const editing=c.editing!=null,want=Number(it.count)||1,have=questionsOf(current.rid,it.id).length,n=editing?c.editing+1:have+1;
+ // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
+ if(!editing&&have>=want&&!c.text.trim())return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
+ return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div>'+toolbar()+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
   '<div class="compose-preview"'+(c.preview?'':' hidden')+'>'+composePreview(c.text,it)+'</div>'+
   '<div class="compose-actions">'+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
-  '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar alterações':'Adicionar questão')+'</button></div>'+
-  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, use <b>+ Imagem</b> na questão.</p></div>';
+  '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar questão '+n:'Adicionar questão'+(n<=want?' '+n:''))+'</button></div>'+
+  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, toque na questão para abrir e use <b>+ Imagem</b>.</p></div>';
 }
 function composePreview(text,it){
  const list=parseCompose(text,it.type);
@@ -387,18 +391,23 @@ function staticQuestion(p,{marks=false}={}){
    '<div class="opt-text">'+(marks&&!from.text?'<span class="muted">vazia</span>':html(o.content))+'</div>'+(marks?from.image&&images[from.image]?thumb(from.image,'del-opt','data-k="'+k+'"'):'<button type="button" class="add-img small" data-act="img-opt" data-k="'+k+'" title="Imagem nesta alternativa">+ Imagem</button>':'')+'</li>';}).join('')+'</ol>':'')+
   (p.expected&&!marks?'<p class="muted">Resposta esperada: '+esc(p.expected)+'</p>':'');
 }
-const placeholder=it=>it.type==='essay'?'1) Explique o funcionamento de …':'1) Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível';
+const placeholder=it=>it.type==='essay'?'Explique o funcionamento de …':'Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível';
 function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
  const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>!sameShift(o,it));
- if(!qs.length)return reuse+'<p class="muted">Nenhuma questão adicionada ainda. Cole abaixo e toque em <b>Adicionar questão</b>.</p>';
+ if(!qs.length)return reuse+'<p class="muted">Nenhuma questão adicionada ainda. Escreva a primeira no quadro abaixo.</p>';
  return qs.map((q,i)=>{
   const probs=check.perQuestion[i]||[],extra=i>=check.want,twin=away.find(o=>questionsOf(r.id,o.id).some(x=>sameSent(x,q)));
+  // Pronta: recolhida numa linha. Incompleta fica aberta até ser resolvida.
+  const ready=!fix&&!probs.length&&!extra,fold=ready&&!opened.has(q.id),right=(q.options||[]).findIndex(o=>o.correct);
+  const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'';
+  const title=ready?'<button type="button" class="fold" data-act="fold" aria-expanded="'+!fold+'"><i aria-hidden="true">'+(fold?'▸':'▾')+'</i><b>Questão '+(i+1)+'</b></button>':'<b>Questão '+(it.number??i+1)+'</b>';
+  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
-   '<div class="q-head"><b>Questão '+(it.number??i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir questão</button></span>')+'</div>'+
+   '<div class="q-head">'+title+'<small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span>')+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
    (probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+
-   (twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'')+
+   twinNote+
    staticQuestion(q,{marks:true})+
    (q.type==='essay'?'<label class="expected">Resposta esperada (opcional, só o professor vê)<textarea rows="2" data-act="expected">'+esc(q.expected||'')+'</textarea></label>':'')+
    '</div>';
@@ -432,6 +441,7 @@ let picking=null;
 async function addImage(file,target){
  try{
   const q=questionsOf(target.rid,target.iid)[target.q];if(!q)return;
+  opened.add(q.id);
   const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   images[ref]={...await shrinkImage(file),name:file.name};
   draftOf(target.rid,target.iid).base=null;
@@ -468,6 +478,11 @@ app.addEventListener('paste',e=>{
  const rich=htmlToSource(html);if(!rich||rich===text)return;
  e.preventDefault();put(t,rich);
 });
+// O botão Equação só fica marcado quando o cursor está numa equação do texto.
+document.addEventListener('selectionchange',()=>{
+ const t=document.activeElement;if(!['compose','text'].includes(t?.dataset?.act))return;
+ t.closest('.composer,.fix-box')?.querySelector('[data-fmt=eq]')?.setAttribute('aria-pressed',Boolean(equationAt(t.value,t.selectionStart,t.selectionEnd)));
+});
 // Tocar numa ferramenta não tira a seleção do texto nem fecha o teclado do celular.
 app.addEventListener('mousedown',e=>{if(e.target.closest('.fmt button'))e.preventDefault();});
 app.addEventListener('click',async e=>{
@@ -475,7 +490,7 @@ app.addEventListener('click',async e=>{
  const act=b.dataset.act,w=where(b);if(act==='exam')return;
  if(act==='answer'){
   const k=Number(b.dataset.k),q=questionsOf(w.rid,w.iid)[w.q];draftOf(w.rid,w.iid).base=null;
-  q.options.forEach((o,i)=>{o.correct=i===k;});if(q.type==='multiple_response')q.type='multiple_choice';
+  opened.add(q.id);q.options.forEach((o,i)=>{o.correct=i===k;});if(q.type==='multiple_response')q.type='multiple_choice';
   touch();refresh(w.rid,w.iid);
  }else if(act==='img-st'||act==='img-opt'){
   picking={...w,opt:act==='img-opt'?Number(b.dataset.k):null};
@@ -488,6 +503,8 @@ app.addEventListener('click',async e=>{
  }else if(act==='fmt'||act==='symbol'){
   const ta=b.closest('.composer,.fix-box').querySelector('textarea[data-act=compose],textarea[data-act=text]');
   if(act==='symbol')put(ta,b.dataset.v);else applyFormat(ta,b.dataset.fmt);
+ }else if(act==='fold'){
+  const q=questionsOf(w.rid,w.iid)[w.q];if(!opened.delete(q.id))opened.add(q.id);refresh(w.rid,w.iid);
  }else if(act==='del-q'){
   if(!confirm('Excluir a questão '+(w.q+1)+' deste quadro?'))return;
   const y=scrollY,c=compose[itemKey(w.rid,w.iid)];
@@ -522,7 +539,7 @@ app.addEventListener('click',async e=>{
 function openItem(to){
  const inside=Boolean(current);
  history[inside?'replaceState':'pushState']({...to,pushed:inside?Boolean(history.state?.pushed):true},'');
- current=to;render();scrollTo(0,0);
+ opened.clear();current=to;render();scrollTo(0,0);
 }
 addEventListener('popstate',e=>{if(!invite)return;current=e.state?.rid?{rid:e.state.rid,iid:e.state.iid}:null;render();scrollTo(0,0);});
 app.addEventListener('change',e=>{
@@ -548,9 +565,12 @@ function composeAdd(rid,iid){
  for(const q of fresh)q.id??=newQid();
  if(editing)list.splice(c.editing,1,...fresh);else list.push(...fresh);
  Object.assign(c,{text:'',editing:null,preview:false,base:null});
+ opened.clear();
  touch();
  const y=scrollY;render();scrollTo(0,y);
- if(!editing){const qs=app.querySelectorAll('.editor .preview .q');qs[qs.length-1]?.scrollIntoView({behavior:'smooth',block:'center'});}
+ // Falta algo na questão que entrou: mostra ela. Pronta: segue para o quadro da próxima.
+ const at=editing?list.indexOf(fresh[0]):list.length-fresh.length,card=app.querySelectorAll('.editor .preview .q')[at];
+ (card&&!card.classList.contains('folded')?card:app.querySelector('.composer'))?.scrollIntoView({behavior:'smooth',block:'center'});
 }
 // Envio único: todas as provas de uma vez, numa transação só no servidor (ou tudo, ou nada).
 async function sendAll(){

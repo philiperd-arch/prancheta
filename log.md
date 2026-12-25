@@ -196,6 +196,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 13:51:10 | Pedidos avulsos por turma, com página nova para quem responde | `src/request-classes.js`, `src/requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/inspector.js`, `src/editor/actions.js`, `src/cloud.js`, `src/main.js`, `src/icons.js`, `src/styles.css`, `tests/request-classes.test.js`, `README.md` | O pedido avulso passa a dizer as turmas, com a quantidade por turma. A página de quem responde segue a imagem: dados do pedido, um cartão por turma, progresso geral, dicas e Matriz de Cobertura. Pedidos em aberto sem turmas passam a valer para todas as turmas do curso (e do ano) quando o editor abre com a conta online. Questões do mesmo turno podem ser reaproveitadas e entram uma vez só na prova [Prompt 198](#prompt-198). |
 | 25/12/2026 | 13:59:01 | Pedido avulso: turmas do curso pelo nome e tipo dentro da solicitação | `src/request-classes.js`, `src/editor/requests-dialog.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/request-classes.test.js`, `README.md` | Sai a faixa com curso, ano e disciplina, que repetia a solicitação; o tipo de questão fica ao lado do prazo. As turmas do curso são achadas mesmo quando o cadastro está sem curso ou ano, ou quando só aparecem em simulados. Pedido que continuar sem turmas mostra o motivo na lista de pedidos [Prompt 199](#prompt-199). |
 | 25/12/2026 | 14:03:33 | Simulado novo com o layout antigo | `src/document-models.js`, `src/editor/document-list.js`, `src/editor/sim-hub.js`, `src/editor/sim-views.js`, `tests/document-models.test.js`, `README.md` | O simulado criado pelo menu (e o montado na Central) sai como o Simulado Técnico: sem a página de capa, cartão-resposta com instruções e bolinhas em quatro colunas na primeira folha, folha em duas colunas e margens de 1,27 cm. As questões continuam entrando em uma coluna de largura [Prompt 200](#prompt-200). |
+| 25/12/2026 | 14:54:41 | Pedido avulso: questão atual indicada e questões prontas recolhidas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O botão Equação só fica marcado com o cursor numa equação. O quadro mostra qual questão está sendo escrita ou editada (Questão 2 de 3) e some quando todas foram adicionadas. A questão pronta fica recolhida numa linha, com o gabarito; a incompleta fica aberta até ser resolvida [Prompt 201](#prompt-201). |
 
 ## Prompts usados
 
@@ -1555,3 +1556,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 200
 
 > (imagem do Simulado Técnico - 2º Trimestre no editor) ao criar um novo simulado pelo menu, siga o layout antigo
+
+### Prompt 201
+
+> (imagem do quadro de questões no celular) Equação por padrão já está selecionado mesmo sem eu estar editando uma equação. Tem que ter um indicativo que eu estou editando agora a questão 2. Colapse uma questão depois que ela for editada pela primeira vez.

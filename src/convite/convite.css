@@ -117,7 +117,7 @@ li.right .letter{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .asset-picture .crop-exact img{position:absolute;max-width:none;object-fit:fill}
 /* Ferramentas do quadro: botões fáceis de tocar no celular */
 .fmt button{min-width:38px;min-height:36px;touch-action:manipulation}
-.fmt button.main{background:#e3eefb;border-color:#7fa9d6;color:#173d5e;font-weight:650}
+.fmt button[aria-pressed="true"]{background:#e3eefb;border-color:#7fa9d6;color:#173d5e;font-weight:650}
 .fmt.symbols{background:#f4f8fb;border-radius:10px;padding:6px}
 .fmt.symbols[hidden]{display:none}
 @media(max-width:560px){textarea{font-size:16px}}
@@ -183,3 +183,11 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .cc-head{gap:7px}.cc-head>b{font-size:18px}.cc-icon svg{width:25px;height:25px}.cc-head .shift{padding:3px 9px;font-size:12px}.cc-head .chip{padding:4px 9px;font-size:12px;gap:4px}
 .ask-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media(max-width:560px){.ask-tags{justify-content:flex-start}.due{padding:7px 13px}}
+/* Questão que está sendo escrita e questões prontas recolhidas */
+.now{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.now-n{background:#0f5fd0;color:#fff;font-weight:700;font-size:15px;border-radius:99px;padding:6px 14px}.now label{font-weight:600;color:#36506b}
+.composer.editing .now-n{background:#8a5200}
+.fold{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;font:inherit;padding:6px 6px 6px 0;min-height:36px;cursor:pointer}.fold i{font-style:normal;color:#0f5fd0}
+.q.folded{gap:0;padding:5px 12px 9px}.q.folded .edit-q{min-height:36px;font-size:14px}
+.q-short{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4b6274;font-size:14px;cursor:pointer}
+.q-head b{white-space:nowrap}
+@media(max-width:560px){.q[data-q]:not(.folded) .q-head small{display:none}}
