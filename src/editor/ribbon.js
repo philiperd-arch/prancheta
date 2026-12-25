@@ -86,6 +86,15 @@ const alignIcon=lines=>'<svg viewBox="0 0 16 16" width="16" height="16" aria-hid
 const alignments={left:['Alinhar à esquerda',[[1,14],[1,9],[1,14],[1,9]]],center:['Centralizar',[[1,14],[3.5,9],[1,14],[3.5,9]]],right:['Alinhar à direita',[[1,14],[6,9],[1,14],[6,9]]],justify:['Justificar',[[1,14],[1,14],[1,14],[1,14]]]};
 export const ribbonButton=(action,content,title,extra='',state=null)=>'<button type="button" class="rb-btn'+(state?' active':'')+'" data-action="'+action+'" title="'+esc(title)+'" aria-label="'+esc(title)+'"'+(state!=null?' aria-pressed="'+Boolean(state)+'"':'')+' '+extra+'>'+content+'</button>';
 const rbGroup=(name,body,extra='')=>'<div class="rb-group'+extra+'" role="group" aria-label="'+esc(name)+'"><div class="rb-row">'+body+'</div><span class="rb-label">'+esc(name)+'</span></div>';
+// Aba Inserir: um botão para cada elemento, em duas linhas por grupo. [tipo, ícone, nome, explicação]
+const ELEMENTS=[
+ ['Nova questão','question',[['multiple_choice','circleDot','Múltipla escolha','Uma alternativa correta'],['multiple_response','listChecks','Múltiplas respostas','Mais de uma alternativa correta'],['true_false','toggleRight','Verdadeiro/falso','Questão de verdadeiro ou falso'],['essay','penLine','Discursiva','Pergunta com linhas de resposta'],['calculation','calculator','Cálculo','Questão de cálculo, com espaço para resolver']]],
+ ['Textos','block',[['title','heading1','Título','Título na folha'],['subtitle','heading2','Subtítulo','Subtítulo na folha'],['text','type','Texto','Parágrafo de texto fora das questões'],['callout','callout','Destaque','Texto dentro de uma caixa']]],
+ ['Espaços para o aluno','block',[['answer','textInput','Resposta','Linhas para o aluno responder'],['notes','notepad','Anotações','Espaço para anotações'],['draft','squarePen','Rascunho','Ocupa o que sobra da página'],['draft-column','columns','Rascunho (coluna)','Ocupa o que sobra da coluna']]],
+ ['Página','block',[['separator','minus','Separador','Linha que separa partes da prova'],['break','pageBreak','Quebra de página','O que vem depois começa em outra página'],['cover','book','Capa','Capa com as instruções da avaliação'],['answer-card','quote','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção']]]
+];
+const small=(action,ic,name,title,attrs='')=>'<button type="button" class="rb-btn rb-el" data-action="'+action+'" title="'+esc(name+': '+title)+'" '+attrs+'>'+icon(ic)+'<span>'+name+'</span></button>';
+const elementGroups=()=>ELEMENTS.map(([name,kind,list])=>rbGroup(name,list.map(([type,ic,label,title])=>small('insert',ic,label,title,'data-kind="'+kind+'" data-type="'+type+'"')).join(''),' rb-two')).join('');
 // Tamanho real da letra (em pt) no ponto do cursor ou no texto do item selecionado.
 function currentFontPt(itemId){
  let el=null;
@@ -156,8 +165,9 @@ export function paintRibbon(){
    rbGroup('Saída',big('print','printer','Gerar PDF','Imprimir ou salvar como PDF'))+
    rbGroup('Versões',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
   home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+(EMBED?'':rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)'))),
-  insert:rbGroup('Blocos da questão',insertGroup(isQuestion))+(EMBED?'':
-   rbGroup('Avaliação',big('add-question','plus','Nova questão','Escolher o tipo e criar uma questão')+big('add','layout','Inserir elemento','Questão, texto, título, rascunho, quebra de página…')+big('paste-questions','upload','Importar questões','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco'))),
+  insert:EMBED?rbGroup('Blocos da questão',insertGroup(isQuestion)):
+   (isQuestion?rbGroup('Dentro da questão',insertGroup(true),' rb-two rb-inside'):'')+elementGroups()+
+   rbGroup('Questões prontas',small('paste-questions','upload','Importar','colar várias de uma vez, com a), b), c)…')+small('bank','library','Banco','inserir questões guardadas no banco'),' rb-two'),
   exam:rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
@@ -177,7 +187,7 @@ export function paintRibbon(){
  bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
   (EMBED?'<span class="rb-quick">'+[['undo','undo','Desfazer (Ctrl+Z)',!store.canUndo],['redo','redo','Refazer (Ctrl+Y)',!store.canRedo],['smaller','minus','Diminuir a folha'],['zoom-fit','fitWidth','Ajustar à largura'],['larger','plus','Aumentar a folha']].map(([a,ic,t,no])=>'<button type="button" data-action="'+a+'" title="'+t+'" aria-label="'+t+'"'+(no?' disabled':'')+'>'+icon(ic)+'</button>').join('')+'<button type="button" data-action="view-right" aria-pressed="'+view.right+'" title="Colunas das alternativas, linhas de resposta, gabarito e resolução">'+icon('gear')+'<span>Opções</span></button></span>':'')+
   '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+icon(collapsed?'chevron':'chevronUp')+'</button></div>'+
-  '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+questionGroup(it)+'</div>';
+  '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+(tab==='insert'&&!EMBED?'':questionGroup(it))+'</div>';
  markBlock();paintBlockProps();paintItemTools();
 }
 export function openRibbonTab(name){

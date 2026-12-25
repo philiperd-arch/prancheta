@@ -1567,7 +1567,6 @@ svg.lucide,button svg[stroke-width="2"]{stroke-width:1.75}
 #app:is([data-mode=pages],[data-mode=table],[data-mode=questions]) .status-nav [data-action^=pv-]{display:none}
 @container (max-width:760px){#app:not(.preview) .mode-switch button span{display:none}}
 @container (max-width:560px){#sheet-count,.document-bar [data-action=zoom-fit]{display:none}.status-nav{gap:6px}}
-@container (max-width:680px){#app:not(.preview) .document-bar [data-action=add] span{display:none}}
 @container (max-width:480px){#app:not(.preview) .document-bar{display:flex;flex-wrap:wrap;justify-content:flex-start}}
 /* Ferramentas ao lado do elemento, por cima da folha */
 .canvas{position:relative}
@@ -1706,3 +1705,11 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 .req-classes>label:has(:checked){border-color:#7fa9d6;background:#eaf3fc}
 .req-classes input{width:auto;min-height:0;margin:0}.req-classes label small{font-weight:400;color:#647b8e}
 .req-sum{flex-basis:100%;color:#36506b}
+/* Aba Inserir: botões pequenos em duas linhas por grupo */
+.rb-two .rb-row{display:grid;grid-template-rows:repeat(2,26px);grid-auto-flow:column;justify-content:start;gap:0 2px}
+.ribbon .rb-two .rb-btn{justify-content:flex-start;height:26px;padding:0 6px;font-size:12.5px;gap:5px}
+.ribbon .rb-two .rb-btn.rb-el span{display:inline!important}
+.ribbon .rb-inside{background:#f5f9fd;border-radius:6px}
+@media(max-width:1640px){.ribbon .rb-inside .rb-btn span{display:none}}
+@media(max-width:1450px){.ribbon .rb-two .rb-btn{padding:0 4px;gap:4px;font-size:12px}.rb-two .rb-btn svg{width:15px;height:15px}}
+.ribbon.compact .rb-two .rb-row{grid-template-rows:none;grid-auto-flow:column}

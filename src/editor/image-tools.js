@@ -149,7 +149,7 @@ export const focusedSubitem=()=>{
  return f?.classList?.contains('inline-field')&&f.dataset.edit==='subitem'?Number(f.dataset.index):null;
 };
 export function insertGroup(enabled=true){
- const kinds=[['text','plus','Texto','Novo parágrafo de texto no enunciado'],['image','image','Imagem','Imagem do computador. Com o cursor numa alternativa, a figura entra na alternativa. Também dá para colar com Ctrl+V ou arrastar para a folha'],['table','table','Tabela','Tabela no enunciado'],['math','sigma','Equação','Equação numa linha própria, centralizada (ou no meio do texto)'],['support','notebook','Texto de apoio','Texto de apoio em caixa (trecho, notícia, situação-problema), logo depois do título "Questão N" (se já houver um, entra depois do bloco atual)']];
+ const kinds=[['text','type','Texto','Novo parágrafo de texto no enunciado'],['image','image','Imagem','Imagem do computador. Com o cursor numa alternativa, a figura entra na alternativa. Também dá para colar com Ctrl+V ou arrastar para a folha'],['table','table','Tabela','Tabela no enunciado'],['math','sigma','Equação','Equação numa linha própria, centralizada (ou no meio do texto)'],['support','notebook','Texto de apoio','Texto de apoio em caixa (trecho, notícia, situação-problema), logo depois do título "Questão N" (se já houver um, entra depois do bloco atual)']];
  return kinds.map(([type,ic,name,title])=>ribbonButton('rb-insert',icon(ic)+'<span>'+name+'</span>',type==='support'?title:title+' — entra depois do bloco atual','data-type="'+type+'"'+(enabled?'':' disabled'))).join('');
 }
 

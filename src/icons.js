@@ -75,6 +75,17 @@ import table from 'lucide/icons/table.svg?raw';
 import sigma from 'lucide/icons/sigma.svg?raw';
 import quote from 'lucide/icons/clipboard-list.svg?raw';
 import zoomIn from 'lucide/icons/zoom-in.svg?raw';
+import heading1 from 'lucide/icons/heading-1.svg?raw';
+import heading2 from 'lucide/icons/heading-2.svg?raw';
+import type from 'lucide/icons/type.svg?raw';
+import callout from 'lucide/icons/message-square-text.svg?raw';
+import squarePen from 'lucide/icons/square-pen.svg?raw';
+import notepad from 'lucide/icons/notepad-text.svg?raw';
+import penLine from 'lucide/icons/pen-line.svg?raw';
+import textInput from 'lucide/icons/text-cursor-input.svg?raw';
+import circleDot from 'lucide/icons/circle-dot.svg?raw';
+import toggleRight from 'lucide/icons/toggle-right.svg?raw';
+import pageBreak from 'lucide/icons/separator-horizontal.svg?raw';
 // Desenhado à mão no estilo Lucide.
 const trash='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
 const pencil='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
@@ -83,5 +94,5 @@ const search='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" vie
 const crop='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
 // Envelope (pedidos de questões), desenhado aqui no mesmo estilo dos ícones Lucide.
 const mail='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
-const icons={sun,sunset,moon,help,user,graduation,calendar,arrowUp,arrowDown,bookmark,clipboardCheck,ellipsis,funnel,layoutGrid,rows,alignLeft,alignCenter,alignRight,warning,circleAlert,info,history,printer,shield,phone,users,listTree,panelLeft,fitWidth,focus,ruler,columns,calculator,book,listChecks,gear,copy,cloudCheck,cloudAlert,cloudOff,chevronLeft,chevronRight,chevronUp,circleCheck,circle,table,sigma,quote,zoomIn,mail,crop,search,cloud,pencil,trash,files,library,notebook,tags,layout,image,diagram,upload,settings,plus,folder,save,undo,redo,eye,download,check,shuffle,wand,file,panel,minus,grip,more,logo,chart,close,chevron};
+const icons={heading1,heading2,type,callout,squarePen,notepad,penLine,textInput,circleDot,toggleRight,pageBreak,sun,sunset,moon,help,user,graduation,calendar,arrowUp,arrowDown,bookmark,clipboardCheck,ellipsis,funnel,layoutGrid,rows,alignLeft,alignCenter,alignRight,warning,circleAlert,info,history,printer,shield,phone,users,listTree,panelLeft,fitWidth,focus,ruler,columns,calculator,book,listChecks,gear,copy,cloudCheck,cloudAlert,cloudOff,chevronLeft,chevronRight,chevronUp,circleCheck,circle,table,sigma,quote,zoomIn,mail,crop,search,cloud,pencil,trash,files,library,notebook,tags,layout,image,diagram,upload,settings,plus,folder,save,undo,redo,eye,download,check,shuffle,wand,file,panel,minus,grip,more,logo,chart,close,chevron};
 export const icon = name => icons[name]||'';
