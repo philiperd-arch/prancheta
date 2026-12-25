@@ -212,6 +212,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 19:36:53 | Otimizar páginas: divisão só dentro da mesma página | `src/pack.js`, `src/organize.js`, `src/render.js`, `src/editor/organize-dialog.js`, `src/editor/inspector.js`, `src/editor/actions.js`, `src/question-text.js`, `tests/organize.test.js`, `README.md` | Questões sem figura nem tabela podem ser divididas entre as colunas, nunca entre páginas (`layout.splitColumns`); equação e discursiva deixam de impedir [Prompt 214](#prompt-214). |
 | 25/12/2026 | 19:36:53 | Zoom na barra de cima e letra alinhada ao texto | `src/editor/sheet.js`, `src/styles.css`, `README.md` | Zoom de volta ao meio da barra acima da folha; caixinha da letra da alternativa centrada na linha do texto, sem ficar mais alta que o começo da outra coluna [Prompt 215](#prompt-215). |
 | 25/12/2026 | 19:52:40 | Rascunho do convite igual em todos os aparelhos | `supabase.sql`, `src/convite/draft-merge.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/draft-merge.test.js`, `tests/simulados-sql.test.js`, `README.md` | O rascunho passa a ficar também no servidor, ligado ao link, e as mudanças de dois aparelhos são juntadas. **Precisa rodar o `supabase.sql` de novo** [Prompt 216](#prompt-216). |
+| 25/12/2026 | 19:56:50 | Botão da estrutura saiu da barra da esquerda | `src/editor/outline.js`, `src/editor/view.js` | A estrutura da avaliação abre e fecha pela borda do painel, pelo botão no topo dele e pela aba Exibir [Prompt 217](#prompt-217). |
 
 ## Prompts usados
 
@@ -1635,3 +1636,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 216
 
 > as questões que estou editando no celular a partir de um convite não aparecem atualizadas no computador, mesmo eu usando o mesmo link
+
+### Prompt 217
+
+> (imagem do botão da barra da esquerda) já é possível colapsar a estrutura da avaliação por outro lugar. retire esse botão que está redundante

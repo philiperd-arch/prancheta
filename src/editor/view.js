@@ -42,7 +42,6 @@ export function applyView(){
   const left=tab.dataset.side==='left',open=view[tab.dataset.side],text=(open?'Recolher ':'Abrir ')+(left?'a estrutura da avaliação':'as propriedades');
   tab.setAttribute('aria-expanded',open);tab.setAttribute('aria-label',text);tab.title=text;
  }
- get('#rail [data-action="view-left"]')?.setAttribute('aria-pressed',view.left&&!view.focus);
 }
 export function toggleView(key,value=!view[key]){
  // No modo foco os painéis estão escondidos: pedir um deles sai do modo foco e mostra o painel.

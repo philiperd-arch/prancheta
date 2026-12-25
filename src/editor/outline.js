@@ -11,7 +11,6 @@ import {format,score} from '../models.js';
 import {letters} from '../services.js';
 import {objective} from './sheet.js';
 import {reqReceived} from './requests-dialog.js';
-import {view} from './view.js';
 import {pick,pickBar,picked,prunePicks} from './multi-select.js';
 
 // ---- Painel da estrutura: avisos, páginas, questão visível e busca ----
@@ -152,8 +151,7 @@ const CARD_GROUP='Capa e cartão-resposta';
 // Barra de ícones: biblioteca (avaliações, banco, colaboração, lixeira) e configurações da avaliação.
 function paintRail(){
  const entry=(action,ic,name,count=0,attrs='')=>button(action,ic,name,'title="'+name+'" aria-label="'+name+(count?' ('+count+')':'')+'" '+attrs).replace('</button>',count?'<em class="badge">'+count+'</em></button>':'</button>');
- get('#rail').innerHTML=entry('view-left','listTree','Estrutura da avaliação',0,'aria-pressed="'+(view.left&&!view.focus)+'"')+'<hr>'+
-  entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('sim-area','listTree','Central de simulados (várias turmas)')+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
+ get('#rail').innerHTML=entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('sim-area','listTree','Central de simulados (várias turmas)')+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
   entry('document','gear','Configurações da avaliação',0,'class="rail-end"');
 }
 // Situação da questão: pendência, pronta (com gabarito) ou sem a resposta esperada escrita.
