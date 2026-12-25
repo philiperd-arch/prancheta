@@ -3,8 +3,9 @@ import {S,act,api,catalog,change,dateBR,esc,icon,opt,paint,say,when} from './sim
 import {paintPreviews} from './sim-matrix.js';
 import {examName,indexData,linkProblem} from '../linking.js';
 import {SHOW} from '../features.js';
-import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,contentProblems,fromEditorQuestion,levelName,readContent,setAnswer,shortText} from '../question-text.js';
-import {MATCHING_MODEL,cleanContent,createQuestionEditor,paintPreview} from '../question-editor.js';
+import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,contentProblems,fromEditorQuestion,changeType,levelName,setAnswer,shortText,trimOptions} from '../question-text.js';
+import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
+import {createStudio} from '../question-studio.js';
 import {store} from './core.js';
 
 let editor=null;
@@ -23,22 +24,23 @@ function editHtml(d){
  return shell((d.id?'Editar ':'')+esc(d.code)+' <small>'+esc(name)+'</small>',
   (links.length?'<p class="sa-alert">'+icon('diagram')+'<span>A mudança vale para '+(links.length>1?'todas as avaliações em aberto que usam esta questão: ':'')+esc(links.join(', '))+'.'+(d.status==='approved'?' Como ela já estava aprovada, volta para revisão.':'')+'</span></p>':d.id?'':'<p class="hint">A questão entra no banco compartilhado já aprovada'+(d.requestId?' e é atribuída a esta solicitação':'')+'.</p>')+
   '<div class="sa-fields wide q"><label>Tipo<select data-qm="type">'+Object.entries(KINDS).map(([k,n])=>opt(k,n,c.type)).join('')+'</select></label><label>Conteúdo<input data-qm="topic" maxlength="120" value="'+esc(c.topic||'')+'"></label>'+(SHOW.level?'<label>Dificuldade<select data-qm="difficulty">'+DIFFICULTY.map((n,i)=>opt(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'<label>Gabarito<select data-qm="answer" id="sa-answer"></select></label><label>Pontos<input data-qm="points" type="number" min="0" max="100" step="0.01" value="'+esc(c.points??'')+'" placeholder="auto"></label></div>'+
-  '<div class="sa-edit"><div id="sa-editor"></div><div class="sa-paper" id="sa-live"></div></div>',
+  '<div class="sa-edit" id="sa-editor"></div>',
   act('close-drawer',null,'Cancelar')+act('save-question','save',d.id?'Salvar questão':d.requestId?'Criar e atribuir':'Guardar no banco','class="primary"'));
 }
 function answers(){const s=document.querySelector('#sa-answer'),c=S.drawer.content;if(!s)return;s.closest('label').hidden=c.type==='essay';s.innerHTML=opt('','—',answerOf(c)??'')+(c.options||[]).map((_,i)=>opt(i,c.type==='true_false'?['Verdadeiro','Falso'][i]:LETTERS[i],answerOf(c)??'')).join('');}
 function mountEditor(root){
- const d=S.drawer,live=()=>{const box=root.querySelector('#sa-live');if(box)paintPreview(box,d.content,{zoom:72,answer:true});};
- editor=createQuestionEditor(root.querySelector('#sa-editor'),{onError:drawerNote,onChange(c){d.content=c;d.dirty=true;answers();live();}});
- editor.set(d.content);answers();live();
+ const d=S.drawer;
+ editor=createStudio({onError:drawerNote,onChange(c){if(S.drawer!==d)return;d.content=c;d.dirty=true;answers();}});
+ editor.mount(root.querySelector('#sa-editor'));editor.set(d.content);answers();
 }
 export function drawerInput(t){
- const k=t.dataset.qm,c=editor?.content;if(!k||!c)return;
- if(k==='answer')editor.update(setAnswer(c,t.value===''?-1:Number(t.value)));
- else if(k==='type')editor.update(readContent({...c,type:t.value,options:t.value==='true_false'||c.type==='true_false'?[]:c.options},t.value==='matching'&&!c.text.trim()?MATCHING_MODEL:c.text));
- else editor.update({...c,[k]:k==='points'?(t.value===''?null:Math.max(0,Number(t.value)||0)):k==='difficulty'?Number(t.value):t.value.trim()});
+ const k=t.dataset.qm;if(!k||!editor)return;
+ if(k==='answer')editor.update(c=>setAnswer(c,t.value===''?-1:Number(t.value)));
+ else if(k==='type')editor.update(c=>changeType(c,t.value,MATCHING_MODEL));
+ else editor.update(c=>({...c,[k]:k==='points'?(t.value===''?null:Math.max(0,Number(t.value)||0)):k==='difficulty'?Number(t.value):t.value.trim()}));
 }
 export async function saveQuestion(){
+ if(editor&&trimOptions(editor.content)!==editor.content)editor.update(trimOptions);
  const d=S.drawer,miss=contentProblems(d.content);
  if(miss.length&&(!d.id||['sent','approved'].includes(d.status)))return drawerNote(miss.join(' '));
  const content=cleanContent(d.content);let made='';
@@ -110,6 +112,7 @@ export function useOwn(id){
 async function done(job,id){if(await job){S.drawer=null;if(id&&S.sel)S.sel.questionId=id;paint.all();}else drawerNote(S.lastError?.message||'Não foi possível atribuir.');}
 
 export function paintDrawer(root){
+ if(S.drawer?.kind==='edit')editor?.flush();
  const d=S.drawer;root.hidden=!d;if(!d){root.innerHTML='';editor=null;return;}
  const top=root.querySelector('.sa-drawer-body')?.scrollTop||0;
  root.innerHTML={edit:editHtml,view:viewHtml,compare:compareHtml,pick:pickHtml}[d.kind](d);

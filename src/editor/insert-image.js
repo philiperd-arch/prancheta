@@ -1,7 +1,9 @@
 // Editor ampliado: blocos do enunciado e entrada de imagens (arquivo, colar ou arrastar).
 import {app,doc,item,pages,store,ui} from './core.js';
-import {block} from '../models.js';
+import {block,id} from '../models.js';
+import {shrinkImage} from '../shrink-image.js';
 import {readImage} from '../image-import.js';
+import {EMBED} from '../embed.js';
 import {paintStatus} from './account.js';
 import {render} from './sheet.js';
 import {commitInline,finishInline} from './inline-edit.js';
@@ -23,13 +25,15 @@ export function formatBar(){
 }
 export const statementDefaults={text:'',table:'Grandeza | Valor\nTensão | 220 V',math:'P = V \\cdot I'};
 // ---- Imagens: arquivo, colar (Ctrl+V) ou arrastar ----
+// Com uma questão só, ela vai para o servidor: a imagem entra reduzida (e sem SVG).
+const importImage=async f=>EMBED?{id:id(),name:f.name,...await shrinkImage(f)}:readImage(f);
 export async function insertImages(files,at,optionId=null){
  const documentId=doc().id,questionId=ui.selected;
  const images=files.filter(f=>/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)||/\.(png|jpe?g|webp|svg)$/i.test(f.name||''));
  const showStatus=message=>{if(message){ui.notice=message;paintStatus();}};
  if(!images.length){showStatus('Use imagens PNG, JPG, WEBP ou SVG.');return;}
  showStatus('Carregando '+(images.length===1?'a imagem':'as imagens')+'…');
- const results=await Promise.allSettled(images.map(f=>readImage(f.name?f:new File([f],'imagem-colada.png',{type:f.type}))));
+ const results=await Promise.allSettled(images.map(f=>importImage(f.name?f:new File([f],'imagem-colada.png',{type:f.type}))));
  const assets=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
  const exists=state=>state.docs.find(d=>d.id===documentId)?.items.find(q=>q.id===questionId);
  if(!exists(store.data))return;

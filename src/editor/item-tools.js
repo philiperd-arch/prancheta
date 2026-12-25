@@ -18,6 +18,7 @@ import {deleteOption} from './options.js';
 import {openContextMenu} from './context-menu.js';
 import {itemLabel,replaceHeaderImage} from './reorder.js';
 import {openProp} from './inspector.js';
+import {EMBED} from '../embed.js';
 
 const tool=(name,ic,title,extra='',text='')=>'<button type="button" data-tool="'+name+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" '+extra+'>'+(ic?icon(ic):'')+(text?'<span>'+text+'</span>':'')+'</button>';
 // Os mesmos comandos da faixa (rb-…), com o mesmo efeito.
@@ -32,8 +33,9 @@ function questionTools(it){
  if(at>=0){
   const name=it.type==='true_false'?['V','F'][at]:letters(at),right=it.answer.correctOptionIds.includes(optionId),free=it.type!=='true_false';
   html='<span class="it-group" role="group" aria-label="Alternativa '+name+'"><b>'+name+'</b>'+rb('rb-q-key','check',right?'Resposta correta (clique para desmarcar)':'Marcar como resposta correta','data-option="'+esc(optionId)+'" aria-pressed="'+right+'"')+
-   (free?tool('opt-up','arrowUp','Subir a alternativa',off(at>0))+tool('opt-down','arrowDown','Descer a alternativa',off(at<it.options.length-1))+tool('opt-add','plus','Nova alternativa abaixo',off(it.options.length<8))+tool('opt-delete','close','Excluir a alternativa '+name,off(it.options.length>2)):'')+'</span>'+sep;
+   (free?tool('opt-up','arrowUp','Subir a alternativa',off(at>0))+tool('opt-down','arrowDown','Descer a alternativa',off(at<it.options.length-1))+tool('opt-add','plus','Nova alternativa abaixo',off(it.options.length<8))+tool('opt-delete','close','Excluir a alternativa '+name,off(it.options.length>2)):'')+'</span>'+(EMBED?'':sep);
  }
+ if(EMBED)return html;
  return html+'<button type="button" data-tool="grip" class="it-grip" draggable="true" data-item="'+esc(it.id)+'" tabindex="-1" title="Arraste para mudar de lugar" aria-label="Arraste para mudar de lugar">'+icon('grip')+'</button>'+
   (canInline(it)?ui.inline?tool('done','check','Concluir a edição (Esc)','class="it-main"'):tool('edit','pencil','Editar o texto (Enter)'):'')+
   (fixed?'':tool('copy','copy','Duplicar (Ctrl+D)'))+tool('up','arrowUp','Subir (Alt+↑)',off(i>0))+tool('down','arrowDown','Descer (Alt+↓)',off(i<items.length-1))+
@@ -68,7 +70,7 @@ export function paintItemTools(){
  const on=!ui.preview&&['page','questions'].includes(mode()),it=on?(ui.inline?inlineItem():item()):null,header=on&&!it&&headerSelected;
  set(bar,it?questionTools(it):header?headerTools(doc()):'');
  set(blocks,blockTools(it));
- here.hidden=!it;
+ here.hidden=EMBED||!it;
  const key=it?.id||(header?'header':null);
  if(key!==shownFor){shownFor=key;away(false);}
  bar.setAttribute('aria-label',it?'Ferramentas: '+itemLabel(it.id):'Ferramentas do cabeçalho');

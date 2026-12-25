@@ -2,10 +2,9 @@
 import {freshItem} from '../models.js';
 import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
-import {esc} from '../render.js';
+import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
 import {INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,inviteStatus,itemLabel as reqItemLabel,newToken,previousVersion,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
-import {safeImage} from '../util.js';
 import {showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
@@ -94,7 +93,7 @@ show('Pedidos de questões',reqTabs()+'<div class="requests">'+
  dialog.dataset.view='requests';
 }
 let reqPeopleOpen=false;
-const itemLabelFor=it=>reqItemLabel(it);
+const itemLabelFor=it=>reqItemLabel(it,{points:true});
 // Resumo da revisão: "3 importadas · 1 correção pedida".
 function reviewSummary(r){
  const n={};for(const v of Object.values(r.review||{}))n[v.status]=(n[v.status]||0)+1;
@@ -235,11 +234,10 @@ export function paintReview(){
  const keep=dialog.querySelector('.req-review')?.scrollTop||0;
  const checked=new Set([...dialog.querySelectorAll('.rq-pick:checked')].map(c=>c.value));
  const {questions,assets}=submissionToEditor({...toInvitee(r),inviteName:inv.name},withEdits(r));
- const pic=(list,id)=>{const a=list.find(x=>x.id===id);return a?'<img class="req-pic" src="'+esc(safeImage(a.url))+'" alt="">':'';};
- const blocks=(list,pics)=>list.map(b=>b.type==='image'?pic(pics,b.assetId):'<span>'+b.content+'</span>').join('');
+ const blocks=(list,pics)=>list.map(b=>renderBlock(b,{assets:pics,diagrams:[]})).join('');
  const body=(q,pics)=>'<div class="paste-stmt">'+blocks(q.statement,pics)+'</div>'+
   (q.options.length?'<ol class="paste-opts">'+q.options.map((o,k)=>'<li class="'+(q.answer.correctOptionIds.includes(o.id)?'is-right':'')+'"><span class="letter">'+'ABCDEFGH'[k]+'</span><span>'+blocks(o.content,pics)+'</span></li>').join('')+'</ol>':'')+
-  (q.answer.explanation?'<p class="hint">Resposta esperada: '+esc(q.answer.explanation)+'</p>':'');
+  (q.answer.explanation?'<p class="hint">'+(q.type==='essay'?'Resposta esperada: ':'Resolução: ')+rich(q.answer.explanation)+'</p>':'');
  const card=(q,i)=>{
   const key=q.requestInfo.key,st=reviewOf(r,key),info=r.review[key]||{},inDoc=importedInDoc(r.id,key);
   const prev=previousVersion(r,key);
@@ -266,7 +264,7 @@ export function paintReview(){
  const groups=(r.items||[]).map(it=>{
   const qs=questions.filter(q=>q.requestInfo.itemId===it.id);
   const open=qs.filter(q=>['pending','resubmitted'].includes(reviewOf(r,q.requestInfo.key))).length;
-  return qs.length?'<div class="req-item-title"><h3>'+esc(reqItemLabel(it))+'</h3>'+(open>1?button('rq-approve-item','check','Aprovar todas desta disciplina','class="mini" data-item="'+esc(it.id)+'"'):'')+'</div>'+qs.map(card).join(''):'';
+  return qs.length?'<div class="req-item-title"><h3>'+esc(itemLabelFor(it))+'</h3>'+(open>1?button('rq-approve-item','check','Aprovar todas desta disciplina','class="mini" data-item="'+esc(it.id)+'"'):'')+'</div>'+qs.map(card).join(''):'';
  }).join('');
  const fixing=sentQuestions(r).filter(x=>reviewOf(r,x.key)==='correction').length;
  const importable=sentQuestions(r).filter(x=>canImport(r,x.key)).length;

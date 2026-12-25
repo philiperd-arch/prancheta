@@ -45,6 +45,7 @@ import {initMultiSelect} from './editor/multi-select.js';
 import {initTableView} from './editor/table-view.js';
 import {initPageThumbs} from './editor/page-thumbs.js';
 import {snapshotLocal} from './editor/history.js';
+import {EMBED} from './embed.js';
 
 onStore.status=paintStatus;
 onStore.change=()=>{snapshotLocal();if(client?.user&&!ui.inline)ui.sync?.schedule();};
@@ -68,19 +69,21 @@ if(client)ui.sync=createSync({
  onAuthLost:()=>{ui.cloudState='signed-out';paintAccount();paintGate();},
  onMeta:()=>paintStatus()
 });
+// O que só serve para a prova inteira fica desligado quando o editor abre com uma questão só (questao.html).
+const whole=init=>{if(!EMBED)init();};
 // A ordem importa: a mesma tecla ou clique pode interessar a mais de uma parte, e a primeira ligada responde antes.
 initAccount();
-initOutline();
-initMultiSelect();
-initTableView();
-initPageThumbs();
+whole(initOutline);
+whole(initMultiSelect);
+whole(initTableView);
+whole(initPageThumbs);
 initItemTools();
 initRichField();
 initInspector();
 initSheet();
 initActions();
-initDocumentTools();
-initMarginMenu();
+whole(initDocumentTools);
+whole(initMarginMenu);
 initInsertImage();
 initInlineEdit();
 initImageTools();
@@ -88,23 +91,23 @@ initMathInline();
 initMathVisualEditor();
 initFormulaPanel();
 initShortcuts();
-initClipboard();
-initBank();
+whole(initClipboard);
+whole(initBank);
 initOptions();
 initBlockDrag();
 initContextMenu();
-initCheckFind();
-initRequestsDialog();
-initExamPlan();
-initPasteDialog();
-initComments();
+whole(initCheckFind);
+whole(initRequestsDialog);
+whole(initExamPlan);
+whole(initPasteDialog);
+whole(initComments);
 initRibbon();
 initFormatBar();
 initAnswerTip();
-initDocumentList();
-initReorder();
+whole(initDocumentList);
+whole(initReorder);
 initView();
-initCommands();
+whole(initCommands);
 render();
 store.persist().catch(()=>{});
 if(client){
@@ -121,5 +124,5 @@ if(client){
 }
 // Link direto para a área de simulados com várias turmas.
 const openSim=()=>{if(location.hash==='#matriz')import('./editor/sim-area.js').then(m=>m.openArea());};
-if(!client||client.user)openSim();
+if(!EMBED&&(!client||client.user))openSim();
 addEventListener('prancheta-login',openSim);

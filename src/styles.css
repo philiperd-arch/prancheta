@@ -1039,8 +1039,9 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .invite-mail a.button svg{width:16px;height:16px}
 .req-ok{margin:0;padding:8px 12px;border-radius:6px;background:#e6f4ea;color:#1c6b3b;font-weight:600;font-size:13.5px}
 .req-review{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
-.req-pic{display:block;max-width:260px;max-height:160px;margin:4px 0;border:1px solid #d6e0e8;border-radius:4px}
-.paste-opts .req-pic{max-width:140px;max-height:80px}
+.rq-card .paste-stmt{--sheet-gap:0;max-width:640px}
+.rq-card .paste-stmt table{white-space:normal;margin:4px 0}
+.rq-card .paste-opts .image-block{width:220px;margin:0}
 .req-bank{display:flex;align-items:center;gap:6px;font-size:13px}
 
 /* Revisão por questão */

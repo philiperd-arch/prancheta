@@ -1,0 +1,37 @@
+/* Editor com uma questão só (questao.html, dentro do quadro da tela de contribuir) */
+.embed #app{visibility:hidden}
+.embed.ready #app{visibility:visible}
+.embed :is(.app-bar,.rail,.sidebar,.document-bar,.status-nav,.panel-tab,.issue-mark,.panel-resizer[data-side=left],.paper-header,.paper-footer,.edit-close){display:none!important}
+.embed .workspace,.embed .no-left .workspace{grid-template-columns:minmax(0,1fr) var(--right-w,270px);transition:none}
+.embed .no-right .workspace{grid-template-columns:minmax(0,1fr) 0}
+.embed .main{grid-column:1;grid-row:1;grid-template-rows:minmax(0,1fr) auto}
+.embed .inspector{grid-column:2;grid-row:1}
+.embed .canvas{padding:10px 12px 34px;background:#dfe6ec}
+.embed .status{min-height:0;padding:4px 10px}
+.embed .status:not(:has(#status>span:not(:empty))){display:none}
+.embed .sheet-wrap .sheet.continuous{min-height:0}
+.embed .continuous .paper-body>.sheet-item{margin-bottom:0}
+.embed #pages .rich[data-edit]:empty::before{content:attr(data-placeholder);color:#8a9cab;font-style:italic}
+.embed .ribbon{border-radius:0}
+.embed .rb-tabs{align-items:center}
+.embed .rb-quick{display:flex;gap:1px;margin-left:auto}
+.embed .rb-quick button{border:0;background:none;padding:4px 6px;min-width:0;height:28px;color:#475569}
+.embed .rb-quick button:hover:not(:disabled){background:#e9f1f7}
+.embed .rb-quick [data-action=view-right]{margin-left:6px;border:1px solid #cbd9e5;border-radius:5px;font-size:12.5px;font-weight:600;padding:3px 9px}
+.embed .rb-quick [aria-pressed=true]{background:#d5e5f8;color:#1d4f87}
+.embed .rb-quick svg{width:16px;height:16px}
+.embed .rb-tabs .rb-collapse{margin-left:4px}
+@media(max-width:670px){
+ .embed #app{height:100dvh}
+ .embed .workspace{display:grid;flex:1;height:auto;min-height:0}
+ .embed .main{height:auto}
+ .embed .canvas{padding:8px 6px 30px}
+ .embed #app:not(.no-right) .workspace{grid-template-columns:0 minmax(0,1fr)}
+}
+/* Celular: folha mais estreita, para o texto ficar num tamanho que dá para ler e editar */
+@media(max-width:560px){
+ .embed .rb-quick :is([data-action=zoom-fit],[data-action=view-right] span){display:none}
+ .embed .rb-tab{padding-inline:8px}
+ .embed .sheet-wrap{--w:115mm}
+ .embed .sheet-wrap .sheet{width:115mm;padding-inline:5mm}
+}

@@ -1,5 +1,5 @@
 // Formulários e botões: o que cada data-action faz.
-import {app,button,client,dialog,doc,get,item,pages,store,ui} from './core.js';
+import {app,button,client,dialog,doc,get,item,nobody,pages,store,ui} from './core.js';
 import {block,blockTypes,id,option,question,types} from '../models.js';
 import {documentTypes} from '../header.js';
 import {esc} from '../render.js';
@@ -37,6 +37,7 @@ import {copyCard} from './invite-view.js';
 import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
 import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
 import {openProp} from './inspector.js';
+import {EMBED} from '../embed.js';
 
 
 
@@ -391,8 +392,8 @@ export function initActions(){
   if(action==='pv-fit-width')setPreviewFit('width');
   if(action==='pv-fit-page')setPreviewFit('page');
   if(action==='pv-smaller'||action==='pv-larger')setPreviewFit(Math.min(220,Math.max(30,Math.round(previewZoom()*100/5)*5+(action==='pv-larger'?10:-10))));
-  if(action==='undo'){store.undo();ui.selected=null;render();}
-  if(action==='redo'){store.redo();ui.selected=null;render();}
+  if(action==='undo'){store.undo();ui.selected=nobody();render();}
+  if(action==='redo'){store.redo();ui.selected=nobody();render();}
   if(action==='margins'){mutate((_,s)=>{s.settings.margins=!s.settings.margins;});if(ui.marginMenuOpen)openMarginMenu();}
   if(action==='margin-menu'){if(ui.marginMenuOpen)closeMarginMenu();else openMarginMenu();}
   if(action==='set-margins'){
@@ -403,6 +404,7 @@ export function initActions(){
   }
   if(action==='custom-margins'){closeMarginMenu();show('Margens personalizadas',marginsForm());}
   if(['smaller','larger'].includes(action)&&mode()==='pages')setZoom(view.thumb+(action==='larger'?5:-5));
+  else if(EMBED&&['smaller','larger'].includes(action))setZoom(store.data.settings.zoom+(action==='larger'?10:-10));
   else if(['smaller','larger'].includes(action))mutate((_,s)=>{s.settings.zoom=Math.min(150,Math.max(35,s.settings.zoom+(action==='larger'?10:-10)));});
   if(action==='rename-doc'){
    const target=store.data.docs.find(d=>d.id===control.dataset.id);

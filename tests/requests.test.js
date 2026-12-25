@@ -20,7 +20,9 @@ test('pedidos: chave longa, link e e-mail com todos os pedidos',()=>{
  assert.doesNotMatch(m.body,/Prova 2/);
  assert.match(m.body,new RegExp(t));
  assert.ok(m.mailto.startsWith('mailto:maria%40x.br?subject='));
- assert.equal(itemLabel(request.items[0]),'2 questões (múltipla escolha) de Eletrônica – Técnico em Eletrotécnica, 1 pt cada');
+ assert.equal(itemLabel(request.items[0]),'2 questões (múltipla escolha) de Eletrônica – Técnico em Eletrotécnica');
+ assert.match(itemLabel(request.items[0],{points:true}),/, 1 pt cada$/);// só para quem organiza
+ assert.doesNotMatch(m.body+JSON.stringify(inviteData({name:'M'},[request])),/pt cada/);
 });
 
 test('pedidos: confere quantidade, gabarito e tipo antes de enviar',()=>{
@@ -106,4 +108,22 @@ test('convite em cartão: dados, prazo, link e textos escapados',()=>{
  assert.doesNotMatch(a,/<style|<script|undefined|<svg/);
  const b=h([r,{...r,due:'2027-05-20'}]);assert.match(b,/2 avaliações/);assert.match(b,/4 questões<\/span>/);assert.match(b,/de <b>15\/05\/2027<\/b> a <b>20\/05\/2027/);
  assert.doesNotMatch(h([{...r,due:null}]),/Prazo/);
+});
+
+test('pedidos: a questão escrita na folha vai no envio e volta igual, com a imagem no lugar',async()=>{
+ const {sentFromContent,sentToContent,imageRefs,submissionToEditor,editedQuestion,sentQuestionText}=await import('../src/requests.js');
+ const {readContent,blankContent}=await import('../src/question-text.js');
+ const url='data:image/png;base64,iVBORw0KGgo=';
+ const c={...readContent(blankContent(),'Antes\n![motor]\nDepois\n| A | B |\n| 1 | 2 |\n\nA) um\nB) dois *'),images:{motor:{url,width:4,height:2}}};
+ const p=sentFromContent(c,()=>'r1');
+ assert.equal(p.statement,'Antes\nDepois\n| A | B |\n| 1 | 2 |');assert.deepEqual(p.images,['r1']);assert.deepEqual(imageRefs(p),['r1']);
+ assert.deepEqual(p.options.map(o=>[o.text,o.correct]),[['um',false],['dois',true]]);
+ const pics={r1:{url,width:4,height:2,name:'motor'}};
+ assert.equal(sentToContent(p,pics).statement,c.statement);
+ const {questions,assets}=submissionToEditor({id:'r',items:[{id:'a',points:2}]},{images:pics,items:[{itemId:'a',questions:[{...p,id:'q1'},{...p,id:'q2'}]}]});
+ assert.deepEqual(questions[0].statement.map(b=>b.type),['text','image','text','table']);assert.equal(assets.length,1);assert.equal(questions[1].statement[1].assetId,assets[0].id);assert.equal(questions[0].points,2);
+ // Edição em texto feita pelo organizador: a tabela continua tabela e a imagem não se perde.
+ const ed=editedQuestion(p,sentQuestionText(p).replace('Antes','Antes disso'));
+ const e2=submissionToEditor({id:'r',items:[{id:'a'}]},{images:pics,items:[{itemId:'a',questions:[ed]}]}).questions[0];
+ assert.deepEqual(e2.statement.map(b=>b.type).sort(),['image','table','text']);assert.match(e2.statement[0].content,/Antes disso/);
 });

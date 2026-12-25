@@ -4,6 +4,7 @@ import {openWorkspace} from '../state.js';
 import {icon} from '../icons.js';
 import cloudConfig from '../cloud-config.js';
 import {createClient} from '../cloud.js';
+import {EMBED} from '../embed.js';
 
 export const app=document.querySelector('#app');
 export const button=(action,symbol,text,attrs='')=>'<button type="button" data-action="'+action+'" '+attrs+'>'+icon(symbol)+'<span>'+text+'</span></button>';
@@ -12,7 +13,7 @@ export const get=s=>app.querySelector(s);
 export const dialog=get('#dialog');
 export const pages=get('#pages');
 // ---- Sincronização online (Supabase) ----
-export const client=cloudConfig.url&&cloudConfig.key?createClient(cloudConfig):null;
+export const client=!EMBED&&cloudConfig.url&&cloudConfig.key?createClient(cloudConfig):null;
 // Estado da tela que mais de uma parte altera. Quem muda escreve ui.nome=…; as outras partes veem na hora.
 export const ui={
  saveStatus:'Carregando…',
@@ -43,6 +44,7 @@ export const ui={
  catTab:'teachers',
  centralSel:null,
  sendQueue:null,
+ pasted:null,// questao.html: recebe o texto colado que parece uma ou mais questões inteiras
 };
 // O main.js diz aqui o que fazer quando os dados são salvos ou mudam.
 export const onStore={status:null,change:null};
@@ -52,3 +54,5 @@ export const store=await openWorkspace(status=>{ui.saveStatus=status;onStore.sta
 });
 export const doc=()=>store.data.docs.find(d=>d.id===store.data.active);
 export const item=()=>doc().items.find(q=>q.id===ui.selected);
+// Quem fica selecionado quando se tira a seleção: ninguém ou, com uma questão só, ela mesma.
+export const nobody=()=>EMBED?doc().items[0]?.id||null:null;

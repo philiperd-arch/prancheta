@@ -12,12 +12,13 @@ import {icon} from '../icons.js';
 import {dateBR} from '../requests.js';
 import {MODALITIES,QUESTION_STATUS,SHIFTS,buildMatrix,coverage,examName,indexData,linkProblem,overdue,percent,questionCode,shortExam} from '../linking.js';
 import {SHOW} from '../features.js';
-import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,contentProblems,levelName,readContent,setAnswer,shortText} from '../question-text.js';
-import {MATCHING_MODEL,cleanContent,createQuestionEditor,paintPreview} from '../question-editor.js';
+import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,changeType,contentProblems,levelName,readContent,setAnswer,shortText,trimOptions} from '../question-text.js';
+import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
+import {createStudio} from '../question-studio.js';
 
-let token='',app=null,data=null,simId='',view='edit',side='link',currentId='',editor=null,notice={text:'',kind:''},bank=null,bankPick='',bankFilter={q:'',topic:'',level:'',type:'',use:''},target='',hasOldRequests=false,closedGroups=new Set();
+let token='',app=null,data=null,simId='',view='edit',side='link',currentId='',studio=null,studioFor='',notice={text:'',kind:''},bank=null,bankPick='',bankFilter={q:'',topic:'',level:'',type:'',use:''},target='',hasOldRequests=false,closedGroups=new Set();
 const work=new Map();// questões abertas: id → {id,disciplineId,content,version,status,note,dirty,saving,conflict}
-let prefs={left:50,right:360,zoom:null,...(()=>{try{return JSON.parse(localStorage.getItem('prancheta.colaborador')||'{}');}catch{return {};}})()};
+let prefs={right:340,...(()=>{try{return JSON.parse(localStorage.getItem('prancheta.colaborador')||'{}');}catch{return {};}})()};
 const keepPrefs=()=>{try{localStorage.setItem('prancheta.colaborador',JSON.stringify(prefs));}catch{}};
 const call=(name,args={})=>publicRpc(cloudConfig,name,{p_token:token,...args});
 const get=s=>app.querySelector(s);
@@ -110,6 +111,7 @@ function say(text,kind=''){notice={text,kind};const n=get('#co-notice');if(n){n.
 const NAV=[['edit','logo','Gestão de Questões'],['requests','quote','Minhas Solicitações'],['questions','book','Minhas Questões'],...(SHOW.teacherBank?[['bank','library','Banco de Questões']]:[]),['help','info','Orientações']];
 const TITLES={edit:['Gestão de Questões (Colaborador)',SHOW.teacherBank?'Elabore, reutilize e atribua questões às suas turmas.':'Escreva as questões e atribua às suas turmas.'],requests:['Minhas Solicitações','O que foi pedido a você, por disciplina e turma.'],questions:['Minhas Questões','Todas as suas questões deste simulado.'],bank:['Banco de Questões','Questões liberadas e as que você já fez, para usar de novo.'],help:['Orientações','Como escrever e vincular as questões.']};
 function render(){
+ studio?.park();
  if(!data.simulados.length){app.innerHTML='<main class="co-empty"><h1>Olá, '+esc(data.name)+'!</h1><p>Não há solicitações em aberto para você agora.</p></main>';return;}
  const [title,sub]=TITLES[view];
  app.className='co-app';
@@ -130,7 +132,7 @@ function paintProgress(){
 const meter=(value,text=percent(value))=>'<div class="co-meter"><i><b style="width:'+Math.min(100,value)+'%"></b></i><span>'+text+'</span></div>';
 const chip=s=>'<span class="st '+s+'">'+icon({draft:'pencil',sent:'history',changes:'undo',approved:'circleCheck',pending:'close',conflict:'warning'}[s])+(s==='pending'?'Pendente':s==='conflict'?'Incompatível':QUESTION_STATUS[s])+'</span>';
 
-// ---------- Editor em três painéis ----------
+// ---------- Questão e turmas ----------
 function editView(){
  ensureCurrent();
  const w=current(),list=mine(),at=list.findIndex(q=>q.id===w.id),q=list[at],lock=locked(w),c=w.content,own=[...new Map(requestsHere().map(r=>[r.disciplineId,r.discipline]))];
@@ -138,34 +140,35 @@ function editView(){
  return '<section class="co-head"><div class="co-row"><b class="co-code">'+esc(q?.code||'Nova')+'</b><h2>Questão '+(at+1)+' de '+list.length+'</h2>'+chip(w.status)+'<span class="grow"></span>'+
   act('prev','chevronLeft','Anterior',at<=0?'disabled':'')+act('next','chevronRight','Próxima',at>=list.length-1?'disabled':'')+act('new','plus','Nova questão','class="primary"')+(SHOW.teacherDuplicate?act('duplicate','copy','Duplicar','title="Criar outra questão a partir desta, para modificar"'+(w.version?'':' disabled')):'')+act('delete','trash','','class="danger" title="Excluir esta questão" aria-label="Excluir esta questão"'+dis)+'</div>'+
   '<div class="co-row"><span class="lbl">Tipo:</span><div class="co-kinds" role="radiogroup" aria-label="Tipo da questão">'+Object.entries(KINDS).map(([k,n])=>'<button type="button" role="radio" data-act="kind" data-kind="'+k+'" aria-checked="'+(c.type===k)+'"'+dis+'>'+n+'</button>').join('')+'</div></div>'+
-  '<div class="co-row meta"><label>Disciplina<select data-meta="discipline"'+dis+'>'+own.map(([id,n])=>option(id,n,w.disciplineId)).join('')+'</select></label><label class="wide">Conteúdo<input data-meta="topic" maxlength="120" value="'+esc(c.topic||'')+'" placeholder="Ex.: Malha fechada"'+dis+'></label>'+(SHOW.level?'<label>Dificuldade<select data-meta="difficulty"'+dis+'>'+DIFFICULTY.map((n,i)=>option(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+(SHOW.teacherPoints?'<label class="num">Pontuação<input data-meta="points" type="number" min="0" max="100" step="0.01" value="'+esc(c.points??'')+'" placeholder="auto"'+dis+'></label>':'')+'</div></section>'+
+  '<div class="co-row meta"><label>Disciplina<select data-meta="discipline"'+dis+'>'+own.map(([id,n])=>option(id,n,w.disciplineId)).join('')+'</select></label><label class="wide">Conteúdo<input data-meta="topic" maxlength="120" value="'+esc(c.topic||'')+'" placeholder="Ex.: Malha fechada"'+dis+'></label>'+(SHOW.level?'<label>Dificuldade<select data-meta="difficulty"'+dis+'>'+DIFFICULTY.map((n,i)=>option(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'</div></section>'+
   (w.status==='changes'&&w.note?'<p class="co-note">'+icon('warning')+'<span><b>Ajuste pedido:</b> '+esc(w.note)+'</span></p>':'')+
   (lock?'<p class="co-note calm">'+icon('info')+'<span>'+(w.status==='sent'?'Questão enviada: o organizador está revisando.':'Questão aprovada.')+' Para mudar o texto, reabra; ela precisará de nova revisão.</span>'+act('reopen','pencil','Reabrir para editar')+'</p>':'')+
   '<p class="co-note" id="co-conflict" hidden></p>'+
-  '<div class="co-panes" style="--left:'+prefs.left+';--right:'+prefs.right+'px"><section class="co-pane" id="co-editor" aria-label="Editor de texto"></section><div class="co-split" data-split="left" role="separator" aria-orientation="vertical" aria-label="Largura do editor" tabindex="0"></div>'+
-  '<section class="co-pane co-preview" aria-label="Prévia da questão"><div class="co-preview-head"><h3>'+icon('eye')+' Prévia da questão</h3><span class="live">Atualizada em tempo real</span><span class="zoom">'+act('zoom-out','minus','','aria-label="Diminuir a prévia"')+'<button type="button" data-act="zoom-fit" title="Ajustar à largura do painel"><output id="co-zoom"></output></button>'+act('zoom-in','plus','','aria-label="Aumentar a prévia"')+'</span></div><div class="co-paper" id="co-paper"></div></section>'+
+  '<div class="co-panes" style="--right:'+prefs.right+'px"><section class="co-pane" id="co-editor" aria-label="Questão"></section>'+
   '<div class="co-split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Largura do painel de turmas" tabindex="0"></div><aside class="co-pane co-side" id="co-side" aria-label="Vinculação às turmas"></aside></div>'+
-  '<footer class="co-foot"><label class="co-answer">'+icon('circleCheck')+'Gabarito:<select data-meta="answer" id="co-answer"'+dis+'></select></label>'+(SHOW.teacherShuffle?'<label class="co-switch"><input type="checkbox" data-meta="shuffle"'+(c.shuffle!==false?' checked':'')+dis+'> Embaralhar alternativas na prova</label>':'')+'<span id="co-save" class="co-save" role="status"></span><span class="grow"></span>'+act('save','save','Salvar rascunho',dis)+act('finish','check','Finalizar e vincular','class="primary big"'+dis)+'</footer>';
+  '<footer class="co-foot"><button type="button" data-act="expected" id="co-expected"'+dis+'>'+icon('circleCheck')+'<span>Resposta esperada</span></button><label class="co-answer">'+icon('circleCheck')+'Gabarito:<select data-meta="answer" id="co-answer"'+dis+'></select></label>'+(SHOW.teacherShuffle?'<label class="co-switch"><input type="checkbox" data-meta="shuffle"'+(c.shuffle!==false?' checked':'')+dis+'> Embaralhar alternativas na prova</label>':'')+'<span id="co-save" class="co-save" role="status"></span><span class="grow"></span>'+act('save','save','Salvar rascunho',dis)+act('finish','check','Finalizar e vincular','class="primary big"'+dis)+'</footer>';
 }
-let previewTimer=0,shownZoom=100;// prefs.zoom vazio = ajustar à largura do painel
+// A folha de edição é uma só e passa de uma questão para a outra; a tela em volta é que é redesenhada.
 function mountEditor(){
  const w=current();
- editor=createQuestionEditor(get('#co-editor'),{onError:m=>say(m,'error'),
-  onChange(c){w.content=c;touch(w);paintAnswer();cancelAnimationFrame(previewTimer);previewTimer=requestAnimationFrame(drawPreview);},
+ studio??=createStudio({onError:m=>say(m,'error'),
+  onChange(c){const w=current();if(!w||locked(w))return;w.content=c;touch(w);paintAnswer();},
   onMany(texts){
-   if(!confirm('O texto tem '+texts.length+' questões. Criar uma questão para cada uma?')){editor.update(readContent(w.content,texts.join('\n\n')));return;}
+   const w=current();
+   if(!confirm('O texto tem '+texts.length+' questões. Criar uma questão para cada uma?'))return false;
    const [first,...rest]=texts;
    w.content=readContent(w.content,first);touch(w);
    for(const t of rest)touch(newQuestion(w.disciplineId,readContent(blankContent({type:/^\s*\(?b\s*[).]/im.test(t)?'multiple_choice':'essay'}),t)));
    currentId=w.id;render();say(texts.length+' questões criadas. Use Anterior e Próxima para conferir cada uma.','ok');
   }});
- editor.set(w.content,{lock:locked(w)});
- paintAnswer();drawPreview();paintSide();paintSave();
+ studio.mount(get('#co-editor'));
+ studio.set(w.content,{lock:locked(w),number:Math.max(1,mine().findIndex(q=>q.id===w.id)+1),same:studioFor===w.id});
+ studioFor=w.id;
+ paintAnswer();paintSide();paintSave();
 }
-function drawPreview(){const w=current(),box=get('#co-paper');if(!w||!box)return;const top=box.scrollTop;shownZoom=paintPreview(box,w.content,{number:Math.max(1,mine().findIndex(q=>q.id===w.id)+1),zoom:prefs.zoom||100,fit:!prefs.zoom,answer:true});get('#co-zoom').textContent=shownZoom+'%';box.scrollTop=top;}
 function paintAnswer(){
  const s=get('#co-answer'),c=current()?.content;if(!s||!c)return;
- s.closest('.co-answer').hidden=c.type==='essay';
+ s.closest('.co-answer').hidden=c.type==='essay';get('#co-expected').hidden=c.type!=='essay';
  s.innerHTML=option('','—',answerOf(c)??'')+(c.options||[]).map((_,i)=>option(i,c.type==='true_false'?['Verdadeiro','Falso'][i]:LETTERS[i],answerOf(c)??'')).join('');
 }
 function paintSave(){
@@ -253,12 +256,13 @@ function questionsView(){
   return '<tr><td><b>'+esc(q.code||'Nova')+'</b> '+esc(shortText(work.get(q.id)?.content||q.content,90)||'(em branco)')+(from?'<small>cópia de '+esc(from.code||'outra questão')+(q.hash&&q.hash===from.hash?' – ainda idêntica: segue as regras da original':'')+'</small>':'')+'</td><td>'+esc(q.discipline||requestsHere().find(r=>r.disciplineId===q.disciplineId)?.discipline||'')+'</td><td>'+chip(bad?'conflict':q.status)+'</td><td>'+(links.map(l=>esc(shortExam(m.ix.exams.get(l.examId)))).join(', ')||'—')+'</td><td class="co-actions">'+act('open','pencil','Abrir','data-id="'+q.id+'"')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
 }
 function helpView(){
- return '<section class="co-card co-help"><h2>Como escrever</h2><ul><li>Escreva ou cole a questão inteira: enunciado, alternativas <code>A)</code> <code>B)</code> <code>C)</code> e, se quiser, <code>Gabarito: B</code>. A prévia mostra como ela sai na prova.</li><li>Se colar várias questões numeradas numa questão em branco, a Prancheta cria uma para cada.</li><li><code>**negrito**</code>, <code>_itálico_</code>, <code>x^2^</code>, <code>H~2~O</code>. Equações em LaTeX: <code>$V = R \\cdot I$</code> no texto ou <code>$$P = V \\cdot I$$</code> sozinha na linha.</li><li>Imagens: cole com Ctrl+V, arraste para o texto ou use o botão. No texto aparece <code>![nome]</code>, que você pode mudar de lugar.</li><li>Tabela: linhas com <code>| coluna | coluna |</code>. Texto de apoio: linhas começando com <code>&gt;</code>.</li></ul><h2>Do rascunho à prova</h2><ol><li>Escreva a questão. Ela é salva sozinha.</li><li>No painel da direita, clique em <b>Atribuir</b> nas turmas em que ela será usada.</li><li>Clique em <b>Finalizar e vincular</b> para enviar à revisão. Se algo precisar mudar, ela volta para você com a observação do organizador.</li></ol>'+rulesHtml()+'</section>';
+ return '<section class="co-card co-help"><h2>Como escrever</h2><ul><li>Clique na folha e escreva: ela mostra a questão como sai na prova. Para marcar a resposta correta, clique na letra da alternativa.</li><li>Na aba <b>Formatação</b> estão negrito, subscrito, símbolos, alinhamento e equação. Na aba <b>Inserir</b>, imagem, tabela, equação centralizada e texto de apoio.</li><li>Equações: clique em <b>Equação</b> e monte com os botões. Para mudar uma equação, clique nela.</li><li>Imagens: cole com Ctrl+V, arraste para a folha ou use <b>Inserir → Imagem</b>. Clique na imagem para cortar, mudar o tamanho ou alinhar.</li><li>Questão pronta em outro lugar: cole na folha em branco. A Prancheta separa o enunciado, as alternativas <code>A)</code> <code>B)</code> <code>C)</code> e o <code>Gabarito: B</code>. Se colar várias questões numeradas, ela cria uma para cada.</li><li><b>Colar ou editar como texto</b> abre a mesma questão em texto simples, ao lado da folha.</li></ul><h2>Do rascunho à prova</h2><ol><li>Escreva a questão. Ela é salva sozinha.</li><li>No painel da direita, clique em <b>Atribuir</b> nas turmas em que ela será usada.</li><li>Clique em <b>Finalizar e vincular</b> para enviar à revisão. Se algo precisar mudar, ela volta para você com a observação do organizador.</li></ol>'+rulesHtml()+'</section>';
 }
 
 // ---------- Ações ----------
 const go=(v)=>{view=v;say('');render();};
 async function onAct(el){
+ studio?.flush();
  const a=el.dataset.act,w=current();
  if(a==='view'){if(el.dataset.view==='bank')bank=null;go(el.dataset.view);}
  else if(a==='old'){try{sessionStorage.setItem('prancheta.avulsos','1');}catch{}location.reload();}
@@ -268,16 +272,16 @@ async function onAct(el){
   const r=data.requests.find(x=>x.id===el.dataset.r);saveAll().catch(()=>{});
   const blank=mine().find(q=>!q.version&&!work.get(q.id)?.content.text.trim());
   if(blank){currentId=blank.id;if(r)current().disciplineId=r.disciplineId;}else newQuestion(r?.disciplineId);
-  target=r?.id||'';side='link';go('edit');editor.focus();
+  target=r?.id||'';side='link';go('edit');studio.focus();
  }
  else if(a==='open'){open(el.dataset.id);go('edit');}
  else if(a==='request-bank'){const r=data.requests.find(x=>x.id===el.dataset.r);target=r.id;bank=null;const open_=mine().find(q=>q.disciplineId===r.disciplineId);if(open_)open(open_.id);else newQuestion(r.disciplineId);side='bank';go('edit');}
  else if(a==='kind'){
-  const type=el.dataset.kind,c=w.content;if(c.type===type)return;
-  editor.update(readContent({...c,type,options:type==='true_false'||c.type==='true_false'?[]:c.options},type==='matching'&&!c.text.trim()?MATCHING_MODEL:c.text));
+  const type=el.dataset.kind;if(w.content.type===type)return;
+  studio.update(c=>changeType(c,type,MATCHING_MODEL));
   app.querySelectorAll('[data-act=kind]').forEach(b=>b.setAttribute('aria-checked',b.dataset.kind===type));
  }
- else if(a.startsWith('zoom-')){prefs.zoom=a==='zoom-fit'?null:Math.max(30,Math.min(200,Math.round(shownZoom/10)*10+(a==='zoom-in'?10:-10)));keepPrefs();drawPreview();}
+ else if(a==='expected')studio.showAnswer();
  else if(a==='save'){if(!w.content.text.trim())return say('A questão está em branco.','error');touch(w);clearTimeout(saveTimer);saveAll().then(()=>say('Rascunho salvo.','ok'),e=>say(e.message,'error'));}
  else if(a==='link'){const q=el.dataset.q,r=el.dataset.r;if(q===currentId&&!w.content.text.trim())return say('Escreva a questão antes de atribuir.','error');await change(()=>call('collab_link',{p_question:q,p_request:r}),'Questão atribuída.');if(view==='edit'&&side==='bank'){bank=null;paintSide();}}
  else if(a==='unlink')await change(()=>call('collab_unlink',{p_question:el.dataset.q,p_request:el.dataset.r}),'Questão desvinculada.');
@@ -290,6 +294,7 @@ async function onAct(el){
  }
  else if(a==='reopen'){if(w.status==='approved'&&!confirm('Reabrir uma questão aprovada?\n\nEla volta para “Em elaboração” e precisará ser enviada e aprovada de novo.'))return;await change(()=>call('collab_reopen',{p_question:w.id}),'Questão reaberta.');}
  else if(a==='finish'){
+  if(trimOptions(w.content)!==w.content)studio.update(trimOptions);
   const miss=contentProblems(w.content);if(miss.length)return say(miss.join(' '),'error');
   if(!data.links.some(l=>l.questionId===w.id)){side='link';paintSide();get('#co-side').classList.add('flash');setTimeout(()=>get('#co-side')?.classList.remove('flash'),1200);return say('Falta vincular: clique em Atribuir em pelo menos uma turma, no painel da direita.','error');}
   await change(()=>call('collab_send',{p_question:w.id}),'Questão enviada para revisão.');
@@ -299,29 +304,30 @@ async function onAct(el){
  else if(a==='bank-pick'){bankPick=bankPick===el.dataset.id?'':el.dataset.id;paintBank();}
 }
 function onChange(e){
+ studio?.flush();
  const t=e.target,w=current();
  if(t.dataset.act==='sim'){saveAll().catch(()=>{});simId=t.value;currentId='';bank=null;target='';render();return;}
  if(t.dataset.act==='bank-discipline'){bank={discipline:t.value,list:null};loadBank0(t.value);return;}
  if(t.dataset.bank&&t.dataset.bank!=='q'){bankFilter[t.dataset.bank]=t.value;paintBank();return;}
  const k=t.dataset.meta;if(!k||!w)return;
- if(k==='answer'){editor.update(setAnswer(w.content,t.value===''?-1:Number(t.value)));return;}
+ if(k==='answer'){studio.update(c=>setAnswer(c,t.value===''?-1:Number(t.value)));return;}
  if(k==='discipline'){
   if(data.links.some(l=>l.questionId===w.id)){say('Desvincule a questão das turmas antes de mudar a disciplina.','error');t.value=w.disciplineId;return;}
   w.disciplineId=t.value;bank=null;touch(w);paintSide();return;
  }
- const v=k==='shuffle'?t.checked:k==='points'?(t.value===''?null:Math.max(0,Number(t.value)||0)):k==='difficulty'?Number(t.value):t.value.trim();
- editor.update({...editor.content,[k]:v});
+ const v=k==='shuffle'?t.checked:k==='difficulty'?Number(t.value):t.value.trim();
+ studio.update(c=>({...c,[k]:v}));
 }
 const loadBank0=d=>{bank=null;loadBank(d);render();};
 function dragSplit(e){
  const s=e.target.closest('[data-split]');if(!s)return;
- e.preventDefault();const box=s.parentElement,r=box.getBoundingClientRect(),which=s.dataset.split;
+ e.preventDefault();const box=s.parentElement,r=box.getBoundingClientRect();
+ document.body.classList.add('co-dragging');
  const move=x=>{
-  if(which==='left')prefs.left=Math.round(Math.max(25,Math.min(75,(x-r.left)/(r.width-prefs.right-20)*100)));
-  else prefs.right=Math.round(Math.max(280,Math.min(560,r.right-x)));
-  box.style.setProperty('--left',prefs.left);box.style.setProperty('--right',prefs.right+'px');if(!prefs.zoom)drawPreview();
+  prefs.right=Math.round(Math.max(280,Math.min(560,r.right-x)));
+  box.style.setProperty('--right',prefs.right+'px');
  };
- const on=ev=>move(ev.clientX),off=()=>{removeEventListener('pointermove',on);removeEventListener('pointerup',off);keepPrefs();};
+ const on=ev=>move(ev.clientX),off=()=>{document.body.classList.remove('co-dragging');removeEventListener('pointermove',on);removeEventListener('pointerup',off);keepPrefs();};
  addEventListener('pointermove',on);addEventListener('pointerup',off);
 }
 // old: há também pedidos avulsos no mesmo link.
@@ -338,11 +344,10 @@ export async function startPortal(host,key,first,{old=false}={}){
  app.addEventListener('input',e=>{if(e.target.dataset.bank==='q'){bankFilter.q=e.target.value;paintBank();}});
  app.addEventListener('toggle',e=>{const s=e.target.dataset?.shift;if(s&&e.target.isConnected)e.target.open?closedGroups.delete(s):closedGroups.add(s);},true);
  app.addEventListener('pointerdown',dragSplit);
- app.addEventListener('keydown',e=>{const s=e.target.dataset?.split;if(!s||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const d=e.key==='ArrowRight'?1:-1;if(s==='left')prefs.left=Math.max(25,Math.min(75,prefs.left+d*2));else prefs.right=Math.max(280,Math.min(560,prefs.right-d*20));const b=e.target.parentElement;b.style.setProperty('--left',prefs.left);b.style.setProperty('--right',prefs.right+'px');keepPrefs();});
- addEventListener('beforeunload',e=>{if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))e.preventDefault();});
+ app.addEventListener('keydown',e=>{const s=e.target.dataset?.split;if(!s||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const d=e.key==='ArrowRight'?1:-1;prefs.right=Math.max(280,Math.min(560,prefs.right-d*20));const b=e.target.parentElement;b.style.setProperty('--right',prefs.right+'px');keepPrefs();});
+ addEventListener('beforeunload',e=>{studio?.flush();if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))e.preventDefault();});
  // Volta da internet ou da janela: grava o que faltou e busca novidades (sem mexer em quem está digitando).
- const sync=()=>{if(document.visibilityState!=='visible'||busy)return;saveAll().then(async()=>{const typing=app.contains(document.activeElement)&&/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName);if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))return;const before=JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])]);await load();if(JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])])===before)return;if(typing){paintSide();paintProgress();}else render();}).catch(()=>{});};
- addEventListener('resize',()=>{if(!prefs.zoom&&view==='edit')drawPreview();});
+ const sync=()=>{if(document.visibilityState!=='visible'||busy)return;saveAll().then(async()=>{const typing=app.contains(document.activeElement)&&/^(TEXTAREA|INPUT|SELECT|IFRAME)$/.test(document.activeElement.tagName);if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))return;const before=JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])]);await load();if(JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])])===before)return;if(typing){paintSide();paintProgress();}else render();}).catch(()=>{});};
  addEventListener('online',sync);addEventListener('focus',sync);setInterval(sync,45000);
  render();
  if([...work.values()].some(w=>w.dirty))saveAll().catch(()=>{});

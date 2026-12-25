@@ -1,4 +1,5 @@
 // Atalhos de teclado, duplicar e mover.
+import {EMBED} from '../embed.js';
 import {dialog,doc,get,pages,store,ui} from './core.js';
 import {freshItem} from '../models.js';
 import {move,mutate,render} from './sheet.js';
@@ -37,7 +38,8 @@ export function initShortcuts(){
   const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
   if(dialog.open&&!(mod&&key==='s'))return;
   if(e.key==='Escape'&&ui.inline&&ctxMenu.hidden&&!e.target.closest?.('#ribbon input,#ribbon select')){e.preventDefault();finishInline();return;}
-  if(mod&&(key==='f'||key==='h')&&!ui.preview){e.preventDefault();showFind();return;}
+  if(EMBED&&mod&&['s','p','h','k'].includes(key)){e.preventDefault();if(ui.inline)commitInline();return;}
+  if(mod&&(key==='f'||key==='h')&&!ui.preview&&!EMBED){e.preventDefault();showFind();return;}
   if(mod&&key==='s'){e.preventDefault();if(ui.inline)commitInline();store.persist().catch(()=>{});ui.notice='Salvo.';paintStatus();return;}
   if(mod&&(key==='z'||key==='y')&&!typingText(e.target)){
    e.preventDefault();
@@ -55,6 +57,10 @@ export function initShortcuts(){
   const target=ui.inline?.id||ui.selected;
   if(!target||ui.preview)return;
   if(ui.inline?.optImage&&!ui.cropMode&&(e.key==='Delete'||e.key==='Backspace')&&!typingIn(e.target)){e.preventDefault();removeOptionImage();return;}
+  if(EMBED){// uma questão só: nada de duplicar, mover ou excluir
+   if(e.key==='Enter'&&!ui.inline&&!typingIn(e.target)&&(e.target===document.body||e.target.closest?.('#pages'))){e.preventDefault();startInline(target);}
+   return;
+  }
   if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();moveItem(target,e.key==='ArrowUp'?-1:1);return;}
   if(mod&&key==='d'){e.preventDefault();duplicateItem(target);return;}
   if(typingIn(e.target))return;

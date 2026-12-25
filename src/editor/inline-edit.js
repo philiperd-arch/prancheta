@@ -15,6 +15,7 @@ import {tableDialog} from './inspector.js';
 import {sendPresence} from './presence.js';
 import {paintRibbon} from './ribbon.js';
 import {hideAnswerTip} from './answer-tip.js';
+import {EMBED} from '../embed.js';
 
 // ---- Edição direta na folha (duplo clique) ----
 const inlineTypes=['text','callout','title','subtitle'];
@@ -522,7 +523,8 @@ export function initInlineEdit(){
   if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props,.item-tools,.panel-tab'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();
-  if(ui.lastDown.id===picked&&now-ui.lastDown.time<450&&canInline(doc().items.find(i=>i.id===picked))){
+  // Com uma questão só na tela, um clique já põe o cursor no texto.
+  if((EMBED?!e.target.closest('.letter,.opt-delete'):ui.lastDown.id===picked&&now-ui.lastDown.time<450)&&canInline(doc().items.find(i=>i.id===picked))){
    ui.lastDown={};
    e.preventDefault();
    startInline(picked,{point:node.closest('#pages')?{x:e.clientX,y:e.clientY}:null});

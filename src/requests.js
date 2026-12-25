@@ -3,10 +3,10 @@
 // Pedido (question_requests): { id, docTitle, items:[Item], message, due, status, submission }
 //   Item: { id, discipline, course, year, count, type:'multiple_choice'|'essay'|'any', points, categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
-//   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected }
-import {question,option,block,id} from './models.js';
+//   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
 import {esc,safeImage} from './util.js';
 import {parseQuestions} from './paste.js';
+import {blankContent,contentFrom,toEditorQuestion} from './question-text.js';
 
 export const REQUEST_TYPES={multiple_choice:'Múltipla escolha',essay:'Discursiva',any:'Qualquer tipo'};
 export const STATUS={open:'Aguardando',submitted:'Recebido',reviewed:'Em revisão',correction:'Correção pedida',imported:'Finalizado',cancelled:'Cancelado'};
@@ -100,10 +100,11 @@ export function newToken(){
 export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#')[0]+'#'+token;
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
-export function itemLabel(it){
+// points: os pontos são assunto de quem organiza a prova; quem escreve as questões não os vê.
+export function itemLabel(it,{points=false}={}){
  const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
  const where=[it.course,it.year].filter(Boolean).join(' · ');
- return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'')+(it.points?', '+String(it.points).replace('.',',')+' pt cada':'');
+ return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'')+(points&&it.points?', '+String(it.points).replace('.',',')+' pt cada':'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 
@@ -129,7 +130,7 @@ export function inviteData({name},requests){
  const open=requests.filter(r=>r.status==='open'||r.status==='submitted'),items=r=>r.items||[];
  return {name,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
   cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:items(r).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:Number(it.count)||1,
-   detail:[it.course,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.points?String(it.points).replace('.',',')+' pt cada':'',it.notes].filter(Boolean).join(' · ')}))}))};
+   detail:[it.course,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
 }
 
 // Confere um item do envio: quantidade e questões completas.
@@ -179,40 +180,45 @@ export function editedQuestion(original,text){
  const p=parseMarked(text)[0];
  if(!p)return null;
  const options=(p.options||[]).map((o,k)=>({text:o.text,correct:!!o.correct,image:original?.options?.[k]?.image||null}));
- return {type:options.length?(options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice'):'essay',statement:p.statement,images:[...(original?.images||[])],options,expected:original?.expected||''};
+ return {type:options.length?(options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice'):'essay',statement:p.statement,images:[...(original?.images||[])],options,expected:original?.expected||'',...(original?.rich?{rich:original.rich}:{})};
+}
+// ---------- Questão do envio ↔ questão do editor ----------
+// No envio, o texto fica sem as imagens (images: códigos) e a formatação que o texto não mostra vai em rich (veja question-text.js),
+// com image: código. Assim quem só lê o texto continua entendendo a questão.
+const richBlocks=r=>[...(Array.isArray(r?.statement)?r.statement:[]),...(Array.isArray(r?.options)?r.options.flat():[])];
+export const imageRefs=q=>[...new Set([...(q.images||[]),...(q.options||[]).map(o=>o.image),...richBlocks(q.rich).map(b=>b?.image)].filter(Boolean))];
+export function sentToEditor(p,pics={}){
+ const images={},several=p.type==='multiple_response';
+ for(const ref of imageRefs(p).slice(0,30)){const url=safeImage(pics[ref]?.url);if(url&&!url.startsWith('data:image/svg'))images[ref]={url,width:pics[ref].width,height:pics[ref].height};}
+ const mark=ref=>images[ref]?['!['+ref+']']:[];
+ const {question:q,assets}=toEditorQuestion({type:p.type==='essay'?'essay':'multiple_choice',images,rich:p.rich,expected:p.expected,
+  statement:[p.statement,...(p.images||[]).slice(0,10).flatMap(mark)].filter(Boolean).join('\n'),
+  options:p.type==='essay'?[]:(p.options||[]).map(o=>({text:[o.text,...mark(o.image)].filter(Boolean).join('\n'),correct:Boolean(o.correct)}))},{},{loose:true});
+ if(several)q.type='multiple_response';
+ for(const b of [...q.statement,...q.options.flatMap(o=>o.content)])if(b.type==='image'&&images[b.alt])b.alt='';
+ return {question:q,assets:assets.map(a=>({...a,ref:a.name,name:String(pics[a.name]?.name||'imagem').slice(0,80)}))};
+}
+export function sentToContent(p,pics={}){const {question:q,assets}=sentToEditor(p,pics);return contentFrom(q,assets,blankContent({type:q.type}));}
+// refOf(nome,imagem) devolve o código da imagem no envio.
+export function sentFromContent(content,refOf){
+ const made=toEditorQuestion(content),c=contentFrom(made.question,made.assets,content),line=/^\s*!\[([^\]\n]+)\]\s*$/;
+ const ref=name=>refOf(name,c.images[name]),split=t=>{const l=String(t||'').split('\n');return {text:l.filter(x=>!line.test(x)).join('\n').trim(),images:l.map(x=>x.match(line)?.[1]).filter(Boolean).map(ref)};};
+ const coded=l=>l.map(b=>b.type==='image'?{...b,image:ref(b.image)}:b),head=split(c.statement);
+ const options=c.type==='essay'?[]:c.options.map(o=>{const x=split(o.text);return {text:x.text,correct:o.correct,image:x.images[0]||null};});
+ return {type:c.type==='essay'?'essay':options.filter(o=>o.correct).length>1?'multiple_response':'multiple_choice',statement:head.text,images:head.images,options,expected:c.expected||'',
+  rich:{...c.rich,statement:coded(c.rich.statement),...(c.rich.options?{options:c.rich.options.map(coded)}:{})}};
 }
 // Converte o envio em questões do editor. Todo texto vindo do convidado entra como texto puro.
 export function submissionToEditor(request,submission,{only=null}={}){
- const pics=submission?.images||{},assets=[],made=new Map();
- const asset=ref=>{
-  if(!ref)return null;
-  if(made.has(ref))return made.get(ref);
-  const img=pics[ref],url=safeImage(img?.url);
-  if(!url||url.startsWith('data:image/svg'))return null;
-  const a={id:id(),name:String(img.name||'imagem').slice(0,80),url,width:Number(img.width)||null,height:Number(img.height)||null};
-  assets.push(a);made.set(ref,a);return a;
- };
- const imageBlock=(a,inOption)=>({...block('image'),assetId:a.id,alt:'',widthPercent:inOption?40:60,...(inOption?{alignment:'left'}:{})});
-  const questions=[];
+ const pics=submission?.images||{},assets=[],made=new Map(),questions=[];
  for(const it of request.items||[]){
   const sent=(submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
   for(const [index,p] of sent.slice(0,50).entries()){
    const key=questionKey(p,it.id,index);
    if(only&&!only.includes(key))continue;
-   const type=['multiple_choice','multiple_response','true_false','essay'].includes(p.type)?p.type:'multiple_choice';
-   const q=question(type==='true_false'?'multiple_choice':type,'');
-   const parts=statementBlocks(String(p.statement||'').slice(0,20000));
-   q.statement=parts.length?parts.map(b=>b.type==='math'?{...block('math',b.content),inline:false}:block('text',b.content)):[block('text','')];
-   for(const ref of (p.images||[]).slice(0,10)){const a=asset(ref);if(a)q.statement.push(imageBlock(a,false));}
-   if(type!=='essay'){
-    q.options=(p.options||[]).slice(0,LETTERS.length).map(o=>{
-     const opt=option(inlineRich(String(o.text||'').slice(0,5000)));
-     const a=asset(o.image);if(a)opt.content.push(imageBlock(a,true));
-     return opt;
-    });
-    q.answer.correctOptionIds=q.options.filter((_,i)=>p.options[i]?.correct).map(o=>o.id);
-   }
-   if(p.expected)q.answer.explanation=String(p.expected).slice(0,5000);
+   const {question:q,assets:own}=sentToEditor(p,pics),same=new Map();
+   for(const {ref,...a} of own){if(!made.has(ref)){made.set(ref,a);assets.push(a);}same.set(a.id,made.get(ref).id);}
+   for(const b of [...q.statement,...q.options.flatMap(o=>o.content)])if(b.type==='image')b.assetId=same.get(b.assetId);
    if(it.points)q.points=Number(it.points)||q.points;
    if(it.discipline)q.disciplineId=it.discipline;
    if(it.categoryId)q.categoryId=it.categoryId;

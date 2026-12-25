@@ -52,3 +52,37 @@ test('pendências antes de enviar',()=>{
  assert.deepEqual(contentProblems(c),['A imagem “Fig” não foi colocada.','Há alternativa vazia.','Escolha o gabarito.']);
  assert.deepEqual(contentProblems(readContent(blankContent(),'Qual?\nA) um\nB) dois\nResposta: A')),[]);
 });
+
+// ---------- Formatação que o texto não mostra (content.rich) ----------
+const PX='data:image/png;base64,iVBORw0KGgo=';
+test('folha do editor: a questão vai e volta com sublinhado, corte, alinhamento e colunas',async()=>{
+ const {contentFrom,toEditorQuestion,readContent,standardize,blankContent}=await import('../src/question-text.js');
+ const {question,option,block}=await import('../src/models.js');
+ const q=question('multiple_choice','Um <u>rele</u> <b>forte</b>');
+ q.statement.push({...block('image'),assetId:'a1',widthPercent:55,cropTop:10,alignment:'left'},{...block('math','P=V'),inline:false});
+ q.options=[option('Sim'),option('Não')];q.answer.correctOptionIds=[q.options[1].id];q.layout={...q.layout,columns:2};q.textAlign='center';
+ const c=contentFrom(q,[{id:'a1',name:'motor.png',url:PX,width:10,height:5}]);
+ assert.equal(c.statement,'Um rele **forte**\n![motor]\n$$P=V$$');
+ const back=toEditorQuestion(JSON.parse(JSON.stringify(standardize(c)))).question;
+ assert.equal(back.statement[0].content,'Um <u>rele</u> <b>forte</b>');
+ assert.equal(back.statement[1].cropTop,10);assert.equal(back.statement[1].widthPercent,55);assert.equal(back.statement[1].alignment,'left');
+ assert.equal(back.layout.columns,2);assert.equal(back.textAlign,'center');
+ assert.deepEqual(back.answer.correctOptionIds,[back.options[1].id]);
+ // Texto mudado: o trecho mudado perde o sublinhado; o resto (corte da imagem) continua.
+ const other=toEditorQuestion(readContent(c,c.text.replace('Um rele','Outro rele'))).question;
+ assert.equal(other.statement[0].content,'Outro rele <b>forte</b>');assert.equal(other.statement[1].cropTop,10);
+ assert.equal(contentFrom(question('multiple_choice',''),[],blankContent()).text,'');
+});
+test('folha do editor: formatação vinda de fora não leva HTML perigoso',async()=>{
+ const {toEditorQuestion,blankContent}=await import('../src/question-text.js');
+ const evil='a<img src=x onerror=alert(1)><b onclick=x>b</b><script>1</script>';
+ const {question:q}=toEditorQuestion({...blankContent(),statement:evil,options:[],rich:{statement:[{type:'text',content:evil},{type:'circuit',content:'x'}],explanation:evil,layout:{columns:'9" x',span:'x'},textAlign:'x"'}});
+ const all=JSON.stringify(q);
+ assert.doesNotMatch(all,/<(img|script|b )/);assert.equal(q.textAlign==='x"',false);assert.notEqual(q.layout.columns,'9" x');
+});
+test('trocar o tipo e tirar alternativas em branco do fim',async()=>{
+ const {blankContent,changeType,readContent,trimOptions}=await import('../src/question-text.js');
+ const c=readContent(blankContent(),'Qual?\n\nA) um\nB) dois\nC) \nD) ');
+ const t=trimOptions(c);assert.equal(t.options.length,2);assert.equal(t.text,'Qual?\n\nA) um\nB) dois');assert.equal(trimOptions(t),t);
+ assert.equal(changeType(readContent(blankContent(),'Qual?\n\nA) \nB) '),'essay').statement,'Qual?');
+});

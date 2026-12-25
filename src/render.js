@@ -335,7 +335,7 @@ export async function continuous(doc,state,t,target,selected){
   const sheet=page(doc,state,t,1,true),body=sheet.querySelector('.paper-body');
   sheet.classList.add('continuous');sheet.querySelector('.paper-footer')?.remove();
   zone.append(sheet);
-  let number=0;
+  let number=(doc.firstNumber||1)-1;
   for(const item of doc.items){
    if(item.kind==='question')number++;
    const el=itemElement(item,state,t,number,selected);

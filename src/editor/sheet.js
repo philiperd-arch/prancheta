@@ -22,6 +22,7 @@ import {receivedPill} from './requests-dialog.js';
 import {paintPresence} from './presence.js';
 import {paintRibbon} from './ribbon.js';
 import {flashMoved} from './reorder.js';
+import {EMBED} from '../embed.js';
 
 export const mutate=edit=>{ui.notice='';store.change(s=>edit(s.docs.find(d=>d.id===s.active),s));render();};
 export const baseTypes=['multiple_choice','multiple_response','true_false','essay','calculation'];
@@ -36,7 +37,8 @@ export function render({preserveInspector=false}={}){
  get('#doc-title').innerHTML='<div><b title="'+esc(d.title)+'">'+esc(d.title)+'</b><small>'+esc(documentTypes.find(t=>t[0]===docTypeOf(d))?.[1]||'Avaliação')+' · '+count+(count===1?' questão':' questões')+' · '+format(total(d))+' pts</small></div>'+button('edit-title','pencil','','aria-label="Mudar o título" title="Mudar o título"');
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
- if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
+ if(EMBED)get('#document-bar').innerHTML='';
+ else if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
  else get('#document-bar').innerHTML='<div class="db-left"><div class="mode-switch" role="group" aria-label="Modo de trabalho">'+modes.map(([m,ic,name,title])=>button('mode',ic,name,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'" title="'+title+'" aria-label="'+title+'"')).join('')+'</div><span id="received-slot">'+receivedPill()+'</span></div>'+
   '<div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+button('view-focus','focus','','id="focus-button" aria-label="Modo foco" aria-pressed="false" title="Modo foco: esconder os painéis (Ctrl+Shift+F)"')+button('add','plus','Inserir elemento','class="primary"')+'</div>';
  // Barra de baixo: página atual, quantidade de folhas e zoom.
@@ -195,6 +197,7 @@ export function initSheet(){
  // Clique num espaço vazio da folha: o painel da direita mostra as opções da página.
  get('#canvas').addEventListener('click',e=>{
   if(ui.preview||mode()==='pages'||!e.target.closest('.sheet')||e.target.closest('[data-item],[data-document-field],button'))return;
+  if(EMBED)return;
   ui.propTab='page';inspector();
  });
  addEventListener('resize',()=>{if(ui.preview&&typeof (store.data.settings.previewFit??'page')==='string')setPreviewFit(store.data.settings.previewFit??'page');});

@@ -1,5 +1,5 @@
 // Seleção do cabeçalho e das questões, e alterações no item atual.
-import {get,item,pages,ui} from './core.js';
+import {get,item,nobody,pages,ui} from './core.js';
 import {mutate} from './sheet.js';
 import {paintStatus} from './account.js';
 import {paintOutline} from './outline.js';
@@ -67,6 +67,7 @@ export function startHeaderEdit(fieldEl,point){
 }
 // Seleção rápida: só destaca, sem recompor as páginas.
 export function selectItem(itemId){
+ itemId=itemId||nobody();
  if(itemId)headerSelected=false;
  ui.selected=itemId;ui.propTab=itemId?'item':'doc';
  paintOutline();

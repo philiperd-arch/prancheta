@@ -12,13 +12,14 @@ import {saveToBank} from './bank.js';
 import {deleteOption} from './options.js';
 import {openComments} from './comments.js';
 import {itemLabel} from './reorder.js';
+import {EMBED} from '../embed.js';
 
 // Menu do botão direito
 export const ctxMenu=document.createElement('div');
 export function closeContextMenu(){ctxMenu.hidden=true;}
 export function openContextMenu(itemId,x,y,optionIndex=null){
  const it=doc().items.find(i=>i.id===itemId);
- if(!it)return;
+ if(!it||EMBED)return;
  const items=doc().items,index=items.indexOf(it);
  const entry=(action,text,keys='',extra='')=>'<button type="button" role="menuitem" data-ctx="'+action+'" '+extra+'><span>'+text+'</span><kbd>'+keys+'</kbd></button>';
  let html='<p class="ctx-title">'+esc(itemLabel(itemId))+'</p>';
@@ -47,7 +48,7 @@ export function initContextMenu(){
  ctxMenu.setAttribute('role','menu');
  document.body.append(ctxMenu);
  app.addEventListener('contextmenu',e=>{
-  if(ui.preview||e.target.closest('.inline-field'))return;// no texto: menu normal (corretor ortográfico)
+  if(EMBED||ui.preview||e.target.closest('.inline-field'))return;// no texto: menu normal (corretor ortográfico)
   const node=e.target.closest('#pages [data-item], #nav [data-select]');
   if(!node)return;
   e.preventDefault();

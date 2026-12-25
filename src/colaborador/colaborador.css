@@ -1,4 +1,4 @@
-/* Portal do professor: três painéis, com a vinculação sempre à direita */
+/* Portal do professor: a questão na folha, com a vinculação sempre à direita */
 body{overflow:hidden}
 .co-app{display:flex;flex-direction:column;height:100dvh;background:#eef3f7}
 .co-app.busy{cursor:progress}
@@ -45,20 +45,15 @@ body{overflow:hidden}
 .co-kinds button[aria-checked=true]::before{border-color:#fff;background:#fff;box-shadow:inset 0 0 0 2px #2563a6}
 .co-row.meta label{display:flex;align-items:center;gap:7px;font-weight:650}
 .co-row.meta select,.co-row.meta input{width:auto;padding:5px 8px}
-.co-row.meta .wide{flex:1}.co-row.meta .wide input{flex:1;min-width:120px}.co-row.meta .num input{width:84px}
+.co-row.meta .wide{flex:1}.co-row.meta .wide input{flex:1;min-width:120px}
 .co-note{flex:none;display:flex;align-items:center;gap:8px;background:#fde2cc;color:#6f3200;border-radius:6px;padding:7px 12px}
 .co-note[hidden]{display:none}.co-note.calm{background:#e2edf9;color:#1d4f87}.co-note span{flex:1}
-.co-panes{flex:1;min-height:0;display:grid;grid-template-columns:minmax(240px,calc((100% - var(--right) - 20px)*var(--left)/100)) 10px minmax(220px,1fr) 10px var(--right)}
+.co-panes{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 10px var(--right)}
+.co-dragging iframe{pointer-events:none}
 .co-pane{min-width:0;min-height:0;overflow:hidden}
 .co-split{cursor:col-resize;display:grid;place-items:center;touch-action:none}
 .co-split::after{content:"";width:3px;height:44px;border-radius:2px;background:#b9c9d6}
 .co-split:hover::after,.co-split:focus-visible::after{background:#2563a6}
-.co-preview{display:flex;flex-direction:column;gap:8px}
-.co-preview-head{display:flex;align-items:center;gap:9px;min-height:37px;flex-wrap:wrap}
-.co-preview-head h3{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
-.co-preview-head .live{font-size:11.5px;font-weight:650;color:#17613a;background:#dff3e5;border-radius:5px;padding:2px 8px}
-.co-preview-head .zoom{margin-left:auto}
-.co-paper{flex:1;min-height:0;overflow:auto;background:#dfe6ec;border:1px solid #cbd9e5;border-radius:6px;padding:10px}
 .co-side{overflow:auto;background:#fff;border:1px solid #cbd9e5;border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:9px}
 .co-side.flash{outline:3px solid #2563a6}
 .co-side h3{font-size:15px}.co-side .hint{margin:0}
@@ -118,6 +113,7 @@ body{overflow:hidden}
  body{overflow:auto}.co-app{height:auto;min-height:100dvh}.co-main.edit{overflow:visible}
  .co-top{flex-wrap:wrap;gap:10px}.co-title{display:none}.co-brand{border:0}
  .co-body{grid-template-columns:minmax(0,1fr)}.co-nav{flex-direction:row;border-right:0;border-bottom:1px solid #d7e1ea;padding:5px}.co-menu{display:flex}
- .co-panes{display:flex;flex-direction:column;gap:12px;flex:none}.co-pane{flex:none}.co-main{overflow:visible}.co-split{display:none}.co-pane{overflow:visible}.qe-text{min-height:300px!important}.co-paper{max-height:70vh}
+ .co-panes{display:flex;flex-direction:column;gap:12px;flex:none}.co-pane{flex:none}.co-main{overflow:visible}.co-split{display:none}.co-pane{overflow:visible}.qe-text{min-height:260px!important}#co-editor{height:78vh;min-height:560px}
  .co-row.meta label.wide{flex:1 1 100%}
 }
+#co-expected[hidden]{display:none}

@@ -4,7 +4,6 @@ export const SHOW={
  stats:false,// "Análise da avaliação" no editor; "Notas e estatísticas" e a etapa de resultados na Central de simulados
  // Link do professor
  teacherBank:false,// "Banco de Questões", a aba e os botões "Buscar no banco"
- teacherPoints:false,// campo "Pontuação" (o valor vem do planejamento)
  teacherShuffle:false,// "Embaralhar alternativas na prova" (escondido, continua ligado)
  teacherDuplicate:false,// botão "Duplicar"
  // Central de simulados

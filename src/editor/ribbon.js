@@ -18,6 +18,7 @@ import {mode,modes,view} from './view.js';
 import {paintItemTools} from './item-tools.js';
 import {reqReceived} from './requests-dialog.js';
 import {SHOW} from '../features.js';
+import {EMBED} from '../embed.js';
 
 // Grupos que aparecem conforme o que está selecionado: bloco do enunciado ou subitem.
 const imageRibbonBody=b=>ribbonButton('rb-crop',icon('crop')+'<span class="rb-text">'+(ui.cropMode?'Concluir':'Cortar')+'</span>',ui.cropMode?'Concluir o corte (Enter). Esc cancela.':'Cortar a imagem: arraste as alças pretas','id="rb-crop" aria-pressed="'+!!ui.cropMode+'"')+
@@ -33,6 +34,7 @@ function questionGroup(it){
   const on=it.answer.correctOptionIds.includes(o.id),name=it.type==='true_false'?['V','F'][i]:letters(i);
   return ribbonButton('rb-q-key',name,(on?'Resposta correta: ':'Marcar como correta: ')+name,'data-option="'+esc(o.id)+'"',on);
  }).join('')+'</span>':'';
+ if(EMBED)return key?rbGroup('Resposta correta',key,' rb-question'):'';
  return rbGroup('Questão selecionada',ribbonButton('rb-q-copy',icon('copy')+'<span>Duplicar</span>','Duplicar a questão (Ctrl+D)')+ribbonButton('rb-q-delete',icon('trash')+'<span>Excluir</span>','Mover a questão para a lixeira')+
   '<label class="rb-field" title="'+(fixed||'Pontuação da questão')+'">Pontos <input id="rb-q-points" type="'+(fixed?'text':'number')+'" min="0" step="0.1" value="'+(fixed?format(score(it)):esc(it.points))+'"'+(fixed?' disabled':'')+'></label>'+key,' rb-question');
 }
@@ -153,9 +155,9 @@ export function paintRibbon(){
    rbGroup('Arquivo .json',big('import','upload','Importar','Abrir uma avaliação salva em arquivo .json')+big('export','download','Exportar','Salvar esta avaliação em arquivo .json (backup)'))+
    rbGroup('Saída',big('print','printer','Gerar PDF','Imprimir ou salvar como PDF'))+
    rbGroup('Versões',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
-  home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)')),
-  insert:rbGroup('Blocos da questão',insertGroup(isQuestion))+
-   rbGroup('Avaliação',big('add-question','plus','Nova questão','Escolher o tipo e criar uma questão')+big('add','layout','Inserir elemento','Questão, texto, título, rascunho, quebra de página…')+big('paste-questions','upload','Importar questões','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco')),
+  home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+(EMBED?'':rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)'))),
+  insert:rbGroup('Blocos da questão',insertGroup(isQuestion))+(EMBED?'':
+   rbGroup('Avaliação',big('add-question','plus','Nova questão','Escolher o tipo e criar uma questão')+big('add','layout','Inserir elemento','Questão, texto, título, rascunho, quebra de página…')+big('paste-questions','upload','Importar questões','Colar várias questões de uma vez (a), b), c)…)')+big('bank','library','Banco de questões','Inserir questões guardadas no banco'))),
   exam:rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
@@ -166,13 +168,14 @@ export function paintRibbon(){
   view:rbGroup('Modo de trabalho',modes.map(([m,ic,name,title])=>big('mode',ic,name,title,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'"')).join(''))+rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
    rbGroup('Zoom',big('zoom-fit','fitWidth','Ajustar à largura','Ajustar o zoom à largura da área da folha')+big('zoom-100','zoomIn','100%','Tamanho real'))+
    rbGroup('Ferramentas',toggle('view-compact','minus','Faixa compacta','Deixar esta faixa mais baixa',view.compact)+toggle('margins','ruler','Guias de margem','Mostrar as margens na folha',store.data.settings.margins)),
-  ctx:ctx+(ui.inline?rbGroup('Edição',edit):'')
+  ctx:ctx+(ui.inline&&!EMBED?rbGroup('Edição',edit):'')
  };
- const tabs=[['file','Arquivo'],['home','Formatação'],['insert','Inserir'],['exam','Avaliação'],['collab','Colaboração',fresh],['review','Revisão'],['view','Exibir'],...(ctx?[['ctx',ctxName]]:[])];
+ const tabs=[['file','Arquivo'],['home','Formatação'],['insert','Inserir'],['exam','Avaliação'],['collab','Colaboração',fresh],['review','Revisão'],['view','Exibir'],...(ctx?[['ctx',ctxName]]:[])].filter(([k])=>!EMBED||['home','insert','ctx'].includes(k));
  const collapsed=Boolean(store.data.settings.ribbonCollapsed);
  bar.classList.toggle('collapsed',collapsed);
  bar.classList.toggle('compact',view.compact);
  bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
+  (EMBED?'<span class="rb-quick">'+[['undo','undo','Desfazer (Ctrl+Z)',!store.canUndo],['redo','redo','Refazer (Ctrl+Y)',!store.canRedo],['smaller','minus','Diminuir a folha'],['zoom-fit','fitWidth','Ajustar à largura'],['larger','plus','Aumentar a folha']].map(([a,ic,t,no])=>'<button type="button" data-action="'+a+'" title="'+t+'" aria-label="'+t+'"'+(no?' disabled':'')+'>'+icon(ic)+'</button>').join('')+'<button type="button" data-action="view-right" aria-pressed="'+view.right+'" title="Colunas das alternativas, linhas de resposta, gabarito e resolução">'+icon('gear')+'<span>Opções</span></button></span>':'')+
   '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+icon(collapsed?'chevron':'chevronUp')+'</button></div>'+
   '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+questionGroup(it)+'</div>';
  markBlock();paintBlockProps();paintItemTools();

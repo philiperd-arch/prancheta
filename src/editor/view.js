@@ -1,12 +1,14 @@
 // Área de trabalho: painéis à mostra, faixa compacta, modo foco e zoom ajustado.
-import {app,doc,get,ui} from './core.js';
+import {app,doc,get,store,ui} from './core.js';
 import {mutate,render,waitPages,withPages} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {paintRibbon} from './ribbon.js';
 import {placeFormulaPanel} from './formula-panel.js';
+import {EMBED} from '../embed.js';
 
 // Guardado neste navegador. O modo foco vale só até sair dele ou recarregar a página.
-export const view={left:true,right:true,compact:false,...(()=>{try{return JSON.parse(localStorage.getItem('prancheta.view')||'{}');}catch{return {};}})(),focus:false};
+const VIEW_KEY=EMBED?'prancheta.view.questao':'prancheta.view';
+export const view={left:!EMBED,right:!EMBED,compact:false,...(()=>{try{return JSON.parse(localStorage.getItem(VIEW_KEY)||'{}');}catch{return {};}})(),focus:false};
 // Modos de trabalho: a mesma avaliação em folhas, em lista contínua, em miniaturas ou em tabela.
 export const modes=[
  ['page','file','Página','Modo página: a folha como será impressa'],
@@ -14,7 +16,7 @@ export const modes=[
  ['pages','layoutGrid','Páginas','Modo páginas: miniaturas de todas as folhas'],
  ['table','table','Tabela','Modo tabela: disciplinas, pontuações e gabaritos em massa']
 ];
-view.mode='page';view.thumb=30;// sempre começa na folha
+view.mode=EMBED?'questions':'page';view.thumb=30;// sempre começa na folha
 // Na pré-visualização, na impressão e na conferência valem sempre as folhas.
 export const mode=()=>ui.preview||ui.forcePages?'page':view.mode;
 export function setMode(next){
@@ -47,17 +49,19 @@ export function toggleView(key,value=!view[key]){
  if(key!=='focus'&&key!=='compact'&&view.focus){view.focus=false;value=true;}
  view[key]=value;
  const {focus,mode:_mode,thumb:_thumb,...saved}=view;
- try{localStorage.setItem('prancheta.view',JSON.stringify(saved));}catch{}
+ try{localStorage.setItem(VIEW_KEY,JSON.stringify(saved));}catch{}
  applyView();paintRibbon();
  setTimeout(placeFormulaPanel,380);// depois que os painéis terminam de deslizar
 }
 export function setZoom(value){
+ if(EMBED){store.data.settings.zoom=Math.min(150,Math.max(30,Math.round(value)));render({preserveInspector:true});return;}
  if(mode()==='pages'){view.thumb=Math.min(60,Math.max(15,Math.round(value)));render({preserveInspector:true});return;}
  mutate((_,s)=>{s.settings.zoom=Math.min(150,Math.max(35,Math.round(value)));});
 }
 export function zoomToWidth(){
- const width=(doc().orientation==='landscape'?297:210)*96/25.4;
- setZoom((get('#canvas').clientWidth-60)/width*100);
+ // Com uma questão só, a folha é mais estreita no celular (questao.css).
+ const width=EMBED?(innerWidth<=560?115:210)*96/25.4:(doc().orientation==='landscape'?297:210)*96/25.4;
+ setZoom((get('#canvas').clientWidth-(EMBED?24:60))/width*100);
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
@@ -71,7 +75,7 @@ export function initView(){
   e.preventDefault();e.stopImmediatePropagation();withPages(()=>window.print());
  },true);
  document.addEventListener('keydown',e=>{
-  if(!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.key.toLowerCase()!=='f'||ui.preview||app.inert)return;
+  if(EMBED||!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.key.toLowerCase()!=='f'||ui.preview||app.inert)return;
   e.preventDefault();e.stopImmediatePropagation();toggleView('focus');
  },true);
 }

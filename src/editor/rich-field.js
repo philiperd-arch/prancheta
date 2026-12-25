@@ -1,10 +1,11 @@
 // Campos com formatação visível (negrito aparece em negrito).
-import {app} from './core.js';
+import {app,ui} from './core.js';
 import {esc} from '../render.js';
 import {cleanPaste,toEditor} from '../richtext.js';
 import {looksLikeQuestions} from '../paste.js';
 import {finishInline} from './inline-edit.js';
 import {showPaste} from './paste-dialog.js';
+import {EMBED} from '../embed.js';
 
 // ---- Campos com formatação visível (negrito aparece em negrito) ----
 export const richField=(name,value,{single=false,label:aria='',placeholder=''}={})=>'<div class="rich-field'+(single?' single':'')+'" contenteditable="true" role="textbox" aria-multiline="'+(!single)+'" aria-label="'+esc(aria)+'" data-name="'+esc(name)+'" data-placeholder="'+esc(placeholder)+'" spellcheck="true">'+toEditor(value)+'</div>';
@@ -28,7 +29,8 @@ export function initRichField(){
   const field=e.target.closest('.rich-field,.inline-field,.inline-cell');
   if(field?.classList.contains('inline-field')&&field.dataset.edit==='statement'&&!data.getData('text/html').includes('<img')){
    const plainText=data.getData('text/plain');
-   if(looksLikeQuestions(plainText)&&confirm('O texto colado parece ter questões com alternativas.\n\nSeparar automaticamente em questões, alternativas e gabarito?')){
+   if(EMBED){if(looksLikeQuestions(plainText)&&ui.pasted?.(data.getData('text/html'),plainText))return;}
+   else if(looksLikeQuestions(plainText)&&confirm('O texto colado parece ter questões com alternativas.\n\nSeparar automaticamente em questões, alternativas e gabarito?')){
     e.preventDefault();
     finishInline({silent:true});
     showPaste(plainText);

@@ -23,6 +23,7 @@ import {inlineItem} from './inline-edit.js';
 import {catalog} from './exam-plan.js';
 import {commentsSection} from './comments.js';
 import {cardFields,coverFields} from './answer-card.js';
+import {EMBED} from '../embed.js';
 
 // Alinhamento e hifenização dos blocos de texto.
 const alignIcons={
@@ -41,7 +42,7 @@ function paragraphFields(q,fallback='left'){
 const spanSelect=q=>select('blockSpan',[['auto','Automática'],['column','Uma coluna'],['full','Largura inteira']],q.layout?.span==null?'auto':q.layout.span?'full':'column');
 const columnsSelect=q=>select('optionColumns',[['1','Uma coluna'],['2','2 colunas'],['4','4 colunas'],['auto','Automática']],q.layout?.columns==null?'1':String(q.layout.columns));
 // Grupos de propriedades que abrem e fecham (o estado fica guardado neste navegador).
-const openGroups=(()=>{try{return JSON.parse(localStorage.getItem('prancheta.sections')||'{}');}catch{return {};}})();
+const openGroups=(()=>{try{return JSON.parse(localStorage.getItem(EMBED?'prancheta.sections.questao':'prancheta.sections')||'{}');}catch{return {};}})();
 // open: como a seção começa, enquanto a pessoa não abrir nem fechar.
 const propGroup=(name,html,open=true)=>html?'<details class="prop-group" data-group="'+esc(name)+'"'+(openGroups[name]??open?' open':'')+'><summary>'+esc(name)+'</summary><div class="prop-group-body">'+html+'</div></details>':'';
 const wideLabel=(name,control)=>'<label class="field field-wide"><span>'+esc(name)+'</span>'+control+'</label>';
@@ -84,10 +85,11 @@ function summaryForm(q,d){
   key='<div class="q-key"><p class="hint">Resposta esperada (sai só no gabarito).</p>'+richField('explanation',q.answer.explanation,{label:'Resposta esperada',placeholder:'Escreva a resposta esperada'})+'</div>';
  }
   return '<form id="properties" data-scope="item" class="q-summary-form">'+
-   propGroup('Questão','<div class="prop-table">'+propRow('Tipo',select('type',Object.entries(types).filter(([v])=>baseTypes.includes(v)||v===q.type),q.type),'Tipo da questão')+propRow('Título curto',input('navTitle',q.navTitle||'','text','placeholder="Opcional" maxlength="60"'),'Aparece só na lista da esquerda, para achar a questão. Não sai na folha.')+category+pointRows(q)+'</div>')+
-   propGroup('Diagramação','<div class="prop-table">'+layoutRows(q)+'</div>')+propGroup('Gabarito',key)+'<span class="danger" role="status" hidden></span></form>'+commentsSection(q);
+   (EMBED?'':propGroup('Questão','<div class="prop-table">'+propRow('Tipo',select('type',Object.entries(types).filter(([v])=>baseTypes.includes(v)||v===q.type),q.type),'Tipo da questão')+propRow('Título curto',input('navTitle',q.navTitle||'','text','placeholder="Opcional" maxlength="60"'),'Aparece só na lista da esquerda, para achar a questão. Não sai na folha.')+category+pointRows(q)+'</div>'))+
+   propGroup('Diagramação','<div class="prop-table">'+layoutRows(q)+'</div>')+propGroup('Gabarito',key)+'<span class="danger" role="status" hidden></span></form>'+(EMBED?'':commentsSection(q));
 }
 function questionSummary(q,d){
+ if(EMBED)return '<div class="q-summary">'+summaryForm(q,d)+'</div>';
  const number=d.items.slice(0,d.items.indexOf(q)+1).filter(i=>i.kind==='question').length;
  const text=plain(q.statement.filter(b=>b.type==='text').map(b=>b.content).join(' '));
  const extras=q.statement.filter(b=>b.type!=='text').map(b=>statementTypes[b.type]||blockTypes[b.type]||b.type);
@@ -172,7 +174,7 @@ function blockForm(q,d){
 }
 // Painel da direita. A aba acompanha o que está selecionado: questão ou bloco, página, ou a própria avaliação.
 export function inspector(){
- const d=doc(),q=item(),tab=ui.propTab;
+ const d=doc(),q=item(),tab=EMBED?'item':ui.propTab;
  const tabs=[['doc','Avaliação'],['item',q&&q.kind!=='question'?'Bloco':'Questão'],['page','Página']];
  let body;
  if(tab==='page')body=pageForm(d);
@@ -180,11 +182,11 @@ export function inspector(){
  else if(!q)body='<p class="prop-empty">Clique numa questão da folha ou da lista para ver as opções dela aqui.</p>';
  else{
   const index=d.items.indexOf(q);
-  body='<div id="block-props"></div>'+(q.kind==='question'?questionSummary(q,d):blockForm(q,d))+
-   '<div class="item-actions">'+button('up','chevronUp','Subir',index===0?'disabled':'')+button('down','chevron','Descer',index===d.items.length-1?'disabled':'')+button('remove','trash','Lixeira','class="danger" title="Mover para a lixeira"')+'</div>';
+  body='<div id="block-props"></div>'+(q.kind==='question'?questionSummary(q,d):blockForm(q,d))+(EMBED?'':
+   '<div class="item-actions">'+button('up','chevronUp','Subir',index===0?'disabled':'')+button('down','chevron','Descer',index===d.items.length-1?'disabled':'')+button('remove','trash','Lixeira','class="danger" title="Mover para a lixeira"')+'</div>');
  }
- get('#inspector').innerHTML='<div class="inspector-title"><div class="nav-title"><h2>Propriedades</h2>'+button('view-right','panel','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+
-  '<div class="prop-tabs" role="tablist" aria-label="Propriedades">'+tabs.map(([k,name])=>'<button type="button" role="tab" data-action="prop-tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+name+'</button>').join('')+'</div></div><div class="inspector-body">'+body+'</div>';
+ get('#inspector').innerHTML='<div class="inspector-title"><div class="nav-title"><h2>'+(EMBED?'Opções da questão':'Propriedades')+'</h2>'+button('view-right','panel','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+
+  (EMBED?'':'<div class="prop-tabs" role="tablist" aria-label="Propriedades">'+tabs.map(([k,name])=>'<button type="button" role="tab" data-action="prop-tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+name+'</button>').join('')+'</div>')+'</div><div class="inspector-body">'+body+'</div>';
  paintBlockProps(true);
 }
 // Abre o painel numa aba e seção, com o cursor no campo pedido.
@@ -248,7 +250,7 @@ export function initInspector(){
   const g=e.target.closest?.('.prop-group');
   if(!g)return;
   openGroups[g.dataset.group]=g.open;
-  try{localStorage.setItem('prancheta.sections',JSON.stringify(openGroups));}catch{}
+  try{localStorage.setItem(EMBED?'prancheta.sections.questao':'prancheta.sections',JSON.stringify(openGroups));}catch{}
  },true);
  // Opções da imagem, tabela ou equação: a questão continua em edição.
  get('#inspector').addEventListener('change',e=>{
