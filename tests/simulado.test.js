@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass} from '../src/simulado.js';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass,linkChoices,fitLink} from '../src/simulado.js';
 import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
 
 const cat=()=>{
@@ -59,6 +59,18 @@ test('ordem das turmas: a do cadastro manda; fora dele, no fim por nome',()=>{
  assert.equal(moveClass(c,'c','a'),true);assert.deepEqual(l().slice(0,3),['2M1ELT','3V1ELT','3M1ELT']);
  moveClass(c,'c','b');assert.deepEqual(l().slice(0,3),['3V1ELT','3M1ELT','2M1ELT']);
  assert.equal(moveClass(c,'c','c'),false);
+});
+
+test('vínculo do professor: ano e curso seguem a disciplina escolhida',()=>{
+ const {c,ele,aut,y2,y3,cmd,pot}=cat();
+ setOffer(pot,ele.id,y3.id,true);setOffer(cmd,ele.id,y2.id,true);setOffer(cmd,aut.id,y3.id,true);setOffer(cmd,ele.id,y3.id,true);
+ const l={disciplineId:pot.id,yearId:'',courseId:''};fitLink(c,l);
+ assert.deepEqual([l.yearId,l.courseId],[y3.id,ele.id]);// só há uma opção
+ l.disciplineId=cmd.id;fitLink(c,l);assert.deepEqual([l.yearId,l.courseId],[y3.id,ele.id]);// ainda combina
+ assert.equal(linkChoices(c,l).courses.length,2);
+ l.courseId=aut.id;l.yearId=y2.id;fitLink(c,l);assert.equal(l.courseId,ele.id);// no 2º ano só há Eletrotécnica
+ const free={disciplineId:'',yearId:y2.id,courseId:aut.id};fitLink(c,free);assert.deepEqual([free.yearId,free.courseId],[y2.id,aut.id]);
+ assert.equal(linkChoices(c,free).years.length,3);
 });
 
 test('plano: total automático e um pedido por professor, só das partes ainda não pedidas',()=>{

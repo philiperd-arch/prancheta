@@ -6,7 +6,7 @@ import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
-import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,suggestTeachers,sumCounters,usage} from '../simulado.js';
+import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,fitLink,linkChoices,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
@@ -223,8 +223,16 @@ export async function startCentralSend(){
 }
 // ---------- Cadastros ----------
 const CAT_TABS=[['teachers','Professores'],['courses','Cursos'],['years','Anos'],['classes','Turmas'],['disciplines','Disciplinas']];
-// No vínculo do professor, só as disciplinas dadas naquele curso e ano (e a que já estava escolhida).
-const linkDisciplines=(cat,l)=>cat.disciplines.filter(x=>x.id===l.disciplineId||isOffered(cat,x,l.courseId,l.yearId));
+// Vínculo do professor: disciplina, ano e curso, nesta ordem; o ano e o curso seguem o cadastro da disciplina.
+// Um valor já escolhido que não esteja na lista continua aparecendo.
+function linkFields(cat,l){
+ const c=linkChoices(cat,l),pick=(all,some,cur)=>all.filter(x=>x.id===cur||some.includes(x));
+ return [['disciplineId','Disciplina',cat.disciplines],['yearId','Ano',pick(cat.years,c.years,l.yearId)],['courseId','Curso',pick(cat.courses,c.courses,l.courseId)]].map(([k,n,list])=>
+  '<select data-cat-field="'+k+'" aria-label="'+n+'">'+optionTag('','—',l[k])+list.map(x=>optionTag(x.id,x.name,l[k])).join('')+'</select>').join('');
+}
+// Professores recolhidos na lista: só o nome e o resumo dos vínculos.
+const folded=new Set();
+const teacherSummary=(cat,t)=>'<b>'+(esc(t.name)||'Novo professor')+'</b><small>'+(esc(t.links.filter(l=>l.disciplineId).map(l=>nameOf(cat.disciplines,l.disciplineId)+(l.yearId?' '+shortYear(nameOf(cat.years,l.yearId)):'')).join(' · '))||'Sem vínculos')+'</small>';
 // Cursos e anos da disciplina: um resumo que abre numa grade de marcar.
 const offersSummary=(cat,x)=>esc(offersText(cat,x))||'<em>Escolha os cursos e anos</em> <small>(por enquanto aparece em todos)</small>';
 function offersBox(cat,x){
@@ -241,11 +249,11 @@ export function showCatalog(alone=catAlone){
  const del=(kind,idv,extra='')=>button('cg-remove','close','','class="mini req-del" data-kind="'+kind+'" data-id="'+esc(idv)+'"'+extra+' aria-label="Excluir" title="Excluir"');
  let body='';
  if(ui.catTab==='teachers'){
-  body=(cat.teachers.length?cat.teachers.map(t=>'<div class="teacher-card" data-kind="teachers" data-id="'+esc(t.id)+'">'+
+  body=(cat.teachers.length?cat.teachers.map(t=>'<details class="teacher-card" data-kind="teachers" data-id="'+esc(t.id)+'"'+(folded.has(t.id)?'':' open')+'><summary>'+teacherSummary(cat,t)+'</summary><div class="teacher-body">'+
    '<div class="teacher-top"><label>Nome completo<input data-cat-field="name" value="'+esc(t.name)+'" placeholder="Professor(a)"></label><label>E-mail<input type="email" data-cat-field="email" value="'+esc(t.email||'')+'" placeholder="professor@escola.edu.br"></label>'+del('teachers',t.id)+'</div>'+
-   '<h4>Vínculos acadêmicos</h4>'+(t.links.length?'<div class="link-table"><div class="link-head"><span>Curso</span><span>Ano</span><span>Disciplina</span><span></span></div>'+
-    t.links.map(l=>'<div class="link-row" data-link="'+esc(l.id)+'">'+sel('courseId',cat.courses,l.courseId,'aria-label="Curso"')+sel('yearId',cat.years,l.yearId,'aria-label="Ano"')+sel('disciplineId',linkDisciplines(cat,l),l.disciplineId,'aria-label="Disciplina"')+button('cg-link-remove','close','','class="mini req-del" data-teacher="'+esc(t.id)+'" data-link="'+esc(l.id)+'" aria-label="Tirar vínculo"')+'</div>').join('')+'</div>':'<p class="hint">Sem vínculos: este professor não é sugerido automaticamente.</p>')+
-   button('cg-link-add','plus','Adicionar vínculo','class="mini link-add" data-teacher="'+esc(t.id)+'"')+'</div>').join(''):'<p class="hint">Nenhum professor cadastrado.</p>')+
+   '<h4>Vínculos acadêmicos</h4>'+(t.links.length?'<div class="link-table"><div class="link-head"><span>Disciplina</span><span>Ano</span><span>Curso</span><span></span></div>'+
+    t.links.map(l=>'<div class="link-row" data-link="'+esc(l.id)+'">'+linkFields(cat,l)+button('cg-link-remove','close','','class="mini req-del" data-teacher="'+esc(t.id)+'" data-link="'+esc(l.id)+'" aria-label="Tirar vínculo"')+'</div>').join('')+'</div>':'<p class="hint">Sem vínculos: este professor não é sugerido automaticamente.</p>')+
+   button('cg-link-add','plus','Adicionar vínculo','class="mini link-add" data-teacher="'+esc(t.id)+'"')+'</div></details>').join(''):'<p class="hint">Nenhum professor cadastrado.</p>')+
    '<div class="plan-tools">'+button('cg-add-teacher','plus','Novo professor','class="mini primary"')+
    (reqCache.invites.some(i=>!cat.teachers.some(t=>(t.email||'').toLowerCase()===i.email.toLowerCase()))?button('cg-from-invites',null,'Trazer as pessoas já convidadas','class="mini"'):'')+'</div>';
  }else if(ui.catTab==='classes'){
@@ -258,14 +266,14 @@ export function showCatalog(alone=catAlone){
  }
  show(alone?'Cadastrar':'Pedidos de questões',(alone?'':reqTabs())+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com os cursos, anos e disciplinas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Para mudar a ordem, arraste ou use as setas. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos e cursos em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Para mudar a ordem, arraste ou use as setas. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }
 export function catalogAction(action,control){
  const cat=catalog();
  if(action==='cg-tab'){ui.catTab=control.dataset.tab;showCatalog();dialog.querySelector('.cat-tabs [data-tab='+ui.catTab+']')?.focus();return;}
- if(action==='cg-add-teacher'){changeCatalog(c=>c.teachers.push({id:newId('t'),name:'',email:'',links:[{id:newId('l'),courseId:cat.courses[0]?.id||'',yearId:'',disciplineId:''}]}));showCatalog();dialog.querySelector('.teacher-card:last-of-type input')?.focus();return;}
+ if(action==='cg-add-teacher'){for(const t of cat.teachers)folded.add(t.id);changeCatalog(c=>c.teachers.push({id:newId('t'),name:'',email:'',links:[{id:newId('l'),courseId:'',yearId:'',disciplineId:''}]}));showCatalog();dialog.querySelector('.teacher-card:last-of-type input')?.focus();return;}
  if(action==='cg-from-invites'){
   const known=new Set(cat.teachers.map(t=>(t.email||'').toLowerCase()));
   const add=reqCache.invites.filter(i=>!known.has(i.email.toLowerCase()));
@@ -409,15 +417,16 @@ export function initExamPlan(){
   const kind=host.dataset.kind,idv=host.dataset.id,value=field==='email'?e.target.value.trim().toLowerCase():field==='name'?e.target.value.trim():e.target.value;
   changeCatalog(c=>{
    const x=c[kind].find(y=>y.id===idv);if(!x)return;
-   if(link){const l=x.links.find(y=>y.id===link);if(l)l[field]=value;}
+   if(link){const l=x.links.find(y=>y.id===link);if(l){l[field]=value;if(field!=='courseId')fitLink(c,l);}}
    else x[field]=value;
   });
-  // Mudou o curso ou o ano do vínculo: a lista de disciplinas acompanha.
-  if(link&&field!=='disciplineId'){
-   const cat=catalog(),l=byId(cat.teachers,idv)?.links.find(y=>y.id===link),box=e.target.closest('[data-link]').querySelector('[data-cat-field=disciplineId]');
-   if(l&&box)box.innerHTML=optionTag('','—',l.disciplineId)+linkDisciplines(cat,l).map(x=>optionTag(x.id,x.name,l.disciplineId)).join('');
-  }
+  if(kind!=='teachers')return;
+  const cat=catalog(),t=byId(cat.teachers,idv),l=t?.links.find(y=>y.id===link);
+  if(t)host.querySelector('summary').innerHTML=teacherSummary(cat,t);
+  // Mudou a disciplina ou o ano do vínculo: as outras listas acompanham.
+  if(l){const row=e.target.closest('[data-link]');for(const x of row.querySelectorAll('select'))x.remove();row.insertAdjacentHTML('afterbegin',linkFields(cat,l));row.querySelector('[data-cat-field='+field+']').focus();}
  });
+ dialog.addEventListener('toggle',e=>{if(!e.target.matches?.('.teacher-card'))return;if(e.target.open)folded.delete(e.target.dataset.id);else folded.add(e.target.dataset.id);},true);
  // Arrastar uma turma para o lugar de outra.
  let dragClass='';const rowOf=e=>dragClass&&e.target.closest?.('#catalog-view .link-row.classes');
  const endDrag=()=>{dragClass='';for(const x of dialog.querySelectorAll('.link-row.over'))x.classList.remove('over');};

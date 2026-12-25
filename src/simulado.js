@@ -76,6 +76,21 @@ export function moveClass(catalog,id,to){
  if(i<0||j<0||i===j)return false;
  l.splice(j,0,...l.splice(i,1));return true;
 }
+// Vínculo do professor (disciplina → ano → curso): anos e cursos em que a disciplina escolhida é dada.
+export function linkChoices(catalog,l){
+ const o=offersOf(catalog,byId(catalog.disciplines,l.disciplineId));
+ if(!o.length)return {years:catalog.years,courses:catalog.courses};
+ return {years:catalog.years.filter(y=>o.some(x=>x.yearId===y.id)),courses:catalog.courses.filter(c=>o.some(x=>x.courseId===c.id&&(!l.yearId||x.yearId===l.yearId)))};
+}
+// Depois de trocar a disciplina ou o ano: limpa o que não combina e preenche o que só tem uma opção.
+export function fitLink(catalog,l){
+ if(!offersOf(catalog,byId(catalog.disciplines,l.disciplineId)).length)return;
+ for(const [k,list] of [['yearId','years'],['courseId','courses']]){
+  const c=linkChoices(catalog,l)[list];
+  if(!c.some(x=>x.id===l[k]))l[k]='';
+  if(!l[k]&&c.length===1)l[k]=c[0].id;
+ }
+}
 // Marca ou desmarca um curso e ano na disciplina.
 export function setOffer(d,courseId,yearId,on){
  d.offers=(d.offers||[]).filter(o=>!(o.courseId===courseId&&o.yearId===yearId));
