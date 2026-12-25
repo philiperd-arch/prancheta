@@ -5,19 +5,21 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
 import {insideMath} from '../mathtext.js';
+import {icon} from '../icons.js';
+import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
 
 const app=document.getElementById('app');
 const LETTERS='ABCDEFGH';
 const token=decodeURIComponent(location.hash.slice(1)).trim();
 let invite=null,drafts={},images={},error='',busy={},sentMsg={},sendingAll=false,allMsg='',touched=false;
-// Cartão escolhido (pedido e linha) e o quadro "Colar questão em texto" de cada linha.
-let current=null,compose={};
+// Turma aberta para elaborar (pedido e linha; null = tela inicial), prova escolhida no topo e o quadro "Colar questão em texto" de cada linha.
+let current=null,examPick='',compose={};
 
 // ---------- Ferramentas do quadro de texto ----------
 const WRAP={b:['**','texto'],i:['_','texto'],u:['__','texto'],sup:['^','2'],sub:['~','2']};
@@ -180,37 +182,35 @@ const bar=(done,want,attr='')=>'<div class="progress" '+attr+'><div class="bar">
 function sendAllCard(){
  const p=allProgress();
  if(!p.list.length)return allMsg?'<section class="card"><p class="saved">'+esc(allMsg)+'</p></section>':'';
- return '<section class="card send-all" id="send-all"><h2>Enviar</h2>'+
-  '<ul class="summary">'+p.list.map(x=>'<li><b>'+esc(x.r.docTitle||'Avaliação')+'</b><ul>'+x.items.map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+([it.item.course,it.item.year].filter(Boolean).length?' – '+esc([it.item.course,it.item.year].filter(Boolean).join(' · ')):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
+ return '<section class="card send-all" id="send-all"><h2>'+icon('clipboardCheck')+'Enviar</h2>'+
+  '<ul class="summary">'+p.list.map(x=>'<li><b>'+esc(x.r.docTitle||'Avaliação')+'</b><ul>'+x.items.map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+(whereOf(it.item)?' – '+esc(whereOf(it.item)):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
   '<li class="total">Total: <b>'+p.done+'/'+p.want+'</b></li></ul>'+
   '<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>'+
   (p.ok?'':'<small class="muted">O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.</small>')+'</section>';
 }
 function updateProgress(){
- const p=allProgress();
- const top=app.querySelector('[data-progress="all"]');if(top)top.outerHTML=bar(p.done,p.want,'data-progress="all"');
- const big=app.querySelector('[data-total]');if(big)big.textContent=p.done+'/'+p.want;
- const chip=app.querySelector('[data-total-chip]');if(chip){const st=p.ok?['done','Pronto para enviar']:p.done?['editing','Em elaboração']:['pending','Pendente'];chip.className='chip '+st[0];chip.textContent=st[1];}
- const cards=app.querySelector('.contrib-cards');if(cards)cards.outerHTML=cardsHtml();
- for(const x of p.list){
-  const card=app.querySelector('[data-request="'+CSS.escape(x.r.id)+'"]');if(!card)continue;
-  const rb=card.querySelector('[data-progress="request"]');if(rb)rb.outerHTML=bar(x.done,x.want,'data-progress="request"');
-  for(const it of x.items){const b=card.querySelector('[data-item="'+CSS.escape(it.item.id)+'"] [data-progress="item"]');if(b)b.outerHTML=bar(it.done,it.want,'data-progress="item"');}
- }
- const sa=app.querySelector('#send-all');if(sa)sa.outerHTML=sendAllCard();
+ if(!current){const y=scrollY;render();scrollTo(0,y);return;}
+ const t=app.querySelector('.class-tabs');if(t)t.outerHTML=tabsHtml();
+ const n=app.querySelector('.next-step');if(n)n.outerHTML=nextHtml();
 }
 
 // ---------- Tela ----------
 const logo='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
-function render(){
- const head='<header class="top"><div class="brand">'+logo+'<div><b>Prancheta</b><small>Pedido de questões</small></div></div></header>';
- if(error){app.innerHTML=head+'<main><section class="card"><h2>Não foi possível abrir</h2><p class="error">'+esc(error)+'</p></section></main>';return;}
- if(!invite){app.innerHTML=head+'<main><section class="card center"><div class="spinner"></div><p class="muted">Carregando os pedidos…</p></section></main>';return;}
- const open=invite.requests.filter(r=>r.status!=='imported');
- app.innerHTML=head+'<main>'+
-  '<section class="card intro"><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
-  '<p>'+(open.length?'Abaixo estão as questões pedidas a você, por curso, ano e disciplina. Escolha uma solicitação, cole ou escreva as questões em <b>Colar questão em texto</b> e toque em <b>Adicionar questão</b>. Quando todas estiverem completas, toque em <b>Enviar todas as questões</b>.':'Não há pedidos em aberto para você agora.')+'</p>'+
-  (open.length?'<details><summary>Como escrever as questões</summary><ul>'+
+const whereOf=it=>[it.course,it.year,classNames(it).join(', ')].filter(Boolean).join(' · ');
+const plural=(n,one,many)=>n+' '+(n===1?one:many);
+const pct=(done,want)=>want?Math.round(done/want*100):0;
+const typeText=it=>it.type==='essay'?'Discursiva':it.type&&it.type!=='any'?'Múltipla escolha':'Livre';
+const SHIFT_ICON={M:'sun',V:'sunset',N:'moon',I:'sun'};
+const shiftOf=it=>{const l=[...new Set((it.classes||[]).map(c=>c.shift||''))];return l.length===1?l[0]:'';};
+const shiftChip=it=>{const x=shiftOf(it);return SHIFTS[x]?'<span class="shift '+x+'">'+SHIFTS[x]+'</span>':'';};
+const className=it=>classNames(it).join(', ')||'Todas as turmas';
+const stateOf=p=>p.done>=p.want?['done','Concluída','circleCheck']:p.done?['editing','Em elaboração','pencil']:['pending','Pendente','circleAlert'];
+const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id)));
+// O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
+const groupsOf=rs=>rs.flatMap(r=>groupItems(r.items).map(g=>({r,g})));
+function helpHtml(){
+ return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><ul>'+
+   '<li>Toque em <b>Elaborar questões</b> na turma, cole ou escreva em <b>Colar questão em texto</b> e toque em <b>Adicionar questão</b>. Quando todas as turmas estiverem completas, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
    '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
    '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
@@ -218,38 +218,96 @@ function render(){
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>.</li>'+
    '<li>Para mudar uma questão já adicionada, toque em <b>Editar</b> nela; para tirar, em <b>Excluir questão</b>.</li>'+
+   '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes.</li>'+
    '<li>O rascunho fica guardado neste navegador enquanto você não envia.</li>'+
-   '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></details>':'')+
-  (openRequests().length?overallHtml():'')+
-  (invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+
-  '</section>'+
-  (openRequests().length?(pickCurrent(),'<section class="card contrib"><h2>Solicitações</h2>'+cardsHtml()+'</section>'+editorHtml()):'')+
-  sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+
-  '</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>';
+   '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
 }
-// ---------- Pedidos em aberto: cartões por curso, ano e disciplina; questões da linha escolhida embaixo ----------
-const itemKey=(rid,iid)=>rid+'|'+iid;
+// Quantas questões cada turma já tem, por disciplina.
+function matrixHtml(){
+ const groups=groupsOf(openRequests());
+ return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g})=>
+  '<table class="matrix"><caption>'+esc(g.discipline||'Disciplina')+' <small>'+esc([g.course,g.year,openRequests().length>1?r.docTitle:''].filter(Boolean).join(' · '))+'</small></caption><thead><tr><th>Turma</th><th>Turno</th><th>Questões</th><th>Situação</th></tr></thead><tbody>'+
+  g.items.map(it=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className(it))+'</button></th><td>'+(SHIFTS[shiftOf(it)]||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
+}
+function render(){
+ const rs=openRequests(),title=rs.length===1?rs[0].docTitle:rs.length?plural(rs.length,'prova','provas'):'';
+ const head='<header class="top"><div class="brand"><span class="logo">'+logo+'</span><div><b>Prancheta</b><small>Colaboração de avaliações</small></div></div>'+
+  '<div class="top-what">'+icon('quote')+'<div><b>Pedido de questões</b>'+(title?'<small>'+esc(title)+'</small>':'')+'</div></div>'+
+  (rs.length>1&&!current?'<label class="exam-pick">'+icon('calendar')+'<select data-act="exam" aria-label="Prova"><option value="">Todas as provas</option>'+rs.map(r=>'<option value="'+esc(r.id)+'"'+(examPick===r.id?' selected':'')+'>'+esc(r.docTitle||'Avaliação')+'</option>').join('')+'</select></label>':'')+
+  (rs.length?'<button type="button" class="help" data-act="help">'+icon('help')+'<span>Ajuda</span></button>':'')+'</header>';
+ if(error){app.innerHTML=head+'<main><section class="card"><h2>Não foi possível abrir</h2><p class="error">'+esc(error)+'</p></section></main>';return;}
+ if(!invite){app.innerHTML=head+'<main><section class="card center"><div class="spinner"></div><p class="muted">Carregando os pedidos…</p></section></main>';return;}
+ checkCurrent();
+ app.innerHTML=head+'<main>'+(current?editorHtml():homeHtml())+'</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>'+(rs.length?helpHtml():'');
+}
+// ---------- Tela inicial: o que foi pedido, uma turma por cartão ----------
 const openItems=()=>openRequests().flatMap(r=>(r.items||[]).map(it=>({r,it})));
-function pickCurrent(){
- const list=openItems();
- if(current&&list.some(x=>x.r.id===current.rid&&x.it.id===current.iid))return;
- const first=list.find(x=>{const p=itemProgress(checkItem(x.it,questionsOf(x.r.id,x.it.id)));return p.done<p.want;})||list[0];
- current=first?{rid:first.r.id,iid:first.it.id}:null;
+function checkCurrent(){
+ if(current&&!openItems().some(x=>x.r.id===current.rid&&x.it.id===current.iid))current=null;
+ if(examPick&&!openRequests().some(r=>r.id===examPick))examPick='';
+}
+function homeHtml(){
+ const open=openRequests(),groups=groupsOf(open.filter(r=>!examPick||r.id===examPick));
+ const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
+ const live=invite.requests.some(r=>r.status!=='imported');
+ return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
+  '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+'</div>'+
+  (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
+  (groups.length===1?factsHtml(groups[0].g):'')+
+  groups.map(x=>groupHtml(x,groups.length>1,open.length>1)).join('')+
+  (open.length?'<div class="two">'+overallHtml()+tipsHtml()+'</div>':'')+
+  sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+(open.length?matrixHtml():'');
+}
+function factsHtml(g){
+ return '<section class="facts">'+[['graduation','Curso',g.course||'A combinar'],['calendar','Ano',g.year||'A combinar'],['book','Disciplina',g.discipline||'A combinar'],['clipboardCheck','Tipo',typeText(g)]].map(([i,k,v])=>'<div>'+icon(i)+'<span><small>'+k+'</small><b>'+esc(v)+'</b></span></div>').join('')+'</section>';
+}
+function groupHtml({r,g},several,exams){
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year,several?typeText(g):''].filter(Boolean).join(' • ')||'Curso a combinar')+(r.requestedBy?' <small class="muted">· pedido por '+esc(r.requestedBy)+'</small>':'')+'</p></div>'+
+  '<span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div>'+
+  (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+(g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'')+
+  '<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div></div></section>';
+}
+function classCard(r,it){
+ const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
+ return '<article class="class-card '+st[0]+'"><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+  '<p class="cc-exam">'+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+  '<div class="bar"><i style="width:'+n+'%"></i></div>'+
+  '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+(p.done>=p.want?'Ver ou mudar as questões':p.done?'Continuar as questões':'Elaborar questões')+'</button></article>';
 }
 function overallHtml(){
- const p=allProgress();
- const st=p.ok?['done','Pronto para enviar']:p.done?['editing','Em elaboração']:['pending','Pendente'];
- return '<div class="overall"><div class="overall-top"><b class="big" data-total>'+p.done+'/'+p.want+'</b><span class="chip '+st[0]+'" data-total-chip>'+st[1]+'</span></div>'+bar(p.done,p.want,'data-progress="all"')+'</div>';
+ const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),each=new Set(items.map(it=>Number(it.count)||1));
+ const st=p.ok?'done':p.done?'editing':'pending';
+ return '<section class="overall"><h2>'+icon('chart')+'Progresso geral</h2><div class="overall-top"><b class="big" data-total>'+p.done+' / '+p.want+'</b><span class="chip '+st+'">'+(p.ok?'Pronto para enviar':n+'% concluído')+'</span></div><div class="bar"><i style="width:'+n+'%"></i></div>'+
+  '<p>'+(each.size===1&&items.length>1&&items.every(it=>it.classes?.length===1)?plural([...each][0],'questão','questões')+' para cada turma · '+p.want+' no total.':plural(p.want,'questão','questões')+' no total.')+'</p></section>';
 }
-function cardsHtml(){
- const list=openItems(),many=openRequests().length>1;
- return '<div class="contrib-cards" role="tablist">'+list.map(({r,it})=>{
-  const p=itemProgress(checkItem(it,questionsOf(r.id,it.id)));
-  const on=Boolean(current&&current.rid===r.id&&current.iid===it.id);
-  return '<button type="button" class="contrib-card'+(on?' on':'')+'" role="tab" aria-selected="'+on+'" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+
-   '<small>'+esc([it.course,it.year].filter(Boolean).join(' · ')||'Curso a combinar')+(many?' · '+esc(r.docTitle||''):'')+'</small><b>'+esc(it.discipline||'Disciplina')+'</b>'+
-   '<span class="count '+(p.done>=p.want?'ok':p.done?'part':'zero')+'">'+p.done+'/'+p.want+'</span></button>';
- }).join('')+'</div>';
+function tipsHtml(){
+ const li=t=>'<li>'+icon('circleCheck')+'<span>'+t+'</span></li>';
+ return '<section class="tips"><div><h2>'+icon('info')+'Dicas importantes</h2><ul>'+li('A mesma questão pode ser usada em turmas do mesmo turno. Em turnos diferentes, use questões diferentes.')+li('Antes de enviar, veja se todas as turmas foram atendidas.')+li('Em caso de dúvida, consulte a Matriz de Cobertura.')+'</ul></div>'+
+  '<button type="button" class="matrix-btn" data-act="matrix">'+icon('layoutGrid')+'<span>Ver Matriz de Cobertura</span></button></section>';
+}
+// ---------- Uma turma: questões adicionadas e o quadro para colar ----------
+const itemKey=(rid,iid)=>rid+'|'+iid;
+const siblings=()=>groupsOf(openRequests()).find(x=>x.r.id===current.rid&&x.g.items.some(it=>it.id===current.iid));
+function tabsHtml(){
+ const {r,g}=siblings();
+ return '<div class="class-tabs" role="tablist">'+(g.items.length<2?'':g.items.map(it=>{const p=progressOf(r.id,it),on=it.id===current.iid;
+  return '<button type="button" role="tab" aria-selected="'+on+'" class="'+(on?'on':'')+'" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+esc(className(it))+' <span class="count '+(p.done>=p.want?'ok':p.done?'part':'zero')+'">'+p.done+'/'+p.want+'</span></button>';}).join(''))+'</div>';
+}
+// Turma completa: leva à próxima que falta ou à tela de envio.
+function nextHtml(){
+ const it=itemOf(current.rid,current.iid),p=progressOf(current.rid,it);
+ if(p.done<p.want)return '<div class="next-step"></div>';
+ const list=openItems(),i=list.findIndex(x=>x.r.id===current.rid&&x.it.id===current.iid);
+ const next=[...list.slice(i+1),...list.slice(0,i)].find(x=>{const q=progressOf(x.r.id,x.it);return q.done<q.want;});
+ return '<div class="next-step on">'+icon('circleCheck')+'<span>'+(it.classes?.length===1?'Turma completa.':'Pedido completo.')+'</span>'+(next?'<button type="button" class="primary" data-act="pick" data-rid="'+esc(next.r.id)+'" data-iid="'+esc(next.it.id)+'">Próxima: '+esc([className(next.it),next.it.discipline!==it.discipline?next.it.discipline:''].filter(Boolean).join(' · '))+'</button>':'<button type="button" class="primary" data-act="home">Voltar para enviar</button>')+'</div>';
+}
+// Turmas do mesmo turno, com o mesmo pedido, podem receber a mesma questão; de turnos diferentes, não.
+const sameShift=(a,b)=>!shiftOf(a)||!shiftOf(b)||shiftOf(a)===shiftOf(b);
+const others=(rid,it)=>{const x=groupsOf(openRequests()).find(x=>x.r.id===rid&&x.g.items.some(y=>y.id===it.id));return (x?.g.items||[]).filter(y=>y.id!==it.id);};
+const reusable=(rid,from,it)=>questionsOf(rid,from.id).filter(q=>!questionsOf(rid,it.id).some(x=>sameSent(x,q)));
+function reuseHtml(r,it){
+ const free=(Number(it.count)||1)-questionsOf(r.id,it.id).length;if(free<=0)return '';
+ return others(r.id,it).filter(o=>sameShift(o,it)).map(o=>{const n=Math.min(free,reusable(r.id,o,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.id)+'">'+icon('copy')+'Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o))+'</button>':'';}).join('');
 }
 function editorHtml(){
  if(!current)return '';
@@ -257,15 +315,15 @@ function editorHtml(){
  if(!it)return '';
  const check=checkItem(it,questionsOf(r.id,it.id)),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
- const where=[it.course,it.year].filter(Boolean).join(' · ');
- return '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
-  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+'</h2><p class="muted">'+esc([where,r.docTitle].filter(Boolean).join(' · '))+'</p>'+
-  '<p class="muted">Questões solicitadas: <b>'+check.want+'</b>'+(it.type&&it.type!=='any'?' · Tipo: <b>'+(it.type==='essay'?'Discursiva':'Múltipla escolha')+'</b> (definido por quem pediu)':'')+(r.due?' · Prazo: <b>'+dateBR(r.due)+'</b>':'')+(r.requestedBy?' · Pedido por '+esc(r.requestedBy):'')+'</p></div></div>'+
+ return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+
+  '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
+  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for">'+esc(className(it))+'</span>'+shiftChip(it):'')+'</h2><p class="muted">'+esc([it.course,it.year,r.docTitle].filter(Boolean).join(' · '))+'</p>'+
+  '<p class="muted">Questões solicitadas: <b>'+check.want+'</b>'+(it.type&&it.type!=='any'?' · Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'')+(r.due?' · Prazo: <b>'+dateBR(r.due)+'</b>':'')+'</p></div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
   '<h3 class="added-title">Questões adicionadas</h3><div class="preview">'+previewHtml(r,it,check)+'</div>'+
-  composerHtml(it,c)+'</section>';
+  composerHtml(it,c)+nextHtml()+'</section>';
 }
 function composerHtml(it,c){
  const editing=c.editing!=null;
@@ -336,18 +394,19 @@ function staticQuestion(p,{marks=false}={}){
 const placeholder=it=>it.type==='essay'?'1) Explique o funcionamento de …':'1) Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível';
 function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
- if(!qs.length)return '<p class="muted">Nenhuma questão adicionada ainda. Cole abaixo e toque em <b>Adicionar questão</b>.</p>';
- const fix=String(it.id).startsWith('fix:');
+ const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>!sameShift(o,it));
+ if(!qs.length)return reuse+'<p class="muted">Nenhuma questão adicionada ainda. Cole abaixo e toque em <b>Adicionar questão</b>.</p>';
  return qs.map((q,i)=>{
-  const probs=check.perQuestion[i]||[],extra=i>=check.want;
+  const probs=check.perQuestion[i]||[],extra=i>=check.want,twin=away.find(o=>questionsOf(r.id,o.id).some(x=>sameSent(x,q)));
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
    '<div class="q-head"><b>Questão '+(it.number??i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir questão</button></span>')+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
    (probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+
+   (twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'')+
    staticQuestion(q,{marks:true})+
    (q.type==='essay'?'<label class="expected">Resposta esperada (opcional, só o professor vê)<textarea rows="2" data-act="expected">'+esc(q.expected||'')+'</textarea></label>':'')+
    '</div>';
- }).join('');
+ }).join('')+reuse;
 }
 // Atualiza só a prévia e o rodapé do pedido (o quadro de texto continua com o cursor onde estava).
 function refresh(rid,iid){
@@ -417,7 +476,7 @@ app.addEventListener('paste',e=>{
 app.addEventListener('mousedown',e=>{if(e.target.closest('.fmt button'))e.preventDefault();});
 app.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b||b.tagName==='TEXTAREA')return;
- const act=b.dataset.act,w=where(b);
+ const act=b.dataset.act,w=where(b);if(act==='exam')return;
  if(act==='answer'){
   const k=Number(b.dataset.k),q=questionsOf(w.rid,w.iid)[w.q];draftOf(w.rid,w.iid).base=null;
   q.options.forEach((o,i)=>{o.correct=i===k;});if(q.type==='multiple_response')q.type='multiple_choice';
@@ -440,8 +499,15 @@ app.addEventListener('click',async e=>{
   if(c?.editing===w.q)Object.assign(c,{text:'',editing:null,preview:false});else if(c?.editing>w.q)c.editing--;
   touch();render();scrollTo(0,y);
  }else if(act==='pick'){
-  current={rid:b.dataset.rid,iid:b.dataset.iid};render();
-  app.querySelector('.editor')?.scrollIntoView({behavior:'smooth',block:'start'});
+  openItem({rid:b.dataset.rid,iid:b.dataset.iid});
+ }else if(act==='home'){
+  if(history.state?.rid&&history.state.pushed)history.back();else{history.replaceState(null,'');current=null;render();scrollTo(0,0);}
+ }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
+ else if(act==='close')b.closest('dialog').close();
+ else if(act==='reuse'){
+  const it=itemOf(w.rid,w.iid),from=itemOf(w.rid,b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-list.length;
+  list.push(...reusable(w.rid,from,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
+  touch();const y=scrollY;render();scrollTo(0,y);
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
   if(c.text.trim()&&c.editing!==w.q&&!confirm('O quadro tem um texto ainda não adicionado. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
@@ -456,7 +522,15 @@ app.addEventListener('click',async e=>{
  else if(act==='send-all')sendAll();
  else if(act==='send-fix')sendFix(w.rid);
 });
+// Cada turma aberta é uma página para o botão Voltar do celular; a turma fica no histórico e volta ao recarregar.
+function openItem(to){
+ const inside=Boolean(current);
+ history[inside?'replaceState':'pushState']({...to,pushed:inside?Boolean(history.state?.pushed):true},'');
+ current=to;render();scrollTo(0,0);
+}
+addEventListener('popstate',e=>{if(!invite)return;current=e.state?.rid?{rid:e.state.rid,iid:e.state.iid}:null;render();scrollTo(0,0);});
 app.addEventListener('change',e=>{
+ if(e.target.dataset.act==='exam'){examPick=e.target.value;render();return;}
  if(e.target.id==='pick'&&e.target.files[0]&&picking){addImage(e.target.files[0],picking);}
 });
 // Arrastar uma imagem para cima da questão: entra no enunciado (ou na alternativa, se cair nela).
@@ -491,6 +565,12 @@ async function sendAll(){
  const all={};for(const x of p.list)all[x.r.id]=submissionOf(x.r);
  saveDraft();sendingAll=true;updateProgress();
  try{
+  // Quem pediu pode ter mudado o pedido (turmas, quantidade) com esta página aberta: mostra o novo antes de enviar.
+  const now=await publicRpc(cloudConfig,'invite_get',{p_token:token}),shape=l=>JSON.stringify((l||[]).filter(r=>r.status==='open').map(r=>[r.id,r.items]).sort());
+  if(now?.requests&&shape(now.requests)!==shape(invite.requests)){
+   sendingAll=false;adopt(now);render();
+   alert('O pedido foi alterado por quem pediu enquanto esta página estava aberta. Confira o que falta e envie de novo. O que você escreveu continua guardado.');return;
+  }
   const res=await publicRpc(cloudConfig,'invite_submit_many',{p_token:token,p_all:all});
   for(const x of p.list){Object.assign(x.r,{status:'submitted',submittedAt:res?.submittedAt||new Date().toISOString(),submission:all[x.r.id],review:{}});sentMsg[x.r.id]='Questões enviadas! O professor recebe um aviso na prova.';}
   allMsg='Tudo enviado. Obrigado!';
@@ -511,6 +591,10 @@ async function sendFix(rid){
  }catch(err){alert('Não foi possível enviar: '+err.message);}
  busy[rid]=false;render();
 }
+function adopt(data){
+ invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
+ for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};ensureFixDrafts(r);}
+}
 async function start(){
  render();
  if(!cloudConfig.url||!cloudConfig.key){error='Este site não está ligado ao servidor de pedidos.';render();return;}
@@ -527,8 +611,8 @@ async function start(){
     c.text??='';c.preview=false;
    }
   }
-  invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
-  for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};ensureFixDrafts(r);}
+  adopt(data);
+  if(history.state?.rid)current={rid:history.state.rid,iid:history.state.iid};
   render();
  }catch(e){error=e.message;render();}
 }

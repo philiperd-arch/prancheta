@@ -1695,3 +1695,9 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 @media print{.panel-tab{display:none!important}}
 /* A sombra da folha é só da tela: no PDF ela vira imagem e deixa o arquivo pesado e lento. */
 @media print{.sheet-wrap .sheet{box-shadow:none!important}}
+/* Turmas de uma linha do pedido de questões */
+.req-classes{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px}
+.req-classes>label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid #cddbe6;border-radius:8px;padding:5px 9px;background:#fff;font-weight:600;cursor:pointer}
+.req-classes>label:has(:checked){border-color:#7fa9d6;background:#eaf3fc}
+.req-classes input{width:auto;min-height:0;margin:0}.req-classes label small{font-weight:400;color:#647b8e}
+.req-sum{flex-basis:100%;color:#36506b}

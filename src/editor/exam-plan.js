@@ -5,14 +5,14 @@ import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
-import {newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,fitLink,linkChoices,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
 
 // ---- Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote ----
 // O cadastro (cursos, anos, turmas, disciplinas e professores com vínculos) é compartilhado entre os editores
@@ -44,7 +44,7 @@ function panelRows(d){
   const teacher=byId(cat.teachers,p.teacherId);
   rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
- for(const r of reqForDoc())for(const it of r.items||[])if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:it.discipline||'Disciplina',who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
+ for(const r of reqForDoc())for(const it of r.items||[])if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it)].join(' · '),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
  return rows.map(x=>({...x,c:x.request?itemCounters(x.request,x.item):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0},st:partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token))}));
 }
 const twoBar=(received,drafted,want)=>{
@@ -197,7 +197,7 @@ export function showCentral(){
  const sent=reqCache.invites.filter(i=>i.active!==false&&i.sent_at&&!groups.some(g=>g.invite.token===i.token)&&reqCache.requests.some(r=>r.invite_token===i.token&&['open','correction'].includes(r.status)));
  const card=g=>'<details class="central-card"'+(groups.length<=3?' open':'')+'><summary><label class="central-pick" onclick="event.stopPropagation()"><input type="checkbox" data-central="'+esc(g.invite.token)+'"'+(ui.centralSel.has(g.invite.token)?' checked':'')+' aria-label="Enviar para '+esc(g.invite.name)+'"></label>'+
   '<div><b>'+esc(g.invite.name)+'</b><small>'+plural(g.lines.length,'solicitação','solicitações')+' · '+plural(g.total,'questão','questões')+'</small></div></summary>'+
-  '<ul>'+g.lines.map(l=>'<li><div><b>'+esc(l.item.discipline||'Disciplina')+'</b><small>'+esc([l.item.course,l.item.year].filter(Boolean).join(' · ')||l.request.doc_title)+(l.request.doc_id!==doc().id?' · '+esc(l.request.doc_title):'')+'</small></div><span class="count-chip">'+plural(Number(l.item.count)||0,'questão','questões')+'</span></li>').join('')+'</ul></details>';
+  '<ul>'+g.lines.map(l=>'<li><div><b>'+esc(l.item.discipline||'Disciplina')+'</b><small>'+esc([l.item.course,l.item.year,classNames(l.item).join(', ')].filter(Boolean).join(' · ')||l.request.doc_title)+(l.request.doc_id!==doc().id?' · '+esc(l.request.doc_title):'')+'</small></div><span class="count-chip">'+plural(Number(l.item.count)||0,'questão','questões')+'</span></li>').join('')+'</ul></details>';
  show('Pedidos de questões',reqTabs()+'<div class="central">'+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
   '<h3>Solicitações pendentes de envio</h3>'+
@@ -335,7 +335,7 @@ function paintImportBatch(){
  show('Importar contribuições','<form id="batch-form" class="batch">'+
   '<p class="hint">'+esc(d.title)+'. Entram só as questões <b>aprovadas</b>, com autoria, imagens, alternativas, equações e gabarito. Questão já importada não entra de novo.</p>'+
   (groups.length?groups.map((g,i)=>'<label class="batch-row'+(g.ready.length?'':' empty')+'"><input type="checkbox" name="g" value="'+i+'"'+(g.ready.length?' checked':' disabled')+'>'+
-   '<div><b>'+esc(g.it.discipline||'Disciplina')+'</b><small>'+esc(g.who)+' · '+(g.ready.length?plural(g.ready.length,'questão aprovada','questões aprovadas'):'nenhuma aprovada para importar')+(g.waiting?' · '+g.waiting+' para revisar':'')+(g.done?' · '+g.done+' já importadas':'')+'</small></div>'+
+   '<div><b>'+esc([g.it.discipline||'Disciplina',...classNames(g.it)].join(' · '))+'</b><small>'+esc(g.who)+' · '+(g.ready.length?plural(g.ready.length,'questão aprovada','questões aprovadas'):'nenhuma aprovada para importar')+(g.waiting?' · '+g.waiting+' para revisar':'')+(g.done?' · '+g.done+' já importadas':'')+'</small></div>'+
    '<span class="count-chip '+(g.ready.length+g.done>=g.want?'ok':'')+'">'+(g.ready.length+g.done)+'/'+g.want+'</span></label>').join(''):'<p class="hint">Nenhuma contribuição recebida ainda.</p>')+
   '<fieldset class="batch-mode"><legend>Organização das questões</legend>'+
   [['group','Agrupar por disciplina','cada questão entra depois das outras da mesma disciplina'],['interleave','Intercalar disciplinas','no fim da prova, alternando as disciplinas'],['manual','Organizar manualmente','no fim da prova, na ordem em que chegaram; depois é só arrastar']].map(([v,l,h])=>'<label><input type="radio" name="mode" value="'+v+'"'+(mode===v?' checked':'')+'> '+l+' <small>('+h+')</small></label>').join('')+'</fieldset>'+
@@ -351,10 +351,11 @@ export async function importBatch(form){
  const byReq=new Map();
  for(const g of picked){if(!byReq.has(g.r.id))byReq.set(g.r.id,{r:g.r,keys:[]});byReq.get(g.r.id).keys.push(...g.ready);}
  const fresh=[],allAssets=[],per=[];
- for(const {r,keys} of byReq.values()){
+ for(const {r,keys:all} of byReq.values()){
+  const {keep:keys,same}=splitRepeated(r,all);
   const inv=inviteOf(r.invite_token)||{};
   const {questions,assets}=submissionToEditor({...toInvitee(r),inviteName:inv.name,inviteEmail:inv.email,submittedAt:r.submitted_at},withEdits(r),{only:keys});
-  fresh.push(...questions);allAssets.push(...assets);per.push({r,questions});
+  fresh.push(...questions);allAssets.push(...assets);per.push({r,questions,same});
  }
  if(ui.inline)finishInline({silent:true});
  store.change(s=>{
@@ -377,8 +378,9 @@ export async function importBatch(form){
  ui.selected=fresh[0]?.id||ui.selected;render();
  const at=new Date().toISOString();
  let failed='';
- for(const {r,questions} of per){
+ for(const {r,questions,same} of per){
   for(const q of questions)r.review[q.requestInfo.key]={...(r.review[q.requestInfo.key]||{}),status:'imported',at,questionId:q.id,docId:r.doc_id,itemId:q.requestInfo.itemId};
+  markRepeated(r,r.review,same,at);
   const status=statusAfterReview(r);
   try{const u=await client.updateRequest(r.id,{review:r.review,status});r.status=status;if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
   catch(e){failed=e.message;}

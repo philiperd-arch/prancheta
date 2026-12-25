@@ -98,6 +98,7 @@ function questionSummary(q,d){
  if(objective(q)&&q.options.some(o=>!plain(o.content.map(b=>b.content).join(''))))checks.push(['warn','Há alternativas em branco']);
  if(!text||text==='Digite o enunciado aqui.')checks.push(['warn','Enunciado ainda não preenchido']);
  return '<div class="q-summary"><div class="q-summary-head"><b>Questão '+questionNumber(number,questionCount(d.items))+'</b></div>'+
+  (q.requestInfo?.classes?.length?'<p class="q-author">Pedida para: <b>'+esc(q.requestInfo.classes.join(', '))+'</b></p>':'')+
   (q.author?.name?'<p class="q-author">Autoria: <b>'+esc(q.author.name)+'</b>'+(q.author.email?' <small>'+esc(q.author.email)+'</small>':'')+(q.author.at?' <small>· enviada em '+esc(new Date(q.author.at).toLocaleDateString('pt-BR'))+'</small>':'')+'</p>':'')+
   (extras.length?'<p class="q-summary-extra">Também tem: '+esc(extras.join(', '))+'</p>':'')+
   summaryForm(q,d)+

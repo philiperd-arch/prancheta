@@ -8,7 +8,7 @@ import {load as loadStored,save as saveStored} from './database.js';
 import {seed} from './models.js';
 import {initAccount,afterRemote,paintAccount,paintGate,paintStatus,showAccount} from './editor/account.js';
 import {initSheet,render} from './editor/sheet.js';
-import {initRequestsDialog,loadRequests} from './editor/requests-dialog.js';
+import {fillClasses,initRequestsDialog,loadRequests} from './editor/requests-dialog.js';
 import {pollPresence,sendPresence} from './editor/presence.js';
 import {initPanels} from './editor/panels.js';
 import {initOutline} from './editor/outline.js';
@@ -65,7 +65,7 @@ if(client)ui.sync=createSync({
  loadBase:()=>loadStored('cloud-base'),
  saveBase:list=>saveStored(list,'cloud-base'),
  seed:seed(),
- onStatus:(state,error)=>{ui.cloudState=state;ui.cloudError=error?.message||'';paintStatus();paintAccount();if(dialog.open&&dialog.dataset.view==='account'&&client.user)showAccount();},
+ onStatus:(state,error)=>{ui.cloudState=state;ui.cloudError=error?.message||'';paintStatus();paintAccount();if(state==='synced')fillClasses();if(dialog.open&&dialog.dataset.view==='account'&&client.user)showAccount();},
  onAuthLost:()=>{ui.cloudState='signed-out';paintAccount();paintGate();},
  onMeta:()=>paintStatus()
 });

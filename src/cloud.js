@@ -95,6 +95,8 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
   getRequest:rid=>rest('GET','?id=eq.'+eq(rid)+'&select='+REQUEST_FIELDS+',submission,history',undefined,undefined,REQUESTS).then(r=>r[0]||null),
   createRequest:req=>rest('POST','',req,'return=representation',REQUESTS).then(r=>r[0]),
   updateRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid),patch,'return=representation',REQUESTS).then(r=>r[0]||null),
+  // Só se a pessoa ainda não enviou (senão devolve null e nada muda).
+  updateOpenRequest:(rid,patch)=>rest('PATCH','?id=eq.'+eq(rid)+'&status=eq.open',patch,'return=representation',REQUESTS).then(r=>r[0]||null),
   // Simulados com várias turmas: só por funções do servidor (sim_…), que conferem as regras.
   // Turmas e notas do corretor do celular (aqui só leitura).
   correctorItems:()=>rest('GET','?select=key,data',undefined,undefined,'/rest/v1/corretor_items'),

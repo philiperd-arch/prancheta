@@ -1,3 +1,7 @@
+import sun from 'lucide/icons/sun.svg?raw';
+import sunset from 'lucide/icons/sunset.svg?raw';
+import moon from 'lucide/icons/moon.svg?raw';
+import help from 'lucide/icons/circle-help.svg?raw';
 import arrowUp from 'lucide/icons/arrow-up.svg?raw';
 import arrowDown from 'lucide/icons/arrow-down.svg?raw';
 import bookmark from 'lucide/icons/bookmark.svg?raw';
@@ -79,5 +83,5 @@ const search='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" vie
 const crop='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
 // Envelope (pedidos de questões), desenhado aqui no mesmo estilo dos ícones Lucide.
 const mail='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
-const icons={user,graduation,calendar,arrowUp,arrowDown,bookmark,clipboardCheck,ellipsis,funnel,layoutGrid,rows,alignLeft,alignCenter,alignRight,warning,circleAlert,info,history,printer,shield,phone,users,listTree,panelLeft,fitWidth,focus,ruler,columns,calculator,book,listChecks,gear,copy,cloudCheck,cloudAlert,cloudOff,chevronLeft,chevronRight,chevronUp,circleCheck,circle,table,sigma,quote,zoomIn,mail,crop,search,cloud,pencil,trash,files,library,notebook,tags,layout,image,diagram,upload,settings,plus,folder,save,undo,redo,eye,download,check,shuffle,wand,file,panel,minus,grip,more,logo,chart,close,chevron};
+const icons={sun,sunset,moon,help,user,graduation,calendar,arrowUp,arrowDown,bookmark,clipboardCheck,ellipsis,funnel,layoutGrid,rows,alignLeft,alignCenter,alignRight,warning,circleAlert,info,history,printer,shield,phone,users,listTree,panelLeft,fitWidth,focus,ruler,columns,calculator,book,listChecks,gear,copy,cloudCheck,cloudAlert,cloudOff,chevronLeft,chevronRight,chevronUp,circleCheck,circle,table,sigma,quote,zoomIn,mail,crop,search,cloud,pencil,trash,files,library,notebook,tags,layout,image,diagram,upload,settings,plus,folder,save,undo,redo,eye,download,check,shuffle,wand,file,panel,minus,grip,more,logo,chart,close,chevron};
 export const icon = name => icons[name]||'';

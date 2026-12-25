@@ -1,7 +1,7 @@
 // Pedidos de questões a outros professores: regras usadas pelo editor e pela página do convidado.
 //
 // Pedido (question_requests): { id, docTitle, items:[Item], message, due, status, submission }
-//   Item: { id, discipline, course, year, count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
+//   Item: { id, discipline, course, year, classes:[{name,shift}], count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
 import {esc,safeImage} from './util.js';
@@ -101,10 +101,42 @@ export function newToken(){
 export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#')[0]+'#'+token;
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
+// Turmas de uma linha e as linhas que são o mesmo pedido em turmas diferentes (uma linha por turma: request-classes.js).
+export const classNames=it=>(it?.classes||[]).map(c=>c.name);
+const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
+export function groupItems(items){
+ const by=new Map();
+ for(const it of items||[]){
+  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count].map(x=>String(x??'')));
+  if(!by.has(k))by.set(k,{...it,items:[],total:0});
+  const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
+ }
+ return [...by.values()].map(g=>({...g,classes:g.items.flatMap(it=>it.classes||[])}));
+}
+// "3 para cada turma: 3M1SER e 3V1SER"; linha única com várias turmas: "para as turmas …".
+export function classText(g){
+ const names=classNames(g);if(!names.length)return '';
+ return names.length===1?'turma '+names[0]:g.items.length>1?(Number(g.count)||1)+' para cada turma: '+listText(names):'para as turmas '+listText(names);
+}
+const groupLabel=g=>itemLabel({...g,count:g.total,classes:[]})+(classText(g)?' ('+classText(g)+')':'');
+export const requestLabels=items=>groupItems(items).map(groupLabel);
+// A mesma questão (conteúdo igual) usada em mais de uma turma.
+const sentPrint=q=>JSON.stringify([q.type==='essay',q.statement||'',q.images||[],(q.options||[]).map(o=>[o.text||'',o.image||null,!!o.correct])]);
+export const sameSent=(a,b)=>sentPrint(a)===sentPrint(b);
+// Questão repetida em outra turma do mesmo pedido: {chave: {key, item}} da primeira igual a ela.
+export function repeatedIn(request,submission=request.submission){
+ const seen=new Map(),out={};
+ for(const {key,q,itemId} of sentQuestions({...request,submission})){
+  const p=sentPrint(q),first=seen.get(p);
+  if(!first)seen.set(p,{key,itemId});
+  else if(first.itemId!==itemId)out[key]={key:first.key,item:(request.items||[]).find(it=>it.id===first.itemId)};
+ }
+ return out;
+}
 // Pontos não fazem parte do pedido: são definidos na prova, no editor.
 export function itemLabel(it){
  const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
- const where=[it.course,it.year].filter(Boolean).join(' · ');
+ const where=[[it.course,it.year].filter(Boolean).join(' · '),classNames(it).join(', ')].filter(Boolean).join(' – ');
  return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
@@ -116,7 +148,7 @@ export function inviteMail({name,email},requests,link,from=''){
  const lines=['Olá'+(first?', '+first:'')+'!','','Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
  for(const r of open){
   lines.push('• '+(r.docTitle||'Avaliação')+(r.due?' (até '+dateBR(r.due)+')':''));
-  for(const it of r.items||[])lines.push('   – '+itemLabel(it)+(it.notes?'. '+it.notes:''));
+  for(const it of groupItems(r.items))lines.push('   – '+groupLabel(it)+(it.notes?'. '+it.notes:''));
   if(r.message)lines.push('   '+r.message);
  }
  const total=open.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
@@ -130,8 +162,8 @@ export function inviteMail({name,email},requests,link,from=''){
 export function inviteData({name},requests){
  const open=requests.filter(r=>r.status==='open'||r.status==='submitted'),items=r=>r.items||[];
  return {name,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
-  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:items(r).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:Number(it.count)||1,
-   detail:[it.course,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
+  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:groupItems(items(r)).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:it.total,
+   detail:[it.course,classText(it),it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
 }
 
 // O tipo é o do pedido, não o do texto: na discursiva, "a) … b) …" são itens do enunciado; na de múltipla escolha, faltam alternativas.
@@ -227,7 +259,7 @@ export function submissionToEditor(request,submission,{only=null}={}){
    for(const b of [...q.statement,...q.options.flatMap(o=>o.content)])if(b.type==='image')b.assetId=same.get(b.assetId);
    if(it.discipline)q.disciplineId=it.discipline;
    if(it.categoryId)q.categoryId=it.categoryId;
-   q.requestInfo={requestId:request.id,itemId:it.id,key,from:request.inviteName||''};
+   q.requestInfo={requestId:request.id,itemId:it.id,key,from:request.inviteName||'',...(it.classes?.length?{classes:classNames(it)}:{})};
    // Autoria: quem escreveu a questão (fica nas propriedades da questão, não sai na prova).
    if(request.inviteName||request.inviteEmail)q.author={name:request.inviteName||'',email:request.inviteEmail||'',at:request.submittedAt||null};
    questions.push(q);
