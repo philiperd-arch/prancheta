@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachClasses,classesOf,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
+import {attachClasses,classesOf,fillLink,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
 import {classText,groupItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
@@ -66,4 +66,15 @@ test('campos do pedido: cada escolha filtra as outras pelas turmas cadastradas',
  assert.equal(requestOptions(semCurso).classes.length,5);assert.deepEqual(requestOptions(semCurso,{course:'Eletrotécnica'}).classes.map(k=>k.name),['3M1ELT']);
  assert.deepEqual(unusedDisciplines(c).map(d=>d.name),['Tornearia']);
  assert.equal(requestOptions({...c,classes:[]}),null);assert.deepEqual(unusedDisciplines({...c,classes:[]}),[]);
+});
+test('vínculo do professor: só o que tem turma, e cada campo filtra os outros',()=>{
+ const o=(c,y)=>({courseId:c,yearId:y}),n=(c,l)=>{const x=linkOptions(c,l);return [x.disciplines,x.years,x.courses].map(k=>k.map(y=>y.id).join(''));};
+ const c={...cat,courses:[...cat.courses,{id:'m',name:'Mecânica'}],teachers:[],disciplines:[{id:'A',name:'Solar',offers:[o('s','2'),o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3')]},{id:'C',name:'Tornearia',offers:[o('m','3')]}]};
+ const l={disciplineId:'',yearId:'',courseId:''};
+ assert.deepEqual(n(c,l),['AB','23','se']);
+ assert.deepEqual(n(c,{...l,courseId:'e'}),['B','3','se']);assert.deepEqual(n(c,{...l,yearId:'2'}),['A','23','s']);
+ assert.deepEqual(n(c,{...l,courseId:'m'}),['AB','23','se']);// curso sem turma não esvazia as listas
+ const b={...l,disciplineId:'B'};fillLink(c,b);assert.deepEqual([b.yearId,b.courseId],['3','e']);
+ const a={...l,disciplineId:'A'};fillLink(c,a);assert.deepEqual([a.yearId,a.courseId],['','s']);
+ assert.equal(linkOptions({...c,classes:[]},l),null);
 });

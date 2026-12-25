@@ -1201,7 +1201,8 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .teacher-card h4{margin:4px 0 0;font-size:13px;color:#243447}
 .link-head,.link-row{display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1.2fr) 32px;gap:6px;align-items:center}
 .link-head{font-size:11.5px;font-weight:700;color:#4b6274;padding:0 2px}
-.link-table{display:flex;flex-direction:column;gap:4px}
+.link-table{display:flex;flex-direction:column;gap:8px}
+.link-row[data-link]{grid-template-columns:minmax(0,1.4fr) 100px minmax(0,1.2fr) auto 32px;align-items:end}
 .link-row.classes,.link-head.classes{grid-template-columns:90px minmax(0,1fr) minmax(0,1.2fr) 90px 110px 32px}
 .class-order{display:flex;align-items:center;gap:2px}.class-order button{padding:0;width:28px;min-width:0;height:28px;justify-content:center;flex:none}.class-order button:disabled{opacity:.35}
 .cat-grip{display:inline-flex;flex:none;width:20px;cursor:grab;color:#647b8e;padding:4px 2px}

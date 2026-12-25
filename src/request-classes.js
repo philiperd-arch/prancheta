@@ -57,6 +57,19 @@ export function requestOptions(catalog,{course='',year='',discipline='',names=[]
   classes:fits.filter(inD).filter(k=>{const key=[k.name,k.course,k.year].join('|');return !seen.has(key)&&seen.add(key);}).map(({name,shift,course,year})=>({name,shift,course,year}))
  };
 }
+// Vínculo do professor: disciplinas, anos e cursos que ainda combinam com os outros campos, só os que têm turma cadastrada.
+// Um curso ou ano antigo, que não tem mais turma, não filtra os outros. null = nenhuma turma cadastrada.
+export function linkOptions(catalog,l){
+ const all=requestOptions(catalog);if(!all)return null;
+ const name=(list,id)=>catalog[list].find(x=>x.id===id)?.name||'',live=(list,id)=>{const n=name(list,id);return all[list].includes(n)?n:'';};
+ const o=requestOptions(catalog,{course:live('courses',l.courseId),year:live('years',l.yearId),discipline:live('disciplines',l.disciplineId)});
+ return Object.fromEntries(['disciplines','years','courses'].map(k=>[k,catalog[k].filter(x=>o[k].includes(x.name))]));
+}
+// Escolheu a disciplina: o ano e o curso que só têm uma opção já ficam preenchidos.
+export function fillLink(catalog,l){
+ if(!l.disciplineId)return;
+ for(const [k,list] of [['yearId','years'],['courseId','courses']]){const o=linkOptions(catalog,l)?.[list];if(!l[k]&&o?.length===1)l[k]=o[0].id;}
+}
 // Disciplinas que só são dadas em cursos e anos sem nenhuma turma cadastrada. As sem curso e ano marcados não entram.
 export function unusedDisciplines(catalog){
  const all=listed(catalog);if(!all.length)return [];
