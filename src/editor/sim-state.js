@@ -3,6 +3,7 @@
 import {client,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
+import {classOrder} from '../simulado.js';
 import {inviteLink,newToken,dateBR} from '../requests.js';
 import {CELL_STATUS,QUESTION_STATUS,buildMatrix,examReady,overdue,percent,questionCode,sameQuestion} from '../linking.js';
 import {catalog} from './exam-plan.js';
@@ -54,13 +55,15 @@ export function visible(){
  const byCell=Boolean(f.status||f.teacher||f.due||f.quick!=='all');
  const cellOk=c=>(!f.discipline||c.request.disciplineId===f.discipline)&&(!f.status||c.status===f.status)&&(!f.teacher||(c.request.invite||'none')===f.teacher)&&
   (!f.due||(f.due==='late'?overdue(c.request.due)&&c.assigned<c.wanted:f.due==='week'?c.request.due&&!overdue(c.request.due)&&c.request.due<=week:!c.request.due))&&(QUICK[f.quick]||QUICK.all)(c);
- let exams=S.data.exams.filter(examOk);
+ let exams=S.data.exams.filter(examOk).sort(byClass());
  const ids=new Set(exams.map(e=>e.id)),cells=S.m.cells.filter(c=>ids.has(c.request.examId)&&cellOk(c));
  if(byCell||f.discipline)exams=exams.filter(e=>cells.some(c=>c.request.examId===e.id));
  const order=catalog().disciplines.map(d=>d.id),pos=id=>{const i=order.indexOf(id);return i<0?999:i;};
  const names=new Map((byCell||f.discipline?cells:S.m.cells.filter(c=>ids.has(c.request.examId))).map(c=>[c.request.disciplineId,c.request.discipline]));
  return {exams,cells,hit:new Set(cells.map(c=>c.request.id)),byCell,disciplines:[...names].map(([id,name])=>({id,name})).sort((a,b)=>pos(a.id)-pos(b.id)||a.name.localeCompare(b.name,'pt-BR')),ix};
 }
+// Avaliações na ordem das turmas do cadastro; a prova regular antes da recuperação.
+export const byClass=()=>{const o=classOrder(catalog());return (a,b)=>o(a,b)||(a.modality===b.modality?0:a.modality<b.modality?1:-1);};
 export const quickCount=k=>S.m.cells.filter(QUICK[k]).length;
 // Células que usam a questão escolhida (ou uma cópia idêntica) e células em conflito com ela.
 export function marks(){
@@ -83,7 +86,7 @@ export async function ensureInvite(value){
  if(!value)return '';
  if(value.startsWith('t:')){
   const t=catalog().teachers.find(x=>'t:'+x.id===value),email=(t?.email||'').trim().toLowerCase();
-  if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Cadastre o e-mail de '+(t?.name||'todos os professores')+' em Cadastros.');
+  if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Cadastre o e-mail de '+(t?.name||'todos os professores')+' em Cadastrar → Professores.');
   const old=reqCache.invites.find(i=>i.email.toLowerCase()===email);
   if(old)return ensureInvite(old.token);
   const inv=await client.saveInvite({token:newToken(),name:t.name,email,created_by:client.user});

@@ -1,5 +1,5 @@
 // Matriz de Cobertura: disciplinas nas linhas, avaliações nas colunas, e o painel de detalhes da célula.
-import {S,ICONS,NO_FILTER,act,chip,dateBR,doubtsOf,esc,icon,marks,meter,opt,people,quickCount,ready,shared,visible,when} from './sim-state.js';
+import {S,ICONS,NO_FILTER,act,byClass,chip,dateBR,doubtsOf,esc,icon,marks,meter,opt,people,quickCount,ready,shared,visible,when} from './sim-state.js';
 import {CELL_STATUS,MODALITIES,SHIFTS,SHORT_MODALITY,coverage,examName,overdue,percent,shortExam,summary} from '../linking.js';
 import {KINDS,levelName} from '../question-text.js';
 import {paintPreview} from '../question-editor.js';
@@ -36,7 +36,7 @@ export function cellHtml(c,v,mk){
 }
 function matrixTable(v){
  if(!v.exams.length)return '<p class="sa-empty">Nenhuma avaliação com estes filtros.</p>';
- const g=groupOf[S.group],mk=marks(),exams=[...v.exams].sort((a,b)=>{const x=g(a)[0],y=g(b)[0];return (x>y)-(x<y)||a.className.localeCompare(b.className,'pt-BR',{numeric:true})||(a.modality<b.modality?1:-1);});
+ const g=groupOf[S.group],mk=marks(),inOrder=byClass(),exams=[...v.exams].sort((a,b)=>{const x=g(a)[0],y=g(b)[0];return (x>y)-(x<y)||inOrder(a,b);});
  const groups=[];for(const e of exams){const [k,name,ic]=g(e);if(groups.at(-1)?.k!==k)groups.push({k,name,ic,n:0});groups.at(-1).n++;}
  const starts=new Set();let at=0;for(const x of groups){starts.add(at);at+=x.n;}
  const foot=(name,key)=>'<tr><th scope="row">'+name+'</th><td class="num">'+percent(coverage(v.cells)[key])+'</td>'+exams.map(e=>{const c=coverage(v.cells.filter(c=>c.request.examId===e.id));return '<td>'+meter(c[key],percent(Math.round(c[key])))+'</td>';}).join('')+'</tr>';

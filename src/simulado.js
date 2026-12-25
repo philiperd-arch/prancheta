@@ -4,7 +4,8 @@
 //
 // Cadastro (store.data.catalog, sincronizado como as outras partes compartilhadas):
 //   { courses:[{id,name}], years:[{id,name}], classes:[{id,name,courseId,yearId}],
-//     disciplines:[{id,name,color}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId}]}] }
+//     disciplines:[{id,name,color,offers:[{courseId,yearId}]}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId}]}] }
+//   offers: cursos e anos em que a disciplina é dada. Vazio ou ausente = ainda não definido (aparece em todos).
 // Plano do simulado (doc.plan): { parts:[{id, disciplineId, count, teacherId, categoryId, requestId, itemId}] }
 //   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
 
@@ -42,8 +43,9 @@ export const nextColor=used=>PALETTE.find(c=>!used.includes(c))||PALETTE[used.le
 // Item cadastrado que ainda é usado em algum lugar (para não apagar sem querer).
 export function usage(catalog,kind,id){
  const t=catalog.teachers||[];
- if(kind==='courses')return t.filter(x=>x.links.some(l=>l.courseId===id)).length+(catalog.classes||[]).filter(c=>c.courseId===id).length;
- if(kind==='years')return t.filter(x=>x.links.some(l=>l.yearId===id)).length+(catalog.classes||[]).filter(c=>c.yearId===id).length;
+ const d=(catalog.disciplines||[]).filter(x=>(x.offers||[]).some(o=>o[kind==='courses'?'courseId':'yearId']===id)).length;
+ if(kind==='courses')return d+t.filter(x=>x.links.some(l=>l.courseId===id)).length+(catalog.classes||[]).filter(c=>c.courseId===id).length;
+ if(kind==='years')return d+t.filter(x=>x.links.some(l=>l.yearId===id)).length+(catalog.classes||[]).filter(c=>c.yearId===id).length;
  if(kind==='disciplines')return t.filter(x=>x.links.some(l=>l.disciplineId===id)).length;
  return 0;
 }
@@ -54,10 +56,41 @@ export function suggestTeachers(catalog,{courseId,yearId,disciplineId}){
  const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).map(l=>(l.courseId===courseId?2:0)+(l.yearId===yearId?1:0)+1));
  return (catalog.teachers||[]).map(t=>({t,s:score(t)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.t.name.localeCompare(b.t.name,'pt-BR')).map(x=>({...x.t,exact:x.s===4}));
 }
-// Disciplinas vinculadas a um curso e ano (as que entram por padrão num simulado novo).
+// Cursos e anos da disciplina, sem os que já saíram do cadastro.
+export const offersOf=(catalog,d)=>(d?.offers||[]).filter(o=>byId(catalog.courses,o.courseId)&&byId(catalog.years,o.yearId));
+// A disciplina pode ser pedida neste curso e ano? Sem curso e ano definidos, pode em qualquer um.
+export function isOffered(catalog,d,courseId,yearId){
+ const l=offersOf(catalog,d);
+ return !l.length||!courseId||!yearId||l.some(o=>o.courseId===courseId&&o.yearId===yearId);
+}
+// Ordem das turmas: a do cadastro; as que não estão nele vão para o fim, por curso, ano e nome.
+// Serve para turmas do formulário e para avaliações (className, course, year).
+export function classOrder(catalog){
+ const key=(n,c,y)=>[n,c||'',y||''].join('|'),at=new Map((catalog.classes||[]).map((c,i)=>[key(c.name,nameOf(catalog.courses,c.courseId),nameOf(catalog.years,c.yearId)),i]));
+ const pos=x=>at.get(key(x.className,x.course,x.year))??1e6,cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{numeric:true});
+ return (a,b)=>pos(a)-pos(b)||cmp(a.course,b.course)||cmp(a.year,b.year)||cmp(a.className,b.className);
+}
+// Põe a turma `id` no lugar da turma `to` (as outras andam).
+export function moveClass(catalog,id,to){
+ const l=catalog.classes,i=l.findIndex(c=>c.id===id),j=l.findIndex(c=>c.id===to);
+ if(i<0||j<0||i===j)return false;
+ l.splice(j,0,...l.splice(i,1));return true;
+}
+// Marca ou desmarca um curso e ano na disciplina.
+export function setOffer(d,courseId,yearId,on){
+ d.offers=(d.offers||[]).filter(o=>!(o.courseId===courseId&&o.yearId===yearId));
+ if(on)d.offers.push({courseId,yearId});
+}
+// "Eletrotécnica: 1º e 3º · Automação Industrial: 2º"
+export function offersText(catalog,d){
+ const l=offersOf(catalog,d);
+ return catalog.courses.map(c=>{const y=catalog.years.filter(x=>l.some(o=>o.courseId===c.id&&o.yearId===x.id)).map(x=>shortYear(x.name));return y.length?c.name+': '+(y.length>1?y.slice(0,-1).join(', ')+' e '+y.at(-1):y[0]):'';}).filter(Boolean).join(' · ');
+}
+// Disciplinas de um curso e ano (as que entram por padrão num simulado novo). As que ainda não têm
+// curso e ano definidos entram quando algum professor está vinculado a elas ali.
 export function disciplinesFor(catalog,courseId,yearId){
  const ids=new Set((catalog.teachers||[]).flatMap(t=>t.links).filter(l=>l.courseId===courseId&&l.yearId===yearId).map(l=>l.disciplineId));
- return (catalog.disciplines||[]).filter(d=>ids.has(d.id));
+ return (catalog.disciplines||[]).filter(d=>offersOf(catalog,d).length?isOffered(catalog,d,courseId,yearId):ids.has(d.id));
 }
 export const planTotal=plan=>(plan?.parts||[]).reduce((a,p)=>a+(Math.max(0,Number(p.count)||0)),0);
 

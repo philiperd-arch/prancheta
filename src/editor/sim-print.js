@@ -1,5 +1,5 @@
 // Central de impressão: provas, cartões-resposta e gabaritos de várias turmas num PDF só, com conferência dos gabaritos.
-import {S,act,esc,icon,opt,paint,store,visible,when} from './sim-state.js';
+import {S,act,byClass,esc,icon,opt,paint,store,visible,when} from './sim-state.js';
 import {filterBar} from './sim-matrix.js';
 import {docOf,examStage} from './sim-views.js';
 import {batchPrint} from './batch-print.js';
@@ -22,8 +22,8 @@ export function problems(e,d=docOf(e)){
 export function printView(){
  const p=what(),rows=visible().exams.map(e=>{const s=examStage(e);return {e,...s,issues:problems(e,s.doc)};}),can=rows.filter(r=>r.doc);
  for(const k of [...p.picked])if(!can.some(r=>r.e.id===k))p.picked.delete(k);
- const of=GROUPS[p.group][1],order=e=>p.group==='shift'?'MVNI'.indexOf(e.shift)+'':of(e),groups=new Map();
- for(const r of [...can].sort((a,b)=>order(a.e).localeCompare(order(b.e),'pt-BR',{numeric:true})||a.e.className.localeCompare(b.e.className,'pt-BR',{numeric:true})||(a.e.modality<b.e.modality?1:-1))){const k=of(r.e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+ const of=GROUPS[p.group][1],order=e=>p.group==='shift'?'MVNI'.indexOf(e.shift)+'':of(e),groups=new Map(),inOrder=byClass();
+ for(const r of [...can].sort((a,b)=>order(a.e).localeCompare(order(b.e),'pt-BR',{numeric:true})||inOrder(a.e,b.e))){const k=of(r.e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
  const box=(k,t)=>'<label class="sa-check"><input type="checkbox" data-sa-print="'+k+'"'+(p[k]?' checked':'')+'> '+t+'</label>',n=p.picked.size,miss=rows.length-can.length;
  if(!can.length)return filterBar()+'<section class="sa-card"><p class="sa-empty">Nenhuma prova montada ainda.<br><br>'+act('go','layout','Montar as provas','class="primary" data-v="exams"')+'</p></section>';
  return filterBar()+'<section class="sa-card"><div class="sa-card-head"><div class="sa-print">'+box('exam','Provas')+box('keys','Gabaritos')+'</div>'+act('print-go','printer','Gerar PDF ('+n+(n===1?' prova)':' provas)'),'class="primary"'+(n&&(p.exam||p.cards||p.keys)?'':' disabled'))+'</div>'+
@@ -55,8 +55,8 @@ function mark(docs,on){
 }
 export function unmark(e){mark([docOf(e)],false);paint.main();}
 export async function printGo(){
- const p=what(),of=GROUPS[p.group][1],order=e=>p.group==='shift'?'MVNI'.indexOf(e.shift)+'':of(e);
- const list=visible().exams.filter(e=>p.picked.has(e.id)&&docOf(e)).sort((a,b)=>order(a).localeCompare(order(b),'pt-BR',{numeric:true})||a.className.localeCompare(b.className,'pt-BR',{numeric:true})||(a.modality<b.modality?1:-1));
+ const p=what(),inOrder=byClass(),of=GROUPS[p.group][1],order=e=>p.group==='shift'?'MVNI'.indexOf(e.shift)+'':of(e);
+ const list=visible().exams.filter(e=>p.picked.has(e.id)&&docOf(e)).sort((a,b)=>order(a).localeCompare(order(b),'pt-BR',{numeric:true})||inOrder(a,b));
  const bad=list.filter(e=>problems(e).some(i=>i.level==='error')),old=list.filter(e=>examStage(e).state==='stale');
  if((bad.length||old.length)&&!confirm([bad.length&&'Com erro na conferência: '+bad.map(examName).join(', ')+'.',old.length&&'Com questão para atualizar: '+old.map(examName).join(', ')+'.'].filter(Boolean).join('\n')+'\n\nGerar mesmo assim?'))return;
  S.busy=true;paint.notice();

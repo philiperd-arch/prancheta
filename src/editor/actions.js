@@ -307,7 +307,7 @@ export function initActions(){
    planDraft.parts=planDraft.parts.filter(p=>p.disciplineId||p.requestId);
    for(const x of add)planDraft.parts.push({id:newId('p'),disciplineId:x.id,count:5,teacherId:'',auto:true});
    suggestAll();paintPlanForm();
-   if(!add.length)dialog.querySelector('#plan-form .warning').textContent='Nenhuma disciplina vinculada a este curso e ano que já não esteja na lista. Os vínculos ficam em Cadastros → Professores.';
+   if(!add.length)dialog.querySelector('#plan-form .warning').textContent='Todas as disciplinas deste curso e ano já estão na lista. Para mudar em quais cursos e anos cada uma é dada, abra Cadastros → Disciplinas.';
   }
   if(action==='plan-save'||action==='plan-request')savePlan(action==='plan-request');
   if(action==='central-send')startCentralSend();

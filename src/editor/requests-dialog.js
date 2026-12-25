@@ -48,7 +48,7 @@ export async function loadRequests(){
  if(dialog.open&&dialog.dataset.view==='requests')showRequests();
 }
 export function showRequests(){
- if(ui.reqTab==='catalog')return showCatalog();
+ if(ui.reqTab==='catalog')return showCatalog(false);
  if(ui.reqTab==='central')return showCentral();
  if(ui.reqTab==='panel')return showPanel();
  showRequestList();

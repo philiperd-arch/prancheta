@@ -19,8 +19,10 @@ import {SHOW} from '../features.js';
 import {closeDrawer,drawerDirty,drawerFilter,drawerInput,editQuestion,newQuestion,openDrawer,ownContent,paintDrawer,pickQuestion,saveQuestion,useOwn,useQuestion,viewQuestion} from './sim-question.js';
 import {bankList,bankView,buildExams,docOf,downloadReport,examsView,finalizeExam,listView,readyToBuild,reportsView,topicsView} from './sim-views.js';
 
-// Menu: início, os cinco passos (numerados) e o que é só consulta. Itens: [tela ou ação, ícone, nome].
-const LOOK=[['matrix','table','Quadro geral'],['bank','library','Banco de questões'],...(SHOW.simTopics?[['topics','tags','Categorias e conteúdos']]:[]),['cat:classes','gear','Cadastros'],['list','folder','Todos os simulados'],...(SHOW.simHistory?[['history','history','Histórico']]:[]),...(SHOW.stats?[['results','chart','Notas e estatísticas']]:[]),...(SHOW.simReports?[['reports','download','Relatórios']]:[])];
+// Menu: início, os cinco passos (numerados) o que é só consulta e os cadastros. Itens: [tela ou ação, ícone, nome].
+const LOOK=[['matrix','table','Quadro geral'],['bank','library','Banco de questões'],...(SHOW.simTopics?[['topics','tags','Categorias e conteúdos']]:[]),['list','folder','Todos os simulados'],...(SHOW.simHistory?[['history','history','Histórico']]:[]),...(SHOW.stats?[['results','chart','Notas e estatísticas']]:[]),...(SHOW.simReports?[['reports','download','Relatórios']]:[])];
+// Cadastros: cada um abre a própria janela, sem as abas de pedidos.
+const REGISTER=[['cat:teachers','user','Professores'],['cat:courses','graduation','Cursos'],['cat:years','calendar','Anos'],['cat:classes','users','Turmas'],['cat:disciplines','book','Disciplinas']];
 const STEPS=[['setup','Planejar'],['team','Convidar professores'],['review','Revisar questões'],['exams','Montar as provas'],['print','Imprimir']];
 const TITLES={home:['Início','O que fazer agora'],list:['Todos os simulados','Abra outro simulado ou crie um novo'],setup:['Planejar','Escolha as turmas, as disciplinas, os professores e o prazo'],team:['Convidar professores','Envie os convites e veja quem já entregou'],review:['Revisar questões','Aprove ou devolva o que os professores enviaram'],exams:['Montar as provas','Junte as questões aprovadas em provas prontas'],print:['Imprimir','Gere um PDF só, com provas e gabaritos'],matrix:['Quadro geral','Todas as questões, por turma e disciplina'],history:['Histórico','Quem mudou o quê'],bank:['Banco de questões','Questões para usar de novo'],topics:['Categorias e conteúdos','Assuntos do banco compartilhado'],results:['Notas e estatísticas','Resultados do corretor pelo celular'],reports:['Relatórios','Planilhas do simulado']};
 const VIEWS={home:hubView,list:listView,setup:setupView,team:teamView,matrix:matrixView,review:reviewView,exams:examsView,print:printView,history:historyView,bank:bankView,topics:topicsView,results:resultsView,reports:reportsView};
@@ -29,7 +31,8 @@ const navButton=([k,ic,n],tail='',off=false)=>{const [a,v]=k.split(':');return '
 function navHtml(){
  const list=S.m?progress().steps:[],sent=S.m?new Set(S.m.cells.flatMap(c=>c.links.filter(x=>x.question.status==='sent').map(x=>x.question.id))).size:0;
  return navButton(['home','layoutGrid','Início'])+'<div role="group" aria-labelledby="sa-nav-1"><h2 id="sa-nav-1">Passo a passo</h2>'+STEPS.map(([k,n],i)=>{const done=list[i]?.done;return navButton([k,'<i class="sa-n'+(done?' done':'')+'">'+(done?icon('check'):i+1)+'</i>',n],(done?'<small class="sr-only">feito</small>':'')+(k==='review'&&sent?'<em title="Questões para revisar">'+sent+'</em>':''),!S.m&&k!=='setup');}).join('')+'</div>'+
-  '<div role="group" aria-labelledby="sa-nav-2"><h2 id="sa-nav-2">Consultar</h2>'+LOOK.map(x=>navButton(x,'',!S.m&&['matrix','list','history','reports'].includes(x[0]))).join('')+'</div>';
+  '<div role="group" aria-labelledby="sa-nav-2"><h2 id="sa-nav-2">Consultar</h2>'+LOOK.map(x=>navButton(x,'',!S.m&&['matrix','list','history','reports'].includes(x[0]))).join('')+'</div>'+
+  '<div role="group" aria-labelledby="sa-nav-3"><h2 id="sa-nav-3">Cadastrar</h2>'+REGISTER.map(x=>navButton(x)).join('')+'</div>';
 }
 // No fim de cada passo, o caminho para o seguinte.
 function nextStep(){
@@ -130,7 +133,7 @@ async function onAct(el){
  else if(a==='refresh'){S.bank=S.res=null;if(client?.user)await refreshPeople();reload();}
  else if(a==='go')go(el.dataset.v,el);
  else if(a==='phone')editorAction('phone-grader');
- else if(a==='catalog'){ui.catTab=el.dataset.tab||'classes';ui.reqTab='catalog';showCatalog();}
+ else if(a==='catalog'){ui.catTab=el.dataset.tab||'classes';ui.reqTab='catalog';showCatalog(true);}
  // matriz
  else if(a==='quick'){S.filters.quick=el.dataset.k;main();}
  else if(a==='more-filters'){S.more=!S.more;main();}

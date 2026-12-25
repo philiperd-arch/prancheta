@@ -185,6 +185,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 24/12/2026 | 22:58:29 | Ferramentas do editor de provas para quem contribui com questões | `questao.html`, `vite.config.js`, `src/embed.js`, `src/questao/`, `src/question-studio.js`, `src/question-text.js`, `src/question-editor.css`, `src/requests.js`, `src/render.js`, `src/database.js`, `src/main.js`, `src/features.js`, `src/styles.css`, `src/colaborador/`, `src/convite/`, `src/editor/`, `tests/`, `README.md` | Quem contribui escreve direto na folha, com o editor de equações, imagens, tabelas e formatação do editor de provas; a formatação chega igual à prova; o texto virou opção ao lado; a pontuação saiu do link, do convite e da prévia. Mesma folha nos pedidos avulsos e na edição da Central. Questões recebidas passam a mostrar as equações desenhadas. [Prompt 187](#prompt-187). |
 | 24/12/2026 | 23:21:25 | Pedido avulso: layout antigo de volta, com editor de equações e mais ferramentas de texto | `src/convite/app.js`, `src/convite/convite.css`, `src/equation-dialog.js`, `src/equation-dialog.css`, `src/equation-visual.js`, `src/editor/formula-panel.js`, `src/requests.js`, `src/question-text.js`, `README.md` | A página do pedido avulso volta ao quadro "Colar questão em texto", com os cartões e os botões + Imagem. Entram o editor visual de equações (janela que sobe de baixo no celular), sublinhado, símbolos, lista, tabela, texto de apoio, limpar formatação, desfazer e refazer. Sem pontuação. O portal do simulado continua com a folha. [Prompt 188](#prompt-188). |
 | 24/12/2026 | 23:56:17 | Tipo de questão definido por quem pede; pontuação só no editor | `src/requests.js`, `src/linking.js`, `src/assembly.js`, `src/colaborador/app.js`, `src/convite/app.js`, `src/question-studio.js`, `src/editor/sim-setup.js`, `src/editor/sim-question.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `README.md` | O colaborador não muda mais o tipo de questão, no pedido avulso e no simulado. O formulário do simulado ganhou **Tipo de questão** por disciplina, no lugar do valor; o pedido avulso perdeu "Qualquer tipo" e os pontos. Os pontos do pedido e da questão não entram na prova: são definidos no editor. O tipo pedido no simulado fica nas observações da solicitação ("Tipo: Dissertativa"), sem mudança no banco. [Prompt 189](#prompt-189). |
+| 25/12/2026 | 12:49:10 | Disciplinas ligadas a cursos e anos | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/sim-setup.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Em Cadastros → Disciplinas, cada disciplina ganhou uma grade para marcar os cursos e anos em que é dada (`offers`). Planejar, Montar simulado e os vínculos dos professores mostram só as disciplinas do curso e ano; as sem nada marcado continuam aparecendo em todos, e uma disciplina que já tem questões pedidas não some. [Prompt 190](#prompt-190). |
+| 25/12/2026 | 12:52:55 | Grupo Cadastrar no menu da Central de simulados | `src/editor/sim-area.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/sim-setup.js`, `src/editor/sim-state.js`, `src/icons.js`, `README.md` | O item único Cadastros saiu de Consultar. Logo abaixo entrou **Cadastrar**, com Professores, Cursos, Anos, Turmas e Disciplinas; cada item abre só o seu cadastro. [Prompt 191](#prompt-191). |
+| 25/12/2026 | 12:52:55 | Filtros e ordem das turmas | `src/simulado.js`, `src/editor/sim-setup.js`, `src/editor/exam-plan.js`, `src/editor/sim-state.js`, `src/editor/sim-matrix.js`, `src/editor/sim-print.js`, `src/editor/sim-area.css`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Planejar ganhou filtros de curso e turno na lista de turmas; marcar todas vale só para as que aparecem. Em Cadastrar → Turmas, dá para mudar a ordem arrastando ou com as setas, e ela vale em Planejar, no Quadro geral e na impressão. [Prompt 192](#prompt-192). |
 
 ## Prompts usados
 
@@ -1498,3 +1501,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 189
 
 > Modificação ao responder a um pedido de colaboração: quem decide o tipo de questão é quem está solicitando as questões. Não é possível que o colaborador altere o tipo de questão. A pontuação é definida no editor de prova, após as questões serem aprovadas
+
+### Prompt 190
+
+> (imagem da janela Cadastros → Disciplinas) em cadastro, eu preciso atribuir cada disciplina pra um curso e pra um ano também
+
+### Prompt 191
+
+> Na barra da esquerda, onde tem cadastro, coloque uma catergoria "Cadastrar" logo abaixo de consultar. Separe o cadastro de professores, cursos, anos, disciplinas, turmas e disciplinas
+
+### Prompt 192
+
+> (imagens do Novo simulado e de Cadastros → Turmas) permita filtrar curso e turno na hora de listar as turmas que farão a prova. Em cadastros, permita alterar a ordem que as turmas aparecem

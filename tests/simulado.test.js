@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage} from '../src/simulado.js';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass} from '../src/simulado.js';
 import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
 
 const cat=()=>{
@@ -33,6 +33,32 @@ test('sugestão de professor: vínculo exato primeiro, depois mesmo curso, depoi
  assert.deepEqual(suggestTeachers(c,{courseId:aut.id,yearId:y3.id,disciplineId:pot.id}).map(t=>t.name),['Professor C']);
  assert.deepEqual(disciplinesFor(c,ele.id,y3.id).map(d=>d.name),['Comandos Elétricos','Eletrônica de Potência']);
  assert.equal(usage(c,'disciplines',cmd.id),2);
+});
+
+test('disciplina com curso e ano: só entra onde é dada; sem definição, continua em todos',()=>{
+ const {c,ele,aut,y2,y3,cmd,pot,bas}=cat();
+ assert.equal(isOffered(c,pot,aut.id,y2.id),true);assert.equal(offersText(c,pot),'');
+ setOffer(pot,ele.id,y3.id,true);setOffer(pot,ele.id,y3.id,true);setOffer(pot,ele.id,y2.id,true);setOffer(bas,ele.id,y3.id,true);
+ assert.equal(pot.offers.length,2);assert.equal(offersText(c,pot),'Eletrotécnica: 2º e 3º');
+ assert.equal(isOffered(c,pot,ele.id,y3.id),true);assert.equal(isOffered(c,pot,aut.id,y3.id),false);
+ assert.equal(isOffered(c,pot,undefined,undefined),true);
+ // bas não tem professor em Eletrotécnica 3º, mas é dada ali; em Automação 2º tem professor, mas não é dada
+ assert.ok(disciplinesFor(c,ele.id,y3.id).includes(bas));assert.ok(!disciplinesFor(c,aut.id,y2.id).includes(bas));
+ assert.ok(disciplinesFor(c,ele.id,y3.id).includes(cmd));
+ assert.equal(usage(c,'years',y2.id),2);
+ setOffer(pot,ele.id,y2.id,false);assert.equal(isOffered(c,pot,ele.id,y2.id),false);
+ // curso apagado: a disciplina volta a "não definida"
+ c.courses=c.courses.filter(x=>x!==ele);assert.equal(isOffered(c,pot,aut.id,y3.id),true);
+});
+
+test('ordem das turmas: a do cadastro manda; fora dele, no fim por nome',()=>{
+ const {c,ele,y2,y3}=cat();
+ c.classes=[['a','3V1ELT',y3],['b','3M1ELT',y3],['c','2M1ELT',y2]].map(([id,name,y])=>({id,name,courseId:ele.id,yearId:y.id}));
+ const l=()=>['1M10','2M1ELT','1M2','3M1ELT','3V1ELT'].map(n=>({className:n,course:/ELT/.test(n)?ele.name:'Z',year:n[0]==='3'?y3.name:n[0]==='2'?y2.name:'1º ano'})).sort(classOrder(c)).map(x=>x.className);
+ assert.deepEqual(l(),['3V1ELT','3M1ELT','2M1ELT','1M2','1M10']);
+ assert.equal(moveClass(c,'c','a'),true);assert.deepEqual(l().slice(0,3),['2M1ELT','3V1ELT','3M1ELT']);
+ moveClass(c,'c','b');assert.deepEqual(l().slice(0,3),['3V1ELT','3M1ELT','2M1ELT']);
+ assert.equal(moveClass(c,'c','c'),false);
 });
 
 test('plano: total automático e um pedido por professor, só das partes ainda não pedidas',()=>{
