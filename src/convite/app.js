@@ -330,7 +330,7 @@ function composerHtml(it,c){
  return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
   '<div class="compose-preview"'+(c.preview?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
-  '<div class="compose-actions"><button type="button" class="clear" data-act="compose-clear">Limpar</button>'+(c.cleared?'<button type="button" class="unclear" data-act="compose-unclear">Desfazer limpar</button>':'')+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
+  '<div class="compose-actions"><button type="button" class="clear" data-act="compose-clear">Limpar</button>'+(c.cleared?'<button type="button" class="unclear" data-act="compose-unclear">Desfazer limpar</button>':'')+'<button type="button" data-act="compose-cancel">Cancelar</button>'+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
   '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar questão '+n:'Adicionar questão'+(n<=want?' '+n:''))+'</button></div>'+
   '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, toque na questão para abrir e use <b>+ Imagem</b>.</p></div>';
@@ -601,7 +601,7 @@ app.addEventListener('click',async e=>{
  }else if(act==='pick'){
   openItem({rid:b.dataset.rid,iid:b.dataset.iid});
  }else if(act==='home'){
-  if(history.state?.rid&&history.state.pushed)history.back();else{history.replaceState(null,'');current=null;render();scrollTo(0,0);}
+  goHome();
  }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
  else if(act==='close')b.closest('dialog').close();
  else if(act==='reuse'){
@@ -613,8 +613,13 @@ app.addEventListener('click',async e=>{
   if(c.text.trim()&&c.editing!==w.q&&!confirm('O quadro tem um texto ainda não adicionado. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
   Object.assign(c,{text:questionText(q,true),editing:w.q,preview:false,base:null,cleared:''});render();
   const ta=app.querySelector('#compose-ta');ta?.scrollIntoView({behavior:'smooth',block:'center'});ta?.focus({preventScroll:true});
- }else if(act==='compose-cancel'){
-  Object.assign(compose[itemKey(w.rid,w.iid)],{text:'',editing:null,preview:false,base:null,cleared:''});saveDraft();const y=scrollY;render();scrollTo(0,y);
+ }else if(act==='compose-cancel'){// questão nova: volta para a página das turmas; edição: volta para a questão como estava
+  const c=compose[itemKey(w.rid,w.iid)],old=c.editing!=null?questionsOf(w.rid,w.iid)[c.editing]:null;
+  if(old?c.text.trim()!==questionText(old,true).trim():c.text.trim()){
+   if(!confirm(old?'Deseja mesmo cancelar? As mudanças na questão '+(c.editing+1)+' serão perdidas.':'Deseja mesmo cancelar? O texto desta questão será apagado.'))return;
+  }
+  Object.assign(c,{text:'',editing:null,preview:false,base:null,cleared:''});saveDraft();
+  if(old){const y=scrollY;render();scrollTo(0,y);}else goHome();
  }else if(act==='compose-clear'||act==='compose-unclear'){// o texto apagado fica guardado até a questão ser adicionada
   const c=compose[itemKey(w.rid,w.iid)],y=scrollY;
   if(act==='compose-clear')Object.assign(c,{cleared:c.text,text:''});else Object.assign(c,{text:c.cleared,cleared:''});
@@ -627,6 +632,7 @@ app.addEventListener('click',async e=>{
  else if(act==='send-fix')sendFix(w.rid);
 });
 // Cada turma aberta é uma página para o botão Voltar do celular; a turma fica no histórico e volta ao recarregar.
+function goHome(){if(history.state?.rid&&history.state.pushed)history.back();else{history.replaceState(null,'');current=null;render();scrollTo(0,0);}}
 function openItem(to){
  const inside=Boolean(current);
  history[inside?'replaceState':'pushState']({...to,pushed:inside?Boolean(history.state?.pushed):true},'');
