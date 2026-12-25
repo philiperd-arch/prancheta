@@ -172,6 +172,7 @@ export function paintRibbon(){
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
   collab:rbGroup('Várias turmas',big('sim-area','listTree','Central de simulados','Simulados com várias turmas: planejamento, convites, revisão, matriz de cobertura, impressão e resultados'))+rbGroup('Simulado de uma prova',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores, convites, painel e cadastros'))+
+   rbGroup('Escola',big('catalog','graduation','Cadastros','Professores, cursos, anos, turmas e disciplinas'))+
    rbGroup('Online',big('account','users','Conta e sincronização','Entrar, sair e sincronizar as avaliações')),
   review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
    rbGroup('Correção',big('phone-grader','phone','Corrigir pelo celular','Corrigir os cartões-resposta com a câmera do celular')),

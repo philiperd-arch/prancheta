@@ -217,6 +217,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 20:05:10 | Novo pedido: turma e filtros | `src/request-classes.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/styles.css`, `tests/request-classes.test.js`, `README.md` | Curso, ano, disciplina e turma se filtram entre si pelas turmas cadastradas; dá para começar pela turma; botão em Cadastrar → Disciplinas exclui as que não têm turma cadastrada [Prompt 219](#prompt-219). |
 | 25/12/2026 | 20:29:43 | Editor no celular | `src/editor/phone.css`, `src/editor/phone.js`, `src/editor/view.js`, `src/editor/sheet.js`, `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/inspector.js`, `src/editor/sim-area.js`, `src/main.js`, `index.html`, `README.md` | Barras numa linha, folha ajustada à largura, painéis por cima da folha, menu embaixo, modo Questões com letra maior; banco e Central de simulados arrumados para tela pequena [Prompt 220](#prompt-220). |
 | 25/12/2026 | 20:55:40 | Vínculos do professor filtrados | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/phone.css`, `src/styles.css`, `tests/request-classes.test.js`, `README.md` | Disciplina, ano e curso se filtram entre si e só mostram o que tem turma cadastrada; listas com o nome em cima, como no Novo pedido; botão Limpar [Prompt 221](#prompt-221). |
+| 25/12/2026 | 20:56:04 | Botão Cadastros | `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/commands.js`, `README.md` | Botão novo na aba Colaboração (e na busca de comandos) que abre os cadastros direto [Prompt 222](#prompt-222). |
 
 ## Prompts usados
 
@@ -1660,3 +1661,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 221
 
 > (imagem de Cadastros → Professores no celular) Existem cursos além dos cadastrados como escolha nessa tela. A medida que vou escolhendo os campos, os outros devem ser filtrados. Coloque a drop down list no mesmo estilo das outras usadas na página
+
+### Prompt 222
+
+> Coloque cadastro como um botão novo dentro da aba colaboração
