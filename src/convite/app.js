@@ -14,6 +14,7 @@ import {icon} from '../icons.js';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
 import {overdue} from '../linking.js';
+import {emptyPack,mergePacks,packDraft,packRefs,same,samePack,unpackDraft} from './draft-merge.js';
 import {equationHtml,htmlToText,sourceToHtml,supportHtml,tableHtml} from './live-preview.js';
 
 const app=document.getElementById('app');
@@ -93,11 +94,88 @@ async function loadDraft(){
  return new Promise(ok=>{const t=db.transaction('drafts').objectStore('drafts').get(token);t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null);});
 }
 let saveTimer=null;
-function saveDraft(){
+function saveDraft(){keepDraft();pushProgress();lastChange=Date.now();queueSync(1600);}
+function keepDraft(){
  clearTimeout(saveTimer);
- saveTimer=setTimeout(async()=>{const db=await idb;if(!db)return;try{db.transaction('drafts','readwrite').objectStore('drafts').put({drafts,images,compose},token);}catch{}},400);
- pushProgress();
+ saveTimer=setTimeout(async()=>{const db=await idb;if(!db)return;try{db.transaction('drafts','readwrite').objectStore('drafts').put({drafts,images,compose,sync:{rev:sync.rev,base:sync.base,at:sync.at}},token);}catch{}},400);
 }
+// ---------- O mesmo rascunho em todos os aparelhos que abrem o link ----------
+// Cada aparelho guarda a última versão em comum (base) e junta as mudanças dos dois lados (draft-merge.js).
+const sync={rev:0,base:emptyPack(),at:{},last:null,state:'',off:false};
+let syncTimer=null,syncing=null,lastChange=0,lastCheck=0;
+const SYNC_TEXT={ok:'Rascunho salvo online: continue em qualquer aparelho com este mesmo link.',busy:'Salvando o rascunho…',offline:'Sem conexão: o rascunho está guardado neste aparelho e será enviado depois.',local:'O rascunho fica guardado só neste aparelho até o envio.'};
+const syncNote=()=>'<p class="sync-note" data-state="'+sync.state+'" role="status">'+(SYNC_TEXT[sync.state]||'')+'</p>';
+function syncState(s){if(sync.state===s)return;sync.state=s;const n=app.querySelector('.sync-note');if(n)n.outerHTML=syncNote();}
+const activeRid=rid=>invite.requests.some(r=>r.id===rid&&(r.status==='open'||r.status==='correction'));
+function packNow(){
+ const p=packDraft(drafts,compose,activeRid),was=sync.last;
+ if(was)for(const part of ['items','boxes'])for(const k of new Set([...Object.keys(p[part]),...Object.keys(was[part])]))if(!same(p[part][k],was[part][k]))sync.at[k]=Date.now();
+ sync.last=p;p.at={...sync.at};
+ return p;
+}
+// Não troca o texto debaixo de quem está digitando, com uma janela aberta ou durante um envio.
+const occupied=()=>Date.now()-lastChange<1500||Boolean(document.querySelector('dialog[open]'))||sendingAll||Object.values(busy).some(Boolean);
+function queueSync(ms){if(sync.off||!invite)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms);}
+const syncNow=()=>syncing??=syncOnce().catch(e=>{
+ if(e.status===404){sync.off=true;syncState('local');}// o servidor ainda não tem esta parte: vale o rascunho do navegador
+ else{syncState(e.status?'local':'offline');queueSync(15000);}
+}).finally(()=>{syncing=null;});
+async function syncOnce(){
+ if(sync.off||!invite)return;
+ for(let turn=0;turn<4;turn++){
+  const got=await publicRpc(cloudConfig,'invite_draft_get',{p_token:token,p_rev:sync.rev});
+  if(!got){sync.off=true;syncState('local');return;}
+  if(got.rev!==sync.rev){
+   if(got.data){
+    const theirs={...emptyPack(),...got.data},want=packRefs(theirs).filter(k=>!images[k]);
+    // Os pedidos também podem ter mudado (enviados no outro aparelho).
+    const [now,pics]=await Promise.all([publicRpc(cloudConfig,'invite_get',{p_token:token}),want.length?publicRpc(cloudConfig,'invite_draft_pics_get',{p_token:token,p_refs:want}):{}]);
+    if(!now?.requests)return;
+    if(occupied()){queueSync(1600);return;}
+    Object.assign(images,pics||{});
+    const before=screenState();
+    adopt(now);
+    const merged=mergePacks(sync.base,packNow(),theirs);
+    unpackDraft(merged,drafts,compose,activeRid);
+    for(const r of invite.requests)ensureFixDrafts(r);
+    sync.base=theirs;sync.rev=got.rev;sync.at=merged.at;sync.last=packDraft(drafts,compose,activeRid);
+    repaint(before);
+   }else{sync.rev=got.rev;sync.base=emptyPack();}
+   keepDraft();
+  }
+  const mine=packNow(),refs=packRefs(mine),lost=refs.filter(k=>!images[k]);
+  // Imagem que ainda estava subindo no outro aparelho quando o texto chegou.
+  if(lost.length){const pics=await publicRpc(cloudConfig,'invite_draft_pics_get',{p_token:token,p_refs:lost});if(Object.keys(pics||{}).length){Object.assign(images,pics);if(!occupied())repaint('');keepDraft();}}
+  if(samePack(mine,sync.base)&&!sync.pics){syncState('ok');return;}
+  syncState('busy');
+  const res=await publicRpc(cloudConfig,'invite_draft_save',{p_token:token,p_rev:sync.rev,p_data:mine,p_refs:refs});
+  if(res.conflict)continue;
+  sync.rev=res.rev;sync.base=mine;sync.pics=true;keepDraft();
+  for(const k of res.missing||[])if(images[k])await publicRpc(cloudConfig,'invite_draft_pic_save',{p_token:token,p_ref:k,p_pic:images[k]}).catch(e=>{if(!e.status)throw e;});// recusada pelo servidor: segue com as outras
+  sync.pics=false;syncState('ok');return;
+ }
+ queueSync(3000);
+}
+// O que está à vista: só redesenha se isso mudou, e devolve o cursor ao lugar.
+function screenState(){
+ if(!current)return '';
+ const k=itemKey(current.rid,current.iid),c=compose[k];
+ return JSON.stringify([invite.requests.find(r=>r.id===current.rid)||null,drafts[current.rid]?.[current.iid]?.list||[],c?.text||'',c?.editing??null]);
+}
+function repaint(before){
+ if(before&&before===screenState()){updateProgress();return;}
+ const a=document.activeElement,item=a?.closest?.('[data-item]')?.dataset.item,act=a?.tagName==='TEXTAREA'?a.dataset.act:'',at=act?[a.selectionStart,a.selectionEnd]:null,y=scrollY;
+ pvRange=null;render();
+ const back=act&&[...app.querySelectorAll('textarea[data-act="'+act+'"]')].find(t=>t.closest('[data-item]')?.dataset.item===item);
+ if(back){back.focus({preventScroll:true});back.setSelectionRange(...at);}
+ scrollTo(0,y);
+}
+// De volta à página (ou de tempos em tempos com ela à vista): busca o que foi feito no outro aparelho.
+const look=()=>{if(!document.hidden&&Date.now()-lastCheck>2000){lastCheck=Date.now();if(!occupied())queueSync(0);}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(invite&&!sync.off)syncNow();}else look();});
+addEventListener('focus',look);addEventListener('online',()=>queueSync(0));
+setInterval(look,12000);
+
 // O professor que pediu acompanha quantas questões já estão prontas (sem ver o conteúdo antes do envio).
 let progTimer=null,lastProg='';
 function pushProgress(){
@@ -225,7 +303,7 @@ function helpHtml(){
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes.</li>'+
-   '<li>O rascunho fica guardado neste navegador enquanto você não envia.</li>'+
+   '<li>O rascunho fica guardado enquanto você não envia. Para continuar em outro aparelho, abra nele este mesmo link e veja se aparece <b>Rascunho salvo online</b>.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
 }
 // Quantas questões cada turma já tem, por disciplina.
@@ -257,7 +335,7 @@ function homeHtml(){
  const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
  const live=invite.requests.some(r=>!isClosed(r));
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
-  '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+'</div>'+
+  '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   groups.map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+overallHtml()+tipsHtml()+'</div>':'')+
@@ -317,7 +395,7 @@ function editorHtml(){
  if(!it)return '';
  const check=checkItem(it,questionsOf(r.id,it.id)),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
- return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+
+ return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+syncNote()+
   '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
   '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for">'+esc(className(it))+'</span>'+shiftChip(it):'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
@@ -421,7 +499,7 @@ function closedHtml(){
   const day=x=>new Date(x).toLocaleDateString('pt-BR'),when=[r.createdAt&&'Recebida em '+day(r.createdAt),r.late?'Não entregue · prazo até '+dateBR(r.due):r.submittedAt&&'Entregue em '+day(r.submittedAt)].filter(Boolean);
   return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+when.map(x=>'<small class="closed-when">'+esc(x)+'</small>').join('')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
    (r.requestedBy?'<p class="muted asked-by">Pedido por '+esc(r.requestedBy)+'</p>':'')+
-   (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu neste navegador':'')+'.</p>'
+   (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu':'')+'.</p>'
     :'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r))+'</details>';
  }).join('')+'</section>';
 }
@@ -456,7 +534,7 @@ function sentCard(r){
  }
  return '<section class="card request" data-request="'+esc(r.id)+'">'+head+(r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+items+foot+'</section>';
 }
-const fixText=(rid,iid)=>{const d=draftOf(rid,iid);return d.text??=questionText(d.list[0]||{});};
+const fixText=(rid,iid)=>{const d=draftOf(rid,iid);return d.text??questionText(d.list[0]||{});};
 // Questão pronta, com o mesmo desenho da prova. marks: a letra é um botão que marca a correta.
 function staticQuestion(p,{marks=false}={}){
  // Com marks, as imagens ficam à parte, com os botões de tirar e colocar.
@@ -517,10 +595,13 @@ function refresh(rid,iid){
 let picking=null;
 async function addImage(file,target){
  try{
-  const q=questionsOf(target.rid,target.iid)[target.q];if(!q)return;
+  // Pelo código da questão: a lista pode mudar enquanto a imagem é escolhida e reduzida.
+  const find=()=>questionsOf(target.rid,target.iid).find((x,i)=>target.qid?x.id===target.qid:i===target.q);
+  let q=find();if(!q)return;
   opened.add(q.id);
   const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   images[ref]={...await shrinkImage(file),name:file.name};
+  q=find();if(!q)return;
   draftOf(target.rid,target.iid).base=null;
   if(target.opt!=null)q.options[target.opt].image=ref;else(q.images??=[]).push(ref);
   touch();refresh(target.rid,target.iid);
@@ -589,7 +670,7 @@ app.addEventListener('click',async e=>{
   opened.add(q.id);q.options.forEach((o,i)=>{o.correct=i===k;});if(q.type==='multiple_response')q.type='multiple_choice';
   touch();refresh(w.rid,w.iid);
  }else if(act==='img-st'||act==='img-opt'){
-  picking={...w,opt:act==='img-opt'?Number(b.dataset.k):null};
+  picking={...w,qid:questionsOf(w.rid,w.iid)[w.q]?.id,opt:act==='img-opt'?Number(b.dataset.k):null};
   const pick=document.getElementById('pick');pick.value='';pick.click();
  }else if(act==='del-st'||act==='del-opt'){
   const q=questionsOf(w.rid,w.iid)[w.q],k=Number(b.dataset.k);
@@ -689,12 +770,15 @@ function composeAdd(rid,iid){
 }
 // Envio único: todas as provas de uma vez, numa transação só no servidor (ou tudo, ou nada).
 async function sendAll(){
+ if(sendingAll)return;
+ // Traz antes o que foi escrito em outro aparelho (sem travar o envio se a internet estiver ruim).
+ if(!sync.off){lastChange=0;await Promise.race([syncNow(),new Promise(ok=>setTimeout(ok,5000))]);}
  const p=allProgress();
  if(!p.ok||sendingAll)return;
  const lines=p.list.map(x=>'• '+(x.r.docTitle||'Avaliação')+': '+x.want+(x.want===1?' questão':' questões')).join('\n');
  if(!confirm('Enviar '+p.want+(p.want===1?' questão':' questões')+' para o professor responsável?\n\n'+lines+'\n\nDepois do envio elas ficam travadas; se alguma precisar de ajuste, o professor devolve só ela.'))return;
  const all={};for(const x of p.list)all[x.r.id]=submissionOf(x.r);
- saveDraft();sendingAll=true;updateProgress();
+ keepDraft();sendingAll=true;updateProgress();
  try{
   // Quem pediu pode ter mudado o pedido (turmas, quantidade) com esta página aberta: mostra o novo antes de enviar.
   const now=await publicRpc(cloudConfig,'invite_get',{p_token:token}),shape=l=>JSON.stringify((l||[]).filter(r=>r.status==='open').map(r=>[r.id,r.items]).sort());
@@ -706,7 +790,7 @@ async function sendAll(){
   for(const x of p.list){Object.assign(x.r,{status:'submitted',submittedAt:res?.submittedAt||new Date().toISOString(),submission:all[x.r.id],review:{}});sentMsg[x.r.id]='Questões enviadas! O professor recebe um aviso na prova.';}
   allMsg='Tudo enviado. Obrigado!';
  }catch(err){alert('Não foi possível enviar: '+err.message);}
- sendingAll=false;render();
+ sendingAll=false;saveDraft();render();
 }
 async function sendFix(rid){
  const r=invite.requests.find(x=>x.id===rid);
@@ -724,7 +808,11 @@ async function sendFix(rid){
 }
 function adopt(data){
  invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
- for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};r.late=r.status==='open'&&overdue(r.due);ensureFixDrafts(r);}
+ for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};r.late=r.status==='open'&&overdue(r.due);
+  // Correção já reenviada (talvez em outro aparelho): o rascunho dela não serve para a próxima.
+  const fixing=new Set(r.status==='correction'?fixesOf(r).map(f=>'fix:'+f.key):[]);
+  for(const k of Object.keys(drafts[r.id]||{}))if(k.startsWith('fix:')&&!fixing.has(k))delete drafts[r.id][k];
+  ensureFixDrafts(r);}
 }
 async function start(){
  render();
@@ -742,9 +830,12 @@ async function start(){
     c.text??='';c.preview=false;
    }
   }
+  if(saved?.sync)Object.assign(sync,{rev:saved.sync.rev||0,base:saved.sync.base||emptyPack(),at:saved.sync.at||{}});
   adopt(data);
+  packNow();
   if(history.state?.rid)current={rid:history.state.rid,iid:history.state.iid};
   render();
+  queueSync(0);
  }catch(e){error=e.message;render();}
 }
 start();

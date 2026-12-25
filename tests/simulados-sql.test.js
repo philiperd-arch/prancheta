@@ -43,6 +43,24 @@ test('simulados no servidor',{skip:lib?false:'PGlite não instalado (pnpm instal
    assert.equal(x.v===null,compatible({shift:s1,modality:m1},{shift:s2,modality:m2}));
   }
  });
+ await t.test('rascunho do convite: versões, conflito, imagens e link desativado',async()=>{
+  assert.deepEqual(await api.beto('invite_draft_get'),{rev:0});
+  const a=await api.beto('invite_draft_save',{p_rev:0,p_data:{items:{x:1}},p_refs:['i1']});
+  assert.deepEqual(a,{rev:1,missing:['i1']});
+  await api.beto('invite_draft_pic_save',{p_ref:'i1',p_pic:{url:'data:image/png;base64,AA'}});
+  await assert.rejects(api.beto('invite_draft_pic_save',{p_ref:'i2',p_pic:{url:'http://x'}}),/Imagem inválida/);
+  assert.deepEqual(await api.beto('invite_draft_save',{p_rev:0,p_data:{items:{}}}),{conflict:true,rev:1});
+  assert.deepEqual(await api.beto('invite_draft_get',{p_rev:0}),{rev:1,data:{items:{x:1}}});
+  assert.deepEqual(await api.beto('invite_draft_get',{p_rev:1}),{rev:1});
+  assert.deepEqual(Object.keys(await api.beto('invite_draft_pics_get',{p_refs:['i1','i9']})),['i1']);
+  // Cada link só vê o seu, e a tabela não abre direto.
+  assert.deepEqual(await api.ana('invite_draft_get'),{rev:0});
+  await api.db.exec('set role authenticated');await assert.rejects(api.db.query('select * from public.invite_drafts'),/permission denied/);await api.db.exec('reset role');
+  await api.db.query('update public.question_invites set active=false where token=$1',[TB]);
+  assert.equal(await api.beto('invite_draft_get'),null);
+  await assert.rejects(api.beto('invite_draft_save',{p_rev:1,p_data:{}}),/não é válido/);
+  await api.db.query('update public.question_invites set active=true where token=$1',[TB]);
+ });
  await t.test('exemplo 1: duas questões, quatro solicitações, e as combinações proibidas',async()=>{
   const s=await setup(api),A=uid(),B=uid();
   const a=await save(api,s,A,text(QA));await save(api,s,B,text(QB));

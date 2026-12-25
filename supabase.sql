@@ -349,6 +349,84 @@ begin
   end loop;
   return jsonb_build_object('submittedAt', now(), 'count', n);
 end $$;
+-- Rascunho da pessoa, para continuar em outro aparelho com o mesmo link (celular e computador).
+-- As imagens ficam à parte: cada uma sobe uma vez só. Ninguém lê estas tabelas direto, nem os editores.
+create table if not exists public.invite_drafts (
+  token text primary key references public.question_invites (token) on delete cascade on update cascade,
+  rev bigint not null default 0,
+  data jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.invite_draft_pics (
+  token text not null references public.question_invites (token) on delete cascade on update cascade,
+  ref text not null,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (token, ref)
+);
+alter table public.invite_drafts enable row level security;
+alter table public.invite_draft_pics enable row level security;
+revoke all on public.invite_drafts, public.invite_draft_pics from anon, authenticated;
+create or replace function public.invite__valid(p_token text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.question_invites where token = p_token and active and length(p_token) >= 32
+                 and (expires_at is null or expires_at >= current_date));
+$$;
+-- p_rev: a versão que o aparelho já tem; se for a mesma, volta só o número.
+create or replace function public.invite_draft_get(p_token text, p_rev bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d public.invite_drafts;
+begin
+  if not public.invite__valid(p_token) then return null; end if;
+  select * into d from public.invite_drafts where token = p_token;
+  if not found then return jsonb_build_object('rev', 0); end if;
+  if d.rev = p_rev then return jsonb_build_object('rev', d.rev); end if;
+  return jsonb_build_object('rev', d.rev, 'data', d.data);
+end $$;
+-- Só grava por cima da versão que o aparelho conhece; senão avisa, para ele juntar as mudanças antes.
+-- missing: imagens do rascunho que ainda não subiram.
+create or replace function public.invite_draft_save(p_token text, p_rev bigint, p_data jsonb, p_refs jsonb default '[]')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare cur bigint; refs jsonb := case when jsonb_typeof(p_refs) = 'array' then p_refs else '[]'::jsonb end;
+begin
+  if not public.invite__valid(p_token) then raise exception 'Este link não é válido ou venceu.'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' then raise exception 'Rascunho vazio.'; end if;
+  if pg_column_size(p_data) > 3000000 then raise exception 'O rascunho ficou grande demais.'; end if;
+  perform 1 from public.question_invites where token = p_token for update;
+  select rev into cur from public.invite_drafts where token = p_token;
+  if coalesce(cur, 0) <> coalesce(p_rev, 0) then return jsonb_build_object('conflict', true, 'rev', coalesce(cur, 0)); end if;
+  insert into public.invite_drafts (token, rev, data) values (p_token, 1, p_data)
+    on conflict (token) do update set rev = public.invite_drafts.rev + 1, data = excluded.data, updated_at = now()
+    returning rev into cur;
+  delete from public.invite_draft_pics where token = p_token and not (refs ? ref) and created_at < now() - interval '1 day';
+  return jsonb_build_object('rev', cur, 'missing', coalesce((select jsonb_agg(x) from jsonb_array_elements_text(refs) x
+    where not exists (select 1 from public.invite_draft_pics where token = p_token and ref = x)), '[]'::jsonb));
+end $$;
+create or replace function public.invite_draft_pic_save(p_token text, p_ref text, p_pic jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.invite__valid(p_token) then raise exception 'Este link não é válido ou venceu.'; end if;
+  if p_ref is null or length(p_ref) > 80 or coalesce(p_pic->>'url', '') not like 'data:image/%' or pg_column_size(p_pic) > 4000000 then
+    raise exception 'Imagem inválida ou grande demais.';
+  end if;
+  if (select count(*) from public.invite_draft_pics where token = p_token) >= 150 then raise exception 'O rascunho tem imagens demais.'; end if;
+  insert into public.invite_draft_pics (token, ref, data) values (p_token, p_ref, p_pic) on conflict (token, ref) do nothing;
+end $$;
+create or replace function public.invite_draft_pics_get(p_token text, p_refs jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.invite__valid(p_token) then return null; end if;
+  return coalesce((select jsonb_object_agg(ref, data) from public.invite_draft_pics where token = p_token and p_refs ? ref), '{}'::jsonb);
+end $$;
+revoke all on function public.invite__valid(text) from public, anon, authenticated;
+revoke all on function public.invite_draft_get(text, bigint) from public;
+revoke all on function public.invite_draft_save(text, bigint, jsonb, jsonb) from public;
+revoke all on function public.invite_draft_pic_save(text, text, jsonb) from public;
+revoke all on function public.invite_draft_pics_get(text, jsonb) from public;
+grant execute on function public.invite_draft_get(text, bigint) to anon, authenticated;
+grant execute on function public.invite_draft_save(text, bigint, jsonb, jsonb) to anon, authenticated;
+grant execute on function public.invite_draft_pic_save(text, text, jsonb) to anon, authenticated;
+grant execute on function public.invite_draft_pics_get(text, jsonb) to anon, authenticated;
 revoke all on function public.invite_get(text) from public;
 revoke all on function public.invite_touch(text) from public;
 revoke all on function public.invite_progress(text, jsonb) from public;
