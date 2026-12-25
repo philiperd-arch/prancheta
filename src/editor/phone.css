@@ -1,0 +1,128 @@
+/* Editor no celular (em pé ou deitado): uma linha para cada barra, painéis por cima da folha e menu embaixo.
+   A mesma condição está em src/editor/phone.js. O quadro de uma questão só (questao.html) tem o próprio arranjo. */
+.phone-bar{display:none}
+@media screen and (max-width:760px),screen and (max-height:500px) and (max-width:960px){
+ html:not(.embed){
+  & body{overflow:hidden}
+  & #app{height:100dvh;overflow:hidden}
+  /* Barra azul: título, desfazer, refazer, salvamento, visualizar e conta */
+  & #app .app-bar{height:48px;min-height:0;flex-wrap:nowrap;gap:4px;padding:0 8px}
+  & .app-bar :is(.brand,.command-search),& .app-actions>:is(.score-chip,[data-action=print]){display:none}
+  & .doc-title{display:flex;flex:1 1 0;padding:0;border:0}
+  & .doc-title>div{flex:1}
+  & .doc-title small{display:none}
+  & .app-bar .toolbar,& .app-bar .app-actions{gap:2px;margin:0;width:auto}
+  & .app-bar :is(.toolbar,.app-actions,.save-box,.doc-title)>button:not(.account-button){width:40px;min-width:0;height:40px;padding:0;border-color:transparent}
+  & .app-bar .doc-title>button{width:34px}
+  & .app-bar .save-status span{display:none}
+  & .app-bar .account-button:not(.signed-out){width:34px;height:34px;margin-left:4px}
+  & .save-details{position:fixed;left:8px;right:8px;top:52px;width:auto}
+  /* Abas e ferramentas: rolam de lado, sem barra de rolagem */
+  & .ribbon{padding-inline:0}
+  & .rb-tabs{padding:2px 0 0 6px;align-items:stretch}
+  & .rb-tab{padding:8px 11px;flex:none}
+  & .rb-collapse{position:sticky;right:0;align-self:stretch;width:40px;flex:none;background:linear-gradient(90deg,#f8fafc00,#f8fafc 35%)}
+  & .rb-panel{scrollbar-width:none;padding:4px 6px;min-height:46px}
+  & .rb-panel::-webkit-scrollbar,& .rb-tabs::-webkit-scrollbar{display:none}
+  & .rb-label{display:none}
+  & .rb-group{justify-content:center;flex:none}
+  & .ribbon .rb-btn,& .ribbon .rb-two .rb-btn{height:38px;min-width:38px;padding:0 8px;font-size:13px}
+  & .ribbon .rb-btn.rb-big{flex-direction:row;min-height:38px;max-width:none;gap:6px}
+  & .ribbon .rb-btn.rb-big svg{width:18px;height:18px}
+  & .ribbon .rb-btn.rb-big span{white-space:nowrap;font-size:13px}
+  & .ribbon .rb-inside .rb-btn span{display:inline}
+  & .ribbon .rb-two .rb-btn{height:34px}
+  & .ribbon .rb-two .rb-row{grid-template-rows:repeat(2,34px);grid-auto-flow:column}
+  & .ribbon :is([data-action=view-focus],[data-action=view-compact]){display:none}
+  & .fmt-more .fmt-symbols{position:fixed;left:8px;right:8px;top:auto;width:auto;max-width:none;max-height:40vh;overflow:auto}
+  /* Barra acima da folha: modo de trabalho e zoom, numa linha */
+  & #app:not(.preview) .document-bar{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;padding:4px 8px}
+  & #app:not(.preview) .document-bar .document-tools{display:none}
+  & #app:not(.preview) .document-bar .db-left{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+  & #app:not(.preview) .document-bar .mode-switch button{width:38px;height:34px;padding:0;justify-content:center}
+  & #app:not(.preview) .document-bar .mode-switch button span{display:none}
+  & #app:not(.preview) .document-bar .zoom button{width:36px;height:34px;padding:0;justify-content:center}
+  & #app:not(.preview) .document-bar .zoom [data-action=zoom-fit]{display:inline-flex}
+  & #app:not(.preview) .document-bar .zoom output{min-width:38px;font-size:12.5px}
+  /* Folha na tela toda */
+  & #app .workspace{display:block;position:relative;flex:1;height:auto;min-height:0;overflow:hidden}
+  & #app .main{height:100%}
+  & .canvas{padding:8px 6px 60px}
+  & .panel-resizer,& .panel-tab{display:none}
+  & .status{position:absolute;left:8px;right:8px;bottom:8px;z-index:20;min-height:0;padding:9px 12px;border:0;border-radius:8px;background:#102d43f2;color:#fff;font-size:13px}
+  & .status:not(:has(#status>span:not(:empty),#status>button)),& .status-nav{display:none}
+  /* Painéis por cima da folha, abertos pelo menu de baixo */
+  & #app :is(.sidebar,.inspector,.rail){display:none;position:absolute;z-index:30;left:0;right:0;bottom:0;width:auto;max-height:none;margin:0;border:0;opacity:1;visibility:visible;overflow:auto;transition:none}
+  & #app[data-drawer=left] .sidebar{display:block;top:0;padding:0 10px;background:#f8fafc}
+  & #app[data-drawer=right] .inspector{display:block;height:max(62%,300px);max-height:100%;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px #102d4340}
+  & #app[data-drawer=more] .rail{display:grid;grid-template-columns:1fr;gap:0;padding:8px;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px #102d4340}
+  & .rail button{width:100%;height:46px;justify-content:flex-start;gap:12px;padding:0 12px;color:#243447;font-size:15px}
+  & .rail button:hover{background:#eef4f8;color:#1d4f87}
+  & .rail button span{display:inline}
+  & .rail button .badge{position:static;margin-left:auto;padding:1px 8px;font-size:12px}
+  & .rail .rail-end{margin:0}
+  & .outline-row{min-height:44px}
+  /* Menu de baixo */
+  & .phone-bar{display:grid;grid-template-columns:repeat(4,1fr);flex:none;padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid #d9e4eb}
+  & .phone-bar button{flex-direction:column;gap:2px;height:52px;padding:0;border:0;border-radius:0;background:transparent;color:#475569;font-size:11.5px;font-weight:600}
+  & .phone-bar button svg{width:21px;height:21px}
+  & .phone-bar button[aria-pressed=true]{color:#1d4f87;background:#e9f1fb}
+  /* Escrevendo com o teclado aberto, ou na pré-visualização: só o que serve ali */
+  & #app.writing :is(.phone-bar,.document-bar),& #app.preview .phone-bar{display:none!important}
+  & #app.preview .document-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 8px}
+  & #app.preview :is(.pv-title,.pv-sep,[data-action=pv-prev],[data-action=pv-next]){display:none}
+  & #app.preview .document-bar>div:first-child{max-width:none}
+  & #app.preview .document-bar .pv-center{position:static;transform:none;margin:0}
+  & #app.preview .document-bar button{min-height:38px;padding:0 9px}
+  & #app.preview .document-bar .pv-center{gap:4px;font-size:12.5px;white-space:nowrap}
+  & #app.preview .document-bar .pv-center button{font-size:12.5px}
+  & #app.preview .document-bar output{min-width:0}
+  & #app.preview .canvas{padding:8px 6px 24px}
+  /* Ferramentas ao lado da questão */
+  & .item-tools{max-width:calc(100vw - 12px);overflow-x:auto;scrollbar-width:none}
+  & .item-tools button{min-width:36px;height:36px;flex:none}
+  & .item-tools .it-grip{display:none}
+  /* Modo questões: folha estreita, com a letra num tamanho bom para ler e editar */
+  & #app[data-mode=questions] .sheet-wrap{--w:115mm}
+  & #app[data-mode=questions] .sheet-wrap .sheet{width:115mm;padding-inline:5mm}
+  & #app[data-mode=questions] .sheet-wrap .paper-header{display:none}
+  & #app[data-mode=table] .canvas{padding:0 8px 60px}
+  /* Janelas */
+  & .bank-filters{grid-template-columns:1fr 1fr}
+  & .bank-filters :is(input,.bank-view){grid-column:1/-1}
+  & .bank-view button{flex:1}
+  & .bank-hint,& .mv-help{display:none}
+  & .bank-item{grid-template-columns:auto 1fr}
+  & .bank-item .bank-actions{grid-column:2}
+  & .teacher-top .req-del{justify-self:start}
+  /* Central de simulados: menu numa linha que rola de lado, com os nomes */
+  & .sa-top{flex-wrap:nowrap;gap:8px;padding:6px 10px}
+  & .sa-top .sa-title{display:none}
+  & .sa-top>*{min-width:0;margin:0}
+  & .sa-top select{min-width:0;width:100%}
+  & .sa-top button{flex:none}
+  & .sa-top .sa-sim{flex:1}
+  & .sa-top [data-sa=leave]{order:-1;width:42px;padding:0;height:36px;margin-right:auto}
+  & .sa-top [data-sa=leave] span{display:none}
+  & .sa-body{display:flex;flex-direction:column}
+  & .sa-nav{display:flex;flex:none;gap:2px;padding:4px 6px;border-right:0;border-bottom:1px solid #d7e1ea;overflow-x:auto;scrollbar-width:none}
+  & .sa-nav div{display:flex;gap:2px;border-top:0;border-left:1px solid #d7e1ea;padding:0 0 0 4px;margin-left:2px}
+  & .sa-nav button{width:auto;height:38px;flex:none;white-space:nowrap;padding:0 10px;gap:7px}
+  & .sa-nav button span:not(.sr-only){display:inline}
+  & .sa-nav button .sa-n{display:grid}
+  & .sa-nav em{position:static;margin-left:4px}
+  & .sa-main{flex:1;min-height:0}
+  & .sa-drawer{width:100vw}
+  & .sa-card{overflow-x:auto}
+  & dialog{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}
+ }
+}
+@media screen and (max-height:500px) and (max-width:960px){
+ /* Deitado sobra pouca altura: sai a barra acima da folha e o menu de baixo fica mais fino */
+ html:not(.embed) .phone-bar button{flex-direction:row;gap:7px;height:38px;font-size:12.5px}
+ html:not(.embed) #app:not(.preview) .document-bar{display:none}/* modos e zoom também estão na aba Exibir */
+ html:not(.embed) #nav :is(.nav-top,.nav-foot){position:static}
+ html:not(.embed) #app[data-drawer=right] .inspector{height:100%}
+ html:not(.embed) #app[data-drawer=more] .rail{grid-template-columns:1fr 1fr}
+}
+@media print{.phone-bar{display:none!important}}

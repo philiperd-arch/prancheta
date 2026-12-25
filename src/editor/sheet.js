@@ -8,7 +8,7 @@ import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
 import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
 import {docTypeOf,inspector} from './inspector.js';
-import {applyView,mode,modes,view} from './view.js';
+import {applyView,mode,modes,phone,view,zoomNow} from './view.js';
 import {paintItemTools} from './item-tools.js';
 import {paintTable} from './table-view.js';
 import {paintThumbs} from './page-thumbs.js';
@@ -40,7 +40,7 @@ export function render({preserveInspector=false}={}){
  if(EMBED)get('#document-bar').innerHTML='';
  else if(ui.preview)get('#document-bar').innerHTML=previewBar(d);
  else get('#document-bar').innerHTML='<div class="db-left"><div class="mode-switch" role="group" aria-label="Modo de trabalho">'+modes.map(([m,ic,name,title])=>button('mode',ic,name,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'" title="'+title+'" aria-label="'+title+'"')).join('')+'</div><span id="received-slot">'+receivedPill()+'</span></div>'+
-  '<span class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom" title="Diminuir zoom"')+'<output>'+(mode()==='pages'?view.thumb:store.data.settings.zoom)+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom" title="Aumentar zoom"')+button('zoom-fit','fitWidth','','aria-label="Ajustar à largura" title="Ajustar o zoom à largura"')+'</span>'+
+  '<span class="zoom">'+button('smaller','minus','','aria-label="Diminuir zoom" title="Diminuir zoom"')+'<output>'+(mode()==='pages'?view.thumb:zoomNow())+'%</output>'+button('larger','plus','','aria-label="Aumentar zoom" title="Aumentar zoom"')+button('zoom-fit','fitWidth','','aria-label="Ajustar à largura" title="Ajustar o zoom à largura"')+'</span>'+
   '<div class="document-tools">'+button('margin-menu','layout','Margens','id="margin-button" aria-haspopup="menu" aria-expanded="'+ui.marginMenuOpen+'"')+button('view-focus','focus','','id="focus-button" aria-label="Modo foco" aria-pressed="false" title="Modo foco: esconder os painéis (Ctrl+Shift+F)"')+'</div>';
  // Barra de baixo: página atual e quantidade de folhas. O zoom fica no meio da barra de cima.
  get('#status-nav').innerHTML='<span class="db-center">'+button('pv-prev','chevronLeft','','aria-label="Página anterior" title="Página anterior"')+'<output id="page-now"></output>'+button('pv-next','chevronRight','','aria-label="Próxima página" title="Próxima página"')+'</span><output id="sheet-count"></output>';
@@ -72,7 +72,7 @@ export function previewZoom(){
  const fit=store.data.settings.previewFit??'page',canvas=get('#canvas');
  if(typeof fit==='number')return fit/100;
  const land=doc().orientation==='landscape',w=land?PAGE_PX.h:PAGE_PX.w,h=land?PAGE_PX.w:PAGE_PX.h;
- const byWidth=(canvas.clientWidth-64)/w,byHeight=(canvas.clientHeight-40)/h;
+ const byWidth=(canvas.clientWidth-(phone()?12:64))/w,byHeight=(canvas.clientHeight-40)/h;
  return Math.max(.3,Math.min(2.2,fit==='page'?Math.min(byWidth,byHeight):Math.min(byWidth,1.4)));
 }
 function currentSheet(){
@@ -155,7 +155,7 @@ async function queuePages(){
     return wrap;
    });
    pages.replaceChildren(...wraps);
-   const zoom=ui.preview?previewZoom():at==='pages'?view.thumb/100:state.settings.zoom/100;
+   const zoom=ui.preview?previewZoom():at==='pages'?view.thumb/100:zoomNow()/100;
    pages.style.setProperty('--zoom',zoom);
    followHeight(flow?wraps[0]:null,zoom);
    pages.classList.toggle('show-margins',state.settings.margins);

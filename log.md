@@ -215,6 +215,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 19:56:50 | Botão da estrutura saiu da barra da esquerda | `src/editor/outline.js`, `src/editor/view.js` | A estrutura da avaliação abre e fecha pela borda do painel, pelo botão no topo dele e pela aba Exibir [Prompt 217](#prompt-217). |
 | 25/12/2026 | 20:00:25 | Elementos na aba Inserir | `src/editor/ribbon.js`, `src/editor/sheet.js`, `src/editor/image-tools.js`, `src/icons.js`, `src/styles.css`, `README.md` | Cada item da janela Inserir elemento virou um botão da aba Inserir; saiu o botão azul acima da folha (a janela continua na busca de comandos) [Prompt 218](#prompt-218). |
 | 25/12/2026 | 20:05:10 | Novo pedido: turma e filtros | `src/request-classes.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/styles.css`, `tests/request-classes.test.js`, `README.md` | Curso, ano, disciplina e turma se filtram entre si pelas turmas cadastradas; dá para começar pela turma; botão em Cadastrar → Disciplinas exclui as que não têm turma cadastrada [Prompt 219](#prompt-219). |
+| 25/12/2026 | 20:29:43 | Editor no celular | `src/editor/phone.css`, `src/editor/phone.js`, `src/editor/view.js`, `src/editor/sheet.js`, `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/inspector.js`, `src/editor/sim-area.js`, `src/main.js`, `index.html`, `README.md` | Barras numa linha, folha ajustada à largura, painéis por cima da folha, menu embaixo, modo Questões com letra maior; banco e Central de simulados arrumados para tela pequena [Prompt 220](#prompt-220). |
 
 ## Prompts usados
 
@@ -1650,3 +1651,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 219
 
 > no novo pedido de questões, quero poder escolher a turma cadastrada também. A medida que vou escolhendo um campo, filtre as opções dos outros com base nas turmas cadastradas. Delete disciplinas de turmas que não estão cadastradas atualmente
+
+### Prompt 220
+
+> (imagem do editor no celular) Verifique como o editor está implementado e adapte a interface para funcionar no celular também

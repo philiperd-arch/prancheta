@@ -13,7 +13,7 @@ import {categoriesOf,categoryById} from './categories.js';
 import {templateOf} from './margin-menu.js';
 import {cm,resolveMargins} from '../margins.js';
 import {scoreCard} from './score-meter.js';
-import {toggleView,view} from './view.js';
+import {phone,toggleView,view} from './view.js';
 import {currentImage,mutateImage,setImageSize,paintImageSize,readCm} from './image-tools.js';
 import {openFormula} from './formula-panel.js';
 import {currentStatementIndex} from './selection.js';
@@ -193,7 +193,7 @@ export function inspector(){
 // Abre o painel numa aba e seção, com o cursor no campo pedido.
 export function openProp(tab,group,field){
  ui.propTab=tab;openGroups[group]=true;
- if(!view.right||view.focus)toggleView('right',true);
+ if(phone()||!view.right||view.focus)toggleView('right',true);
  inspector();
  const el=get('#properties')?.elements.namedItem(field),input=el?.length&&!el.tagName?el[0]:el;
  const target=input||get('#inspector .prop-group[data-group="'+CSS.escape(group)+'"]');

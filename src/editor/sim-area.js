@@ -48,6 +48,7 @@ function shell(){
  root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Central de simulados</small></div></div><div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+(n?'Passo '+n+' de '+STEPS.length+' · ':'')+sub+'</small></div>'+
   (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado aberto" title="Simulado aberto">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','redo','','title="Atualizar" aria-label="Atualizar"')+act('leave','chevronLeft','Voltar ao editor')+'</header>'+
   '<div class="sa-body"><nav class="sa-nav" data-keep="nav" aria-label="Seções">'+navHtml()+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
+ const now=$('.sa-nav [aria-current]'),nav=now?.closest('.sa-nav');if(nav&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=now.offsetLeft-(nav.clientWidth-now.offsetWidth)/2;// celular: o menu rola de lado
 }
 function noticeHtml(){return '<p class="sa-notice '+(S.busy?'busy':S.notice.kind)+'" role="status"'+(S.busy||S.notice.text?'':' hidden')+'>'+esc(S.busy?S.progress||'Um instante…':S.notice.text)+'</p>';}
 function content(){

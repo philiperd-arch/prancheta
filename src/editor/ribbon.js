@@ -184,10 +184,14 @@ export function paintRibbon(){
  const collapsed=Boolean(store.data.settings.ribbonCollapsed);
  bar.classList.toggle('collapsed',collapsed);
  bar.classList.toggle('compact',view.compact);
+ // Redesenhar não volta a faixa para o começo (no celular ela rola de lado).
+ const slid=['.rb-tabs','.rb-panel'].map(s=>bar.querySelector(s)?.scrollLeft||0),same=bar.dataset.tab===tab;bar.dataset.tab=tab;
  bar.innerHTML='<div class="rb-tabs" role="tablist" aria-label="Abas da faixa">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="rb-tab'+(k==='file'?' file':'')+(k==='ctx'?' context':'')+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'" title="'+(k==='ctx'?'Ferramentas do bloco selecionado':'Duplo clique recolhe ou mostra a faixa')+'">'+esc(l)+(n?'<em class="badge alert">'+n+'</em>':'')+'</button>').join('')+
   (EMBED?'<span class="rb-quick">'+[['undo','undo','Desfazer (Ctrl+Z)',!store.canUndo],['redo','redo','Refazer (Ctrl+Y)',!store.canRedo],['smaller','minus','Diminuir a folha'],['zoom-fit','fitWidth','Ajustar à largura'],['larger','plus','Aumentar a folha']].map(([a,ic,t,no])=>'<button type="button" data-action="'+a+'" title="'+t+'" aria-label="'+t+'"'+(no?' disabled':'')+'>'+icon(ic)+'</button>').join('')+'<button type="button" data-action="view-right" aria-pressed="'+view.right+'" title="Colunas das alternativas, linhas de resposta, gabarito e resolução">'+icon('gear')+'<span>Opções</span></button></span>':'')+
   '<button type="button" class="rb-collapse" data-tab-collapse aria-label="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'" title="'+(collapsed?'Mostrar a faixa':'Recolher a faixa')+'">'+icon(collapsed?'chevron':'chevronUp')+'</button></div>'+
   '<div class="rb-panel" role="tabpanel"'+(collapsed?' hidden':'')+'>'+panels[tab]+(tab==='insert'&&!EMBED?'':questionGroup(it))+'</div>';
+ bar.querySelector('.rb-tabs').scrollLeft=slid[0];if(same)bar.querySelector('.rb-panel').scrollLeft=slid[1];
+ else{const t=bar.querySelector('.rb-tab[aria-selected=true]'),box=bar.querySelector('.rb-tabs');if(t&&box.scrollWidth>box.clientWidth)box.scrollLeft=t.offsetLeft-(box.clientWidth-t.offsetWidth)/2;}
  markBlock();paintBlockProps();paintItemTools();
 }
 export function openRibbonTab(name){

@@ -34,7 +34,7 @@ import {restoreVersion,showHistory} from './history.js';
 import {MANY,docList,docName,importFinalAssessment,newDocumentForm,paintStart} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
 import {copyCard} from './invite-view.js';
-import {mode,setMode,setZoom,toggleView,view,zoomToWidth} from './view.js';
+import {mode,phone,setMode,setZoom,toggleView,view,zoomNow,zoomToWidth} from './view.js';
 import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
 import {openProp} from './inspector.js';
 import {EMBED} from '../embed.js';
@@ -405,7 +405,7 @@ export function initActions(){
   }
   if(action==='custom-margins'){closeMarginMenu();show('Margens personalizadas',marginsForm());}
   if(['smaller','larger'].includes(action)&&mode()==='pages')setZoom(view.thumb+(action==='larger'?5:-5));
-  else if(EMBED&&['smaller','larger'].includes(action))setZoom(store.data.settings.zoom+(action==='larger'?10:-10));
+  else if((EMBED||phone())&&['smaller','larger'].includes(action))setZoom(zoomNow()+(action==='larger'?10:-10));
   else if(['smaller','larger'].includes(action))mutate((_,s)=>{s.settings.zoom=Math.min(150,Math.max(35,s.settings.zoom+(action==='larger'?10:-10)));});
   if(action==='rename-doc'){
    const target=store.data.docs.find(d=>d.id===control.dataset.id);
