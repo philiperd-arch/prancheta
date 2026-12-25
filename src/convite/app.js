@@ -341,7 +341,7 @@ function composePreview(text,it){
  const found=parseCompose(text,it.type),blank={type:it.type==='essay'?'essay':'multiple_choice',statement:'',options:[]},list=found.length?found:[blank];
  const field=(part,k,html,label,hint)=>'<div class="pv-field" contenteditable="true" role="textbox" spellcheck="true" data-pv="'+part+'"'+(k==null?'':' data-k="'+k+'"')+' aria-label="'+label+'" data-hint="'+hint+'">'+html+'</div>';
  return list.map((q,i)=>{
-  const probs=found.length?shownProblems(q,it):'',objective=q.type!=='essay'&&it.type!=='essay'||it.type==='multiple_choice',options=q.options.length||!objective?q.options:[1,2,3,4].map(()=>({text:''}));
+  const probs=found.length?shownProblems(q,it):'',objective=q.type!=='essay'&&it.type!=='essay'||it.type==='multiple_choice',options=q.options.length||!objective?q.options:[1,2,3,4,5].map(()=>({text:''}));
   return '<div class="q pv '+(probs?'bad':'good')+'" data-type="'+q.type+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>toque no texto para editar</small></div><p class="problem"'+(probs?'':' hidden')+'>'+esc(probs)+'</p>'+
    field('st',null,sourceToHtml(q.statement),'Enunciado','Escreva o enunciado')+
    (objective?'<ol class="opts">'+options.map((o,k)=>pvOption(o,k)).join('')+'</ol><button type="button" class="add-img pv-add" data-act="pv-add"'+(options.length>=5?' hidden':'')+'>+ Alternativa</button>':'')+'</div>';
@@ -450,7 +450,7 @@ function staticQuestion(p,{marks=false}={}){
    '<div class="opt-text">'+(marks&&!from.text?'<span class="muted">vazia</span>':html(o.content))+'</div>'+(marks?from.image&&images[from.image]?thumb(from.image,'del-opt','data-k="'+k+'"'):'<button type="button" class="add-img small" data-act="img-opt" data-k="'+k+'" title="Imagem nesta alternativa">+ Imagem</button>':'')+'</li>';}).join('')+'</ol>':'')+
   (p.expected&&!marks?'<p class="muted">Resposta esperada: '+esc(p.expected)+'</p>':'');
 }
-const placeholder=it=>it.type==='essay'?'Explique o funcionamento de …':'Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível';
+const placeholder=it=>it.type==='essay'?'Explique o funcionamento de …':'Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível\ne) Temporizador';
 function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
  const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>!sameShift(o,it));
