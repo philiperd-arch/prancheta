@@ -127,3 +127,9 @@ test('pedidos: a questão escrita na folha vai no envio e volta igual, com a ima
  const e2=submissionToEditor({id:'r',items:[{id:'a'}]},{images:pics,items:[{itemId:'a',questions:[ed]}]}).questions[0];
  assert.deepEqual(e2.statement.map(b=>b.type).sort(),['image','table','text']);assert.match(e2.statement[0].content,/Antes disso/);
 });
+
+test('pedidos: sublinhado com __ e lacunas como estão',async()=>{
+ const {inlineRich}=await import('../src/requests.js');
+ assert.equal(inlineRich('Um __rele térmico__, _fino_ e H~2~O'),'Um <u>rele térmico</u>, <i>fino</i> e H<sub>2</sub>O');
+ for(const t of ['A corrente é ______ A.','____ e ____ são','$V__{a}__$'])assert.equal(inlineRich(t),t);
+});

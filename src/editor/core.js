@@ -39,7 +39,6 @@ export const ui={
  pendingCell:null,
  lastDown:{},
  cropMode:null,
- mv:null,
  reqTab:'panel',
  catTab:'teachers',
  centralSel:null,

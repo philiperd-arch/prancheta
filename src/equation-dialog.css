@@ -1,0 +1,67 @@
+/* Janela de equação dos pedidos avulsos (equation-dialog.js). As caixas da equação (.mv-…) são as mesmas do editor (styles.css). */
+.eq-dialog{box-sizing:border-box;width:min(520px,100vw);max-width:100vw;max-height:92dvh;margin:auto;padding:14px;border:0;border-radius:14px;overflow:auto;background:#fff;color:#1d2b36;box-shadow:0 18px 50px rgba(15,35,55,.35);font:15px/1.4 system-ui,sans-serif}
+.eq-dialog[open]{display:flex;flex-direction:column;gap:10px}
+.eq-dialog::backdrop{background:rgba(15,35,55,.4)}
+.eq-dialog button{font:inherit;border:1px solid #cbd7e1;background:#fff;color:#25435a;border-radius:8px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+.eq-dialog button:hover{background:#eef4f9}
+.eq-head{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.eq-dialog .eq-x{border:0;font-size:24px;line-height:1;padding:4px 10px}
+.eq-place{display:flex;gap:6px}
+.eq-place button{flex:1}
+.eq-dialog :is([aria-checked=true],[aria-pressed=true]){background:#e3eefb;border-color:#7fa9d6;color:#173d5e;font-weight:650}
+.eq-box{position:relative}
+.eq-box .mv-editor{min-height:76px;padding:18px 12px;border:1px solid #9fb8cc;border-radius:10px;font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:25px;line-height:1.2;text-align:center;overflow-x:auto;white-space:nowrap;cursor:text}
+.eq-box:focus-within .mv-editor{border-color:#2563a6;box-shadow:0 0 0 3px rgba(31,111,209,.15)}
+.eq-box .mv-editor.empty::before{content:"Digite a equação";color:#8496a5;font:15px system-ui,sans-serif}
+.eq-dialog .eq-keys{position:absolute;left:50%;bottom:4px;width:1px;height:1px;min-height:0;padding:0;border:0;outline:0;opacity:0;resize:none;font-size:16px;pointer-events:none}
+.eq-moves{display:flex;gap:6px}
+.eq-moves button{flex:1;min-height:38px}
+.eq-tabs{display:flex;gap:4px;overflow-x:auto}
+.eq-tabs button{border-color:transparent;padding:5px 9px;font-size:14px;white-space:nowrap}
+.eq-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:5px;max-height:172px;overflow:auto;flex:none}
+.eq-palette button{min-height:40px;padding:0 3px;font:17px 'Cambria Math','Times New Roman',serif;white-space:nowrap}
+.eq-code summary{cursor:pointer;color:#1d5d8f;font-size:14px}
+.eq-code textarea{box-sizing:border-box;width:100%;margin-top:6px;border:1px solid #cbd7e1;border-radius:8px;padding:8px;font:16px/1.4 Consolas,monospace}
+.eq-foot{position:sticky;bottom:-14px;margin:0 -2px -2px;padding:6px 2px 2px;background:#fff;display:flex;justify-content:flex-end;gap:8px}
+.eq-dialog .primary{background:#1f6fd1;border-color:#1f6fd1;color:#fff;font-weight:700;padding:9px 18px}
+.eq-dialog .eq-remove{color:#b03a2e;margin-right:auto}
+/* Teclado aberto numa tela baixa: os botões ficam numa linha só, que corre para o lado */
+.eq-dialog.tight{gap:7px}
+.eq-dialog.tight .eq-palette{display:flex;overflow-x:auto}
+.eq-dialog.tight .eq-palette button{flex:0 0 48px}
+.eq-dialog.tight .mv-editor{min-height:52px;padding:8px 12px}
+/* No celular ela sobe de baixo e ocupa a largura toda */
+@media(max-width:560px){.eq-dialog{margin:auto 0 0;border-radius:16px 16px 0 0;padding:12px}}
+.mv-row{display:inline;padding:0 1px}
+.mv-row.on{background:rgba(31,111,209,.07);border-radius:3px}
+.mv-c{display:inline}
+.mv-c.var{font-style:italic}
+.mv-c.bin{margin:0 .2em}
+.mv-c.fn{font-style:normal;margin-right:.15em}
+.mv-text{font-style:normal;font-family:system-ui,sans-serif;font-size:.8em;white-space:pre}
+.mv-ph{display:inline-block;width:.6em;height:.85em;border:1px dashed #8aa3b8;border-radius:2px;vertical-align:-.1em;background:#f4f8fb}
+.mv-caret{display:inline-block;width:0;height:1.05em;border-left:1.5px solid #2563a6;margin:0 -0.75px;vertical-align:-.2em;animation:mvblink 1s steps(1) infinite}
+@keyframes mvblink{50%{opacity:0}}
+.mv-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em;font-size:.9em}
+.mv-num,.mv-den{display:block;text-align:center;padding:0 .2em;line-height:1.15}
+.mv-den{border-top:1.5px solid currentColor;margin-top:1px;padding-top:2px}
+.mv-sqrt{display:inline-block;position:relative;white-space:nowrap;margin:0 .05em;padding-left:.62em}
+.mv-radic{position:absolute;left:0;top:0;bottom:-.05em;width:.62em}
+.mv-radic svg{display:block;width:100%;height:100%}
+.mv-rad{display:inline-block;border-top:1.4px solid currentColor;padding:.12em .12em 0;line-height:1.1}
+.mv-idx{position:absolute;left:-.1em;top:-.1em;font-size:.5em}
+.mv-sqrt:has(.mv-idx){margin-left:.35em}
+.mv-sup,.mv-sub{display:inline-block;font-size:.65em}
+.mv-sup{vertical-align:.8em}
+.mv-sub{vertical-align:-.35em}
+.mv-op{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em}
+.mv-op .mv-opsym{font-size:1.5em;line-height:1}
+.mv-op.word .mv-opsym{font-size:1em;font-style:normal}
+.mv-hi,.mv-lo{display:block;font-size:.6em;text-align:center}
+.mv-paren{display:inline-block;white-space:nowrap}
+.mv-delim{display:inline-block;font-size:1.25em;line-height:1;font-style:normal;padding:0 .05em;vertical-align:-.1em}
+.mv-acc{display:inline-block;position:relative;padding-top:.3em}
+.mv-accsym{position:absolute;left:0;right:0;top:-.15em;text-align:center;font-size:.6em;line-height:1;font-style:normal}
+.mv-acc.over{border-top:1.5px solid currentColor;padding-top:1px;margin-top:.15em}
+.mv-acc.under{border-bottom:1.5px solid currentColor}
+.mv-raw{display:inline-block;font-size:.8em}

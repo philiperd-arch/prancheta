@@ -69,6 +69,7 @@ export function parseMarked(text){
 function formatPlain(t){
  return esc(t)
   .replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>')
+  .replace(/(^|[^_])__([^_\s\n](?:[^_\n]*[^_\s\n])?)__(?!_)/g,'$1<u>$2</u>')// lacunas (______) ficam como estão
   .replace(/(^|[\s(\[{"'“])_([^_\n]*?[^_\s])_(?=$|[\s.,;:!?)\]}"'”])/g,'$1<i>$2</i>')
   .replace(/\^([^\^\s][^\^\n]{0,40}?)\^/g,'<sup>$1</sup>')
   .replace(/~([^~\s][^~\n]{0,40}?)~/g,'<sub>$1</sub>')

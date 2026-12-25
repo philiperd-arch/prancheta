@@ -108,7 +108,7 @@ export function createQuestionEditor(host,{onChange=()=>{},onMany=null,onError=m
   if(readOnly)return;
   const data=e.clipboardData,html=data.getData('text/html'),text=data.getData('text/plain'),pic=[...data.files].find(f=>f.type.startsWith('image/'));
   if(pic&&!text.trim()){e.preventDefault();addImage(pic);return;}
-  const rich=/<(table|b|strong|i|em|sup|sub)\b/i.test(html)?htmlToSource(html):text;
+  const rich=/<(table|b|strong|i|em|u|sup|sub)\b/i.test(html)?htmlToSource(html):text;
   if(rich!==text||(splitQuestions(text).length>1&&!ta.value.trim()&&onMany)){e.preventDefault();insertPasted(rich);}
  });
  ta.addEventListener('dragover',e=>{if([...e.dataTransfer.items].some(i=>i.kind==='file'))e.preventDefault();});

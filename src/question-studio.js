@@ -31,7 +31,7 @@ export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(
   onMany(list){if(onMany(list)===false)text.update(readContent(content,list.join('\n\n')));}});
  const changed=({question,assets})=>{content=contentFrom(question,assets,content);shown=content;if(texting)text.set(content);onChange(content);};
  function pasted(html,plain){
-  const source=/<(table|b|strong|i|em|sup|sub)\b/i.test(html)?htmlToSource(html):plain,list=splitQuestions(source);
+  const source=/<(table|b|strong|i|em|u|sup|sub)\b/i.test(html)?htmlToSource(html):plain,list=splitQuestions(source);
   if(list.length>1)return onMany(list)!==false;
   if(content.statement.trim()||content.options.some(o=>o.text.trim()))return false;// já há uma questão: cola onde está o cursor
   api_update(readContent({...content,type:content.type!=='matching'&&hasOptions(source)?'multiple_choice':content.type},source));return true;

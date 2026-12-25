@@ -7,15 +7,8 @@ import {commitInline,fieldKey,inlineFields,inlineItem} from './inline-edit.js';
 import {mutateItem} from './selection.js';
 import {previewMath} from './ribbon.js';
 import {makeChip,openVisual} from './math-inline.js';
-import {mvCaret,mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvPaint} from './math-visual-editor.js';
+import {FORMULA_GROUPS as formulaGroups,mvCaret,mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvPaint,visual} from '../equation-visual.js';
 
-const formulaGroups=[
- ['Estruturas',[['\\frac{a}{b}','a⁄b','Fração'],['\\sqrt{x}','√x','Raiz quadrada'],['\\sqrt[n]{x}','ⁿ√x','Raiz de índice n'],['x^{2}','x²','Potência'],['x_{i}','xᵢ','Índice'],['x_{i}^{2}','xᵢ²','Índice e potência'],['\\sum_{i=1}^{n}','Σ','Somatório'],['\\int_{a}^{b}','∫','Integral'],['\\lim_{x \\to 0}','lim','Limite'],['\\left( x \\right)','( )','Parênteses que crescem'],['\\left| x \\right|','|x|','Módulo'],['\\overline{x}','x̄','Barra'],['\\vec{v}','v⃗','Vetor'],['\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}','[ ]','Matriz 2×2'],['\\text{ texto}','T','Texto dentro da fórmula']]],
- ['Gregas',[['\\alpha','α'],['\\beta','β'],['\\gamma','γ'],['\\delta','δ'],['\\Delta','Δ'],['\\epsilon','ε'],['\\theta','θ'],['\\lambda','λ'],['\\mu','μ'],['\\pi','π'],['\\rho','ρ'],['\\sigma','σ'],['\\tau','τ'],['\\phi','φ'],['\\varphi','ϕ'],['\\omega','ω'],['\\Omega','Ω']]],
- ['Operadores',[['\\cdot','·'],['\\times','×'],['\\div','÷'],['\\pm','±'],['=','='],['\\neq','≠'],['\\approx','≈'],['\\equiv','≡'],['<','<'],['>','>'],['\\leq','≤'],['\\geq','≥'],['\\propto','∝'],['\\infty','∞'],['\\partial','∂'],['\\%','%']]],
- ['Setas',[['\\rightarrow','→'],['\\leftarrow','←'],['\\Rightarrow','⇒'],['\\Leftrightarrow','⇔'],['\\uparrow','↑'],['\\downarrow','↓'],['\\land','∧'],['\\lor','∨'],['\\neg','¬'],['\\overline{A}','Ā'],['\\oplus','⊕'],['\\forall','∀'],['\\exists','∃'],['\\in','∈']]],
- ['Elétrica',[['\\Omega','Ω'],['\\mu','µ'],['^{\\circ}','°'],['\\angle','∠'],['\\text{ V}','V'],['\\text{ A}','A'],['\\text{ W}','W'],['\\text{ k}\\Omega','kΩ'],['\\text{ Hz}','Hz'],['V_{RMS}','Vrms'],['P = V \\cdot I','P=VI'],['V = R \\cdot I','V=RI'],['\\cos\\varphi','cos φ'],['\\sqrt{3}','√3']]]
-];
 export let formula=null,lastFieldPos=null;
 // Posições guardadas como "campo + deslocamento no texto", porque a folha pode ser redesenhada
 // enquanto a janela está aberta (um Range do navegador ficaria apontando para o lugar errado).
@@ -78,7 +71,8 @@ export function openFormula(opts){
  const it=inlineItem();
  if(opts.edit!=null)tex=it?.statement[opts.edit]?.content??'';
  formula={mode:opts.mode,edit:opts.edit,at:opts.at,pos,itemId:ui.inline?.id,
-  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex,opened:Date.now(),fresh:!!opts.fresh};
+  chipKey:chip?fieldKey(fieldOf(chip)):null,chipAt:chip?chipIndex(chip):null,start:tex,fresh:!!opts.fresh};
+ visual.opened=Date.now();
  const isNew=!chip&&opts.edit==null;
  const panel=document.createElement('div');
  panel.id='formula-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Editor de equação');
@@ -105,7 +99,7 @@ export function openFormula(opts){
 }
 // A folha foi redesenhada (o texto em volta mudou): o editor visual volta para a equação nova, com o mesmo estado.
 export function reattachInplace(){
- if(!formula||!ui.mv||!formula.inplace||formula.inplace.isConnected)return;
+ if(!formula||!visual.mv||!formula.inplace||formula.inplace.isConnected)return;
  const host=formulaChip()||(formula.live?.classList.contains('math-chip')?formula.live:null);
  if(!host)return;
  host.classList.add('mv-host');host.innerHTML='';host.append(formula.inplace);
@@ -127,7 +121,7 @@ function mountVisual(){
   formula.inplace=el;p.classList.add('inplace');
  }
  mvMount(el,p.querySelector('.fx-tex').value);
- ui.mv.el.focus({preventScroll:true});
+ visual.mv.el.focus({preventScroll:true});
  updateFormulaPreview();
  placeFormulaPanel();
 }
@@ -246,7 +240,7 @@ export function closeFormula(apply,back=null){
  if(!formula)return;
  const f=formula;
  removeLive();
- formula=null;ui.mv=null;
+ formula=null;visual.mv=null;
  for(const h of pages.querySelectorAll('.mv-host'))h.classList.remove('mv-host');
  for(const h of pages.querySelectorAll('.fx-target'))h.classList.remove('fx-target');
  // Sem quebra de linha nem $ solto: eles fechariam a fórmula no meio do texto.
@@ -341,6 +335,9 @@ export function insertLatex(code){
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initFormulaPanel(){
+ visual.changed=tex=>{if(formula){formula.panel.querySelector('.fx-tex').value=tex;updateFormulaPreview();}};
+ visual.finish=back=>closeFormula(true,back);
+ visual.inText=()=>Boolean(formula?.chipKey);
  // Lembra onde estava o cursor no texto em edição, para a equação entrar ali mesmo depois de usar a janela.
  document.addEventListener('selectionchange',()=>{if(!formula){const p=selectionPos();if(p)lastFieldPos=p;}});
  document.addEventListener('click',e=>{
@@ -375,7 +372,7 @@ export function initFormulaPanel(){
    else closeFormula(true,'after');
   }
   else if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||e.target.classList.contains('fx-tex'))){e.preventDefault();e.stopPropagation();closeFormula(true,'after');}
-  else{if(ui.mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
+  else{if(visual.mv&&e.target.closest?.('.mv-editor'))mvKey(e);e.stopPropagation();}
  },true);
  // Clicar fora da janela (e fora da faixa) conclui a fórmula.
  document.addEventListener('pointerdown',e=>{
@@ -394,7 +391,7 @@ export function initFormulaPanel(){
  },true);
  // Clique dentro da equação em edição (editor visual na folha): move o cursor entre as caixas.
  document.addEventListener('click',e=>{
-  if(!formula||!ui.mv||!e.target.closest?.('.mv-inplace'))return;
+  if(!formula||!visual.mv||!e.target.closest?.('.mv-inplace'))return;
   e.preventDefault();e.stopPropagation();mvClick(e);
  },true);
  // A janela da equação é flutuante: arraste pelo título.

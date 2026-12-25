@@ -3,9 +3,9 @@
 // Conteúdo guardado no servidor: { v:1, type, text, statement, options:[{text,correct}], expected, images:{nome:{url,width,height}}, topic, difficulty, points, shuffle }
 //   text é o que a pessoa vê no quadro; statement e options são o que foi reconhecido nele (é o que vale para a prova
 //   e para a comparação entre questões). Todo texto entra como texto puro: nada de HTML vindo de fora.
-//   rich (opcional) guarda a formatação que o texto não mostra: sublinhado, alinhamento, corte e tamanho de imagem, colunas das
+//   rich (opcional) guarda a formatação que o texto não mostra: alinhamento, corte e tamanho de imagem, colunas das
 //   alternativas… O texto continua mandando: um trecho de rich só vale enquanto o texto dele for igual ao do quadro.
-// No texto: **negrito**, _itálico_, x^2^, H~2~O, $equação$, $$equação centralizada$$, ![imagem] (sozinha na linha),
+// No texto: **negrito**, _itálico_, __sublinhado__, x^2^, H~2~O, $equação$, $$equação centralizada$$, ![imagem] (sozinha na linha),
 //   linhas com | são tabela, linhas com > são texto de apoio, A) B) C) são as alternativas e "Gabarito: B" é a resposta.
 import {block,id,option,question} from './models.js';
 import {esc,safeImage} from './util.js';
@@ -246,7 +246,7 @@ export function toEditorQuestion(content,meta={},{loose=false}={}){
 // ---------- Questão do editor (banco) → texto ----------
 const untag=html=>{
  const t=String(html||'').split(/(\$[^$\n]+\$)/g).map((p,i)=>i%2?p:p.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li)>/gi,'\n').replace(/<li[^>]*>/gi,'• ')
-  .replace(/<(b|strong)>(\s*)([\s\S]*?)(\s*)<\/\1>/gi,(_,t,a,x,b)=>x?a+'**'+x+'**'+b:a+b).replace(/<(i|em)>(\s*)([\s\S]*?)(\s*)<\/\1>/gi,(_,t,a,x,b)=>x?a+'_'+x+'_'+b:a+b).replace(/<sup>([\s\S]*?)<\/sup>/gi,'^$1^').replace(/<sub>([\s\S]*?)<\/sub>/gi,'~$1~').replace(/<[^>]*>/g,'')).join('');
+  .replace(/<(b|strong)>(\s*)([\s\S]*?)(\s*)<\/\1>/gi,(_,t,a,x,b)=>x?a+'**'+x+'**'+b:a+b).replace(/<(i|em)>(\s*)([\s\S]*?)(\s*)<\/\1>/gi,(_,t,a,x,b)=>x?a+'_'+x+'_'+b:a+b).replace(/<u>(\s*)([\s\S]*?)(\s*)<\/u>/gi,(_,a,x,b)=>x?a+'__'+x+'__'+b:a+b).replace(/<sup>([\s\S]*?)<\/sup>/gi,'^$1^').replace(/<sub>([\s\S]*?)<\/sub>/gi,'~$1~').replace(/<[^>]*>/g,'')).join('');
  return t.replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').trim();
 };
 // Questão do editor → conteúdo, com a formatação em rich. base: conteúdo anterior (tipo, conteúdo programático, embaralhar…).
@@ -288,7 +288,7 @@ export function htmlToSource(html){
   if(tag==='br')return '\n';
   if(tag==='table')return '\n'+[...n.rows].map(r=>'| '+[...r.cells].map(c=>walk2(c).replace(/\s+/g,' ').replace(/\|/g,'/').trim()).join(' | ')+' |').join('\n')+'\n';
   const inner=walk2(n),w=String(n.style?.fontWeight||''),t=inner.trim(),wrap=(a)=>t&&!/\n/.test(t)?inner.replace(t,()=>a+t+a):inner;
-  if(tag==='sup')return wrap('^');if(tag==='sub')return wrap('~');
+  if(tag==='u')return wrap('__');if(tag==='sup')return wrap('^');if(tag==='sub')return wrap('~');
   if(tag==='b'||tag==='strong'||(tag==='span'&&(w==='bold'||Number(w)>=600)))return wrap('**');
   if(tag==='i'||tag==='em')return wrap('_');
   if(tag==='li')return '\n• '+t;

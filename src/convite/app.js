@@ -1,24 +1,82 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
-import '../question-editor.css';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {STATUS,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToContent,sentToEditor} from '../requests.js';
-import {blankContent,changeType,hasOptions,readContent,trimOptions} from '../question-text.js';
+import {STATUS,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
-import {createStudio} from '../question-studio.js';
+import {shrinkImage} from '../shrink-image.js';
+import {insideMath} from '../mathtext.js';
+import {openEquation} from '../equation-dialog.js';
 
 const app=document.getElementById('app');
 const LETTERS='ABCDEFGH';
 const token=decodeURIComponent(location.hash.slice(1)).trim();
 let invite=null,drafts={},images={},error='',busy={},sentMsg={},sendingAll=false,allMsg='',touched=false;
-// Cartão escolhido (pedido e linha) e a questão que está sendo escrita em cada linha.
+// Cartão escolhido (pedido e linha) e o quadro "Colar questão em texto" de cada linha.
 let current=null,compose={};
-// Folhas do editor de provas: uma para escrever e outra para a questão devolvida que está aberta (fixing: 'pedido|item').
-const studios={},studioFor={};let fixing='';
+
+// ---------- Ferramentas do quadro de texto ----------
+const WRAP={b:['**','texto'],i:['_','texto'],u:['__','texto'],sup:['^','2'],sub:['~','2']};
+const BLOCKS={table:'| Grandeza | Valor |\n| Tensão | 220 V |\n| Corrente | 10 A |',support:'> Escreva aqui o texto de apoio.\n> Fonte: autor, obra, ano.',list:'- primeiro item\n- segundo item'};
+const SYMBOLS=['Ω','µ','Δ','π','α','β','θ','λ','ω','τ','φ','°','±','×','·','÷','≤','≥','≠','≈','→','⇒','∞','½','²','³'];
+const TOOLS=[['undo','↶','Desfazer'],['redo','↷','Refazer'],['b','<b>N</b>','Negrito'],['i','<i>I</i>','Itálico'],['u','<u>S</u>','Sublinhado'],['sup','x²','Sobrescrito'],['sub','x₂','Subscrito'],['clear','A<small>✕</small>','Limpar a formatação do trecho selecionado'],['symbols','Ω','Símbolos'],['eq','∑ Equação','Equação: monte com botões. Com o cursor numa equação do texto, abre essa equação'],['list','• Lista','Lista'],['table','▦ Tabela','Tabela'],['support','❝ Texto de apoio','Texto de apoio']];
+const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" class="'+(k==='eq'?'main':'')+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div>';
+// insertText mantém o Desfazer do navegador.
+function put(ta,text,from=ta.selectionStart,to=ta.selectionEnd){
+ ta.focus({preventScroll:true});ta.setSelectionRange(from,to);
+ if(!(text?document.execCommand('insertText',false,text):from===to||document.execCommand('delete'))){ta.setRangeText(text,from,to,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));}
+}
+function putBlock(ta,text){
+ const before=ta.value.slice(0,ta.selectionEnd),after=ta.value.slice(ta.selectionEnd);
+ // No meio de uma linha, o bloco vai para a linha de baixo.
+ const eol=ta.selectionEnd+(after.indexOf('\n')<0?after.length:after.indexOf('\n')),empty=!before.slice(before.lastIndexOf('\n')+1).trim()&&!after.split('\n')[0].trim();
+ // Com o cursor bem no começo do texto, entra antes dele.
+ const at=empty||!before?ta.selectionEnd:eol,start=empty||!before?'':'\n';
+ put(ta,start+text+(empty&&ta.value[at]==='\n'||at===eol&&!empty&&before&&after?'':'\n'),at,at);
+ return at+start.length;
+}
+// Equação do texto onde está o cursor: {from, to, tex, display}.
+function equationAt(text,a,b){
+ for(const m of text.matchAll(/\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g))if(a>=m.index&&b<=m.index+m[0].length&&(a>m.index||b>a)&&(a<m.index+m[0].length||b>a))return {from:m.index,to:m.index+m[0].length,tex:(m[1]??m[2]).trim(),display:m[1]!=null};
+ return null;
+}
+function equation(ta){
+ const a=ta.selectionStart,b=ta.selectionEnd,at=equationAt(ta.value,a,b),line=ta.value.slice(ta.value.lastIndexOf('\n',a-1)+1,a);
+ openEquation({tex:at?.tex||'',display:at?.display||false,editing:Boolean(at),onCancel(){ta.focus({preventScroll:true});ta.setSelectionRange(a,b);},onDone({tex,display}){
+  const from=at?at.from:a,to=at?at.to:b;
+  if(!tex)put(ta,'',from,at?to:from);
+  else if(!display)put(ta,'$'+tex+'$',from,to);
+  else{
+   // Em linha própria: separa do texto que houver antes e depois.
+   const before=ta.value.slice(0,from),after=ta.value.slice(to);
+   if(/^\s*\(?[a-e][).]/i.test(line)&&!at)put(ta,'$'+tex+'$',from,to);// numa alternativa ela fica na linha
+   else put(ta,(before&&!before.endsWith('\n')?'\n':'')+'$$'+tex+'$$'+(after.startsWith('\n')?'':'\n'),from,to);
+  }
+  showPreview(ta);
+ }});
+}
+const plainMarks=t=>t.replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/(^|[^_])__([^_\n]+)__(?!_)/g,'$1$2').replace(/(^|[^_\w])_([^_\n]+)_(?![_\w])/g,'$1$2').replace(/\^([^^\n]+)\^/g,'$1').replace(/~([^~\n]+)~/g,'$1');
+function applyFormat(ta,kind){
+ const a=ta.selectionStart,b=ta.selectionEnd,sel=ta.value.slice(a,b);
+ if(kind==='undo'||kind==='redo'){ta.focus({preventScroll:true});document.execCommand(kind);}
+ else if(kind==='symbols'){const box=ta.parentElement.querySelector('.symbols');box.hidden=!box.hidden;}
+ else if(kind==='eq')equation(ta);
+ else if(kind==='clear'){if(sel)put(ta,sel.split(/(\$[^$\n]+\$)/g).map((p,i)=>i%2?p:plainMarks(p)).join(''));else ta.focus({preventScroll:true});}
+ else if(kind==='list'&&sel.trim())put(ta,sel.split('\n').map(l=>l.trim()?'- '+l.replace(/^\s*[-•]\s+/,''):l).join('\n'));
+ else if(BLOCKS[kind]){const at=putBlock(ta,BLOCKS[kind]);if(kind!=='table')ta.setSelectionRange(at+2,at+BLOCKS[kind].split('\n')[0].length);showPreview(ta);}
+ else if(WRAP[kind]&&!insideMath(ta.value.slice(0,a))){
+  const [m,sample]=WRAP[kind];
+  // Já está marcado: tira. Espaços das pontas e quebras de linha ficam fora da marca.
+  if(sel.startsWith(m)&&sel.endsWith(m)&&sel.length>2*m.length){put(ta,sel.slice(m.length,-m.length));return;}
+  const text=(sel.trim()?sel:sample).split('\n').map(l=>l.replace(/^(\s*)(.*?)(\s*)$/,(_,x,y,z)=>y?x+m+y+m+z:l)).join('\n');
+  put(ta,text);
+  if(!sel.trim())ta.setSelectionRange(a+m.length,a+m.length+sample.length);
+ }
+}
 
 // ---------- Rascunho no próprio navegador (IndexedDB: cabe imagem) ----------
 const idb=new Promise(ok=>{
@@ -58,15 +116,17 @@ const migrated=d=>d.list?d:{list:parseMarked(d.text).map((p,i)=>{
  const options=p.options.map((o,k)=>({text:o.text,correct:d.answers?.[i]!=null?d.answers[i]===k:o.correct,image:d.pics?.[i]?.opt?.[k]||null}));
  return {id:d.ids?.[i]||newQid(),type:!options.length?'essay':p.type==='multiple_response'&&d.answers?.[i]!=null?'multiple_choice':p.type,statement:p.statement,images:[...(d.pics?.[i]?.st||[])],options,expected:d.expected?.[i]||''};
 })};
-// Imagem da folha → código no envio (a mesma imagem não entra duas vezes).
-function imageRef(name,img){
- const known=Object.keys(images).find(k=>images[k]?.url===img.url);if(known)return known;
- const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- images[ref]={url:img.url,width:img.width,height:img.height,name};return ref;
+// Questão → texto do quadro (o mesmo formato de colar questões).
+const questionText=(q,marks=false)=>(q.statement||'')+(q.options||[]).map((o,k)=>'\n'+'abcdefgh'[k]+') '+o.text+(marks&&o.correct?' *':'')).join('');
+// Texto do quadro "Colar questão em texto" → questões (uma questão sem número também vale).
+function parseCompose(text){
+ const t=String(text||'').trim();if(!t)return [];
+ let list=parseMarked(t);
+ if(!list.length||!/^\s*(\d+\s*[).:-]|quest)/i.test(t))list=parseMarked('1) '+t);
+ return list.map(p=>({type:p.options.length?p.type:'essay',statement:p.statement,images:[],options:p.options.map(o=>({text:o.text,correct:!!o.correct,image:null})),expected:''}));
 }
-const sent=content=>sentFromContent(trimOptions(content),imageRef);
-const written=c=>Boolean(c.statement.trim()||c.options.some(o=>o.text.trim()));
-const blankFor=it=>blankContent({type:it?.type==='essay'?'essay':'multiple_choice'});
+// Texto mudado: imagens, resposta esperada e código continuam os da questão de antes.
+const merged=(q,base)=>base?{...q,images:base.images||[],expected:base.expected||'',options:q.options.map((o,k)=>({...o,image:base.options?.[k]?.image||null})),...(base.rich?{rich:base.rich}:{}),...(base.id?{id:base.id}:{})}:q;
 function submissionOf(r){
  // Cada questão tem um código fixo (id): é por ele que o editor aprova, rejeita ou devolve.
  const items=(r.items||[]).map(it=>({itemId:it.id,questions:questionsOf(r.id,it.id)}));
@@ -142,19 +202,20 @@ function updateProgress(){
 // ---------- Tela ----------
 const logo='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
 function render(){
- for(const s of Object.values(studios))s.park();
  const head='<header class="top"><div class="brand">'+logo+'<div><b>Prancheta</b><small>Pedido de questões</small></div></div></header>';
  if(error){app.innerHTML=head+'<main><section class="card"><h2>Não foi possível abrir</h2><p class="error">'+esc(error)+'</p></section></main>';return;}
  if(!invite){app.innerHTML=head+'<main><section class="card center"><div class="spinner"></div><p class="muted">Carregando os pedidos…</p></section></main>';return;}
  const open=invite.requests.filter(r=>r.status!=='imported');
  app.innerHTML=head+'<main>'+
   '<section class="card intro"><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
-  '<p>'+(open.length?'Abaixo estão as questões pedidas a você, por curso, ano e disciplina. Escolha uma solicitação, escreva ou cole a questão na folha e toque em <b>Adicionar questão</b>. Quando todas estiverem completas, toque em <b>Enviar todas as questões</b>.':'Não há pedidos em aberto para você agora.')+'</p>'+
+  '<p>'+(open.length?'Abaixo estão as questões pedidas a você, por curso, ano e disciplina. Escolha uma solicitação, cole ou escreva as questões em <b>Colar questão em texto</b> e toque em <b>Adicionar questão</b>. Quando todas estiverem completas, toque em <b>Enviar todas as questões</b>.':'Não há pedidos em aberto para você agora.')+'</p>'+
   (open.length?'<details><summary>Como escrever as questões</summary><ul>'+
-   '<li>Clique na folha e escreva: ela mostra a questão como sai na prova. Para marcar a resposta correta, clique na letra da alternativa.</li>'+
-   '<li>Na aba <b>Formatação</b> estão negrito, subscrito, símbolos e alinhamento. Na aba <b>Inserir</b>, imagem, tabela, equação e texto de apoio.</li>'+
-   '<li>Questão pronta em outro lugar: cole na folha em branco. Se colar várias questões numeradas, todas entram de uma vez.</li>'+
-   '<li><b>Colar ou editar como texto</b> abre a mesma questão em texto simples, ao lado da folha.</li>'+
+   '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
+   '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… Questão sem alternativas é discursiva.</li>'+
+   '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
+   '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
+   '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
+   '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>.</li>'+
    '<li>Para mudar uma questão já adicionada, toque em <b>Editar</b> nela; para tirar, em <b>Excluir questão</b>.</li>'+
    '<li>O rascunho fica guardado neste navegador enquanto você não envia.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></details>':'')+
@@ -163,8 +224,7 @@ function render(){
   '</section>'+
   (openRequests().length?(pickCurrent(),'<section class="card contrib"><h2>Solicitações</h2>'+cardsHtml()+'</section>'+editorHtml()):'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+
-  '</main>';
- mountStudios();
+  '</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>';
 }
 // ---------- Pedidos em aberto: cartões por curso, ano e disciplina; questões da linha escolhida embaixo ----------
 const itemKey=(rid,iid)=>rid+'|'+iid;
@@ -195,7 +255,7 @@ function editorHtml(){
  const r=invite.requests.find(x=>x.id===current.rid),it=(r?.items||[]).find(x=>x.id===current.iid);
  if(!it)return '';
  const check=checkItem(it,questionsOf(r.id,it.id)),p=itemProgress(check);
- const c=compose[itemKey(r.id,it.id)]??={content:blankFor(it),editing:null};
+ const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  const where=[it.course,it.year].filter(Boolean).join(' · ');
  return '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
   '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+'</h2><p class="muted">'+esc([where,r.docTitle].filter(Boolean).join(' · '))+'</p>'+
@@ -207,46 +267,33 @@ function editorHtml(){
   composerHtml(it,c)+'</section>';
 }
 function composerHtml(it,c){
- const editing=c.editing!=null,type=c.content.type;
- return '<div class="composer'+(editing?' editing':'')+'"><div class="compose-head"><h3>'+(editing?'Editando a questão '+(c.editing+1):'Escrever questão')+'</h3>'+
-  (!it.type||it.type==='any'?'<div class="kinds">'+[['multiple_choice','Com alternativas'],['essay','Discursiva']].map(([k,n])=>'<button type="button" data-act="kind" data-kind="'+k+'" aria-pressed="'+((type==='essay')===(k==='essay'))+'">'+n+'</button>').join('')+'</div>':'')+'</div>'+
-  '<div class="studio-host" data-studio="compose"></div>'+
+ const editing=c.editing!=null;
+ return '<div class="composer'+(editing?' editing':'')+'"><label for="compose-ta"><b>'+(editing?'Editando a questão '+(c.editing+1):'Colar questão em texto')+'</b></label>'+toolbar()+
+  '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
+  '<div class="compose-preview"'+(c.preview?'':' hidden')+'>'+composePreview(c.text,it)+'</div>'+
   '<div class="compose-actions">'+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
-  '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar alterações':'Adicionar questão')+'</button></div></div>';
+  '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
+  '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar alterações':'Adicionar questão')+'</button></div>'+
+  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. Imagens: depois de adicionar, use <b>+ Imagem</b> na questão.</p></div>';
+}
+function composePreview(text,it){
+ const list=parseCompose(text);
+ if(!list.length)return '<p class="muted">Nada reconhecido ainda: escreva o enunciado e as alternativas a) b) c)…</p>';
+ return list.map((q,i)=>{const probs=checkQuestion(q,it.type).filter(x=>!/gabarito/.test(x));return '<div class="q '+(probs.length?'bad':'good')+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small></div>'+(probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+staticQuestion(q)+'</div>';}).join('');
 }
 const touch=()=>{if(!touched){touched=true;publicRpc(cloudConfig,'invite_touch',{p_token:token}).catch(()=>{});}saveDraft();};
-const paintKinds=type=>app.querySelectorAll('[data-act=kind]').forEach(b=>b.setAttribute('aria-pressed',(type==='essay')===(b.dataset.kind==='essay')));
-// Põe as folhas nos lugares delas depois de redesenhar a página.
-function mountStudios(){
- const at=name=>app.querySelector('[data-studio="'+name+'"]');
- if(at('compose')){
-  const key=itemKey(current.rid,current.iid),c=compose[key];
-  studios.compose??=createStudio({
-   onChange(content){const c=compose[itemKey(current.rid,current.iid)];c.content=content;paintKinds(content.type);touch();},
-   onMany(texts){
-    if(!confirm('O texto tem '+texts.length+' questões. Adicionar todas?'))return false;
-    const {rid,iid}=current;
-    questionsOf(rid,iid).push(...texts.map(t=>({...sent(readContent(blankContent({type:hasOptions(t)?'multiple_choice':'essay'}),t)),id:newQid()})));
-    touch();setTimeout(()=>{const y=scrollY;render();scrollTo(0,y);});
-   }});
-  studios.compose.mount(at('compose'));
-  const id=key+'|'+c.editing;studios.compose.set(c.content,{number:(c.editing??questionsOf(current.rid,current.iid).length)+1,same:studioFor.compose===id});studioFor.compose=id;
- }
- if(at('fix')){
-  const box=at('fix').closest('[data-item]'),w=where(box),key=itemKey(w.rid,w.iid);
-  studios.fix??=createStudio({onChange(content){
-   const [rid,iid]=fixing.split('|'),d=draftOf(rid,iid);d.list=[{...sent(content),id:d.list[0]?.id}];touch();refresh(rid,iid);
-  }});
-  studios.fix.mount(at('fix'));
-  studios.fix.set(sentToContent(questionsOf(w.rid,w.iid)[0],images),{number:Number(box.dataset.number)||1,same:studioFor.fix===key});studioFor.fix=key;
- }
+function showPreview(ta){
+ const box=ta.closest('.composer');if(!box)return;
+ const c=compose[itemKey(current.rid,current.iid)];c.preview=true;
+ box.querySelector('.compose-preview').hidden=false;box.querySelector('[data-act=compose-preview]').setAttribute('aria-pressed','true');paintCompose(box);
 }
-// A questão devolvida que está aberta na folha ainda existe?
-const openFix=()=>invite.requests.some(r=>r.status==='correction'&&fixesOf(r).some(f=>itemKey(r.id,'fix:'+f.key)===fixing));
+function paintCompose(box){
+ const c=compose[itemKey(current.rid,current.iid)],it=invite.requests.find(x=>x.id===current.rid)?.items.find(x=>x.id===current.iid);
+ if(c.preview)box.querySelector('.compose-preview').innerHTML=composePreview(c.text,it||{});
+}
 // Pedido já enviado: tudo travado, com a situação de cada questão; só as devolvidas abrem para edição.
 function sentCard(r){
  const fixes=r.status==='correction'?fixesOf(r):[];
- if(fixes.length&&!fixes.some(f=>itemKey(r.id,'fix:'+f.key)===fixing)&&!fixing.startsWith(r.id+'|')&&!openFix())fixing=itemKey(r.id,'fix:'+fixes[0].key);
  const head='<div class="req-head"><div><h2>'+esc(r.docTitle||'Avaliação')+'</h2><p class="muted">'+(r.requestedBy?'Pedido por '+esc(r.requestedBy)+' · ':'')+(r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':'Sem prazo definido')+'</p></div><span class="chip '+esc(r.status)+'">'+esc(STATUS[r.status]||r.status)+'</span></div>';
  const items=(r.items||[]).map(it=>{
   const qs=(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
@@ -254,11 +301,9 @@ function sentCard(r){
    const key=questionKey(q,it.id,i),st=reviewOf(r,key),fix=fixes.find(f=>f.key===key);
    if(fix){
     const fi=fixItem(r,fix),check=checkItem(fi,questionsOf(r.id,fi.id));
-    const on=itemKey(r.id,fi.id)===fixing;
-    return '<div class="fix-box" data-item="'+esc(fi.id)+'" data-number="'+(i+1)+'"><div class="item-head"><h3>Questão '+(i+1)+' – corrija aqui</h3><span class="count '+(check.ok?'ok':'')+'">'+(check.ok?'pronta':'falta ajustar')+'</span></div>'+
+    return '<div class="fix-box" data-item="'+esc(fi.id)+'"><div class="item-head"><h3>Questão '+(i+1)+' – corrija aqui</h3><span class="count '+(check.ok?'ok':'')+'">'+(check.ok?'pronta':'falta ajustar')+'</span></div>'+
      '<p class="message"><b>Observação do professor:</b> '+esc(r.review?.[key]?.note||'')+'</p>'+
-     '<div class="preview">'+previewHtml(r,fi,check,on)+'</div>'+
-     (on?'<div class="studio-host" data-studio="fix"></div>':'<div class="compose-actions"><button type="button" data-act="open-fix">Editar esta questão</button></div>')+'</div>';
+     toolbar()+'<textarea rows="7" spellcheck="true" data-act="text">'+esc(fixText(r.id,fi.id))+'</textarea><div class="preview">'+previewHtml(r,fi,check)+'</div></div>';
    }
    return '<div class="q locked"><div class="q-head"><b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small><span class="qchip '+esc(st)+'">'+esc(st==='pending'?'Enviada':Q_STATUS[st]||st)+'</span></div>'+staticQuestion(q)+'</div>';
   }).join('')+'</div>';
@@ -275,23 +320,27 @@ function sentCard(r){
  }
  return '<section class="card request" data-request="'+esc(r.id)+'">'+head+(r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+items+foot+'</section>';
 }
+const fixText=(rid,iid)=>{const d=draftOf(rid,iid);return d.text??=questionText(d.list[0]||{});};
 // Questão pronta, com o mesmo desenho da prova. marks: a letra é um botão que marca a correta.
 function staticQuestion(p,{marks=false}={}){
- const {question:q,assets}=sentToEditor(p,images),html=l=>l.map(b=>renderBlock(b,{assets,diagrams:[]})).join('');
- return '<div class="stmt">'+html(q.statement)+'</div>'+
-  (q.options.length?'<ol class="opts">'+q.options.map((o,k)=>{const on=Boolean(p.options[k]?.correct);return '<li class="'+(on?'right':'')+'">'+(marks?'<button type="button" class="letter" data-act="answer" data-k="'+k+'" title="Marcar como correta" aria-pressed="'+on+'">'+LETTERS[k]+'</button>':'<span class="letter static">'+LETTERS[k]+'</span>')+'<div class="opt-text">'+html(o.content)+'</div></li>';}).join('')+'</ol>':'')+
+ // Com marks, as imagens ficam à parte, com os botões de tirar e colocar.
+ const {question:q,assets}=sentToEditor(p,marks?{}:images),html=l=>l.map(b=>renderBlock(b,{assets,diagrams:[]})).join('');
+ const thumb=(ref,act,extra='')=>images[ref]?'<span class="thumb"><img src="'+esc(images[ref].url)+'" alt=""><button type="button" class="x" data-act="'+act+'" '+extra+' aria-label="Tirar imagem">×</button></span>':'';
+ return '<div class="stmt">'+(p.statement||!marks?html(q.statement):'<span class="muted">sem texto</span>')+'</div>'+
+  (marks?'<div class="pics">'+(p.images||[]).map((ref,k)=>thumb(ref,'del-st','data-k="'+k+'"')).join('')+'<button type="button" class="add-img" data-act="img-st">+ Imagem no enunciado</button></div>':'')+
+  (q.options.length?'<ol class="opts">'+q.options.map((o,k)=>{const from=p.options[k],on=Boolean(from.correct);return '<li class="'+(on?'right':'')+'">'+(marks?'<button type="button" class="letter" data-act="answer" data-k="'+k+'" title="Marcar como correta" aria-pressed="'+on+'">'+LETTERS[k]+'</button>':'<span class="letter static">'+LETTERS[k]+'</span>')+
+   '<div class="opt-text">'+(marks&&!from.text?'<span class="muted">vazia</span>':html(o.content))+'</div>'+(marks?from.image&&images[from.image]?thumb(from.image,'del-opt','data-k="'+k+'"'):'<button type="button" class="add-img small" data-act="img-opt" data-k="'+k+'" title="Imagem nesta alternativa">+ Imagem</button>':'')+'</li>';}).join('')+'</ol>':'')+
   (p.expected&&!marks?'<p class="muted">Resposta esperada: '+esc(p.expected)+'</p>':'');
 }
-// brief: só o que falta (a questão está aberta na folha logo abaixo).
-function previewHtml(r,it,check,brief=false){
+const placeholder=it=>it.type==='essay'?'1) Explique o funcionamento de …':'1) Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível';
+function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
- if(!qs.length)return '<p class="muted">Nenhuma questão adicionada ainda. Escreva abaixo e toque em <b>Adicionar questão</b>.</p>';
- if(brief)return check.ok?'':'<p class="problem">'+esc((check.perQuestion[0]||[]).join('; '))+'</p>';
+ if(!qs.length)return '<p class="muted">Nenhuma questão adicionada ainda. Cole abaixo e toque em <b>Adicionar questão</b>.</p>';
  const fix=String(it.id).startsWith('fix:');
  return qs.map((q,i)=>{
   const probs=check.perQuestion[i]||[],extra=i>=check.want;
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
-   '<div class="q-head"><b>Questão '+(it.number??i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Abrir esta questão na folha para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir questão</button></span>')+'</div>'+
+   '<div class="q-head"><b>Questão '+(it.number??i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir questão</button></span>')+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
    (probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+
    staticQuestion(q,{marks:true})+
@@ -307,7 +356,7 @@ function refresh(rid,iid){
   for(const f of fixesOf(r)){
    const fi=fixItem(r,f);if(iid&&fi.id!==iid)continue;
    const box=card.querySelector('[data-item="'+CSS.escape(fi.id)+'"]'),check=checkItem(fi,questionsOf(r.id,fi.id));
-   box.querySelector('.preview').innerHTML=previewHtml(r,fi,check,itemKey(r.id,fi.id)===fixing);
+   box.querySelector('.preview').innerHTML=previewHtml(r,fi,check);
    const c=box.querySelector('.count');c.textContent=check.ok?'pronta':'falta ajustar';c.classList.toggle('ok',check.ok);
   }
   const b=card.querySelector('[data-act="send-fix"]');if(b)b.disabled=!fixesReady(r)||busy[rid];
@@ -322,52 +371,112 @@ function refresh(rid,iid){
  updateProgress();
 }
 
+// ---------- Imagens ----------
+let picking=null;
+async function addImage(file,target){
+ try{
+  const q=questionsOf(target.rid,target.iid)[target.q];if(!q)return;
+  const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  images[ref]={...await shrinkImage(file),name:file.name};
+  draftOf(target.rid,target.iid).base=null;
+  if(target.opt!=null)q.options[target.opt].image=ref;else(q.images??=[]).push(ref);
+  touch();refresh(target.rid,target.iid);
+ }catch(e){alert(e.message);}
+}
+// Tira a imagem da questão e da formatação guardada com ela.
+function dropImage(q,ref,opt=null){
+ const keep=l=>(l||[]).filter(b=>b?.image!==ref);
+ if(opt==null)q.images=q.images.filter(x=>x!==ref);else q.options[opt].image=null;
+ if(q.rich)q.rich=opt==null?{...q.rich,statement:keep(q.rich.statement)}:{...q.rich,options:(q.rich.options||[]).map((l,i)=>i===opt?keep(l):l)};
+}
 const where=el=>({rid:el.closest('[data-request]')?.dataset.request,iid:el.closest('[data-item]')?.dataset.item,q:Number(el.closest('[data-q]')?.dataset.q)});
 
 app.addEventListener('input',e=>{
- const t=e.target;if(t.dataset.act!=='expected')return;
- const w=where(t);questionsOf(w.rid,w.iid)[w.q].expected=t.value;touch();
+ const t=e.target,act=t.dataset.act;
+ if(act==='compose'){compose[itemKey(current.rid,current.iid)].text=t.value;paintCompose(t.closest('.composer'));touch();return;}
+ if(act!=='text'&&act!=='expected')return;
+ const w=where(t),d=draftOf(w.rid,w.iid);
+ if(act==='text'){const q=parseCompose(t.value)[0];d.text=t.value;d.base??=d.list[0];
+  const next=merged(q||{type:'essay',statement:'',images:[],options:[],expected:''},d.base);
+  // O gabarito marcado nas letras continua valendo, a não ser que o texto marque outro.
+  if(next.options.length&&!next.options.some(o=>o.correct)&&d.base.options?.some(o=>o.correct)){next.options.forEach((o,k)=>{o.correct=Boolean(d.base.options[k]?.correct);});next.type=d.base.type;}
+  d.list=[next];refresh(w.rid,w.iid);}
+ else{d.list[w.q].expected=t.value;if(d.base)d.base={...d.base,expected:t.value};}
+ touch();
 });
+// Texto do Word ou de uma página: negrito, itálico, tabelas e índices viram as marcas do quadro.
+app.addEventListener('paste',e=>{
+ const t=e.target;if(!['compose','text'].includes(t.dataset?.act))return;
+ const html=e.clipboardData.getData('text/html'),text=e.clipboardData.getData('text/plain');
+ if(!/<(table|b|strong|i|em|u|sup|sub)\b/i.test(html))return;
+ const rich=htmlToSource(html);if(!rich||rich===text)return;
+ e.preventDefault();put(t,rich);
+});
+// Tocar numa ferramenta não tira a seleção do texto nem fecha o teclado do celular.
+app.addEventListener('mousedown',e=>{if(e.target.closest('.fmt button'))e.preventDefault();});
 app.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b||b.tagName==='TEXTAREA')return;
- for(const s of Object.values(studios))s.flush();
  const act=b.dataset.act,w=where(b);
  if(act==='answer'){
-  const k=Number(b.dataset.k),q=questionsOf(w.rid,w.iid)[w.q];
+  const k=Number(b.dataset.k),q=questionsOf(w.rid,w.iid)[w.q];draftOf(w.rid,w.iid).base=null;
   q.options.forEach((o,i)=>{o.correct=i===k;});if(q.type==='multiple_response')q.type='multiple_choice';
   touch();refresh(w.rid,w.iid);
+ }else if(act==='img-st'||act==='img-opt'){
+  picking={...w,opt:act==='img-opt'?Number(b.dataset.k):null};
+  const pick=document.getElementById('pick');pick.value='';pick.click();
+ }else if(act==='del-st'||act==='del-opt'){
+  const q=questionsOf(w.rid,w.iid)[w.q],k=Number(b.dataset.k);
+  draftOf(w.rid,w.iid).base=null;
+  if(act==='del-st')dropImage(q,q.images[k]);else dropImage(q,q.options[k].image,k);
+  touch();refresh(w.rid,w.iid);
+ }else if(act==='fmt'||act==='symbol'){
+  const ta=b.closest('.composer,.fix-box').querySelector('textarea[data-act=compose],textarea[data-act=text]');
+  if(act==='symbol')put(ta,b.dataset.v);else applyFormat(ta,b.dataset.fmt);
  }else if(act==='del-q'){
   if(!confirm('Excluir a questão '+(w.q+1)+' deste quadro?'))return;
   const y=scrollY,c=compose[itemKey(w.rid,w.iid)];
   questionsOf(w.rid,w.iid).splice(w.q,1);
-  if(c?.editing===w.q)Object.assign(c,{content:blankContent({type:c.content.type}),editing:null});else if(c?.editing>w.q)c.editing--;
+  if(c?.editing===w.q)Object.assign(c,{text:'',editing:null,preview:false});else if(c?.editing>w.q)c.editing--;
   touch();render();scrollTo(0,y);
  }else if(act==='pick'){
   current={rid:b.dataset.rid,iid:b.dataset.iid};render();
   app.querySelector('.editor')?.scrollIntoView({behavior:'smooth',block:'start'});
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
-  if(written(c.content)&&c.editing==null&&!confirm('A folha tem uma questão ainda não adicionada. Trocar pela questão '+(w.q+1)+'?'))return;
-  Object.assign(c,{content:sentToContent(q,images),editing:w.q});render();
-  app.querySelector('.composer')?.scrollIntoView({behavior:'smooth',block:'start'});studios.compose.focus();
+  if(c.text.trim()&&c.editing!==w.q&&!confirm('O quadro tem um texto ainda não adicionado. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
+  Object.assign(c,{text:questionText(q,true),editing:w.q,preview:false,base:null});render();
+  const ta=app.querySelector('#compose-ta');ta?.scrollIntoView({behavior:'smooth',block:'center'});ta?.focus({preventScroll:true});
  }else if(act==='compose-cancel'){
-  const c=compose[itemKey(w.rid,w.iid)];Object.assign(c,{content:blankContent({type:c.content.type}),editing:null});saveDraft();render();
- }else if(act==='kind'){
-  if((studios.compose.content.type==='essay')!==(b.dataset.kind==='essay'))studios.compose.update(c=>changeType(c,b.dataset.kind));
- }else if(act==='open-fix'){
-  const y=scrollY;fixing=itemKey(w.rid,w.iid);render();scrollTo(0,y);app.querySelector('[data-studio=fix]')?.scrollIntoView({behavior:'smooth',block:'center'});
+  Object.assign(compose[itemKey(w.rid,w.iid)],{text:'',editing:null,preview:false,base:null});saveDraft();const y=scrollY;render();scrollTo(0,y);
+ }else if(act==='compose-preview'){
+  const c=compose[itemKey(w.rid,w.iid)],box=b.closest('.composer');c.preview=!c.preview;
+  box.querySelector('.compose-preview').hidden=!c.preview;b.setAttribute('aria-pressed',c.preview);paintCompose(box);
  }else if(act==='compose-add')composeAdd(w.rid,w.iid);
  else if(act==='send-all')sendAll();
  else if(act==='send-fix')sendFix(w.rid);
 });
-addEventListener('beforeunload',()=>{for(const s of Object.values(studios))s.flush();});
+app.addEventListener('change',e=>{
+ if(e.target.id==='pick'&&e.target.files[0]&&picking){addImage(e.target.files[0],picking);}
+});
+// Arrastar uma imagem para cima da questão: entra no enunciado (ou na alternativa, se cair nela).
+app.addEventListener('dragover',e=>{if(e.target.closest?.('.q')&&[...e.dataTransfer.items].some(i=>i.kind==='file')){e.preventDefault();e.target.closest('.q').classList.add('drop');}});
+app.addEventListener('dragleave',e=>{e.target.closest?.('.q')?.classList.remove('drop');});
+app.addEventListener('drop',e=>{
+ const q=e.target.closest?.('.q');if(!q)return;
+ e.preventDefault();q.classList.remove('drop');
+ const file=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(!file)return;
+ const li=e.target.closest('.opts li'),k=li?[...li.parentNode.children].indexOf(li):null;
+ addImage(file,{...where(q),opt:k});
+});
 
 function composeAdd(rid,iid){
- const c=compose[itemKey(rid,iid)],list=questionsOf(rid,iid);
- if(!written(c.content)){alert('Escreva a questão na folha antes de adicionar.');studios.compose.focus();return;}
- const editing=c.editing!=null&&list[c.editing],q={...sent(c.content),id:editing?.id||newQid()};
- if(editing)list.splice(c.editing,1,q);else list.push(q);
- Object.assign(c,{content:blankContent({type:c.content.type}),editing:null});studioFor.compose='';
+ const c=compose[itemKey(rid,iid)],fresh=parseCompose(c.text),list=questionsOf(rid,iid);
+ if(!fresh.length){alert('Não reconheci nenhuma questão. Escreva o enunciado e, se for de múltipla escolha, as alternativas a) b) c)…');return;}
+ const editing=c.editing!=null&&list[c.editing];
+ fresh[0]=merged(fresh[0],editing||c.base);
+ for(const q of fresh)q.id??=newQid();
+ if(editing)list.splice(c.editing,1,...fresh);else list.push(...fresh);
+ Object.assign(c,{text:'',editing:null,preview:false,base:null});
  touch();
  const y=scrollY;render();scrollTo(0,y);
  if(!editing){const qs=app.querySelectorAll('.editor .preview .q');qs[qs.length-1]?.scrollIntoView({behavior:'smooth',block:'center'});}
@@ -411,7 +520,11 @@ async function start(){
   if(data.expired){error='Este link venceu em '+dateBR(data.expiresAt)+'. Peça ao professor para prorrogar a validade.';render();return;}
   if(saved){drafts=saved.drafts||{};images=saved.images||{};compose=saved.compose||{};
    for(const byItem of Object.values(drafts))for(const k of Object.keys(byItem))byItem[k]=migrated(byItem[k]);
-   for(const c of Object.values(compose))if(!c.content){const t=c.text||'';c.content=readContent(blankContent({type:hasOptions(t)?'multiple_choice':'essay'}),t);if(!t)c.content.type='multiple_choice';delete c.text;delete c.preview;}
+   for(const c of Object.values(compose)){
+    // Questão começada na folha (versão de 24/12/2026): vira texto; as imagens continuam com ela.
+    if(c.content){const q=sentFromContent(trimOptions(c.content),(name,img)=>{const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);images[ref]={...img,name};return ref;});c.text=questionText(q,true);c.base=q;delete c.content;}
+    c.text??='';c.preview=false;
+   }
   }
   invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
   for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};ensureFixDrafts(r);}

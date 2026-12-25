@@ -23,7 +23,7 @@ import {initImageTools} from './editor/image-tools.js';
 import {initRibbon} from './editor/ribbon.js';
 import {initMathInline} from './editor/math-inline.js';
 import {initFormulaPanel} from './editor/formula-panel.js';
-import {initMathVisualEditor} from './editor/math-visual-editor.js';
+import {initMathVisualEditor} from './equation-visual.js';
 import {initShortcuts} from './editor/shortcuts.js';
 import {initClipboard} from './editor/clipboard.js';
 import {initBank} from './editor/bank.js';
