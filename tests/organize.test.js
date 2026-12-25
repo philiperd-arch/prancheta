@@ -71,16 +71,18 @@ test('seções: quebras, títulos do começo, textos de apoio e rascunho',()=>{
  assert.equal(s.length,2);assert.deepEqual(s[0].lead.map(x=>x.id),['t']);assert.deepEqual(s[0].tail.map(x=>x.id),['fim']);
  const items=applyPlan(s,[[{key:'b',cut:true},{key:'a',cut:false}],[{key:'c'}]]);
  assert.equal(items.map(x=>x.id).join(' '),'t apoio b a fim br c');
- assert.equal(items[2].layout.keepTogether,false);assert.equal(items[3].layout.keepTogether,true);
+ assert.deepEqual(items[2].layout,{keepTogether:true,splitColumns:true});assert.deepEqual(items[3].layout,{keepTogether:true});
 });
-test('só texto: imagem, tabela ou linhas de resposta impedem a divisão',()=>{
+test('sem figura nem tabela: imagem ou tabela impedem a divisão; equação não',()=>{
  const t=(content='x')=>({type:'text',content}),o={content:[t()]};
  const q=x=>({kind:'question',statement:[t()],options:[o,o],...x});
  assert.equal(textOnly(q()),true);
  assert.equal(textOnly(q({statement:[t(),{type:'image'}]})),false);
  assert.equal(textOnly(q({statement:[t('<table></table>')]})),false);
  assert.equal(textOnly(q({options:[{content:[{type:'image'}]}]})),false);
- assert.equal(textOnly(q({options:[]})),false);
+ assert.equal(textOnly(q({options:[]})),true);
+ assert.equal(textOnly(q({statement:[t(),{type:'math',content:'x'}]})),true);
+ assert.equal(textOnly(q({statement:[t(),{type:'circuit'}]})),false);
 });
 test('pontos de divisão: nunca sobra uma alternativa sozinha',()=>{
  const q={statement:[{content:'curto'}],options:[1,2,3,4,5]};
@@ -88,6 +90,22 @@ test('pontos de divisão: nunca sobra uma alternativa sozinha',()=>{
  assert.deepEqual(stops(q,1),[3,4]);
  assert.deepEqual(stops(q,2),[]);
  assert.deepEqual(stops({...q,statement:[{content:'x'.repeat(200)}]},1),[1,3,4]);
+});
+test('pontos de divisão: discursiva não separa a pergunta das linhas, nem a equação do texto dela',()=>{
+ const long={type:'support',content:'x'.repeat(200)},t={type:'text',content:'Explique.'},eq={type:'math',content:'x'};
+ const stops=(statement,parts)=>[1,2,3].filter(s=>s<parts&&goodStop({statement,options:[]},0,s,parts));
+ assert.deepEqual(stops([t],2),[]);
+ assert.deepEqual(stops([long,t],3),[1]);
+ assert.deepEqual(stops([long,eq,t],4),[2]);
+});
+test('simulação: na mesma folha, só divide se o resto couber na coluna ao lado',()=>{
+ const q=box(70,{splits:[[30,40],[45,25]],can:true,same:true});
+ assert.equal(simulate([box(50),q],page()).pageSplits,0);
+ assert.equal(simulate([box(50),q],page()).pages,2);
+ assert.equal(simulate([box(50),q],page(2)).colSplits,1);
+ // Já na última coluna: vai inteira para a outra folha.
+ const r=simulate([box(100),box(50),q],page(2));
+ assert.deepEqual([r.pages,r.colSplits,r.pageSplits],[2,0,0]);
 });
 test('variações de colunas e imagens',()=>{
  const opt=t=>({content:[{type:'text',content:t}]});

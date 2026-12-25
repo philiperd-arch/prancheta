@@ -10,18 +10,19 @@
 
 // ---------- Onde uma questão pode ser dividida ----------
 const plain=html=>String(html??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
-const onlyTextBlocks=list=>(list||[]).every(b=>['text','support'].includes(b.type)&&!/<(img|table|svg)\b/i.test(b.content||''));
-// Questão só de texto: enunciado e alternativas (ou subitens) sem imagem, tabela, gráfico ou equação em bloco.
-// Discursivas ficam de fora: dividir separaria a pergunta das linhas de resposta.
+const onlyTextBlocks=list=>(list||[]).every(b=>['text','support','math','callout'].includes(b.type)&&!/<(img|table|svg)\b/i.test(b.content||''));
+// Questão sem figura nem tabela (imagem, gráfico, circuito, diagrama) no enunciado e nas alternativas. Equação pode.
 export function textOnly(q){
- return q.kind==='question'&&onlyTextBlocks(q.statement)&&(q.options?.length
-  ?q.options.every(o=>onlyTextBlocks(o.content))
-  :Boolean(q.subitems?.length));
+ return q.kind==='question'&&q.type!=='drawing'&&onlyTextBlocks(q.statement)&&(q.options||[]).every(o=>onlyTextBlocks(o.content));
 }
 // A parte de `start` até `stop` pode terminar a coluna? parts: quantas partes a questão tem ao todo
 // (blocos do enunciado e, depois, alternativas ou subitens); cols: colunas das alternativas.
 export function goodStop(q,start,stop,parts,cols=1){
  const options=q.options?.length||0,head=parts-options;
+ // A equação não se separa do texto que a apresenta.
+ if(q.statement?.[stop]?.type==='math')return false;
+ // Discursiva: a última parte do enunciado fica junto das linhas de resposta.
+ if(!options&&!q.subitems?.length)return stop<(q.statement?.length||0)&&(start>0||stop>=2||plain(q.statement[0].content).length>=150);
  if(!options)return stop>=2;
  if(stop<=head)return start>0||stop>=2||plain(q.statement?.[0]?.content).length>=150;
  // Entre as alternativas: pelo menos duas de cada lado, e nunca no meio de alternativas em colunas.
@@ -29,7 +30,8 @@ export function goodStop(q,start,stop,parts,cols=1){
 }
 
 // ---------- Simulação da folha ----------
-// seq: itens na ordem, cada um {h, mg, mgq, q, span, title, first, splits:[[altura de cima, altura de baixo]…], can, glue}
+// seq: itens na ordem, cada um {h, mg, mgq, q, span, title, first, splits:[[altura de cima, altura de baixo]…], can, same, glue}
+//  can: pode ser dividido; same: só se as duas partes ficarem na mesma folha (em colunas vizinhas).
 //  ou {type:'break'} / {type:'card'}. page: {first, cap, cols, gap}.
 // waste: espaço em branco antes do fim do conteúdo, em mm de folha inteira (uma coluna de duas vale metade).
 export function simulate(seq,{first,cap:other,cols:n,gap}){
@@ -75,7 +77,7 @@ export function simulate(seq,{first,cap:other,cols:n,gap}){
    if(h+keep<=room+TOL||(keep&&empty&&h<=room+TOL)){fills[col]=top+h;prev[col]=it;empty=false;break;}
    if(!part&&it.splits?.length&&(it.can||empty)){
     let best=null;
-    for(const s of it.splits)if(s[0]<=room+TOL&&(!best||s[0]>best[0]))best=s;
+    for(const s of it.splits)if(s[0]<=room+TOL&&(empty||!it.same||col+1<n&&s[1]+keep<=cap-rowTop+TOL)&&(!best||s[0]>best[0]))best=s;
     if(best){
      fills[col]=top+best[0];prev[col]=it;empty=false;
      if(advance())pageSplits++;else colSplits++;

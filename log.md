@@ -209,6 +209,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 16:53:50 | Pedido avulso: seção Solicitações encerradas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | Abaixo do envio, os pedidos encerrados ficam recolhidos, com a etiqueta Atendida ou Expirada. Pedido com prazo vencido e sem envio deixa de poder ser respondido até o prazo ser prorrogado [Prompt 211](#prompt-211). |
 | 25/12/2026 | 18:59:00 | Data nas solicitações encerradas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O cartão de cada solicitação encerrada mostra a data sem precisar abrir: "Enviada em" nas atendidas e "Prazo terminou em" nas expiradas [Prompt 212](#prompt-212). |
 | 25/12/2026 | 19:00:52 | Datas de recebimento e entrega nas solicitações encerradas | `src/convite/app.js`, `README.md` | O cartão mostra "Recebida em" e "Entregue em"; nas expiradas, "Recebida em" e "Não entregue · prazo até" [Prompt 213](#prompt-213). |
+| 25/12/2026 | 19:36:53 | Otimizar páginas: divisão só dentro da mesma página | `src/pack.js`, `src/organize.js`, `src/render.js`, `src/editor/organize-dialog.js`, `src/editor/inspector.js`, `src/editor/actions.js`, `src/question-text.js`, `tests/organize.test.js`, `README.md` | Questões sem figura nem tabela podem ser divididas entre as colunas, nunca entre páginas (`layout.splitColumns`); equação e discursiva deixam de impedir [Prompt 214](#prompt-214). |
+| 25/12/2026 | 19:36:53 | Zoom na barra de cima e letra alinhada ao texto | `src/editor/sheet.js`, `src/styles.css`, `README.md` | Zoom de volta ao meio da barra acima da folha; caixinha da letra da alternativa centrada na linha do texto, sem ficar mais alta que o começo da outra coluna [Prompt 215](#prompt-215). |
 
 ## Prompts usados
 
@@ -1620,3 +1622,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 213
 
 > Coloque a data que  a solicitação foi recebida e a data que foi entregue
+
+### Prompt 214
+
+> ao organizar automaticamente, permita quebrar as questões que não possuem figuras e tabelas automaticamente. Permita a quebra apenas se a questão inteira continuar na mesma página
+
+### Prompt 215
+
+> (imagem de uma questão dividida) coloque a ferramenta de zoom na parte de cima do editor, como estava anteriormente. Ao quebrar a questão o texto tem que alinhar na mesma altura do início da primeira coluna. Na imagem em anexo, a alternativa C está mais alta que o início do texto da questão 1

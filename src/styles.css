@@ -132,6 +132,8 @@ dialog:has(.stats){width:min(640px,calc(100vw - 24px))}
 .option-grid.by-column{grid-auto-flow:column;grid-template-rows:repeat(var(--option-rows),auto)}
 .answer-option{display:flex;align-items:flex-start;gap:7px}
 .letter{min-width:1.55em;text-align:center;border:1px solid #cddbe5;border-radius:4px;color:var(--primary);font-size:.8em}
+/* A caixinha da letra fica centrada na primeira linha da alternativa, quase sem passar da altura do texto. */
+.sheet .answer-option>.letter{line-height:1.15;margin-top:calc(.3125em - 1px)}
 .lines i{display:block;border-bottom:1px solid #bac9d4;height:7mm}
 figure{margin:0}
 figure img,figure svg{display:block;width:100%;height:auto}
@@ -1545,7 +1547,9 @@ svg.lucide,button svg[stroke-width="2"]{stroke-width:1.75}
 .pick-tools svg{width:16px;height:16px}
 .pick-bar select{height:30px;padding:0 8px;font-size:12.5px}
 /* Barra acima da folha e barra de baixo */
-#app:not(.preview) .document-bar{grid-template-columns:1fr auto}
+#app:not(.preview) .document-bar{grid-template-columns:1fr auto 1fr}
+#app[data-mode=pages] .document-bar [data-action=zoom-fit],#app[data-mode=table] .document-bar .zoom{display:none}
+#app[data-mode=table] .document-bar .document-tools{grid-column:3}
 .mode-switch{display:flex;gap:2px;padding:2px;background:#e9edf2;border-radius:6px}
 #app:not(.preview) .document-bar .mode-switch button{height:28px;padding:0 9px;border:0;background:transparent;font-size:12.5px;border-radius:4px;color:#475569}
 .mode-switch button svg{width:15px;height:15px}
@@ -1558,12 +1562,13 @@ svg.lucide,button svg[stroke-width="2"]{stroke-width:1.75}
 .status-nav{display:flex;align-items:center;gap:14px;flex:none;color:#243447}
 .status-nav button{height:28px;padding:0 6px;border:0;background:transparent}
 .status-nav button svg{width:16px;height:16px}
-.status-nav .zoom,.status-nav .db-center{display:flex;align-items:center;gap:2px;margin:0;padding:0;border:0;background:transparent}
+.status-nav .db-center{display:flex;align-items:center;gap:2px;margin:0;padding:0;border:0;background:transparent}
 .status-nav .db-center output{min-width:88px;font-size:12px}
-.status-nav .zoom output{min-width:38px;text-align:center}
-#app:is([data-mode=pages],[data-mode=table],[data-mode=questions]) .status-nav [data-action^=pv-],#app[data-mode=pages] .status-nav [data-action=zoom-fit],#app[data-mode=table] .status-nav .zoom{display:none}
+#app:is([data-mode=pages],[data-mode=table],[data-mode=questions]) .status-nav [data-action^=pv-]{display:none}
 @container (max-width:760px){#app:not(.preview) .mode-switch button span{display:none}}
-@container (max-width:560px){#sheet-count,.status-nav [data-action=zoom-fit]{display:none}.status-nav{gap:6px}}
+@container (max-width:560px){#sheet-count,.document-bar [data-action=zoom-fit]{display:none}.status-nav{gap:6px}}
+@container (max-width:680px){#app:not(.preview) .document-bar [data-action=add] span{display:none}}
+@container (max-width:480px){#app:not(.preview) .document-bar{display:flex;flex-wrap:wrap;justify-content:flex-start}}
 /* Ferramentas ao lado do elemento, por cima da folha */
 .canvas{position:relative}
 .item-tools{position:absolute;z-index:12;display:flex;align-items:center;gap:1px;max-width:calc(100% - 12px);padding:3px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 2px 10px #102d4326;transition:opacity .12s}

@@ -23,14 +23,19 @@ export function sectionsOf(items){
  close();
  return out;
 }
+// Inteira na mesma página, podendo (on) ou não ser dividida entre as colunas dela.
+export function withSplit(q,on){
+ const {splitColumns,...layout}=q.layout||{};
+ return {...q,layout:{...layout,keepTogether:true,...(on?{splitColumns:true}:{})}};
+}
 // Remonta a lista de itens a partir de um plano da busca. pickVariant(q, i): a questão com a variante i.
-// Só perde o "inteira na mesma página" a questão que a busca quis dividir.
+// A questão que a busca quis dividir continua inteira na mesma página: ganha só a permissão de passar para a coluna ao lado.
 export function applyPlan(sections,plan,pickVariant=q=>q){
  return sections.flatMap((s,k)=>{
   const byKey=new Map(s.groups.map(g=>[g.q.id,g]));
   return [...(s.breakItem?[s.breakItem]:[]),...s.lead,...plan[k].flatMap(x=>{
    const g=byKey.get(x.key),q=pickVariant(g.q,x.variant);
-   return [...g.before,x.cut&&q.layout?.keepTogether?{...q,layout:{...q.layout,keepTogether:false}}:q];
+   return [...g.before,!q.layout?.keepTogether||Boolean(q.layout.splitColumns)===Boolean(x.cut)?q:withSplit(q,x.cut)];
   }),...s.tail];
  });
 }

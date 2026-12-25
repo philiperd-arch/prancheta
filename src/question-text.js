@@ -192,7 +192,7 @@ const extras=b=>b.type==='image'?some({widthPercent:number(b.widthPercent,5,100)
  heightScale:number(b.heightScale,.1,10),cropTop:number(b.cropTop,0,90),cropRight:number(b.cropRight,0,90),cropBottom:number(b.cropBottom,0,90),cropLeft:number(b.cropLeft,0,90)})
  :some({textAlign:alignOf(b.textAlign),hyphenate:b.hyphenate===false?false:undefined,source:b.type==='support'&&b.source?cleanHtml(b.source).slice(0,500):undefined,inline:b.type==='math'?false:undefined});
 const richProps=q=>some({textAlign:alignOf(q.textAlign),hyphenate:q.hyphenate===false?false:undefined,paraSpace:number(q.paraSpace,0,40),responseLines:number(q.responseLines,0,35),explanation:q.explanation?cleanHtml(q.explanation):undefined,
- layout:some({columns:q.layout?.columns==='auto'?'auto':number(q.layout?.columns,1,4),order:oneOf(q.layout?.order,['row']),size:number(q.layout?.size,6,30),span:typeof q.layout?.span==='boolean'?q.layout.span:undefined,keepTogether:typeof q.layout?.keepTogether==='boolean'?q.layout.keepTogether:undefined})});
+ layout:some({columns:q.layout?.columns==='auto'?'auto':number(q.layout?.columns,1,4),order:oneOf(q.layout?.order,['row']),size:number(q.layout?.size,6,30),span:typeof q.layout?.span==='boolean'?q.layout.span:undefined,keepTogether:typeof q.layout?.keepTogether==='boolean'?q.layout.keepTogether:undefined,splitColumns:q.layout?.splitColumns===true||undefined})});
 // Bloco → texto do quadro. name: nome da imagem.
 const sourceOf=(b,name)=>{
  if(b.type==='math')return '$$'+String(b.content||'').replace(/\s*\n\s*/g,' ')+'$$';

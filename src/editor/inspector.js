@@ -66,7 +66,7 @@ function layoutRows(q){
   if(q.layout?.columns&&q.layout.columns!==1)rows.push(propRow('Ordem das alternativas',select('optionOrder',[['column','De cima para baixo (A, B, C na 1ª coluna)'],['row','Da esquerda para a direita (A, B na 1ª linha)']],q.layout?.order==='row'?'row':'column')));
  }
  if(!objective(q)&&!q.subitems.length)rows.push(propRow('Linhas de resposta',input('responseLines',q.responseLines??3,'number','min="0" max="35" required')));
- rows.push(propRow('Inteira na mesma página',select('keepTogether',[['0','Desativado'],['1','Ativado']],q.layout?.keepTogether?'1':'0'),'Se marcado, a questão nunca é dividida entre duas páginas: se não couber, passa inteira para a página seguinte.'));
+ rows.push(propRow('Inteira na mesma página',select('keepTogether',[['0','Desativado'],['1','Ativado'],['columns','Ativado, mas pode dividir entre colunas']],q.layout?.keepTogether?q.layout.splitColumns?'columns':'1':'0'),'Se ativado, a questão nunca é dividida entre duas páginas: se não couber, passa inteira para a página seguinte.'));
  return rows.join('');
 }
 function summaryForm(q,d){

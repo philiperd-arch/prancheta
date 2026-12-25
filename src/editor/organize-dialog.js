@@ -2,7 +2,7 @@
 import {button,dialog,doc,store,ui} from './core.js';
 import {block,clone} from '../models.js';
 import {categoryDot,esc,measureItems,optionColumns,paginate} from '../render.js';
-import {applyPlan,applyVariant,sectionsOf,variantsFor} from '../organize.js';
+import {applyPlan,applyVariant,sectionsOf,variantsFor,withSplit} from '../organize.js';
 import {COST,search,textOnly} from '../pack.js';
 import {mutate} from './sheet.js';
 import {paintStatus} from './account.js';
@@ -27,7 +27,7 @@ export function organizeForm(){
   categoryOrderField()+
   '<fieldset class="org-options"><legend>O que pode mudar</legend>'+
   check('adjust','Colunas das alternativas (1, 2 ou 4, quando o texto for curto) e imagens do enunciado até 70% do tamanho')+
-  check('split','Dividir entre colunas ou páginas questões que só têm texto, quando isso economizar espaço (desativa nelas o “Inteira na mesma página”)')+
+  check('split','Dividir questões sem figuras e tabelas, quando isso economizar espaço. A questão só passa de uma coluna para a outra da mesma página, nunca para outra página')+
   check('fill','Sobra no fim de cada página: mais linhas de resposta na última discursiva da página')+
   check('draft','Sobra na última página: bloco de Rascunho'+(hasDraft?' (substitui os rascunhos atuais)':''))+
   '</fieldset>'+
@@ -45,7 +45,9 @@ export async function organizeQuestions(form){
  submit.disabled=true;status.textContent='';
  try{
   const d=clone(doc()),t=templateOf(d);
-  const base={...d,items:d.items.filter(i=>i.type!=='draft')};
+  const original=d.items.filter(i=>i.type!=='draft');
+  // Com a divisão permitida, toda questão fica inteira na mesma página; as sem figura nem tabela podem mudar de coluna.
+  const base={...d,items:opts.split?original.map(q=>q.kind==='question'&&!q.layout?.keepTogether?withSplit(q,textOnly(q)):q):original};
   const scratch=document.createElement('div');
   // Monta na folha de verdade: páginas, espaço em branco e em que página ficou cada item.
   const real=async items=>{
@@ -56,7 +58,7 @@ export async function organizeQuestions(form){
   };
   progress('Medindo as questões…',.05);
   const before=await real(d.items);
-  const plainBefore=await real(base.items);
+  const plainBefore=await real(original),baseline=base.items.some((q,i)=>q!==original[i])?await real(base.items):plainBefore;
   // 1) Mede cada questão, com as variações permitidas (colunas das alternativas, tamanho das imagens).
   const variants=new Map(),clones=[];
   for(const q of base.items){
@@ -72,20 +74,20 @@ export async function organizeQuestions(form){
   const sections=sectionsOf(base.items);
   const model={page,sections:sections.map(s=>({lead:s.lead.map(spec),tail:s.tail.map(spec),groups:s.groups.map(({q,before,category})=>({
    key:q.id,category,before:before.map(b=>({...spec(b),glue:true})),
-   variants:variants.get(q.id).map((v,i)=>({item:i?specs.get(q.id+'§'+i):spec(q),price:(i&&v.scale===1?COST.columns:0)+(1-v.scale)/.15*COST.image})),
-   split:!q.layout?.keepTogether?'always':opts.split&&textOnly(q)&&specs.get(q.id).splits.length?'maybe':'never'
+   variants:variants.get(q.id).map((v,i)=>({item:{...(i?specs.get(q.id+'§'+i):spec(q)),same:Boolean(q.layout?.keepTogether)},price:(i&&v.scale===1?COST.columns:0)+(1-v.scale)/.15*COST.image})),
+   split:!q.layout?.keepTogether?'always':opts.split&&textOnly(q)?specs.get(q.id).splits.length?'maybe':'never':q.layout.splitColumns?'always':'never'
   }))}))};
   const manual=[...form.querySelectorAll('.cat-order li')].map(li=>li.dataset.cat);
   const found=await search(model,{order:manual,auto:Boolean(opts.auto),ms:Math.min(6000,1500+base.items.length*60),
    tick:(f,n)=>progress('Testando arranjos… ('+n.toLocaleString('pt-BR')+')',.1+.7*f)});
   // 3) Confere os melhores na folha de verdade.
   const variantOf=(q,i)=>i?applyVariant(q,variants.get(q.id)[i]):q;
-  const sign=items=>items.map(i=>i.id+':'+(i.layout?.columns??'')+':'+(i.layout?.keepTogether?1:0)+':'+(i.statement||[]).map(b=>b.widthPercent??'').join(',')).join('|');
+  const sign=items=>items.map(i=>i.id+':'+(i.layout?.columns??'')+':'+(i.layout?.keepTogether?1:0)+(i.layout?.splitColumns?1:0)+':'+(i.statement||[]).map(b=>b.widthPercent??'').join(',')).join('|');
   const total=(r,extra)=>r.count*COST.page+r.blank+extra;
   const runs=base.items.filter(i=>i.kind==='question').map(i=>i.categoryId||'').filter((c,i,a)=>i===0||c!==a[i-1]);
   const mixed=runs.length>new Set(runs).size;
   // A arrumação atual só perde se a nova for melhor (a não ser que ela misture categorias).
-  let best=mixed?null:{items:base.items,r:plainBefore,cost:total(plainBefore,0)-1},categoryOrder=manual,tested=0;
+  let best=mixed?null:{items:base.items,r:baseline,cost:total(baseline,0)-1},categoryOrder=manual,tested=0;
   if(!mixed&&!opts.auto&&runs.join('|')!==manual.join('|'))best=null;
   for(const f of found.best){
    const items=applyPlan(sections,f.plan,variantOf),r=await real(items),c=total(r,f.cost-f.result.pages*COST.page-f.result.waste);
@@ -93,8 +95,8 @@ export async function organizeQuestions(form){
    if(!best||c<best.cost){best={items,r,cost:c};categoryOrder=f.order;}
   }
   // Não deixa liberada para divisão uma questão que acabou inteira.
-  {const orig=new Map(base.items.map(i=>[i.id,i])),whole=new Set(best.r.divided);
-   best.items=best.items.map(it=>it.kind==='question'&&!it.layout?.keepTogether&&orig.get(it.id)?.layout?.keepTogether&&!whole.has(it.id)?{...it,layout:{...it.layout,keepTogether:true}}:it);}
+  if(opts.split){const cut=new Set(best.r.divided);
+   best.items=best.items.map(it=>it.layout?.splitColumns&&textOnly(it)&&!cut.has(it.id)?withSplit(it,false):it);}
   if(best.r.count>plainBefore.count){
    status.textContent='Não achei uma arrumação sem aumentar o número de páginas. Nada foi alterado.';box.hidden=true;submit.disabled=false;return;
   }

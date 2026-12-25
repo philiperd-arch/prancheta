@@ -97,7 +97,7 @@ export function initActions(){
    else if(name==='textAlign'){if(value==='justify')delete q.textAlign;else q.textAlign=value;}
    else if(name==='hidePoints'){if(value==='1')q.hidePoints=true;else delete q.hidePoints;}
    else if(name==='pointsLocked'){if(field.type==='checkbox'?field.checked:value==='1')q.pointsLocked=true;else delete q.pointsLocked;}
-   else if(name==='keepTogether'){q.layout??={};q.layout.keepTogether=field.type==='checkbox'?field.checked:value==='1';}
+   else if(name==='keepTogether'){q.layout??={};q.layout.keepTogether=field.type==='checkbox'?field.checked:value!=='0';if(value==='columns')q.layout.splitColumns=true;else delete q.layout.splitColumns;}
    else if(name==='optionCount'){
     const n=Math.max(2,Math.min(8,Number(value)||4));
     while(q.options.length<n)q.options.push(option(''));

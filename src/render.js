@@ -368,6 +368,22 @@ export async function paginate(doc,state,t,target,selected){
  }
  function fits(){return body.scrollHeight<=body.clientHeight+1;}
  const leftover=()=>freeBelow(body);
+ // O resto da questão, a partir da parte `from`, cabe nas colunas seguintes desta folha?
+ async function restFits(item,from,parts,stops){
+  const tried=[];
+  const put=async(c,stop)=>{const el=itemElement(item,state,t,number,null,from,stop);cols[c].append(el);await ready(el);return el;};
+  try{
+   for(let c=col+1;c<columnCount;c++){
+    const rest=await put(c);
+    if(fits()){tried.push(rest);return true;}
+    rest.remove();
+    let best=0;
+    for(const stop of stops.filter(s=>s>from&&s<parts)){const el=await put(c,stop),ok=fits();el.remove();if(!ok)break;best=stop;}
+    if(best){tried.push(await put(c,best));from=best;}
+   }
+   return false;
+  }finally{for(const el of tried)el.remove();}
+ }
  newPage();
  try {
   for(let cursor=0;cursor<doc.items.length;cursor++){
@@ -425,7 +441,9 @@ export async function paginate(doc,state,t,target,selected){
     el.remove();
     const parts=Number(el.dataset.parts);
     const empty=!body.querySelector('.sheet-item');
-    if(parts>start+1&&(!item.layout?.keepTogether||empty)){
+    // Pode passar para a coluna ao lado, desde que a questão inteira fique nesta folha.
+    const besides=Boolean(item.layout?.keepTogether&&item.layout.splitColumns)&&!spanning&&!manual;
+    if(parts>start+1&&(!item.layout?.keepTogether||besides||empty)){
      let best=0;
      // Só nos pontos em que a leitura não fica prejudicada; uma questão maior que a folha divide-se onde der.
      const optionCols=item.options?.length?optionColumns(item):1;
@@ -441,6 +459,7 @@ export async function paginate(doc,state,t,target,selected){
      }
      if(best)break;
      }
+     if(best&&besides&&!empty&&!start&&!await restFits(item,best,parts,good))best=0;
      if(best){
       parent.append(itemElement(item,state,t,number,selected,start,best));start=best;
       if(!spanning&&!manual&&col+1<columnCount)col++;else newPage();
