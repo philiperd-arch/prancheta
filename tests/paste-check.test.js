@@ -68,3 +68,8 @@ test('localizar e substituir respeita formatação', ()=>{
  assert.equal(findMatches([q],finder('MOTOR',{caseSensitive:true,wholeWord:true})).length,3);
  assert.equal(findMatches([q],finder('MOT',{wholeWord:true})).length,0);
 });
+test('letra sozinha na linha, com o texto embaixo',()=>{
+ const [q]=parseQuestions('1) Quais componentes?\n\nA)\nContator e temporizador.\nB)\n\nBotoeiras e relé.\nC)\nDisjuntor *\n\nD) outro\n\nResposta: c');
+ assert.equal(q.statement,'Quais componentes?');assert.deepEqual(q.options.map(o=>o.text),['Contator e temporizador.','Botoeiras e relé.','Disjuntor','outro']);assert.deepEqual(q.options.map(o=>o.correct),[false,false,true,false]);
+ assert.deepEqual(parseQuestions('1) X?\na) um\nb)\nc) três')[0].options.map(o=>o.text),['um','','três']);
+});

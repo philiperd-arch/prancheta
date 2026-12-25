@@ -13,6 +13,7 @@ import {insideMath} from '../mathtext.js';
 import {icon} from '../icons.js';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
+import {equationHtml,htmlToText,sourceToHtml,supportHtml,tableHtml} from './live-preview.js';
 
 const app=document.getElementById('app');
 const LETTERS='ABCDEFGH';
@@ -218,7 +219,7 @@ function helpHtml(){
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
    '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
-   '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>.</li>'+
+   '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes.</li>'+
    '<li>O rascunho fica guardado neste navegador enquanto você não envia.</li>'+
@@ -327,18 +328,77 @@ function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=questionsOf(current.rid,it.id).length,n=editing?c.editing+1:have+1;
  // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
  if(!editing&&have>=want&&!c.text.trim())return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
- return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div>'+toolbar()+
+ return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
-  '<div class="compose-preview"'+(c.preview?'':' hidden')+'>'+composePreview(c.text,it)+'</div>'+
+  '<div class="compose-preview"'+(c.preview?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
   '<div class="compose-actions">'+(editing?'<button type="button" data-act="compose-cancel">Cancelar</button>':'')+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
   '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar questão '+n:'Adicionar questão'+(n<=want?' '+n:''))+'</button></div>'+
   '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, toque na questão para abrir e use <b>+ Imagem</b>.</p></div>';
 }
+// Prévia editável: a questão como fica pronta. Escrever aqui muda o texto do quadro, e vice-versa.
+const shownProblems=(q,it)=>checkQuestion(q,it.type).filter(x=>!/gabarito/.test(x)).join('; ');
 function composePreview(text,it){
- const list=parseCompose(text,it.type);
- if(!list.length)return '<p class="muted">Nada reconhecido ainda: escreva o enunciado'+(it.type==='essay'?'':' e as alternativas a) b) c)…')+'</p>';
- return list.map((q,i)=>{const probs=checkQuestion(q,it.type).filter(x=>!/gabarito/.test(x));return '<div class="q '+(probs.length?'bad':'good')+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small></div>'+(probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+staticQuestion(q)+'</div>';}).join('');
+ const found=parseCompose(text,it.type),blank={type:it.type==='essay'?'essay':'multiple_choice',statement:'',options:[]},list=found.length?found:[blank];
+ const field=(part,k,html,label,hint)=>'<div class="pv-field" contenteditable="true" role="textbox" spellcheck="true" data-pv="'+part+'"'+(k==null?'':' data-k="'+k+'"')+' aria-label="'+label+'" data-hint="'+hint+'">'+html+'</div>';
+ return list.map((q,i)=>{
+  const probs=found.length?shownProblems(q,it):'',objective=q.type!=='essay'&&it.type!=='essay'||it.type==='multiple_choice',options=q.options.length||!objective?q.options:[1,2,3,4].map(()=>({text:''}));
+  return '<div class="q pv '+(probs?'bad':'good')+'" data-type="'+q.type+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>toque no texto para editar</small></div><p class="problem"'+(probs?'':' hidden')+'>'+esc(probs)+'</p>'+
+   field('st',null,sourceToHtml(q.statement),'Enunciado','Escreva o enunciado')+
+   (objective?'<ol class="opts">'+options.map((o,k)=>pvOption(o,k)).join('')+'</ol><button type="button" class="add-img pv-add" data-act="pv-add"'+(options.length>=5?' hidden':'')+'>+ Alternativa</button>':'')+'</div>';
+ }).join('');
+}
+const pvOption=(o,k)=>'<li class="'+(o.correct?'right':'')+'"><button type="button" class="letter" data-act="pv-answer" title="Marcar como correta" aria-pressed="'+Boolean(o.correct)+'">'+LETTERS[k]+'</button><div class="pv-field opt-text" contenteditable="true" role="textbox" spellcheck="true" data-pv="opt" aria-label="Alternativa '+LETTERS[k]+'" data-hint="Alternativa '+LETTERS[k]+'">'+sourceToHtml(o.text)+'</div><button type="button" class="pv-x" data-act="pv-del" aria-label="Tirar a alternativa '+LETTERS[k]+'">×</button></li>';
+// Prévia → texto do quadro. O que está na tela não é redesenhado, para o cursor não sair do lugar.
+function readPreview(box){
+ if(!box?.isConnected)return;// campo que acabou de sair da tela
+ const c=compose[itemKey(current.rid,current.iid)],it=itemOf(current.rid,current.iid),cards=[...box.querySelectorAll('.pv')];
+ const list=cards.map(el=>{
+  const options=[...el.querySelectorAll('.opts li')].map(li=>({text:htmlToText(li.querySelector('.pv-field')).replace(/\s*\n\s*/g,' '),correct:li.classList.contains('right')}));
+  while(options.length&&!options.at(-1).text&&!options.at(-1).correct)options.pop();
+  return {type:el.dataset.type,statement:htmlToText(el.querySelector('[data-pv=st]')),options};
+ });
+ c.text=list.some(q=>q.statement||q.options.length)?list.map((q,i)=>(list.length>1?(i+1)+') ':'')+questionText(q,true)).join('\n\n'):'';
+ box.querySelector('#compose-ta').value=c.text;
+ cards.forEach((el,i)=>{const p=c.text?shownProblems(list[i],it):'',n=el.querySelector('.problem');n.textContent=p;n.hidden=!p;el.classList.toggle('bad',Boolean(p));el.classList.toggle('good',!p);});
+ touch();
+}
+const pvField=()=>{const f=document.activeElement?.closest?.('.pv-field');return f||null;};
+let pvRange=null;// último lugar do cursor na prévia
+// A barra de botões é uma só: age na prévia quando o cursor esteve lá por último.
+const inPreview=box=>Boolean(box&&pvRange&&box.contains(pvRange.startContainer));
+app.addEventListener('focusin',e=>{if(e.target.id==='compose-ta')pvRange=null;});
+function pvInsert(html){document.execCommand('insertHTML',false,html);}
+function applyRich(box,kind){
+ let f=pvField();
+ if(!f){f=pvRange&&box.contains(pvRange.startContainer)?(pvRange.startContainer.nodeType===1?pvRange.startContainer:pvRange.startContainer.parentElement).closest('.pv-field'):box.querySelector('.pv-field');if(!f)return;
+  const keep=pvRange&&f.contains(pvRange.startContainer)?pvRange.cloneRange():null;f.focus({preventScroll:true});if(keep){const s=getSelection();s.removeAllRanges();s.addRange(keep);}}
+ const command={b:'bold',i:'italic',u:'underline',sup:'superscript',sub:'subscript',undo:'undo',redo:'redo',clear:'removeFormat'}[kind];
+ if(command)document.execCommand(command);
+ else if(kind==='symbols'){const x=box.querySelector('.symbols');x.hidden=!x.hidden;return;}
+ else if(kind==='eq')return pvEquation(f,null);
+ else if(f.dataset.pv==='opt')return;// lista, tabela e texto de apoio são do enunciado
+ else if(kind==='list')pvInsert((htmlToText(f)?'<br>':'')+'• ');
+ else if(kind==='table')pvInsert(tableHtml(BLOCKS.table.split('\n').map(l=>l.replace(/^\||\|$/g,'').split('|').map(x=>x.trim())))+'<br>');
+ else if(kind==='support')pvInsert(supportHtml(BLOCKS.support.split('\n').map(l=>l.slice(2)))+'<br>');
+ readPreview(box);
+}
+// Equação na prévia: nova no cursor, ou a que foi tocada (at).
+function pvEquation(f,at){
+ const box=f.closest('.composer'),sel=getSelection(),range=!at&&sel.rangeCount&&f.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():null,option=f.dataset.pv==='opt';
+ openEquation({tex:at?.dataset.tex||'',display:Boolean(at?.dataset.display),editing:Boolean(at),onDone({tex,display}){
+  const t=document.createElement('template');t.innerHTML=tex?equationHtml(tex,display&&!option)+'\u200b':'';
+  const last=t.content.lastChild;
+  if(at)at.replaceWith(t.content);
+  else if(last){if(range){range.deleteContents();range.insertNode(t.content);}else f.append(t.content);}
+  f.focus({preventScroll:true});
+  if(last){const r=document.createRange();r.setStartAfter(last);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}
+  readPreview(box);
+ },onCancel(){f.focus({preventScroll:true});if(range){sel.removeAllRanges();sel.addRange(range);}}});
+}
+function relabel(list){
+ [...list.children].forEach((li,k)=>{const L=LETTERS[k];li.querySelector('.letter').textContent=L;li.querySelector('.pv-x').setAttribute('aria-label','Tirar a alternativa '+L);const f=li.querySelector('.pv-field');f.dataset.hint='Alternativa '+L;f.setAttribute('aria-label','Alternativa '+L);});
+ list.nextElementSibling.hidden=list.children.length>=5;
 }
 const touch=()=>{if(!touched){touched=true;publicRpc(cloudConfig,'invite_touch',{p_token:token}).catch(()=>{});}saveDraft();};
 function showPreview(ta){
@@ -348,7 +408,7 @@ function showPreview(ta){
 }
 function paintCompose(box){
  const c=compose[itemKey(current.rid,current.iid)],it=invite.requests.find(x=>x.id===current.rid)?.items.find(x=>x.id===current.iid);
- if(c.preview)box.querySelector('.compose-preview').innerHTML=composePreview(c.text,it||{});
+ pvRange=null;if(c.preview)box.querySelector('.compose-preview').innerHTML=composePreview(c.text,it||{});
 }
 // Pedido já enviado: tudo travado, com a situação de cada questão; só as devolvidas abrem para edição.
 function sentCard(r){
@@ -402,7 +462,7 @@ function previewHtml(r,it,check){
   const ready=!fix&&!probs.length&&!extra,fold=ready&&!opened.has(q.id),right=(q.options||[]).findIndex(o=>o.correct);
   const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'';
   const title=ready?'<button type="button" class="fold" data-act="fold" aria-expanded="'+!fold+'"><i aria-hidden="true">'+(fold?'▸':'▾')+'</i><b>Questão '+(i+1)+'</b></button>':'<b>Questão '+(it.number??i+1)+'</b>';
-  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
+  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
    '<div class="q-head">'+title+'<small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span>')+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
@@ -459,6 +519,7 @@ const where=el=>({rid:el.closest('[data-request]')?.dataset.request,iid:el.close
 
 app.addEventListener('input',e=>{
  const t=e.target,act=t.dataset.act;
+ if(t.closest('.pv-field')){readPreview(t.closest('.composer'));return;}
  if(act==='compose'){compose[itemKey(current.rid,current.iid)].text=t.value;paintCompose(t.closest('.composer'));touch();return;}
  if(act!=='text'&&act!=='expected')return;
  const w=where(t),d=draftOf(w.rid,w.iid);
@@ -470,6 +531,23 @@ app.addEventListener('input',e=>{
  else{d.list[w.q].expected=t.value;if(d.base)d.base={...d.base,expected:t.value};}
  touch();
 });
+// Enter na prévia: quebra de linha no enunciado; nas alternativas, vai para a próxima.
+app.addEventListener('beforeinput',e=>{
+ const f=e.target.closest?.('.pv-field');if(!f||!['insertParagraph','insertLineBreak'].includes(e.inputType))return;
+ if(f.dataset.pv==='opt'){e.preventDefault();const next=f.closest('li').nextElementSibling?.querySelector('.pv-field');if(next){next.focus();getSelection().selectAllChildren(next);getSelection().collapseToEnd();}return;}
+ if(e.inputType==='insertParagraph'){e.preventDefault();document.execCommand('insertLineBreak');}
+});
+app.addEventListener('paste',e=>{
+ const f=e.target.closest?.('.pv-field');if(!f)return;
+ e.preventDefault();
+ const html=e.clipboardData.getData('text/html'),plain=e.clipboardData.getData('text/plain'),text=((html&&htmlToSource(html))||plain).trim();
+ if(!text)return;
+ pvInsert(sourceToHtml(f.dataset.pv==='opt'?text.replace(/\s*\n\s*/g,' '):text));
+ // Colou a questão inteira no enunciado: as alternativas coladas ficam no lugar das que havia.
+ const box=f.closest('.composer'),whole=f.dataset.pv==='st'&&parseCompose(text,'multiple_choice')[0]?.options.length>1;
+ if(whole)f.closest('.pv').querySelector('.opts')?.replaceChildren();
+ readPreview(box);if(whole)paintCompose(box);
+});
 // Texto do Word ou de uma página: negrito, itálico, tabelas e índices viram as marcas do quadro.
 app.addEventListener('paste',e=>{
  const t=e.target;if(!['compose','text'].includes(t.dataset?.act))return;
@@ -480,12 +558,13 @@ app.addEventListener('paste',e=>{
 });
 // O botão Equação só fica marcado quando o cursor está numa equação do texto.
 document.addEventListener('selectionchange',()=>{
- const t=document.activeElement;if(!['compose','text'].includes(t?.dataset?.act))return;
+ const t=document.activeElement,s=getSelection();if(t?.closest?.('.pv-field')&&s.rangeCount)pvRange=s.getRangeAt(0).cloneRange();if(!['compose','text'].includes(t?.dataset?.act))return;
  t.closest('.composer,.fix-box')?.querySelector('[data-fmt=eq]')?.setAttribute('aria-pressed',Boolean(equationAt(t.value,t.selectionStart,t.selectionEnd)));
 });
 // Tocar numa ferramenta não tira a seleção do texto nem fecha o teclado do celular.
 app.addEventListener('mousedown',e=>{if(e.target.closest('.fmt button'))e.preventDefault();});
 app.addEventListener('click',async e=>{
+ const eqn=e.target.closest('.pv-eq');if(eqn){pvEquation(eqn.closest('.pv-field'),eqn);return;}
  const b=e.target.closest('[data-act]');if(!b||b.tagName==='TEXTAREA')return;
  const act=b.dataset.act,w=where(b);if(act==='exam')return;
  if(act==='answer'){
@@ -500,6 +579,15 @@ app.addEventListener('click',async e=>{
   draftOf(w.rid,w.iid).base=null;
   if(act==='del-st')dropImage(q,q.images[k]);else dropImage(q,q.options[k].image,k);
   touch();refresh(w.rid,w.iid);
+ }else if(act.startsWith('pv-')){
+  const list=b.closest('.pv').querySelector('.opts'),li=b.closest('li');
+  if(act==='pv-answer')for(const x of list.children){const on=x===li;x.classList.toggle('right',on);x.querySelector('.letter').setAttribute('aria-pressed',on);}
+  else if(act==='pv-del'){if(list.children.length<=2)return;li.remove();relabel(list);}
+  else{list.insertAdjacentHTML('beforeend',pvOption({text:''},list.children.length));relabel(list);list.lastElementChild.querySelector('.pv-field').focus();}
+  readPreview(b.closest('.composer'));
+ }else if((act==='fmt'||act==='symbol')&&inPreview(b.closest('.composer'))){
+  const box=b.closest('.composer');
+  if(act==='symbol'){applyRich(box,'focus-only');if(pvField()){document.execCommand('insertText',false,b.dataset.v);readPreview(box);}}else applyRich(box,b.dataset.fmt);
  }else if(act==='fmt'||act==='symbol'){
   const ta=b.closest('.composer,.fix-box').querySelector('textarea[data-act=compose],textarea[data-act=text]');
   if(act==='symbol')put(ta,b.dataset.v);else applyFormat(ta,b.dataset.fmt);

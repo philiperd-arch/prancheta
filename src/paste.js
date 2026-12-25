@@ -5,7 +5,8 @@
 //   Resposta: B             Gabarito: c
 const QUESTION=/^\s*(?:quest[aã]o\s*)?(\d{1,3})\s*(?:[).:–—-]|\s)\s*(.*)$/i;
 const QUESTION_WORD=/^\s*quest[aã]o\s*(\d{1,3})\s*[).:–—-]?\s*(.*)$/i;
-const OPTION=/^\s*([*✓✔]\s*)?\(?([a-eA-E])\s*[).:–—-]\s+(.*)$/;
+// Letra sozinha na linha ("A)"): o texto da alternativa vem na linha de baixo.
+const OPTION=/^\s*([*✓✔]\s*)?\(?([a-eA-E])\s*(?:[).:–—-]\s+(.*)|[).]\s*)$/;
 const OPTION_INLINE=/(?:^|\s)\(?([a-eA-E])\)\s+/g;
 const ANSWER=/^\s*(?:resposta|gabarito|alternativa\s+correta|correta)\s*[:=-]?\s*(?:letra\s*)?\(?([a-eA-E])\)?\s*\.?\s*$/i;
 const POINTS=/\(\s*(\d+(?:[.,]\d+)?)\s*(?:pts?|pontos?)\.?\s*\)/i;
@@ -47,12 +48,16 @@ export function parseQuestions(text){
   if(numbered&&!(opt&&q)&&(!q||q.options.length||q.statement.length)){start(clean(numbered[2]));continue;}
   if(opt&&(q||out.length===0)){
    if(!q)start();
-   let body=clean(opt[3]),correct=Boolean(opt[1]);
+   let body=clean(opt[3]||''),correct=Boolean(opt[1]);
    if(MARK.test(body)){correct=true;body=body.replace(MARK,'').trim();}
    q.options.push({text:body,correct});last='option';continue;
   }
   if(!q)start();
-  if(last==='option'&&q.options.length)q.options.at(-1).text+=' '+line;
+  if(last==='option'&&q.options.length){
+   const o=q.options.at(-1);
+   if(!o.text&&MARK.test(line)){o.correct=true;o.text=line.replace(MARK,'').trim();}
+   else o.text=(o.text+' '+line).trim();
+  }
   else q.statement.push(line);
  }
  return out.filter(q=>q.statement.some(Boolean)||q.options.length).map(q=>{

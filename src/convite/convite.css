@@ -191,3 +191,17 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .q-short{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4b6274;font-size:14px;cursor:pointer}
 .q-head b{white-space:nowrap}
 @media(max-width:560px){.q[data-q]:not(.folded) .q-head small{display:none}}
+/* Prévia editável */
+.composer .tools{display:flex;flex-direction:column;gap:6px}
+.composer:has(.pv) .tools{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0}.composer.editing:has(.pv) .tools{background:#f4f8fb}
+@media(max-width:640px){.composer:has(.pv) .fmt{flex-wrap:nowrap;overflow-x:auto}.composer:has(.pv) .fmt button{flex:none}.composer:has(.pv) .fmt [data-fmt=eq]{order:-1}}
+.pv+.pv{margin-top:10px}
+.pv-field{min-height:36px;padding:6px 8px;border:1px solid transparent;border-radius:8px;outline:0;overflow-wrap:anywhere;cursor:text;font-size:16px;line-height:1.5}
+.pv-field:hover{border-color:#d3e0ee}.pv-field:focus{border-color:#7fa9c8;box-shadow:0 0 0 2px #cfe2f6;background:#fff}
+.pv-field:empty::before,.pv-field:has(>br:only-child)::before{content:attr(data-hint);color:#8a9bab;position:absolute;pointer-events:none}
+.pv .opts li{padding:2px 4px}.pv .letter{width:34px;height:34px}
+.pv-x{border:0;background:none;color:#8a9bab;font-size:20px;width:34px;height:36px;cursor:pointer;flex:none}.pv-x:hover{color:#b03a2e}
+.pv-add{align-self:flex-start}
+.pv-eq{cursor:pointer;border-radius:5px;padding:0 2px;background:#eef5fd}.pv-eq.own{display:block;text-align:center;padding:4px}
+.pv-field table{border-collapse:collapse;width:100%;margin:6px 0}.pv-field th,.pv-field td{border:1px solid #b5c7d4;padding:4px 8px;text-align:left}.pv-field th{background:#edf2f6}
+.pv-field blockquote{margin:6px 0}

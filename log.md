@@ -197,6 +197,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 13:59:01 | Pedido avulso: turmas do curso pelo nome e tipo dentro da solicitação | `src/request-classes.js`, `src/editor/requests-dialog.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/request-classes.test.js`, `README.md` | Sai a faixa com curso, ano e disciplina, que repetia a solicitação; o tipo de questão fica ao lado do prazo. As turmas do curso são achadas mesmo quando o cadastro está sem curso ou ano, ou quando só aparecem em simulados. Pedido que continuar sem turmas mostra o motivo na lista de pedidos [Prompt 199](#prompt-199). |
 | 25/12/2026 | 14:03:33 | Simulado novo com o layout antigo | `src/document-models.js`, `src/editor/document-list.js`, `src/editor/sim-hub.js`, `src/editor/sim-views.js`, `tests/document-models.test.js`, `README.md` | O simulado criado pelo menu (e o montado na Central) sai como o Simulado Técnico: sem a página de capa, cartão-resposta com instruções e bolinhas em quatro colunas na primeira folha, folha em duas colunas e margens de 1,27 cm. As questões continuam entrando em uma coluna de largura [Prompt 200](#prompt-200). |
 | 25/12/2026 | 14:54:41 | Pedido avulso: questão atual indicada e questões prontas recolhidas | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O botão Equação só fica marcado com o cursor numa equação. O quadro mostra qual questão está sendo escrita ou editada (Questão 2 de 3) e some quando todas foram adicionadas. A questão pronta fica recolhida numa linha, com o gabarito; a incompleta fica aberta até ser resolvida [Prompt 201](#prompt-201). |
+| 25/12/2026 | 15:04:50 | Pedido avulso: edição direta na prévia | `src/convite/live-preview.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/paste.js`, `tests/paste-check.test.js`, `README.md` | A prévia da questão é editável (enunciado, alternativas, gabarito, formatação, equações, tabela, texto de apoio) e fica igual ao quadro de texto. Letra sozinha na linha (“A)” com o texto embaixo) é reconhecida como alternativa [Prompt 202](#prompt-202). |
 
 ## Prompts usados
 
@@ -1560,3 +1561,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 201
 
 > (imagem do quadro de questões no celular) Equação por padrão já está selecionado mesmo sem eu estar editando uma equação. Tem que ter um indicativo que eu estou editando agora a questão 2. Colapse uma questão depois que ela for editada pela primeira vez.
+
+### Prompt 202
+
+> (imagem da prévia no celular) Quero poder editar direto na prévia, assim como no editor de texto
