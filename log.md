@@ -202,6 +202,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 15:20:43 | Pedido avulso: prévia na largura do quadro | `src/convite/convite.css` | A prévia perdeu a moldura tracejada e as folgas: ocupa a mesma largura do quadro de texto. A barra de rolagem dos botões não aparece mais por cima deles [Prompt 204](#prompt-204). |
 | 25/12/2026 | 15:26:17 | Pedido avulso: todos os botões à vista com a prévia aberta | `src/convite/convite.css` | A barra de botões não vira mais uma linha só no celular: fica igual com a prévia aberta ou fechada [Prompt 205](#prompt-205). |
 | 25/12/2026 | 15:29:07 | Pedido avulso: limpar o quadro e excluir questão pronta | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | Botão Limpar no quadro (com Desfazer limpar) e Excluir também na questão recolhida, com confirmação [Prompt 206](#prompt-206). |
+| 25/12/2026 | 15:34:24 | Pedido avulso: informações do pedido em linhas separadas | `src/convite/app.js`, `src/convite/convite.css` | Na tela inicial, "Pedido por" ocupa uma linha só dele. Na edição das questões, título do documento, questões solicitadas, tipo e prazo ficam cada um na sua linha [Prompt 207](#prompt-207). |
 
 ## Prompts usados
 
@@ -1585,3 +1586,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 206
 
 > Permita limpar o texto já digitado na questão. Coloque a opção de excluir uma questão já criada
+
+### Prompt 207
+
+> (imagem da tela inicial no celular) Nessa tela, coloque "pedido por ..." em uma linha só. Na edição de questões, coloque título do documento; questões solicitadas: 3; tipo: múltipla escolha (definido por quem pediu), cada um em uma linha separada

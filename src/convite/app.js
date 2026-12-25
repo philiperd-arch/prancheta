@@ -261,7 +261,7 @@ function homeHtml(){
   sendAllCard()+invite.requests.filter(r=>r.status!=='open').map(sentCard).join('')+(open.length?matrixHtml():'');
 }
 function groupHtml({r,g},exams){
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+(r.requestedBy?' <small class="muted">· pedido por '+esc(r.requestedBy)+'</small>':'')+'</p></div>'+
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+(r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'')+'</div>'+
   '<div class="ask-tags"><span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span><span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div></div>'+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+(g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'')+
   '<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div></div></section>';
@@ -316,8 +316,7 @@ function editorHtml(){
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+
   '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
-  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for">'+esc(className(it))+'</span>'+shiftChip(it):'')+'</h2><p class="muted">'+esc([it.course,it.year,r.docTitle].filter(Boolean).join(' · '))+'</p>'+
-  '<p class="muted">Questões solicitadas: <b>'+check.want+'</b>'+(it.type&&it.type!=='any'?' · Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'')+(r.due?' · Prazo: <b>'+dateBR(r.due)+'</b>':'')+'</p></div></div>'+tabsHtml()+
+  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for">'+esc(className(it))+'</span>'+shiftChip(it):'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
