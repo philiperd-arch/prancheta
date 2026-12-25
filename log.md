@@ -188,6 +188,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 12:49:10 | Disciplinas ligadas a cursos e anos | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/sim-setup.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Em Cadastros → Disciplinas, cada disciplina ganhou uma grade para marcar os cursos e anos em que é dada (`offers`). Planejar, Montar simulado e os vínculos dos professores mostram só as disciplinas do curso e ano; as sem nada marcado continuam aparecendo em todos, e uma disciplina que já tem questões pedidas não some. [Prompt 190](#prompt-190). |
 | 25/12/2026 | 12:52:55 | Grupo Cadastrar no menu da Central de simulados | `src/editor/sim-area.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/sim-setup.js`, `src/editor/sim-state.js`, `src/icons.js`, `README.md` | O item único Cadastros saiu de Consultar. Logo abaixo entrou **Cadastrar**, com Professores, Cursos, Anos, Turmas e Disciplinas; cada item abre só o seu cadastro. [Prompt 191](#prompt-191). |
 | 25/12/2026 | 12:52:55 | Filtros e ordem das turmas | `src/simulado.js`, `src/editor/sim-setup.js`, `src/editor/exam-plan.js`, `src/editor/sim-state.js`, `src/editor/sim-matrix.js`, `src/editor/sim-print.js`, `src/editor/sim-area.css`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Planejar ganhou filtros de curso e turno na lista de turmas; marcar todas vale só para as que aparecem. Em Cadastrar → Turmas, dá para mudar a ordem arrastando ou com as setas, e ela vale em Planejar, no Quadro geral e na impressão. [Prompt 192](#prompt-192). |
+| 25/12/2026 | 13:05:01 | Central de simulados sem piscar ao atualizar a página | `index.html`, `src/main.js` | Com o endereço da Central, uma tela de espera cobre o editor desde o começo e sai quando a Central está desenhada (ou se ela não puder abrir). [Prompt 193](#prompt-193). |
 
 ## Prompts usados
 
@@ -1513,3 +1514,9 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 192
 
 > (imagens do Novo simulado e de Cadastros → Turmas) permita filtrar curso e turno na hora de listar as turmas que farão a prova. Em cadastros, permita alterar a ordem que as turmas aparecem
+
+### Prompt 193
+
+> quando eu atualizo a página na central de simulados, a página pisca mostrando o editor por um breve momento. pq isso?
+
+> Corrigir e publicar

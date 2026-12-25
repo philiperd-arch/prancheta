@@ -123,6 +123,8 @@ if(client){
  window.addEventListener('online',again);
 }
 // Link direto para a área de simulados com várias turmas.
-const openSim=()=>{if(location.hash==='#matriz')import('./editor/sim-area.js').then(m=>m.openArea());};
+// A tela de espera (index.html) sai quando a área já está desenhada, ou se ela não puder abrir.
+const uncover=()=>document.documentElement.classList.remove('boot-sim');
+const openSim=()=>{if(location.hash==='#matriz')import('./editor/sim-area.js').then(m=>{m.openArea();}).catch(e=>console.error(e)).finally(uncover);};
 if(!EMBED&&(!client||client.user))openSim();
 addEventListener('prancheta-login',openSim);
