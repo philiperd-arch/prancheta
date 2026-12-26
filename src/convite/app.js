@@ -338,7 +338,7 @@ function homeHtml(){
   '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   groups.map(x=>groupHtml(x,open.length>1)).join('')+
-  (open.length?'<div class="two">'+overallHtml()+tipsHtml()+'</div>':'')+
+  (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
 }
 function groupHtml({r,g},exams){

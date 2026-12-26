@@ -157,7 +157,7 @@ svg.lucide,.top svg,.hello svg,.ask svg,.overall svg,.tips svg,.card svg,.cc-hea
 .class-card .bar,.overall .bar{height:10px;border-radius:99px;background:#d8dfe8;overflow:hidden}.class-card .bar i,.overall .bar i{display:block;height:100%;border-radius:99px;background:#1769d2}.done .bar i{background:#2f8a52}
 .go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:10px;background:#0f5fd0;color:#fff;font:inherit;font-weight:700;font-size:16px;min-height:46px;cursor:pointer;margin-top:4px}.go:hover{background:#0c4fb0}
 .done .go{background:#fff;color:#0f5fd0;border:1px solid #9fc0ee}
-.two{display:grid;grid-template-columns:2fr 3fr;gap:14px}
+.two{display:grid;gap:14px}
 .overall,.tips{border:1px solid #c6daf5;border-radius:14px;padding:16px 18px;background:#fff}
 .overall{background:#e2edfc;display:flex;flex-direction:column;gap:10px}
 .overall h2,.tips h2,.send-all h2{display:flex;align-items:center;gap:10px;font-size:16px;color:#0c1f4d}.overall h2 svg,.tips h2 svg,.send-all h2 svg{color:#0f5fd0;width:22px;height:22px}
@@ -175,7 +175,9 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .class-tabs button{border:1px solid #c6daf5;background:#fff;border-radius:10px;font:inherit;font-weight:700;color:#24435f;padding:8px 12px;min-height:42px;cursor:pointer}.class-tabs button.on{border-color:#0f5fd0;box-shadow:0 0 0 2px rgba(15,95,208,.18);color:#0f4fae}
 .reuse{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border:1px dashed #6f9fdf;background:#f3f8ff;color:#0f4fae;border-radius:10px;font:inherit;font-weight:650;font-size:14px;padding:9px 14px;cursor:pointer}
 .next-step{display:none}.next-step.on{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e6f4ea;color:#1c6b3b;font-weight:700;border-radius:12px;padding:10px 14px}.next-step .primary{margin-left:auto;font-size:15px}
-@media(max-width:860px){.two{grid-template-columns:1fr}}
+/* Computador: progresso em uma faixa (título, números e total em uma linha, barra embaixo). Celular: progresso antes das dicas. */
+@media(min-width:861px){.overall{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;gap:10px 18px}.overall-top{display:contents}.overall .big{font-size:26px}.overall p{grid-area:1/4;text-align:right}.overall .bar{grid-column:1/-1}}
+@media(max-width:860px){.overall{order:-1}}
 @media(max-width:560px){
  .top{gap:10px;padding:10px 12px}.top-what{order:3;flex-basis:100%;border-left:0;padding-left:0}.top-what svg{width:22px;height:22px}.exam-pick{order:4;flex-basis:100%;margin:0}.exam-pick select{flex:1;max-width:none}.exam-pick+.help{margin-left:auto}
  .top{position:static}.hello{flex-wrap:wrap;gap:12px}.hello h1{font-size:23px}.avatar{width:50px;height:50px}.hello .avatar svg{width:28px;height:28px}.waiting{flex-basis:100%;padding:8px 16px}.waiting b{display:inline}
