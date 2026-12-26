@@ -235,6 +235,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 00:12:41 | Recuperação em vermelho | `src/convite/app.js`, `src/convite/convite.css` | No convite, a palavra Recuperação aparece em vermelho na etiqueta, nos cartões, nas abas, no título e na Matriz de Cobertura [Prompt 237](#prompt-237). |
 | 26/12/2026 | 02:19:06 | Regular e recuperação lado a lado | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | No convite, a prova regular e a recuperação da mesma disciplina ficam no mesmo quadro, em duas colunas, com uma turma por linha e cartões mais estreitos no celular [Prompt 238](#prompt-238). |
 | 26/12/2026 | 02:26:29 | Textos alinhados entre regular e recuperação | `src/convite/app.js`, `src/convite/convite.css` | No convite, turno, situação, prova, quantidade, barra e botão ficam na mesma altura nas duas colunas; no celular, a situação fica sempre abaixo do turno [Prompt 239](#prompt-239). |
+| 26/12/2026 | 14:21:03 | Questões aproveitadas no convite | `src/convite/question-sets.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/question-sets.test.js`, `README.md` | Faixa com letra e cor mostra quais turmas podem usar as mesmas questões; botão para usar as questões do conjunto direto no cartão; totais de questões solicitadas e a elaborar [Prompt 240](#prompt-240). |
 
 ## Prompts usados
 
@@ -1750,3 +1751,9 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 239
 
 > (imagem do convite no celular) Alinhe os textos da prova regular e recuperação nas mesmas linhas
+
+### Prompt 240
+
+> (imagem de um diagrama com as questões A e B cruzadas entre turnos) Como eu poderia mostrar as questões aproveitadas modificando o design atual?
+>
+> Sim (aplicar o modelo da prévia)

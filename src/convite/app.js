@@ -5,6 +5,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
+import {questionSets} from './question-sets.js';
 import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
@@ -360,19 +361,31 @@ function groupHtml({x,rec},exams){
  const {r,g}=x,title=r=>r.docTitle||'Avaliação';
  // O que é igual nas duas fica no alto do quadro; o que muda vai para a coluna de cada uma.
  const parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(f=>({f,both:!rec||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x):'';
- const own=y=>parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
+ const own=y=>(sets&&title(r)!==title(rec.r)?'<p class="muted">'+esc(title(y.r))+'</p>':'')+parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
  const name=it=>className({...it,modality:''}),rows=rec?[...new Set([...g.items,...rec.g.items].map(name))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})):[];
- const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))*5+2)+'/'+n+'/span 5')).join('');
+ const cards=rec?[x,rec].flatMap(y=>y.g.items.map(item=>({r:y.r,item,list:questionsOf(y.r.id,item.id)}))):[],sets=rec&&questionSets(cards),span=sets?6:5;
+ const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))*span+2)+'/'+n+'/span '+span,sets&&{...sets.of(cards.find(c=>c.item===it))})).join('');
  return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
-  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>':'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';
+  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';
 }
-function classCard(r,it,place=''){
+// Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
+const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
+const setText=s=>s.role==='own'?'Só para esta turma':s.role==='main'?'Servem também para '+s.mates.map(setName).join(' e '):(s.role==='part'?'Em parte, as mesmas da ':'As mesmas da ')+setName(s.main);
+function goButton(r,it,set){
+ const p=progressOf(r.id,it),list=questionsOf(r.id,it.id),ids='data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"',free=p.want-list.length;
+ if(set&&free>0&&['same','part'].includes(set.role)){
+  const from=[set.main,...set.mates].find(c=>c.list.some(q=>!list.some(x=>sameSent(x,q)))),write='<button type="button" class="link" data-act="pick" '+ids+'>'+(list.length?'Continuar escrevendo':'Escrever outras')+'</button>';
+  if(from)return '<div class="go-box"><button type="button" class="go use" data-act="reuse" '+ids+' data-from="'+esc(from.item.id)+'" data-from-req="'+esc(from.r.id)+'">'+icon('copy')+'<span>Usar questões '+set.letter+'</span></button>'+write+'</div>';
+  if(!list.length)return '<div class="go-box"><p class="go wait"><span>Aguardando questões '+set.letter+'</span></p>'+write+'</div>';
+ }
+ return '<button type="button" class="go" data-act="pick" '+ids+'>'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button>';
+}
+function classCard(r,it,place='',set=null){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
- return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
-  '<p class="cc-exam">'+(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
-  '<div class="bar"><i style="width:'+n+'%"></i></div>'+
-  '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button></article>';
+ return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+(set?'<div class="set-band s'+set.index%4+'">Questões '+set.letter+'</div>':'')+'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+  '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+  '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+'</article>';
 }
 function overallHtml(){
  const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),each=new Set(items.map(it=>Number(it.count)||1));
@@ -737,6 +750,7 @@ app.addEventListener('click',async e=>{
  }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
  else if(act==='close')b.closest('dialog').close();
  else if(act==='reuse'){
+  if(b.dataset.rid)Object.assign(w,{rid:b.dataset.rid,iid:b.dataset.iid});// botão do cartão, na tela inicial
   const it=itemOf(w.rid,w.iid),from=others(w.rid,it).find(o=>o.r.id===b.dataset.fromReq&&o.it.id===b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-list.length;
   if(!from)return;list.push(...reusable(from,w.rid,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
   touch();const y=scrollY;render();scrollTo(0,y);
