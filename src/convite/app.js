@@ -288,6 +288,7 @@ const SHIFT_ICON={M:'sun',V:'sunset',N:'moon',I:'sun'};
 const shiftOf=it=>{const l=[...new Set((it.classes||[]).map(c=>c.shift||''))];return l.length===1?l[0]:'';};
 const shiftChip=it=>{const x=shiftOf(it);return SHIFTS[x]?'<span class="shift '+x+'">'+SHIFTS[x]+'</span>':'';};
 const className=it=>classNames(it).join(', ')||'Todas as turmas'+(it.course?' de '+it.course:'');
+const classHtml=it=>esc(className(it)).replaceAll('(recuperação)','<span class="rec-t">(recuperação)</span>');
 const stateOf=p=>p.done>=p.want?['done','Concluída','circleCheck']:p.done?['editing','Em elaboração','pencil']:['pending','Pendente','circleAlert'];
 const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id)));
 // O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
@@ -311,7 +312,7 @@ function matrixHtml(){
  const groups=groupsOf(openRequests());
  return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g})=>
   '<table class="matrix"><caption>'+esc(g.discipline||'Disciplina')+' <small>'+esc([g.course,g.year,openRequests().length>1?r.docTitle:''].filter(Boolean).join(' · '))+'</small></caption><thead><tr><th>Turma</th><th>Turno</th><th>Questões</th><th>Situação</th></tr></thead><tbody>'+
-  g.items.map(it=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className(it))+'</button></th><td>'+(SHIFTS[shiftOf(it)]||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
+  g.items.map(it=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+classHtml(it)+'</button></th><td>'+(SHIFTS[shiftOf(it)]||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
 }
 function render(){
  const rs=openRequests(),title=rs.length===1?rs[0].docTitle:rs.length?plural(rs.length,'prova','provas'):'';
@@ -350,7 +351,7 @@ function groupHtml({r,g},exams){
 function classCard(r,it){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
  return '<article class="class-card '+st[0]+'"><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
-  '<p class="cc-exam">'+(isRecovery(it)?'<b>Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+  '<p class="cc-exam">'+(isRecovery(it)?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+
   '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+(p.done>=p.want?'Ver ou mudar as questões':p.done?'Continuar as questões':'Elaborar questões')+'</button></article>';
 }
@@ -371,7 +372,7 @@ const siblings=()=>groupsOf(openRequests()).find(x=>x.r.id===current.rid&&x.g.it
 function tabsHtml(){
  const {r,g}=siblings();
  return '<div class="class-tabs" role="tablist">'+(g.items.length<2?'':g.items.map(it=>{const p=progressOf(r.id,it),on=it.id===current.iid;
-  return '<button type="button" role="tab" aria-selected="'+on+'" class="'+(on?'on':'')+'" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+esc(className(it))+' <span class="count '+(p.done>=p.want?'ok':p.done?'part':'zero')+'">'+p.done+'/'+p.want+'</span></button>';}).join(''))+'</div>';
+  return '<button type="button" role="tab" aria-selected="'+on+'" class="'+(on?'on':'')+'" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+classHtml(it)+' <span class="count '+(p.done>=p.want?'ok':p.done?'part':'zero')+'">'+p.done+'/'+p.want+'</span></button>';}).join(''))+'</div>';
 }
 // Turma completa: leva à próxima que falta ou à tela de envio.
 function nextHtml(){
@@ -410,7 +411,7 @@ function editorHtml(){
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+syncNote()+
   '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
-  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+esc(className(it))+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
+  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+classHtml(it)+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
