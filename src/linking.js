@@ -10,7 +10,8 @@
 //   links:[{id,simuladoId,questionId,requestId,examId}]                             onde ela é usada
 
 import {KINDS} from './question-text.js';
-export const SHIFTS={M:'Matutino',V:'Vespertino',N:'Noturno',I:'Integral'};
+// Turnos da escola: só estes dois aparecem para escolher. N e I ficam só como nome, para algum registro antigo não sair sem turno.
+export const SHIFTS=Object.assign(Object.create({N:'Noturno',I:'Integral'}),{M:'Matutino',V:'Vespertino'});
 export const MODALITIES={regular:'Regular',recovery:'Recuperação'};
 export const SHORT_MODALITY={regular:'Reg.',recovery:'Rec.'};
 // Situação da questão.

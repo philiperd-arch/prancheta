@@ -10,7 +10,7 @@ const cls=(className,shift,regular,recovery)=>({className,course:'Automação',y
 const g='Automação|3º ano|';
 const content=(t,over={})=>readContent(blankContent({type:'multiple_choice',...over}),t+'\nA) um\nB) dois\nGabarito: B');
 
-test('turno pelo nome da turma',()=>{assert.deepEqual(['3M1AID','3V2SER','3º N1X','3º A','2M','Turma V1'].map(guessShift),['M','V','N','','','']);});
+test('turno pelo nome da turma',()=>{assert.deepEqual(['3M1AID','3V2SER','3º N1X','3º A','2M','Turma V1'].map(guessShift),['M','V','','','','']);});
 
 test('formulário do simulado: cria, mantém e retira sem recriar o que existe',()=>{
  const draft={id:null,title:'S',due:'2027-05-10',classes:[cls('3M1','M',true,true),cls('3V1','V',true,false)],counts:{[g+'regular|d-a']:2,[g+'recovery|d-a']:1,[g+'regular|d-b']:0},teachers:{[g+'d-a']:'ana'}};

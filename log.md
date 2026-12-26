@@ -220,6 +220,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 20:56:04 | Botão Cadastros | `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/commands.js`, `README.md` | Botão novo na aba Colaboração (e na busca de comandos) que abre os cadastros direto [Prompt 222](#prompt-222). |
 | 25/12/2026 | 21:15:52 | Aba Cadastros | `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/commands.js`, `README.md` | Cadastros virou uma aba depois de Colaboração, com botões para Professores, Cursos, Anos, Turmas e Disciplinas; saiu o botão de Colaboração [Prompt 223](#prompt-223). |
 | 25/12/2026 | 21:17:53 | Vínculo mostra todos os cursos | `src/request-classes.js`, `src/editor/exam-plan.js`, `tests/request-classes.test.js`, `README.md` | O vínculo do professor só mostrava cursos com turma ligada; agora mostra todos os do cadastro e filtra pelos cursos e anos das disciplinas. Turma sem curso marcado é reconhecida pelo código do nome (AID, ELT) [Prompt 224](#prompt-224). |
+| 25/12/2026 | 21:19:42 | Turnos: só Matutino e Vespertino | `src/linking.js`, `src/assembly.js`, `tests/assembly.test.js` | Noturno e Integral saíram das listas de turno (cadastro de turmas e Planejar) e do reconhecimento pelo nome da turma [Prompt 225](#prompt-225). |
 
 ## Prompts usados
 
@@ -1675,3 +1676,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 224
 
 > (imagem de Cadastrar → Professores com a lista Curso aberta) aqui não está aparecendo os cursos cadastrados
+
+### Prompt 225
+
+> (imagem de Cadastrar → Turmas) os turnos possíveis são matutino e vespertino

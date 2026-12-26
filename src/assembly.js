@@ -8,7 +8,7 @@ import {KINDS,standardize,toEditorQuestion} from './question-text.js';
 
 const uid=()=>crypto.randomUUID();
 // "3M1AID" → M, "3V2SER" → V. Sem a letra do turno no nome, devolve ''.
-export const guessShift=name=>String(name||'').trim().match(/^\d+\s*[ºª°]?\s*([MVNI])\d/i)?.[1].toUpperCase()||'';
+export const guessShift=name=>String(name||'').trim().match(/^\d+\s*[ºª°]?\s*([MV])\d/i)?.[1].toUpperCase()||'';
 export const groupKey=x=>(x.course||'')+'|'+(x.year||'');
 
 // ---------- Formulário do simulado ----------
