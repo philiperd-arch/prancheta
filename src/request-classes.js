@@ -127,6 +127,12 @@ export function splitItem(item,classes,ids={}){
  const known=Object.keys(ids).length>0;
  return classes.map((c,i)=>({...item,id:ids[c.name]||(i||known?item.id+'-'+slug(c.name):item.id),year:item.year||c.year||'',classes:[plain(c)]}));
 }
+// Prova regular, recuperação ou as duas (mode: 'regular', 'recovery', 'both'): cada uma tem as suas linhas. Ao editar,
+// a que já existia (had) fica com os códigos dela, e a outra recebe códigos novos.
+export function splitModes(item,mode,had,make,newId){
+ const modes=mode==='both'?['regular','recovery']:[mode==='recovery'?mode:'regular'],keep=modes.length>1?had==='recovery'?had:'regular':modes[0];
+ return modes.flatMap(m=>{const {modality,...x}=item;return make({...x,...(m==='recovery'?{modality:m}:{}),id:m===keep?item.id:newId()},m===keep);});
+}
 // Pedido antigo, sem turmas: vale para todas as turmas do curso (e do ano, se foi escolhido). Devolve null se não há o que mudar.
 // shared(item): linha de um plano, em que a quantidade é da prova inteira e não se repete por turma.
 export function attachClasses(items,catalog,shared=()=>false,extra=[]){

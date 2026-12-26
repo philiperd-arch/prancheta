@@ -1,6 +1,6 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
 import {disciplinesNamed} from '../simulado.js';
-import {attachClasses,classesOf,splitItem,requestOptions} from '../request-classes.js';
+import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {SHIFTS} from '../linking.js';
 import {freshItem} from '../models.js';
 import {insertAt,oneColumn} from '../document-models.js';
@@ -183,15 +183,15 @@ export function clearRow(row){
 }
 export function paintSum(row){
  const out=row.querySelector('.req-sum');if(!out)return;
- const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(row.querySelector('[name="count"]').value)||1;
- out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma · '+each*n+' no total';
+ const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(row.querySelector('[name="count"]').value)||1,both=val(row,'modality')==='both';
+ out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
 }
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
  const cats=categoriesOf(d);
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
- return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+'>'+
+ return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
   (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
   '<label class="req-course">Curso<select name="course">'+choices('courses',it)+'</select></label>'+
   '<label class="req-year">Ano<select name="year">'+choices('years',it)+'</select></label>'+
@@ -199,6 +199,7 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label class="narrow">Questões<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   classBox(it,it.classes?.length?it.classes:null)+
+  '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
@@ -213,7 +214,7 @@ export function showRequestForm(edit=null){
   '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?groupItems(edit.items).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
-  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p>'+'</fieldset>'+
+  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p>'+'</fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
   '<p class="warning" role="status"></p>'+
@@ -228,7 +229,7 @@ export async function createRequestFrom(form){
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
   const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim()};
   const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,year:b.dataset.year}));
-  return {docId:v('docId'),item,missing:boxes.length>0&&!on.length&&!!item.course,items:row.dataset.shared?[{...item,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(item,on,JSON.parse(row.dataset.ids||'{}'))};
+  return {docId:v('docId'),item,missing:boxes.length>0&&!on.length&&!!item.course,items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
  }).filter(x=>x.item.discipline);
  if(rows.some(x=>x.missing)){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}

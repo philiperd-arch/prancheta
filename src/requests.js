@@ -1,7 +1,7 @@
 // Pedidos de questões a outros professores: regras usadas pelo editor e pela página do convidado.
 //
 // Pedido (question_requests): { id, docTitle, items:[Item], message, due, status, submission }
-//   Item: { id, discipline, course, year, classes:[{name,shift}], count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
+//   Item: { id, discipline, course, year, classes:[{name,shift}], modality:'recovery' (ausente = prova regular), count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
 import {byClassName,byName} from './class-order.js';
@@ -103,12 +103,14 @@ export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // Turmas de uma linha e as linhas que são o mesmo pedido em turmas diferentes (uma linha por turma: request-classes.js).
-export const classNames=it=>(it?.classes||[]).map(c=>c.name).sort(byName);
+export const isRecovery=it=>it?.modality==='recovery';
+const plainNames=it=>(it?.classes||[]).map(c=>c.name).sort(byName);
+export const classNames=it=>plainNames(it).map(n=>n+(isRecovery(it)?' (recuperação)':''));
 const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
 export function groupItems(items){
  const by=new Map();
  for(const it of items||[]){
-  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count].map(x=>String(x??'')));
+  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count,it.modality].map(x=>String(x??'')));
   if(!by.has(k))by.set(k,{...it,items:[],total:0});
   const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
  }
@@ -118,10 +120,10 @@ export function groupItems(items){
 export const orderedItems=items=>groupItems(items).flatMap(g=>g.items);
 // "3 para cada turma: 3M1SER e 3V1SER"; linha única com várias turmas: "para as turmas …".
 export function classText(g){
- const names=classNames(g);if(!names.length)return '';
- return names.length===1?'turma '+names[0]:g.items.length>1?(Number(g.count)||1)+' para cada turma: '+listText(names):'para as turmas '+listText(names);
+ const names=plainNames(g),end=isRecovery(g)?' (recuperação)':'';if(!names.length)return end&&'recuperação';
+ return (names.length===1?'turma '+names[0]:g.items.length>1?(Number(g.count)||1)+' para cada turma: '+listText(names):'para as turmas '+listText(names))+end;
 }
-const groupLabel=g=>itemLabel({...g,count:g.total,classes:[]})+(classText(g)?' ('+classText(g)+')':'');
+const groupLabel=g=>itemLabel({...g,count:g.total,classes:[],modality:''})+(classText(g)?' ('+classText(g)+')':'');
 export const requestLabels=items=>groupItems(items).map(groupLabel);
 // A mesma questão (conteúdo igual) usada em mais de uma turma.
 const sentPrint=q=>JSON.stringify([q.type==='essay',q.statement||'',q.images||[],(q.options||[]).map(o=>[o.text||'',o.image||null,!!o.correct])]);
@@ -139,7 +141,7 @@ export function repeatedIn(request,submission=request.submission){
 // Pontos não fazem parte do pedido: são definidos na prova, no editor.
 export function itemLabel(it){
  const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
- const where=[[it.course,it.year].filter(Boolean).join(' · '),classNames(it).join(', ')].filter(Boolean).join(' – ');
+ const where=[[it.course,it.year].filter(Boolean).join(' · '),classNames(it).join(', ')||(isRecovery(it)?'recuperação':'')].filter(Boolean).join(' – ');
  return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};

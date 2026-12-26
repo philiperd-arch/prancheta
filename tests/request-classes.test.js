@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,settleLink,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
+import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,settleLink,linkOptions,requestOptions,splitItem,splitModes,unusedDisciplines} from '../src/request-classes.js';
 import {classText,groupItems,orderedItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
@@ -106,4 +106,16 @@ test('marcar a turma preenche os campos vazios do vínculo',()=>{
 test('linhas do pedido: turmas em ordem alfabética, sem mudar os códigos',()=>{
  const r=(id,n)=>({id,discipline:'X',count:1,classes:[{name:n}]}),l=[r('a','3V1ELT'),r('b','3M2ELT'),r('c','3M1ELT')];
  assert.deepEqual(orderedItems(l).map(x=>x.id),['c','b','a']);assert.deepEqual(l.map(x=>x.id),['a','b','c']);assert.equal(groupItems(l)[0].id,'a');
+});
+
+test('recuperação: linhas próprias, código mantido ao editar e nome nos textos',()=>{
+ let n=0;const make=(x,same)=>splitItem(x,classesOf(cat,it.course,'3º ano'),same?{}:{}),id=()=>'novo'+(++n);
+ const both=splitModes(it,'both',undefined,make,id);
+ assert.deepEqual(both.map(x=>[x.id,x.modality]),[['x1',undefined],['x1-3v1ser',undefined],['novo1','recovery'],['novo1-3v1ser','recovery']]);
+ assert.deepEqual(splitModes({...it,id:'r'},'both','recovery',x=>[x],id).map(x=>[x.id,x.modality]),[['novo2',undefined],['r','recovery']]);
+ assert.deepEqual(splitModes({...it,modality:'recovery'},'regular','recovery',x=>[x],id).map(x=>[x.id,x.modality]),[['x1',undefined]]);
+ const g=groupItems(both);assert.equal(g.length,2);
+ assert.equal(classText(g[1]),'3 para cada turma: 3M1SER e 3V1SER (recuperação)');
+ assert.match(itemLabel(both[2]),/3M1SER \(recuperação\)$/);assert.match(itemLabel({...it,modality:'recovery'}),/recuperação$/);
+ assert.match(inviteMail({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:both}],'http://x').body,/3V1SER \(recuperação\)\)/);
 });

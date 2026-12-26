@@ -5,7 +5,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -302,7 +302,7 @@ function helpHtml(){
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
-   '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes.</li>'+
+   '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno.</li>'+
    '<li>O rascunho fica guardado enquanto você não envia. Para continuar em outro aparelho, abra nele este mesmo link e veja se aparece <b>Rascunho salvo online</b>.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
 }
@@ -342,15 +342,15 @@ function homeHtml(){
   sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
 }
 function groupHtml({r,g},exams){
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+(r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'')+'</div>'+
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+(r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'')+'</div>'+
   '<div class="ask-tags"><span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span><span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div></div>'+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+(g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'')+
   '<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div></div></section>';
 }
 function classCard(r,it){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
- return '<article class="class-card '+st[0]+'"><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
-  '<p class="cc-exam">'+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+ return '<article class="class-card '+st[0]+'"><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+  '<p class="cc-exam">'+(isRecovery(it)?'<b>Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+
   '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+(p.done>=p.want?'Ver ou mudar as questões':p.done?'Continuar as questões':'Elaborar questões')+'</button></article>';
 }
@@ -362,7 +362,7 @@ function overallHtml(){
 }
 function tipsHtml(){
  const li=t=>'<li>'+icon('circleCheck')+'<span>'+t+'</span></li>';
- return '<section class="tips"><div><h2>'+icon('info')+'Dicas importantes</h2><ul>'+li('A mesma questão pode ser usada em turmas do mesmo turno. Em turnos diferentes, use questões diferentes.')+li('Antes de enviar, veja se todas as turmas foram atendidas.')+li('Em caso de dúvida, consulte a Matriz de Cobertura.')+'</ul></div>'+
+ return '<section class="tips"><div><h2>'+icon('info')+'Dicas importantes</h2><ul>'+li('A mesma questão pode ser usada em turmas do mesmo turno. Em turnos diferentes, use questões diferentes.')+(openItems().some(x=>isRecovery(x.it))?li('Na recuperação, dá para usar questões da prova regular do outro turno. Não repita as do mesmo turno.'):'')+li('Antes de enviar, veja se todas as turmas foram atendidas.')+li('Em caso de dúvida, consulte a Matriz de Cobertura.')+'</ul></div>'+
   '<button type="button" class="matrix-btn" data-act="matrix">'+icon('layoutGrid')+'<span>Ver Matriz de Cobertura</span></button></section>';
 }
 // ---------- Uma turma: questões adicionadas e o quadro para colar ----------
@@ -383,11 +383,24 @@ function nextHtml(){
 }
 // Turmas do mesmo turno, com o mesmo pedido, podem receber a mesma questão; de turnos diferentes, não.
 const sameShift=(a,b)=>!shiftOf(a)||!shiftOf(b)||shiftOf(a)===shiftOf(b);
-const others=(rid,it)=>{const x=groupsOf(openRequests()).find(x=>x.r.id===rid&&x.g.items.some(y=>y.id===it.id));return (x?.g.items||[]).filter(y=>y.id!==it.id);};
-const reusable=(rid,from,it)=>questionsOf(rid,from.id).filter(q=>!questionsOf(rid,it.id).some(x=>sameSent(x,q)));
+// Entre a prova regular e a recuperação é o contrário: só de turnos diferentes (mesma regra da Central, em linking.js).
+const canShare=(a,b)=>isRecovery(a)===isRecovery(b)?sameShift(a,b):Boolean(shiftOf(a)&&shiftOf(b)&&shiftOf(a)!==shiftOf(b));
+const clash=(a,b)=>isRecovery(a)===isRecovery(b)?!sameShift(a,b):Boolean(shiftOf(a)&&shiftOf(a)===shiftOf(b));
+const alike=(a,b)=>['discipline','course','year','type'].every(k=>String(a[k]??'')===String(b[k]??''));
+// De onde dá para aproveitar: as outras turmas do mesmo pedido e, entre regular e recuperação, também os outros pedidos
+// da pessoa, inclusive os já enviados (menos as questões rejeitadas ou devolvidas).
+function others(rid,it){
+ const x=groupsOf(openRequests()).find(x=>x.r.id===rid&&x.g.items.some(y=>y.id===it.id)),out=(x?.g.items||[]).filter(y=>y.id!==it.id).map(y=>({r:x.r,it:y,list:questionsOf(rid,y.id)}));
+ for(const r of invite.requests)for(const y of r.items||[])if(isRecovery(y)!==isRecovery(it)&&alike(y,it)){
+  const list=r.status==='open'?(r.late?[]:questionsOf(r.id,y.id)):((r.submission?.items||[]).find(s=>s.itemId===y.id)?.questions||[]).filter((q,i)=>!['rejected','correction'].includes(reviewOf(r,questionKey(q,y.id,i))));
+  out.push({r,it:y,list});
+ }
+ return out;
+}
+const reusable=(from,rid,it)=>from.list.filter(q=>!questionsOf(rid,it.id).some(x=>sameSent(x,q)));
 function reuseHtml(r,it){
  const free=(Number(it.count)||1)-questionsOf(r.id,it.id).length;if(free<=0)return '';
- return others(r.id,it).filter(o=>sameShift(o,it)).map(o=>{const n=Math.min(free,reusable(r.id,o,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.id)+'">'+icon('copy')+'Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o))+'</button>':'';}).join('');
+ return others(r.id,it).filter(o=>canShare(o.it,it)).map(o=>{const n=Math.min(free,reusable(o,r.id,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.it.id)+'" data-from-req="'+esc(o.r.id)+'">'+icon('copy')+'Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o.it)+(isRecovery(it)&&!isRecovery(o.it)?' (prova regular)':''))+'</button>':'';}).join('');
 }
 function editorHtml(){
  if(!current)return '';
@@ -549,13 +562,13 @@ function staticQuestion(p,{marks=false}={}){
 const placeholder=it=>it.type==='essay'?'Explique o funcionamento de …':'Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível\ne) Temporizador';
 function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
- const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>!sameShift(o,it));
+ const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>clash(o.it,it)).sort((a,b)=>(isRecovery(a.it)===isRecovery(it))-(isRecovery(b.it)===isRecovery(it)));
  if(!qs.length)return reuse+'<p class="muted">Nenhuma questão adicionada ainda. Escreva a primeira no quadro abaixo.</p>';
  return qs.map((q,i)=>{
-  const probs=check.perQuestion[i]||[],extra=i>=check.want,twin=away.find(o=>questionsOf(r.id,o.id).some(x=>sameSent(x,q)));
+  const probs=check.perQuestion[i]||[],extra=i>=check.want,twin=away.find(o=>o.list.some(x=>sameSent(x,q)));
   // Pronta: recolhida numa linha. Incompleta fica aberta até ser resolvida.
   const ready=!fix&&!probs.length&&!extra,fold=ready&&!opened.has(q.id),right=(q.options||[]).findIndex(o=>o.correct);
-  const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin))+', que é de outro turno. O ideal é usar questões diferentes.</p>':'';
+  const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin.it))+(isRecovery(twin.it)===isRecovery(it)?', que é de outro turno':isRecovery(it)?', na prova regular do mesmo turno':', do mesmo turno')+'. O ideal é usar questões diferentes.</p>':'';
   const title=ready?'<button type="button" class="fold" data-act="fold" aria-expanded="'+!fold+'"><i aria-hidden="true">'+(fold?'▸':'▾')+'</i><b>Questão '+(i+1)+'</b></button>':'<b>Questão '+(it.number??i+1)+'</b>';
   if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
@@ -704,8 +717,8 @@ app.addEventListener('click',async e=>{
  }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
  else if(act==='close')b.closest('dialog').close();
  else if(act==='reuse'){
-  const it=itemOf(w.rid,w.iid),from=itemOf(w.rid,b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-list.length;
-  list.push(...reusable(w.rid,from,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
+  const it=itemOf(w.rid,w.iid),from=others(w.rid,it).find(o=>o.r.id===b.dataset.fromReq&&o.it.id===b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-list.length;
+  if(!from)return;list.push(...reusable(from,w.rid,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
   touch();const y=scrollY;render();scrollTo(0,y);
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
