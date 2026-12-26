@@ -239,3 +239,6 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .closed-what .closed-when{color:#33475b;font-weight:600}
 .closed-one p{margin:4px 0}.closed-one .item{margin-top:8px}.chip.late{background:#fdecea;color:#a3271b}
 .sync-note{margin:4px 0;font-size:13px;color:#647b8e}.sync-note:empty{display:none}.sync-note[data-state=ok]{color:#2f6b48}.sync-note[data-state=offline]{color:#8a5a00}
+/* Aviso: a mudança valeu também para a cópia da questão em outra turma */
+#twin-msg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px 12px;width:max-content;max-width:min(640px,calc(100vw - 20px));box-sizing:border-box;background:#0b2a4a;color:#fff;border-radius:12px;padding:10px 8px 10px 16px;font-size:14px;line-height:1.35;box-shadow:0 8px 28px rgba(10,30,60,.35)}#twin-msg[hidden]{display:none}
+#twin-msg button{border:0;background:none;color:#a9d0ff;font:inherit;font-weight:700;min-height:44px;min-width:40px;padding:0 6px;cursor:pointer}#twin-msg [data-twin=ok]{color:#fff;font-size:22px}

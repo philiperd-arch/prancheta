@@ -6,6 +6,7 @@ import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
 import {questionSets} from './question-sets.js';
+import {twinEdits,twinState} from './twins.js';
 import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
@@ -139,6 +140,7 @@ async function syncOnce(){
     const merged=mergePacks(sync.base,packNow(),theirs);
     unpackDraft(merged,drafts,compose,activeRid);
     for(const r of invite.requests)ensureFixDrafts(r);
+    seeTwins();
     sync.base=theirs;sync.rev=got.rev;sync.at=merged.at;sync.last=packDraft(drafts,compose,activeRid);
     repaint(before);
    }else{sync.rev=got.rev;sync.base=emptyPack();}
@@ -304,7 +306,7 @@ function helpHtml(){
    '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
-   '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno.</li>'+
+   '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno. Se você corrigir uma questão usada em mais de uma turma, a mudança vale para todas; para mudar só uma, toque em <b>Mudar só nesta turma</b> no aviso que aparece.</li>'+
    '<li>O rascunho fica guardado enquanto você não envia. Para continuar em outro aparelho, abra nele este mesmo link e veja se aparece <b>Rascunho salvo online</b>.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
 }
@@ -526,7 +528,45 @@ function relabel(list){
  [...list.children].forEach((li,k)=>{const L=LETTERS[k];li.querySelector('.letter').textContent=L;li.querySelector('.pv-x').setAttribute('aria-label','Tirar a alternativa '+L);const f=li.querySelector('.pv-field');f.dataset.hint='Alternativa '+L;f.setAttribute('aria-label','Alternativa '+L);});
  list.nextElementSibling.hidden=list.children.length>=5;
 }
-const touch=()=>{if(!touched){touched=true;publicRpc(cloudConfig,'invite_touch',{p_token:token}).catch(()=>{});}saveDraft();};
+const touch=()=>{if(!touched){touched=true;publicRpc(cloudConfig,'invite_touch',{p_token:token}).catch(()=>{});}spreadTwins();saveDraft();};
+// ---------- A mesma questão em mais de uma turma: a mudança vale para todas (twins.js) ----------
+let twinsBefore=new Map(),twinMsg=null,twinTimer=null;
+function twinEntries(){
+ const places=[...openItems(),...invite.requests.filter(r=>r.status==='correction').flatMap(r=>fixesOf(r).map(f=>({r,it:fixItem(r,f)})))];
+ return places.flatMap(({r,it})=>questionsOf(r.id,it.id).map((q,i)=>{const place=itemKey(r.id,it.id);return {key:place+'|'+(q.id||i),place,rid:r.id,iid:it.id,item:it,q,i};}));
+}
+const seeTwins=()=>{twinsBefore=twinState(twinEntries());};
+function putTwin({rid,iid,i,q:was},next){
+ const d=draftOf(rid,iid),c=compose[itemKey(rid,iid)],q={...structuredClone(next),id:was.id};if(!was.id)delete q.id;
+ // A cópia está aberta no quadro, sem mudanças: o quadro acompanha.
+ if(c?.editing===i&&c.text.trim()===questionText(was,true).trim())c.text=questionText(q,true);
+ d.list[i]=q;d.base=null;
+ delete d.text;
+ const ta=app.querySelector('[data-request="'+CSS.escape(rid)+'"] [data-item="'+CSS.escape(iid)+'"] textarea[data-act=text]');if(ta)ta.value=fixText(rid,iid);
+}
+function spreadTwins(){
+ const {edits,waiting}=twinEdits(twinsBefore,twinEntries(),(a,b)=>alike(a,b)&&canShare(a,b)),held=waiting.map(k=>[k,twinsBefore.get(k)]);
+ for(const {from,to} of edits)putTwin(to,from.q);
+ seeTwins();for(const [k,q] of held)twinsBefore.set(k,q);
+ if(!edits.length)return;
+ for(const {to} of edits)if(String(to.iid).startsWith('fix:'))refresh(to.rid,to.iid);
+ // Várias mudanças seguidas na mesma questão: "só nesta turma" volta a cópia para como estava antes da primeira.
+ const from=edits[0].from.key,had=twinMsg?.from===from?twinMsg.list:[];
+ twinMsg={from,list:[...had,...edits.filter(x=>!had.some(y=>y.key===x.to.key)).map(x=>({key:x.to.key,item:x.to.item,old:x.old}))]};
+ showTwinMsg();
+}
+function showTwinMsg(){
+ let box=document.getElementById('twin-msg');
+ if(!box){box=document.body.appendChild(document.createElement('div'));box.id='twin-msg';box.setAttribute('role','status');box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.twin==='undo')undoTwins();hideTwinMsg();});}
+ box.innerHTML='<span>A mesma questão também foi atualizada na '+esc([...new Set(twinMsg.list.map(x=>className(x.item)))].join(' e na '))+'.</span><button type="button" data-twin="undo">Mudar só nesta turma</button><button type="button" data-twin="ok" aria-label="Fechar aviso">×</button>';
+ box.hidden=false;clearTimeout(twinTimer);twinTimer=setTimeout(hideTwinMsg,15000);
+}
+function hideTwinMsg(){clearTimeout(twinTimer);twinMsg=null;const box=document.getElementById('twin-msg');if(box)box.hidden=true;}
+function undoTwins(){
+ const now=twinEntries();
+ for(const {key,old} of twinMsg?.list||[]){const e=now.find(x=>x.key===key);if(e)putTwin(e,old);}
+ seeTwins();saveDraft();const y=scrollY;render();scrollTo(0,y);
+}
 function showPreview(ta){
  const box=ta.closest('.composer');if(!box)return;
  const c=compose[itemKey(current.rid,current.iid)];c.preview=true;
@@ -860,6 +900,7 @@ function adopt(data){
   const fixing=new Set(r.status==='correction'?fixesOf(r).map(f=>'fix:'+f.key):[]);
   for(const k of Object.keys(drafts[r.id]||{}))if(k.startsWith('fix:')&&!fixing.has(k))delete drafts[r.id][k];
   ensureFixDrafts(r);}
+ seeTwins();
 }
 async function start(){
  render();
