@@ -171,7 +171,7 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .matrix th,.matrix td{border:1px solid #d3e0ee;padding:7px 9px;text-align:left}.matrix thead th{background:#e8f0fc}.matrix tbody tr{cursor:pointer}.matrix tbody tr:hover{background:#f3f8ff}.link{border:0;background:none;font:inherit;font-weight:700;color:#0f4fae;padding:0;cursor:pointer}
 .back{align-self:flex-start;border:1px solid #b9d3f5;background:#fff;color:#0f4fae;border-radius:99px;font:inherit;font-weight:700;padding:9px 18px;cursor:pointer}
 .rec{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:3px 11px;background:#ffe9cf;color:#7a4300;vertical-align:3px}
-.for{color:#0f5fd0}.req-head .shift{margin-left:6px;vertical-align:2px}
+.for-line{display:block}.for{color:#0f5fd0}.req-head .shift{margin-left:6px;vertical-align:2px}
 .class-tabs{display:flex;flex-wrap:wrap;gap:8px}.class-tabs:empty{display:none}
 .class-tabs button{border:1px solid #c6daf5;background:#fff;border-radius:10px;font:inherit;font-weight:700;color:#24435f;padding:8px 12px;min-height:42px;cursor:pointer}.class-tabs button.on{border-color:#0f5fd0;box-shadow:0 0 0 2px rgba(15,95,208,.18);color:#0f4fae}
 .reuse{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border:1px dashed #6f9fdf;background:#f3f8ff;color:#0f4fae;border-radius:10px;font:inherit;font-weight:650;font-size:14px;padding:9px 14px;cursor:pointer}

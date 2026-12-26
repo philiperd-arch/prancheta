@@ -410,7 +410,7 @@ function editorHtml(){
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  return '<button type="button" class="back" data-act="home">← Todas as turmas</button>'+syncNote()+
   '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
-  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for">'+esc(className(it))+'</span>'+shiftChip(it):'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
+  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+esc(className(it))+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
