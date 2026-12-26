@@ -235,7 +235,7 @@ function linkFields(cat,l){
 function linkClassBox(cat,l){
  const list=linkClasses(cat,l),on=l.classIds||[];
  return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+(list.length?list.map(c=>'<label><input type="checkbox" data-link-class="'+esc(c.id)+'"'+(on.includes(c.id)?' checked':'')+'> '+esc(c.name)+'</label>').join('')+
-  '<small class="req-sum">'+(on.some(x=>list.some(c=>c.id===x))?'':l.courseId||l.yearId||l.disciplineId?'Nenhuma marcada: vale para todas estas.':'Marque as turmas em que dá aula. O curso e o ano se preenchem sozinhos.')+'</small>':
+  '<small class="req-sum">'+(on.some(x=>list.some(c=>c.id===x))?(l.disciplineId?'':'Agora escolha a disciplina.'):l.courseId||l.yearId||l.disciplineId?'Nenhuma marcada: vale para todas estas.':'Marque as turmas em que dá aula. O curso e o ano se preenchem sozinhos.')+'</small>':
   '<small class="req-sum">'+(cat.classes.length?'Nenhuma turma cadastrada para estas escolhas.':'Nenhuma turma cadastrada.')+' Cadastre na aba Turmas.</small>')+'</div>';
 }
 const linkRow=(cat,t,l)=>linkFields(cat,l)+button('cg-link-clear',null,'Limpar','class="mini" title="Limpar as escolhas deste vínculo: mostra de novo todas as opções"')+button('cg-link-remove','close','','class="mini req-del" data-teacher="'+esc(t.id)+'" data-link="'+esc(l.id)+'" aria-label="Tirar vínculo"')+linkClassBox(cat,l);

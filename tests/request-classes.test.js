@@ -85,11 +85,19 @@ test('turma sem curso no cadastro: o curso sai do código no nome',()=>{
  assert.deepEqual(classesOf(c,'Automação Industrial','3º ano').map(x=>x.name),['3M1AID']);
 });
 test('turmas do vínculo: marcar preenche curso e ano, e mudar o curso tira as que não combinam',()=>{
- const c={...cat,disciplines:[{id:'A',name:'Solar',offers:[{courseId:'s',yearId:'3'}]}]},l={disciplineId:'',yearId:'',courseId:''},n=()=>linkClasses(c,l).map(k=>k.name);
+ const c={...cat,disciplines:[{id:'A',name:'Solar',offers:[{courseId:'s',yearId:'3'}]},{id:'L',name:'Livre'}]},l={disciplineId:'',yearId:'',courseId:''},n=()=>linkClasses(c,l).map(k=>k.name);
  assert.equal(n().length,4);
  setLinkClass(c,l,'a',true);assert.deepEqual([l.courseId,l.yearId,l.classIds],['s','3',['a']]);assert.deepEqual(n(),['3M1SER','3V1SER']);
  setLinkClass(c,l,'b',true);assert.deepEqual(l.classIds,['a','b']);
  l.yearId='';setLinkClass(c,l,'c',true);assert.equal(l.classIds.length,3);assert.equal(l.yearId,'');// curso sem ano: turmas de vários anos
  l.disciplineId='A';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);
  l.courseId='e';fitClasses(c,l);assert.equal('classIds' in l,false);
+});
+test('marcar a turma preenche os campos vazios do vínculo',()=>{
+ const o=(c,y)=>({courseId:c,yearId:y}),c={...cat,disciplines:[{id:'A',name:'Solar',offers:[o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3'),o('s','2')]}]};
+ const l={disciplineId:'',yearId:'',courseId:''};setLinkClass(c,l,'a',true);
+ assert.deepEqual([l.disciplineId,l.courseId,l.yearId],['A','s','3']);// só Solar é dada ali
+ const m={disciplineId:'',yearId:'',courseId:'s'};setLinkClass(c,m,'a',true);assert.equal(m.yearId,'3');// curso já escolhido: falta o ano
+ const v={disciplineId:'',yearId:'',courseId:'s',classIds:['a']};setLinkClass(c,v,'c',true);assert.deepEqual([v.yearId,v.classIds],['',['a','c']]);// anos diferentes
+ const x={disciplineId:'',yearId:'',courseId:''};setLinkClass({...c,disciplines:[...c.disciplines,{id:'L',name:'Livre'}]},x,'a',true);assert.equal(x.disciplineId,'');// mais de uma possível
 });

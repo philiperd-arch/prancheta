@@ -85,11 +85,16 @@ export function linkClasses(catalog,l){
  const d=catalog.disciplines.find(x=>x.id===l.disciplineId);
  return listed(catalog).filter(k=>(!l.courseId||k.courseId===l.courseId)&&(!l.yearId||k.yearId===l.yearId)&&(!d||gives(catalog,d,k)));
 }
-// Marca ou desmarca uma turma no vínculo (l.classIds). Sem curso escolhido, o curso e o ano passam a ser os dela.
+// Marca ou desmarca uma turma no vínculo (l.classIds). Ao marcar, os campos vazios se preenchem: curso e ano,
+// se forem os mesmos em todas as marcadas; disciplina, se só uma combinar.
 export function setLinkClass(catalog,l,id,on){
  const k=listed(catalog).find(x=>x.id===id),had=l.classIds||[];if(!k)return;
  l.classIds=on?[...new Set([...had,id])]:had.filter(x=>x!==id);
- if(on&&!l.courseId){l.courseId=k.courseId;l.yearId||=k.yearId;}
+ if(on){
+  const marked=listed(catalog).filter(x=>l.classIds.includes(x.id));
+  for(const f of ['courseId','yearId'])if(!l[f]&&marked.every(x=>x[f]===k[f]))l[f]=k[f];
+  const d=linkOptions(catalog,l).disciplines;if(!l.disciplineId&&d.length===1)l.disciplineId=d[0].id;
+ }
  fitClasses(catalog,l);
 }
 // Tira do vínculo as turmas que não combinam mais com os outros campos.
