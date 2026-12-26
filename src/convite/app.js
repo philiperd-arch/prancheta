@@ -338,22 +338,41 @@ function homeHtml(){
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
   '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
-  groups.map(x=>groupHtml(x,open.length>1)).join('')+
+  pairsOf(groups).map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
 }
-function groupHtml({r,g},exams){
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams?'<small>'+esc(r.docTitle||'Avaliação')+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+(r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'')+'</div>'+
-  '<div class="ask-tags"><span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span><span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span></div></div>'+
-  (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+(g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'')+
-  '<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div></div></section>';
+// A prova regular e a recuperação da mesma disciplina, curso e ano ficam num quadro só, lado a lado.
+function pairsOf(groups){
+ const same=(a,b)=>['discipline','course','year'].every(k=>(a.g[k]||'')===(b.g[k]||'')),left=groups.filter(x=>isRecovery(x.g)),out=[];
+ for(const x of groups.filter(x=>!isRecovery(x.g))){
+  const fit=left.filter(y=>same(x,y)),rec=fit.find(y=>y.r===x.r)||fit[0];
+  if(rec)left.splice(left.indexOf(rec),1);
+  out.push({x,rec});
+ }
+ const alone=left.map(x=>({x})),at=p=>groups.indexOf(p.x);
+ return [...out,...alone].sort((a,b)=>at(a)-at(b));
 }
-function classCard(r,it){
+const typeTag=g=>'<span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span>',dueTag=r=>'<span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span>';
+const byHtml=r=>r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'';
+const messageHtml=r=>r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'',notesHtml=g=>g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'';
+function groupHtml({x,rec},exams){
+ const {r,g}=x,title=r=>r.docTitle||'Avaliação';
+ // O que é igual nas duas fica no alto do quadro; o que muda vai para a coluna de cada uma.
+ const parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(f=>({f,both:!rec||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x):'';
+ const own=y=>parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
+ const name=it=>className({...it,modality:''}),rows=rec?[...new Set([...g.items,...rec.g.items].map(name))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})):[];
+ const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))+2)+'/'+n)).join('');
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
+  '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
+  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>':'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';
+}
+function classCard(r,it,place=''){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
- return '<article class="class-card '+st[0]+'"><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
-  '<p class="cc-exam">'+(isRecovery(it)?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+ return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'><div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+  '<p class="cc-exam">'+(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+
-  '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+(p.done>=p.want?'Ver ou mudar as questões':p.done?'Continuar as questões':'Elaborar questões')+'</button></article>';
+  '<button type="button" class="go" data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'">'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button></article>';
 }
 function overallHtml(){
  const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),each=new Set(items.map(it=>Number(it.count)||1));

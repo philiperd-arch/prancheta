@@ -233,6 +233,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 00:00:53 | Recuperação nos pedidos avulsos | `src/request-classes.js`, `src/requests.js`, `src/editor/requests-dialog.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/request-classes.test.js` | Cada linha do pedido escolhe Prova regular, Recuperação ou as duas; o convite mostra a etiqueta, deixa aproveitar questões entre regular e recuperação de turnos diferentes (também de pedidos já enviados) e avisa se repetir as do mesmo turno [Prompt 235](#prompt-235). |
 | 26/12/2026 | 00:07:13 | Turma e turno na linha de baixo | `src/convite/app.js`, `src/convite/convite.css` | No convite, ao abrir uma turma, o nome dela e o turno ficam sempre abaixo da disciplina [Prompt 236](#prompt-236). |
 | 26/12/2026 | 00:12:41 | Recuperação em vermelho | `src/convite/app.js`, `src/convite/convite.css` | No convite, a palavra Recuperação aparece em vermelho na etiqueta, nos cartões, nas abas, no título e na Matriz de Cobertura [Prompt 237](#prompt-237). |
+| 26/12/2026 | 02:19:06 | Regular e recuperação lado a lado | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | No convite, a prova regular e a recuperação da mesma disciplina ficam no mesmo quadro, em duas colunas, com uma turma por linha e cartões mais estreitos no celular [Prompt 238](#prompt-238). |
 
 ## Prompts usados
 
@@ -1740,3 +1741,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 237
 
 > (imagem do convite no celular) Coloque o texto recuperação em vermelho
+
+### Prompt 238
+
+> Consegue colocar os pedidos lado a lado caso haja recuperação? Tente diminuir a largura do card pra isso
