@@ -62,8 +62,8 @@ export function visible(){
  const names=new Map((byCell||f.discipline?cells:S.m.cells.filter(c=>ids.has(c.request.examId))).map(c=>[c.request.disciplineId,c.request.discipline]));
  return {exams,cells,hit:new Set(cells.map(c=>c.request.id)),byCell,disciplines:[...names].map(([id,name])=>({id,name})).sort((a,b)=>pos(a.id)-pos(b.id)||a.name.localeCompare(b.name,'pt-BR')),ix};
 }
-// Avaliações na ordem das turmas do cadastro; a prova regular antes da recuperação.
-export const byClass=()=>{const o=classOrder(catalog());return (a,b)=>o(a,b)||(a.modality===b.modality?0:a.modality<b.modality?1:-1);};
+// Avaliações na ordem alfabética das turmas; a prova regular antes da recuperação.
+export const byClass=()=>(a,b)=>classOrder(a,b)||(a.modality===b.modality?0:a.modality<b.modality?1:-1);
 export const quickCount=k=>S.m.cells.filter(QUICK[k]).length;
 // Células que usam a questão escolhida (ou uma cópia idêntica) e células em conflito com ela.
 export function marks(){

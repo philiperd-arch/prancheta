@@ -7,7 +7,7 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,inviteStatus,groupItems,itemLabel as reqItemLabel,newToken,previousVersion,repeatedIn,requestLabels,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,inviteStatus,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,requestLabels,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
@@ -361,7 +361,7 @@ export function paintReview(){
    '<div class="rq-fix" hidden><label>O que precisa mudar (a pessoa vê esta observação)<textarea rows="2"></textarea></label><div class="account-actions">'+btn('rq-fix-send','Devolver para correção','primary')+'</div></div>'+
    '</div>';
  };
- const groups=(r.items||[]).map(it=>{
+ const groups=orderedItems(r.items).map(it=>{
   const qs=questions.filter(q=>q.requestInfo.itemId===it.id);
   const open=qs.filter(q=>['pending','resubmitted'].includes(reviewOf(r,q.requestInfo.key))).length;
   return qs.length?'<div class="req-item-title"><h3>'+esc(itemLabelFor(it))+'</h3>'+(open>1?button('rq-approve-item','check','Aprovar todas desta disciplina','class="mini" data-item="'+esc(it.id)+'"'):'')+'</div>'+qs.map(card).join(''):'';

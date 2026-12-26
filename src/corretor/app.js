@@ -1,5 +1,6 @@
 // Corretor de cartões-resposta (celular): fotografa o cartão, lê as respostas, mostra o que foi lido,
 // deixa conferir/corrigir, e guarda a nota do aluno escolhido na lista da turma. Exporta planilha (CSV).
+import {byClassName} from '../class-order.js';
 import './corretor.css';
 import {grayFrom,readCard,grade,summary} from './omr.js';
 import cloudConfig from '../cloud-config.js';
@@ -128,7 +129,7 @@ const iconList=()=>'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 
 function classSelect(){
  if(!db.classes.length)return '<div class="empty-class">Cadastre a turma em <b>Turmas</b> para escolher o aluno depois da leitura.</div>';
  const c=cls();
- return '<label class="field"><span>Turma</span><select data-act="class">'+db.classes.map(x=>'<option value="'+x.id+'"'+(x.id===c?.id?' selected':'')+'>'+esc(x.name)+' ('+x.students.length+')</option>').join('')+'</select></label>';
+ return '<label class="field"><span>Turma</span><select data-act="class">'+[...db.classes].sort(byClassName).map(x=>'<option value="'+x.id+'"'+(x.id===c?.id?' selected':'')+'>'+esc(x.name)+' ('+x.students.length+')</option>').join('')+'</select></label>';
 }
 
 function screenScan(){
@@ -238,7 +239,7 @@ function screenClasses(){
    (editing?'<button class="danger" data-act="class-delete">Excluir turma</button>':'')+'</section>';
  }
  return '<section class="card"><h2>Turmas</h2>'+
-  (db.classes.length?'<div class="list">'+db.classes.map(c=>'<button class="list-item" data-act="class-edit" data-id="'+c.id+'"><span>'+esc(c.name)+'</span><small>'+c.students.length+' alunos</small></button>').join('')+'</div>':'<p class="muted">Nenhuma turma ainda.</p>')+
+  (db.classes.length?'<div class="list">'+[...db.classes].sort(byClassName).map(c=>'<button class="list-item" data-act="class-edit" data-id="'+c.id+'"><span>'+esc(c.name)+'</span><small>'+c.students.length+' alunos</small></button>').join('')+'</div>':'<p class="muted">Nenhuma turma ainda.</p>')+
   '<button class="primary" data-act="class-new">Nova turma</button></section>'+
   accountCard()+
   '<section class="card"><h2>Cópia de segurança</h2><p class="muted">'+(client?.user?'Além da conta online, você pode guardar uma cópia em arquivo.':'Sem a conta online, turmas e notas ficam guardadas só neste celular, neste endereço.')+' Faça uma cópia de vez em quando (e antes de trocar de celular ou de endereço).</p>'+

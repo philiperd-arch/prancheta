@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,moveClass,linkChoices,fitLink,disciplinesNamed} from '../src/simulado.js';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,linkChoices,fitLink,disciplinesNamed} from '../src/simulado.js';
 import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
 
 const cat=()=>{
@@ -59,21 +59,14 @@ test('disciplina com curso e ano: só entra onde é dada; sem definição, conti
  c.courses=c.courses.filter(x=>x!==ele);assert.equal(isOffered(c,pot,aut.id,y3.id),true);
 });
 
-test('ordem das turmas: a do cadastro manda; fora dele, no fim por nome',()=>{
- const {c,ele,y2,y3}=cat();
- c.classes=[['a','3V1ELT',y3],['b','3M1ELT',y3],['c','2M1ELT',y2]].map(([id,name,y])=>({id,name,courseId:ele.id,yearId:y.id}));
- const l=()=>['1M10','2M1ELT','1M2','3M1ELT','3V1ELT'].map(n=>({className:n,course:/ELT/.test(n)?ele.name:'Z',year:n[0]==='3'?y3.name:n[0]==='2'?y2.name:'1º ano'})).sort(classOrder(c)).map(x=>x.className);
- assert.deepEqual(l(),['3V1ELT','3M1ELT','2M1ELT','1M2','1M10']);
- assert.equal(moveClass(c,'c','a'),true);assert.deepEqual(l().slice(0,3),['2M1ELT','3V1ELT','3M1ELT']);
- moveClass(c,'c','b');assert.deepEqual(l().slice(0,3),['3V1ELT','3M1ELT','2M1ELT']);
- assert.equal(moveClass(c,'c','c'),false);
+test('ordem das turmas: alfabética; nomes iguais, por curso',()=>{
+ const l=['3V1ELT','1M10','2M1ELT','1M2'].map(className=>({className,course:'Z'}));l.push({className:'1M2',course:'A'});
+ assert.deepEqual(l.sort(classOrder).map(x=>x.className+x.course),['1M2A','1M2Z','1M10Z','2M1ELTZ','3V1ELTZ']);
 });
 
-test('turmas em ordem alfabética, até alguém mudar a ordem à mão',()=>{
- const n=c=>normalizeCatalog(c).classes.map(x=>x.name),c={classes:['3V1SER','3V1ELT','','2M10','3M1ELT','2M2'].map((name,i)=>({id:'k'+i,name}))};
- assert.deepEqual(n(c),['2M2','2M10','3M1ELT','3V1ELT','3V1SER','']);
- const m=normalizeCatalog(c);moveClass(m,'k0','k5');assert.deepEqual(n(m).slice(0,2),['3V1SER','2M2']);
- delete m.classesManual;assert.equal(n(m)[0],'2M2');
+test('turmas do cadastro sempre em ordem alfabética',()=>{
+ const c={classesManual:true,classes:['3V1SER','3V1ELT','','2M10','3M1ELT','2M2'].map((name,i)=>({id:'k'+i,name}))},n=normalizeCatalog(c);
+ assert.deepEqual(n.classes.map(x=>x.name),['2M2','2M10','3M1ELT','3V1ELT','3V1SER','']);assert.equal('classesManual' in n,false);
 });
 
 test('vínculo do professor: ano e curso seguem a disciplina escolhida',()=>{

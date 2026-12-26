@@ -5,7 +5,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -325,7 +325,7 @@ function render(){
  app.innerHTML=head+'<main>'+(current?editorHtml():homeHtml())+'</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>'+(rs.length?helpHtml():'');
 }
 // ---------- Tela inicial: o que foi pedido, uma turma por cartão ----------
-const openItems=()=>openRequests().flatMap(r=>(r.items||[]).map(it=>({r,it})));
+const openItems=()=>openRequests().flatMap(r=>orderedItems(r.items).map(it=>({r,it})));
 function checkCurrent(){
  if(current&&!openItems().some(x=>x.r.id===current.rid&&x.it.id===current.iid))current=null;
  if(examPick&&!openRequests().some(r=>r.id===examPick))examPick='';
@@ -505,7 +505,7 @@ function closedHtml(){
 }
 // Questões enviadas, travadas, com a situação de cada uma; as devolvidas (fixes) abrem para edição.
 function sentItems(r,fixes=[]){
- return (r.items||[]).map(it=>{
+ return orderedItems(r.items).map(it=>{
   const qs=(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
   return '<div class="item sent"><div class="item-head"><h3>'+esc(itemLabel(it))+'</h3></div>'+qs.map((q,i)=>{
    const key=questionKey(q,it.id,i),st=reviewOf(r,key),fix=fixes.find(f=>f.key===key);

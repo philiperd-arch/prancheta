@@ -4,6 +4,7 @@
 //   Item: { id, discipline, course, year, classes:[{name,shift}], count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
+import {byClassName,byName} from './class-order.js';
 import {esc,safeImage} from './util.js';
 import {parseQuestions} from './paste.js';
 import {blankContent,contentFrom,toEditorQuestion} from './question-text.js';
@@ -102,7 +103,7 @@ export const inviteLink=(base,token)=>new URL('convite.html',base).href.split('#
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // Turmas de uma linha e as linhas que são o mesmo pedido em turmas diferentes (uma linha por turma: request-classes.js).
-export const classNames=it=>(it?.classes||[]).map(c=>c.name);
+export const classNames=it=>(it?.classes||[]).map(c=>c.name).sort(byName);
 const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
 export function groupItems(items){
  const by=new Map();
@@ -111,8 +112,10 @@ export function groupItems(items){
   if(!by.has(k))by.set(k,{...it,items:[],total:0});
   const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
  }
- return [...by.values()].map(g=>({...g,classes:g.items.flatMap(it=>it.classes||[])}));
+ return [...by.values()].map(g=>({...g,items:g.items.sort((a,b)=>byName(a.classes?.[0]?.name,b.classes?.[0]?.name)),classes:g.items.flatMap(it=>it.classes||[]).sort(byClassName)}));
 }
+// Linhas do pedido na ordem de exibição: por disciplina pedida, turmas em ordem alfabética.
+export const orderedItems=items=>groupItems(items).flatMap(g=>g.items);
 // "3 para cada turma: 3M1SER e 3V1SER"; linha única com várias turmas: "para as turmas …".
 export function classText(g){
  const names=classNames(g);if(!names.length)return '';
@@ -197,7 +200,7 @@ export function checkItem(item,questions){
 }
 export function checkSubmission(request,submission){
  const by=new Map((submission?.items||[]).map(s=>[s.itemId,s.questions||[]]));
- const items=(request.items||[]).map(it=>({item:it,...checkItem(it,by.get(it.id))}));
+ const items=orderedItems(request.items).map(it=>({item:it,...checkItem(it,by.get(it.id))}));
  return {ok:items.length>0&&items.every(i=>i.ok),items};
 }
 

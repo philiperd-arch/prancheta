@@ -16,13 +16,13 @@ export function startSetup(edit,source=null,title=''){
  if(title)d.title=title;
  S.setup=d;S.view='setup';filter={course:'',shift:''};syncClasses();fill();saved=source?'':shot();
 }
-// Turmas do cadastro, na ordem do cadastro. As que saíram dele e não estão marcadas saem da lista.
+// Turmas do cadastro, em ordem alfabética. As que saíram dele e não estão marcadas saem da lista.
 function syncClasses(){
  const cat=catalog(),d=S.setup,all=cat.classes.filter(c=>c.name).map(c=>({className:c.name,course:nameOf(cat.courses,c.courseId),year:nameOf(cat.years,c.yearId),shift:c.shift||guessShift(c.name)||'M'}));
  const same=(a,b)=>a.className===b.className&&a.course===b.course&&a.year===b.year;
  d.classes=d.classes.filter(c=>!c.listed||c.regular||c.recovery||all.some(x=>same(x,c)));
  for(const c of all)if(!d.classes.some(x=>same(x,c)))d.classes.push({...c,regular:false,recovery:false,listed:true});
- d.classes.sort(classOrder(cat));
+ d.classes.sort(classOrder);
 }
 const passes=c=>(!filter.course||c.course===filter.course)&&(!filter.shift||c.shift===filter.shift);
 // Filtros da lista de turmas: só escondem linhas; o que já estava marcado continua no simulado.

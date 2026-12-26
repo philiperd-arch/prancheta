@@ -265,7 +265,7 @@ function bankPage(){
 function requestsView(){
  const m=buildMatrix(here()),w=current();
  const by=new Map();for(const c of m.cells){if(!by.has(c.request.discipline))by.set(c.request.discipline,[]);by.get(c.request.discipline).push(c);}
- const order=c=>{const e=m.ix.exams.get(c.request.examId);return 'MVNI'.indexOf(e.shift)+e.className+(e.modality==='regular'?0:1);};
+ const order=c=>{const e=m.ix.exams.get(c.request.examId);return e.className+' '+(e.modality==='regular'?0:1);};
  for(const l of by.values())l.sort((a,b)=>order(a).localeCompare(order(b),'pt-BR',{numeric:true}));
  return [...by].map(([name,cells])=>'<section class="co-card"><h2>'+esc(name)+'</h2><div class="co-scroll"><table class="co-table"><thead><tr><th>Avaliação</th><th>Turno</th><th>Prazo</th><th>Questões</th><th>Situação</th><th>Atender com</th></tr></thead><tbody>'+cells.map(c=>{
   const e=m.ix.exams.get(c.request.examId),why=w&&w.version&&!c.links.some(x=>x.question.id===w.id)?linkProblem(m.ix,m.ix.questions.get(w.id)||{...w,hash:null},c.request):'-';

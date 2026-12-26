@@ -7,9 +7,11 @@
 //     disciplines:[{id,name,color,offers:[{courseId,yearId}]}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId,classIds}]}] }
 //   classIds: turmas em que o professor dá a disciplina. Vazio ou ausente = todas as daquele curso e ano.
 //   offers: cursos e anos em que a disciplina é dada. Vazio ou ausente = ainda não definido (aparece em todos).
-//   classes: em ordem alfabética, a não ser que alguém mude a ordem à mão (classesManual:true).
+//   classes: em ordem alfabética.
 // Plano do simulado (doc.plan): { parts:[{id, disciplineId, count, teacherId, categoryId, requestId, itemId}] }
 //   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
+
+import {byClassName,byName} from './class-order.js';
 
 const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const DEFAULT_COURSES=['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável'];
@@ -26,8 +28,6 @@ export function defaultCatalog(disciplineNames=[]){
   teachers:[]
  };
 }
-// Ordem alfabética das turmas; a que ainda está sem nome fica no fim.
-const byClassName=(a,b)=>{const x=String(a.name||'').trim(),y=String(b.name||'').trim();return !x-!y||x.localeCompare(y,'pt-BR',{numeric:true});};
 // Completa um cadastro antigo ou parcial (listas que faltam).
 export function normalizeCatalog(c,disciplineNames=[]){
  const base=defaultCatalog(disciplineNames);
@@ -35,7 +35,7 @@ export function normalizeCatalog(c,disciplineNames=[]){
  const out={...c};
  for(const k of Object.keys(base))if(!Array.isArray(out[k]))out[k]=base[k];
  out.teachers=out.teachers.map(t=>({...t,links:Array.isArray(t.links)?t.links:[]}));
- if(!out.classesManual)out.classes=[...out.classes].sort(byClassName);
+ out.classes=[...out.classes].sort(byClassName);delete out.classesManual;// ordem à mão: não existe mais
  return out;
 }
 export const byId=(list,id)=>(list||[]).find(x=>x.id===id)||null;
@@ -75,19 +75,9 @@ export function isOffered(catalog,d,courseId,yearId){
  const l=offersOf(catalog,d);
  return !l.length||!courseId||!yearId||l.some(o=>o.courseId===courseId&&o.yearId===yearId);
 }
-// Ordem das turmas: a do cadastro; as que não estão nele vão para o fim, por curso, ano e nome.
+// Ordem das turmas: alfabética; nomes iguais, por curso e ano.
 // Serve para turmas do formulário e para avaliações (className, course, year).
-export function classOrder(catalog){
- const key=(n,c,y)=>[n,c||'',y||''].join('|'),at=new Map((catalog.classes||[]).map((c,i)=>[key(c.name,nameOf(catalog.courses,c.courseId),nameOf(catalog.years,c.yearId)),i]));
- const pos=x=>at.get(key(x.className,x.course,x.year))??1e6,cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{numeric:true});
- return (a,b)=>pos(a)-pos(b)||cmp(a.course,b.course)||cmp(a.year,b.year)||cmp(a.className,b.className);
-}
-// Põe a turma `id` no lugar da turma `to` (as outras andam). A partir daí a ordem é a escolhida à mão.
-export function moveClass(catalog,id,to){
- const l=catalog.classes,i=l.findIndex(c=>c.id===id),j=l.findIndex(c=>c.id===to);
- if(i<0||j<0||i===j)return false;
- l.splice(j,0,...l.splice(i,1));catalog.classesManual=true;return true;
-}
+export const classOrder=(a,b)=>byName(a.className,b.className)||byName(a.course,b.course)||byName(a.year,b.year);
 // Vínculo do professor (disciplina → ano → curso): anos e cursos em que a disciplina escolhida é dada.
 export function linkChoices(catalog,l){
  const o=offersOf(catalog,byId(catalog.disciplines,l.disciplineId));

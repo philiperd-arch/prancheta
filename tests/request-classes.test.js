@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
-import {classText,groupItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
+import {classText,groupItems,orderedItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
  classes:[{id:'a',name:'3M1SER',courseId:'s',yearId:'3'},{id:'b',name:'3V1SER',courseId:'s',yearId:'3',shift:'V'},{id:'c',name:'2M1SER',courseId:'s',yearId:'2'},{id:'d',name:'3M1ELT',courseId:'e',yearId:'3'}]};
@@ -18,7 +18,7 @@ test('pedido sem turma: uma linha por turma, e a primeira guarda o código antig
  assert.equal(attachClasses(l,cat),null);// já tem turmas: não muda de novo
  assert.equal(attachClasses([{...it,course:''}],cat),null);
  assert.equal(attachClasses([{...it,classes:[]}],cat).length,2);// pedido feito antes de cadastrar as turmas
- assert.deepEqual(attachClasses([{...it,year:''}],cat).map(x=>x.year),['3º ano','3º ano','2º ano']);
+ assert.deepEqual(attachClasses([{...it,year:''}],cat).map(x=>x.year),['2º ano','3º ano','3º ano']);
 });
 test('linha de plano: as turmas entram, a quantidade continua a da prova',()=>{
  const l=attachClasses([it],cat,()=>true);
@@ -100,4 +100,8 @@ test('marcar a turma preenche os campos vazios do vínculo',()=>{
  const m={disciplineId:'',yearId:'',courseId:'s'};setLinkClass(c,m,'a',true);assert.equal(m.yearId,'3');// curso já escolhido: falta o ano
  const v={disciplineId:'',yearId:'',courseId:'s',classIds:['a']};setLinkClass(c,v,'c',true);assert.deepEqual([v.yearId,v.classIds],['',['a','c']]);// anos diferentes
  const x={disciplineId:'',yearId:'',courseId:''};setLinkClass({...c,disciplines:[...c.disciplines,{id:'L',name:'Livre'}]},x,'a',true);assert.equal(x.disciplineId,'');// mais de uma possível
+});
+test('linhas do pedido: turmas em ordem alfabética, sem mudar os códigos',()=>{
+ const r=(id,n)=>({id,discipline:'X',count:1,classes:[{name:n}]}),l=[r('a','3V1ELT'),r('b','3M2ELT'),r('c','3M1ELT')];
+ assert.deepEqual(orderedItems(l).map(x=>x.id),['c','b','a']);assert.deepEqual(l.map(x=>x.id),['a','b','c']);assert.equal(groupItems(l)[0].id,'a');
 });

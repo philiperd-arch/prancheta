@@ -3,6 +3,7 @@
 // Só as linhas de um simulado montado numa prova só (plano) têm várias turmas: ali a quantidade é da prova inteira.
 // Só contas (nada de tela): tests/request-classes.test.js.
 import {guessShift} from './assembly.js';
+import {byClassName} from './class-order.js';
 import {offersOf} from './simulado.js';
 
 const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
@@ -37,7 +38,7 @@ export function classesOf(catalog,course,year,extra=[]){
   return out;
  };
  const list=pick((catalog.classes||[]).map(k=>({name:k.name,shift:k.shift,course:nameIn(catalog.courses,k.courseId),year:nameIn(catalog.years,k.yearId)})));
- return list.length?list:pick(extra);
+ return (list.length?list:pick(extra)).sort(byClassName);
 }
 const only=l=>l.length===1?l[0]:null;
 // Turmas cadastradas com o curso e o ano (quando faltam no cadastro, saem do nome da turma, se der).

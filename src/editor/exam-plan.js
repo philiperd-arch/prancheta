@@ -5,8 +5,8 @@ import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
-import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
+import {classNames,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits,orderedItems} from '../requests.js';
+import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
@@ -45,7 +45,7 @@ function panelRows(d){
   const teacher=byId(cat.teachers,p.teacherId);
   rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
- for(const r of reqForDoc())for(const it of r.items||[])if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it)].join(' · '),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
+ for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it)].join(' · '),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
  return rows.map(x=>({...x,c:x.request?itemCounters(x.request,x.item):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0},st:partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token))}));
 }
 const twoBar=(received,drafted,want)=>{
@@ -238,6 +238,12 @@ function linkClassBox(cat,l){
   '<small class="req-sum">'+(on.some(x=>list.some(c=>c.id===x))?(l.disciplineId?'':'Agora escolha a disciplina.'):l.courseId||l.yearId||l.disciplineId?'Nenhuma marcada: vale para todas estas.':'Marque as turmas em que dá aula. O curso e o ano se preenchem sozinhos.')+'</small>':
   '<small class="req-sum">'+(cat.classes.length?'Nenhuma turma cadastrada para estas escolhas.':'Nenhuma turma cadastrada.')+' Cadastre na aba Turmas.</small>')+'</div>';
 }
+// Mudou o nome de uma turma: as linhas vão para a ordem alfabética sem perder o campo em uso.
+function placeClasses(){
+ const box=dialog.querySelector('#catalog-view .cat-simple'),at=document.activeElement;if(!box)return;
+ for(const c of catalog().classes){const r=box.querySelector('.link-row.classes[data-id="'+CSS.escape(c.id)+'"]');if(r)box.append(r);}
+ if(at&&at!==document.activeElement&&box.contains(at))at.focus();
+}
 const linkRow=(cat,t,l)=>linkFields(cat,l)+button('cg-link-clear',null,'Limpar','class="mini" title="Limpar as escolhas deste vínculo: mostra de novo todas as opções"')+button('cg-link-remove','close','','class="mini req-del" data-teacher="'+esc(t.id)+'" data-link="'+esc(l.id)+'" aria-label="Tirar vínculo"')+linkClassBox(cat,l);
 // Professores recolhidos na lista: só o nome e o resumo dos vínculos.
 const folded=new Set();
@@ -269,8 +275,8 @@ export function showCatalog(alone=catAlone){
    '<div class="plan-tools">'+button('cg-add-teacher','plus','Novo professor','class="mini primary"')+
    (reqCache.invites.some(i=>!cat.teachers.some(t=>(t.email||'').toLowerCase()===i.email.toLowerCase()))?button('cg-from-invites',null,'Trazer as pessoas já convidadas','class="mini"'):'')+'</div>';
  }else if(ui.catTab==='classes'){
-  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Ordem</span><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+cat.classes.map((c,i)=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><span class="class-order"><i class="cat-grip" draggable="true" title="Arraste para mudar a ordem">'+icon('grip')+'</i>'+button('cg-up','chevronUp','','class="mini" title="Subir" aria-label="Subir '+esc(c.name)+'"'+(i?'':' disabled'))+button('cg-down','chevron','','class="mini" title="Descer" aria-label="Descer '+esc(c.name)+'"'+(i<cat.classes.length-1?'':' disabled'))+'</span><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),c.shift||guessShift(c.name),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
-   '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+(cat.classesManual&&cat.classes.length>1?button('cg-sort',null,'Voltar à ordem alfabética','class="mini"'):'')+'</div>';
+  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+cat.classes.map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),c.shift||guessShift(c.name),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
+   '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+'</div>';
  }else{
   const list=cat[ui.catTab],color=ui.catTab==='disciplines';
   body='<div class="cat-simple">'+(list.length?list.map(x=>{const n=usage(cat,ui.catTab,x.id);return '<div class="link-row simple'+(color?' with-color':'')+'" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'">'+(color?'<input type="color" data-cat-field="color" value="'+esc(x.color||'#1f6fd1')+'" aria-label="Cor">':'')+'<input data-cat-field="name" value="'+esc(x.name)+'" aria-label="Nome"><small>'+(n?n+' em uso':'')+'</small>'+del(ui.catTab,x.id,' data-used="'+n+'"')+(color?offersBox(cat,x):'')+'</div>';}).join(''):'<p class="hint">Lista vazia.</p>')+'</div>'+
@@ -278,7 +284,7 @@ export function showCatalog(alone=catAlone){
  }
  show(alone?'Cadastrar':'Pedidos de questões',(alone?'':reqTabs())+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam em ordem alfabética; para usar outra ordem, arraste ou use as setas. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam sempre em ordem alfabética. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }
@@ -311,13 +317,7 @@ export function catalogAction(action,control){
   changeCatalog(c=>{c.disciplines=c.disciplines.filter(d=>!ids.has(d.id));for(const t of c.teachers)t.links=t.links.filter(l=>!ids.has(l.disciplineId));});
   ui.notice=plural(gone.length,'disciplina excluída','disciplinas excluídas')+'.';paintStatus();showCatalog();return;
  }
- if(action==='cg-sort'){changeCatalog(c=>{delete c.classesManual;});showCatalog();return;}
- if(action==='cg-up'||action==='cg-down'){
-  const idv=control.closest('[data-id]').dataset.id,to=cat.classes[cat.classes.findIndex(c=>c.id===idv)+(action==='cg-up'?-1:1)];if(!to)return;
-  changeCatalog(c=>moveClass(c,idv,to.id));showCatalog();
-  const row=dialog.querySelector('#catalog-view [data-id="'+CSS.escape(idv)+'"]'),b=row?.querySelector('[data-action='+action+']');
-  (b?.disabled?row.querySelector('.class-order button:not(:disabled)'):b)?.focus();return;
- }
+
  if(action==='cg-link-add'){changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);t?.links.push({id:newId('l'),courseId:'',yearId:'',disciplineId:''});});showCatalog();return;}
  if(action==='cg-link-clear'){const link=control.closest('[data-link]').dataset.link;changeCatalog(c=>{for(const l of c.teachers.flatMap(t=>t.links))if(l.id===link){l.courseId=l.yearId=l.disciplineId='';delete l.classIds;}});showCatalog();dialog.querySelector('[data-link="'+CSS.escape(link)+'"] select')?.focus();return;}
  if(action==='cg-link-remove'){changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);if(t)t.links=t.links.filter(l=>l.id!==control.dataset.link);});showCatalog();return;}
@@ -337,7 +337,7 @@ function batchGroups(){
  const out=[];
  for(const r of batchCache.requests){
   r.review??={};
-  for(const it of r.items||[]){
+  for(const it of orderedItems(r.items)){
    const keys=sentQuestions(r).filter(x=>x.itemId===it.id);
    const ready=keys.filter(x=>reviewOf(r,x.key)==='approved'&&!importedInDoc(r.id,x.key)).map(x=>x.key);
    const waiting=keys.filter(x=>['pending','resubmitted'].includes(reviewOf(r,x.key))).length;
@@ -443,6 +443,7 @@ export function initExamPlan(){
    if(link){const l=x.links.find(y=>y.id===link);if(l){l[field]=value;if(field==='disciplineId')fillLink(c,l);fitClasses(c,l);}}
    else x[field]=value;
   });
+  if(kind==='classes'&&field==='name')setTimeout(placeClasses);
   if(kind!=='teachers')return;
   const cat=catalog(),t=byId(cat.teachers,idv),l=t?.links.find(y=>y.id===link);
   if(t)host.querySelector('summary').innerHTML=teacherSummary(cat,t);
@@ -459,13 +460,6 @@ export function initExamPlan(){
  });
  dialog.addEventListener('toggle',e=>{if(!e.target.matches?.('.teacher-card'))return;const id=e.target.dataset.id;if(e.target.open)folded.delete(id);else{folded.add(id);if(editing===id)markEditing('');}},true);
  for(const ev of ['focusin','click'])dialog.addEventListener(ev,e=>{const c=e.target.closest?.('.teacher-card');if(c&&c.dataset.id!==editing&&c.open===!(ev==='click'&&e.target.closest('summary')))markEditing(c.dataset.id);});
- // Arrastar uma turma para o lugar de outra.
- let dragClass='';const rowOf=e=>dragClass&&e.target.closest?.('#catalog-view .link-row.classes');
- const endDrag=()=>{dragClass='';for(const x of dialog.querySelectorAll('.link-row.over'))x.classList.remove('over');};
- dialog.addEventListener('dragstart',e=>{const g=e.target.closest?.('.cat-grip');if(!g)return;const r=g.closest('.link-row');dragClass=r.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');e.dataTransfer.setDragImage(r,10,14);});
- dialog.addEventListener('dragover',e=>{const r=rowOf(e);if(!r)return;e.preventDefault();for(const x of dialog.querySelectorAll('.link-row.over'))if(x!==r)x.classList.remove('over');r.classList.toggle('over',r.dataset.id!==dragClass);});
- dialog.addEventListener('drop',e=>{const r=rowOf(e),from=dragClass;if(!r)return;e.preventDefault();endDrag();if(from!==r.dataset.id){changeCatalog(c=>moveClass(c,from,r.dataset.id));showCatalog();}});
- dialog.addEventListener('dragend',endDrag);
  get('#dialog').addEventListener('change',e=>{
   const {offer,year}=e.target.dataset||{};if(!offer||!e.target.closest('#catalog-view'))return;
   const idv=e.target.closest('[data-kind][data-id]').dataset.id,on=e.target.checked;
