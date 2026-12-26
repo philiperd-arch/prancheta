@@ -6,7 +6,7 @@ import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {classNames,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
-import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,fitLink,linkChoices,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
+import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,moveClass,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
@@ -224,10 +224,10 @@ export async function startCentralSend(){
 }
 // ---------- Cadastros ----------
 const CAT_TABS=[['teachers','Professores'],['courses','Cursos'],['years','Anos'],['classes','Turmas'],['disciplines','Disciplinas']];
-// Vínculo do professor: cada campo mostra só o que combina com os outros e tem turma cadastrada.
+// Vínculo do professor: cada campo mostra só o que combina com os outros.
 // Um valor já escolhido que não esteja na lista continua aparecendo.
 function linkFields(cat,l){
- const c=linkOptions(cat,l)||{...linkChoices(cat,l),disciplines:cat.disciplines},pick=(all,some,cur)=>all.filter(x=>x.id===cur||some.includes(x));
+ const c=linkOptions(cat,l),pick=(all,some,cur)=>all.filter(x=>x.id===cur||some.includes(x));
  return [['disciplineId','Disciplina',pick(cat.disciplines,c.disciplines,l.disciplineId)],['yearId','Ano',pick(cat.years,c.years,l.yearId)],['courseId','Curso',pick(cat.courses,c.courses,l.courseId)]].map(([k,n,list])=>
   '<label class="link-'+k+'">'+n+'<select data-cat-field="'+k+'">'+optionTag('','—',l[k])+list.map(x=>optionTag(x.id,x.name,l[k])).join('')+'</select></label>').join('');
 }
@@ -428,7 +428,7 @@ export function initExamPlan(){
   const kind=host.dataset.kind,idv=host.dataset.id,value=field==='email'?e.target.value.trim().toLowerCase():field==='name'?e.target.value.trim():e.target.value;
   changeCatalog(c=>{
    const x=c[kind].find(y=>y.id===idv);if(!x)return;
-   if(link){const l=x.links.find(y=>y.id===link);if(l){l[field]=value;if(field==='disciplineId'){if(linkOptions(c,l))fillLink(c,l);else fitLink(c,l);}}}
+   if(link){const l=x.links.find(y=>y.id===link);if(l){l[field]=value;if(field==='disciplineId')fillLink(c,l);}}
    else x[field]=value;
   });
   if(kind!=='teachers')return;

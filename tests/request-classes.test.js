@@ -67,14 +67,20 @@ test('campos do pedido: cada escolha filtra as outras pelas turmas cadastradas',
  assert.deepEqual(unusedDisciplines(c).map(d=>d.name),['Tornearia']);
  assert.equal(requestOptions({...c,classes:[]}),null);assert.deepEqual(unusedDisciplines({...c,classes:[]}),[]);
 });
-test('vínculo do professor: só o que tem turma, e cada campo filtra os outros',()=>{
+test('vínculo do professor: todos os cursos do cadastro, e cada campo filtra os outros',()=>{
  const o=(c,y)=>({courseId:c,yearId:y}),n=(c,l)=>{const x=linkOptions(c,l);return [x.disciplines,x.years,x.courses].map(k=>k.map(y=>y.id).join(''));};
- const c={...cat,courses:[...cat.courses,{id:'m',name:'Mecânica'}],teachers:[],disciplines:[{id:'A',name:'Solar',offers:[o('s','2'),o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3')]},{id:'C',name:'Tornearia',offers:[o('m','3')]}]};
+ const c={...cat,courses:[...cat.courses,{id:'m',name:'Mecânica'}],teachers:[],disciplines:[{id:'A',name:'Solar',offers:[o('s','2'),o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3')]},{id:'L',name:'Livre'}]};
  const l={disciplineId:'',yearId:'',courseId:''};
- assert.deepEqual(n(c,l),['AB','23','se']);
- assert.deepEqual(n(c,{...l,courseId:'e'}),['B','3','se']);assert.deepEqual(n(c,{...l,yearId:'2'}),['A','23','s']);
- assert.deepEqual(n(c,{...l,courseId:'m'}),['AB','23','se']);// curso sem turma não esvazia as listas
+ assert.deepEqual(n(c,l),['ABL','23','sem']);
+ assert.deepEqual(n(c,{...l,courseId:'e'}),['BL','3','sem']);assert.deepEqual(n(c,{...l,yearId:'2'}),['AL','23','sm']);
+ assert.deepEqual(n(c,{...l,courseId:'m'}),['L','23','sem']);
+ assert.deepEqual(n(c,{...l,disciplineId:'A'}),['ABL','23','s']);
  const b={...l,disciplineId:'B'};fillLink(c,b);assert.deepEqual([b.yearId,b.courseId],['3','e']);
  const a={...l,disciplineId:'A'};fillLink(c,a);assert.deepEqual([a.yearId,a.courseId],['','s']);
- assert.equal(linkOptions({...c,classes:[]},l),null);
+ assert.deepEqual(n({...c,classes:[],disciplines:[]},l),['','23','sem']);
+});
+test('turma sem curso no cadastro: o curso sai do código no nome',()=>{
+ const k=n=>({id:n,name:n,courseId:'',yearId:''}),c={courses:[{id:'e',name:'Eletrotécnica'},{id:'a',name:'Automação Industrial'},{id:'s',name:'Sistemas de Energia Renovável'}],years:cat.years,disciplines:[],classes:['3V1ELT','3M1AID','3V1SER','3M9XY'].map(k)};
+ assert.deepEqual(requestOptions(c).classes.map(x=>x.course),['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável','']);
+ assert.deepEqual(classesOf(c,'Automação Industrial','3º ano').map(x=>x.name),['3M1AID']);
 });
