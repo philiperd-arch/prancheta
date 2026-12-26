@@ -1195,6 +1195,7 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .cat-tabs button{padding:.4rem .7rem;font-size:13px}
 .cat-tabs small{color:#647b8e}
 .teacher-card{border:1px solid #e1e9ef;border-radius:6px;padding:0 12px;background:#fff}
+.teacher-card.editing{border-color:#33506b;box-shadow:0 0 0 1px #33506b}
 .teacher-card summary{cursor:pointer;padding:9px 0;font-size:13.5px}.teacher-card summary small{margin-left:10px;color:#647b8e;font-size:12px}.teacher-card[open] summary small{display:none}
 .teacher-body{display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
 .teacher-top{display:grid;grid-template-columns:1fr 1fr 32px;gap:8px;align-items:end}

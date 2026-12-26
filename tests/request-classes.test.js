@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachClasses,classesOf,fillLink,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
+import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
 import {classText,groupItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
@@ -83,4 +83,13 @@ test('turma sem curso no cadastro: o curso sai do código no nome',()=>{
  const k=n=>({id:n,name:n,courseId:'',yearId:''}),c={courses:[{id:'e',name:'Eletrotécnica'},{id:'a',name:'Automação Industrial'},{id:'s',name:'Sistemas de Energia Renovável'}],years:cat.years,disciplines:[],classes:['3V1ELT','3M1AID','3V1SER','3M9XY'].map(k)};
  assert.deepEqual(requestOptions(c).classes.map(x=>x.course),['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável','']);
  assert.deepEqual(classesOf(c,'Automação Industrial','3º ano').map(x=>x.name),['3M1AID']);
+});
+test('turmas do vínculo: marcar preenche curso e ano, e mudar o curso tira as que não combinam',()=>{
+ const c={...cat,disciplines:[{id:'A',name:'Solar',offers:[{courseId:'s',yearId:'3'}]}]},l={disciplineId:'',yearId:'',courseId:''},n=()=>linkClasses(c,l).map(k=>k.name);
+ assert.equal(n().length,4);
+ setLinkClass(c,l,'a',true);assert.deepEqual([l.courseId,l.yearId,l.classIds],['s','3',['a']]);assert.deepEqual(n(),['3M1SER','3V1SER']);
+ setLinkClass(c,l,'b',true);assert.deepEqual(l.classIds,['a','b']);
+ l.yearId='';setLinkClass(c,l,'c',true);assert.equal(l.classIds.length,3);assert.equal(l.yearId,'');// curso sem ano: turmas de vários anos
+ l.disciplineId='A';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);
+ l.courseId='e';fitClasses(c,l);assert.equal('classIds' in l,false);
 });

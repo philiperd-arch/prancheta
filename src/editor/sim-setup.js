@@ -51,7 +51,7 @@ function fill(){
   const at=ids(g),own=new Set(disciplinesFor(cat,at.courseId,at.yearId).map(x=>x.id)),any=Object.keys(d.counts).some(k=>k.startsWith(g.key+'|'));
   for(const {x} of rows(g)){
    for(const m of g.modes){const k=g.key+'|'+m+'|'+x.id,twin=d.counts[g.key+'|'+(m==='regular'?'recovery':'regular')+'|'+x.id];if(!(k in d.counts))d.counts[k]=twin!=null&&twin!=='*'?twin:!any&&own.has(x.id)?1:0;}
-   const t=g.key+'|'+x.id;if(!(t in d.teachers))d.teachers[t]=personOf(suggestTeachers(cat,{...at,disciplineId:x.id})[0]);
+   const t=g.key+'|'+x.id;if(!(t in d.teachers))d.teachers[t]=personOf(suggestTeachers(cat,{...at,disciplineId:x.id,classNames:g.classes})[0]);
   }
  }
 }

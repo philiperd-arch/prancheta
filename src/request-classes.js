@@ -46,7 +46,7 @@ function listed(catalog){
   const code=codeOf(k.name);
   const c=catalog.courses.find(x=>x.id===k.courseId)||only(catalog.courses.filter(x=>codeFits(code.course,x.name)));
   const y=catalog.years.find(x=>x.id===k.yearId)||catalog.years.find(x=>code.year&&digits(x.name)===code.year);
-  return {name:k.name,shift:k.shift||guessShift(k.name)||'',courseId:c?.id||'',course:c?.name||'',yearId:y?.id||'',year:y?.name||''};
+  return {id:k.id,name:k.name,shift:k.shift||guessShift(k.name)||'',courseId:c?.id||'',course:c?.name||'',yearId:y?.id||'',year:y?.name||''};
  });
 }
 // A turma tem a disciplina? Disciplina sem curso e ano marcados, ou turma sem curso ou ano: não dá para dizer que não.
@@ -79,6 +79,24 @@ export function linkOptions(catalog,l){
   disciplines:catalog.disciplines.filter(x=>{const o=offers(x);return !o.length||o.some(y=>(!l.courseId||y.courseId===l.courseId)&&(!l.yearId||y.yearId===l.yearId));}),
   years:pick('years','yearId','courseId'),courses:pick('courses','courseId','yearId')
  };
+}
+// Turmas do cadastro que combinam com o vínculo.
+export function linkClasses(catalog,l){
+ const d=catalog.disciplines.find(x=>x.id===l.disciplineId);
+ return listed(catalog).filter(k=>(!l.courseId||k.courseId===l.courseId)&&(!l.yearId||k.yearId===l.yearId)&&(!d||gives(catalog,d,k)));
+}
+// Marca ou desmarca uma turma no vínculo (l.classIds). Sem curso escolhido, o curso e o ano passam a ser os dela.
+export function setLinkClass(catalog,l,id,on){
+ const k=listed(catalog).find(x=>x.id===id),had=l.classIds||[];if(!k)return;
+ l.classIds=on?[...new Set([...had,id])]:had.filter(x=>x!==id);
+ if(on&&!l.courseId){l.courseId=k.courseId;l.yearId||=k.yearId;}
+ fitClasses(catalog,l);
+}
+// Tira do vínculo as turmas que não combinam mais com os outros campos.
+export function fitClasses(catalog,l){
+ if(!l.classIds)return;
+ const ok=new Set(linkClasses(catalog,l).map(k=>k.id));l.classIds=l.classIds.filter(x=>ok.has(x));
+ if(!l.classIds.length)delete l.classIds;
 }
 // Escolheu a disciplina: o ano e o curso que só têm uma opção já ficam preenchidos.
 export function fillLink(catalog,l){

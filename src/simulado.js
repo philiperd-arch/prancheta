@@ -4,7 +4,8 @@
 //
 // Cadastro (store.data.catalog, sincronizado como as outras partes compartilhadas):
 //   { courses:[{id,name}], years:[{id,name}], classes:[{id,name,courseId,yearId}],
-//     disciplines:[{id,name,color,offers:[{courseId,yearId}]}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId}]}] }
+//     disciplines:[{id,name,color,offers:[{courseId,yearId}]}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId,classIds}]}] }
+//   classIds: turmas em que o professor dá a disciplina. Vazio ou ausente = todas as daquele curso e ano.
 //   offers: cursos e anos em que a disciplina é dada. Vazio ou ausente = ainda não definido (aparece em todos).
 // Plano do simulado (doc.plan): { parts:[{id, disciplineId, count, teacherId, categoryId, requestId, itemId}] }
 //   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
@@ -52,9 +53,16 @@ export function usage(catalog,kind,id){
 
 // Professores sugeridos para uma disciplina: primeiro quem tem o vínculo exato (curso, ano e disciplina),
 // depois quem dá a disciplina no mesmo curso, depois em qualquer curso.
-export function suggestTeachers(catalog,{courseId,yearId,disciplineId}){
- const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).map(l=>(l.courseId===courseId?2:0)+(l.yearId===yearId?1:0)+1));
- return (catalog.teachers||[]).map(t=>({t,s:score(t)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.t.name.localeCompare(b.t.name,'pt-BR')).map(x=>({...x.t,exact:x.s===4}));
+// classNames: turmas da prova. Quem está vinculado a mais delas vem antes; quem só está em outras turmas vai para trás.
+export function suggestTeachers(catalog,{courseId,yearId,disciplineId,classNames=[]}){
+ const inClass=l=>{
+  const own=(catalog.classes||[]).filter(c=>(l.classIds||[]).includes(c.id));
+  if(!own.length||!classNames.length)return 0;
+  const n=classNames.filter(x=>own.some(c=>c.name===x)).length;
+  return n?n/classNames.length/2:-1;
+ };
+ const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).map(l=>(l.courseId===courseId?2:0)+(l.yearId===yearId?1:0)+1+inClass(l)));
+ return (catalog.teachers||[]).map(t=>({t,s:score(t)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.t.name.localeCompare(b.t.name,'pt-BR')).map(x=>({...x.t,exact:x.s>=4,score:x.s}));
 }
 // Cursos e anos da disciplina, sem os que já saíram do cadastro.
 export const offersOf=(catalog,d)=>(d?.offers||[]).filter(o=>byId(catalog.courses,o.courseId)&&byId(catalog.years,o.yearId));

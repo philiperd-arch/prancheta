@@ -35,6 +35,14 @@ test('sugestão de professor: vínculo exato primeiro, depois mesmo curso, depoi
  assert.equal(usage(c,'disciplines',cmd.id),2);
 });
 
+test('sugestão pelas turmas do vínculo: quem dá aula nas turmas da prova vem antes',()=>{
+ const {c,ele,y3,cmd}=cat(),t=(id,classIds)=>({id,name:id,email:id,links:[{id,courseId:ele.id,yearId:y3.id,disciplineId:cmd.id,...(classIds?{classIds}:{})}]});
+ c.classes=[{id:'m',name:'3M1ELT'},{id:'v',name:'3V1ELT'}];c.teachers=[t('Todas'),t('Manhã',['m']),t('Tarde',['v']),t('Antiga',['saiu'])];
+ const s=(...classNames)=>suggestTeachers(c,{courseId:ele.id,yearId:y3.id,disciplineId:cmd.id,classNames}).map(x=>x.name+(x.exact?'*':''));
+ assert.deepEqual(s('3M1ELT'),['Manhã*','Antiga*','Todas*','Tarde']);
+ assert.deepEqual(s('3V1ELT')[0],'Tarde*');assert.equal(s().filter(x=>x.endsWith('*')).length,4);
+});
+
 test('disciplina com curso e ano: só entra onde é dada; sem definição, continua em todos',()=>{
  const {c,ele,aut,y2,y3,cmd,pot,bas}=cat();
  assert.equal(isOffered(c,pot,aut.id,y2.id),true);assert.equal(offersText(c,pot),'');

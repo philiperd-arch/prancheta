@@ -56,8 +56,8 @@ export function distributeBy(d,groups,disciplines){
  const cat=catalog(),load=new Map(),want=(g,x)=>[...g.modes].reduce((n,m)=>n+(Number(d.counts[g.key+'|'+m+'|'+x.id])||0),0)*g.classes.length,add=(k,n)=>load.set(k,(load.get(k)||0)+n),empty=[],out={set:0,none:[]};
  for(const g of groups)for(const x of disciplines){const n=want(g,x),t=d.teachers[g.key+'|'+x.id];if(!n)continue;if(t&&t!=='*')add(t,n);else if(!t)empty.push([g,x,n]);}
  for(const [g,x,n] of empty.sort((a,b)=>b[2]-a[2])){
-  const at={courseId:cat.courses.find(c=>c.name===g.course)?.id,yearId:cat.years.find(y=>y.name===g.year)?.id,disciplineId:x.id},l=suggestTeachers(cat,at),fit=t=>t.links.some(k=>k.disciplineId===x.id&&k.courseId===at.courseId&&k.yearId===at.yearId)?2:t.links.some(k=>k.disciplineId===x.id&&k.courseId===at.courseId)?1:0;
-  const best=l.filter(t=>fit(t)===Math.max(...l.map(fit))).map(personOf).sort((a,b)=>(load.get(a)||0)-(load.get(b)||0))[0];
+  const at={courseId:cat.courses.find(c=>c.name===g.course)?.id,yearId:cat.years.find(y=>y.name===g.year)?.id,disciplineId:x.id,classNames:g.classes},l=suggestTeachers(cat,at);
+  const best=l.filter(t=>t.score===l[0].score).map(personOf).sort((a,b)=>(load.get(a)||0)-(load.get(b)||0))[0];
   if(best){d.teachers[g.key+'|'+x.id]=best;add(best,n);out.set++;}else if(!out.none.includes(x.name))out.none.push(x.name);
  }
  return out;
