@@ -154,10 +154,11 @@ export function paintRibbon(){
  if(tab==='score')tab='exam';// a antiga aba Pontuação agora faz parte de Avaliação
  if(ctx&&ctxName!==paintRibbon.lastCtx)tab='ctx';
  if(!ctx&&tab==='ctx')tab='home';
- if(ui.inline&&!paintRibbon.wasInline&&['file','exam','collab','review','view'].includes(tab))tab='home';
+ if(ui.inline&&!paintRibbon.wasInline&&['file','exam','collab','catalog','review','view'].includes(tab))tab='home';
  paintRibbon.lastCtx=ctxName;paintRibbon.wasInline=Boolean(ui.inline);paintRibbon.tab=tab;
  const big=(action,ic,label,title,extra='')=>'<button type="button" class="rb-btn rb-big" data-action="'+action+'" title="'+esc(title)+'" '+extra+'>'+icon(ic)+'<span>'+label+'</span></button>';
  const toggle=(action,ic,label,title,on)=>big(action,ic,label,title,'aria-pressed="'+Boolean(on)+'"');
+ const reg=(tab,ic,label,title)=>big('catalog',ic,label,title,'data-tab="'+tab+'"');
  const fresh=reqReceived().length;
  const panels={
   file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma das suas avaliações')+big('save','save','Salvar','Salvar agora')+big('save-model','bookmark','Salvar como modelo','Guardar esta avaliação como ponto de partida para outras'))+
@@ -172,8 +173,9 @@ export function paintRibbon(){
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
   collab:rbGroup('Várias turmas',big('sim-area','listTree','Central de simulados','Simulados com várias turmas: planejamento, convites, revisão, matriz de cobertura, impressão e resultados'))+rbGroup('Simulado de uma prova',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores, convites, painel e cadastros'))+
-   rbGroup('Escola',big('catalog','graduation','Cadastros','Professores, cursos, anos, turmas e disciplinas'))+
    rbGroup('Online',big('account','users','Conta e sincronização','Entrar, sair e sincronizar as avaliações')),
+  catalog:rbGroup('Pessoas',reg('teachers','user','Professores','Professores, com as disciplinas, anos e cursos em que dão aula'))+
+   rbGroup('Escola',reg('courses','graduation','Cursos','Cursos da escola')+reg('years','calendar','Anos','Anos (séries) dos cursos')+reg('classes','users','Turmas','Turmas de cada curso e ano')+reg('disciplines','book','Disciplinas','Disciplinas, com os cursos e anos em que são dadas')),
   review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
    rbGroup('Correção',big('phone-grader','phone','Corrigir pelo celular','Corrigir os cartões-resposta com a câmera do celular')),
   view:rbGroup('Modo de trabalho',modes.map(([m,ic,name,title])=>big('mode',ic,name,title,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'"')).join(''))+rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
@@ -181,7 +183,7 @@ export function paintRibbon(){
    rbGroup('Ferramentas',toggle('view-compact','minus','Faixa compacta','Deixar esta faixa mais baixa',view.compact)+toggle('margins','ruler','Guias de margem','Mostrar as margens na folha',store.data.settings.margins)),
   ctx:ctx+(ui.inline&&!EMBED?rbGroup('Edição',edit):'')
  };
- const tabs=[['file','Arquivo'],['home','Formatação'],['insert','Inserir'],['exam','Avaliação'],['collab','Colaboração',fresh],['review','Revisão'],['view','Exibir'],...(ctx?[['ctx',ctxName]]:[])].filter(([k])=>!EMBED||['home','insert','ctx'].includes(k));
+ const tabs=[['file','Arquivo'],['home','Formatação'],['insert','Inserir'],['exam','Avaliação'],['collab','Colaboração',fresh],['catalog','Cadastros'],['review','Revisão'],['view','Exibir'],...(ctx?[['ctx',ctxName]]:[])].filter(([k])=>!EMBED||['home','insert','ctx'].includes(k));
  const collapsed=Boolean(store.data.settings.ribbonCollapsed);
  bar.classList.toggle('collapsed',collapsed);
  bar.classList.toggle('compact',view.compact);

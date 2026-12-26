@@ -298,7 +298,7 @@ export function initActions(){
   if(action==='req-tab'){ui.reqTab=control.dataset.tab;showRequests();}
   if(action.startsWith('cg-'))catalogAction(action,control);
   if(action==='plan-edit')showPlanForm();
-  if(action==='catalog'){ui.reqTab='catalog';showCatalog(true);}
+  if(action==='catalog'){ui.reqTab='catalog';if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog(true);}
   if(action==='plan-catalog'){ui.reqTab='catalog';ui.catTab='teachers';showRequests();}
   if(action==='plan-add'&&planDraft){planDraft.parts.push({id:newId('p'),disciplineId:'',count:5,teacherId:'',auto:true});paintPlanForm();}
   if(action==='plan-del'&&planDraft){planDraft.parts.splice(Number(control.dataset.i),1);paintPlanForm();}

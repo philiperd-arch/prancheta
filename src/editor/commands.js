@@ -45,7 +45,7 @@ const commands=[
  ...(SHOW.stats?[['Análise da avaliação','Avaliação','chart','estatisticas',act('stats')]]:[]),
  ['Disciplinas e categorias','Avaliação','tags','cores materia multidisciplinar',act('categories')],
  ['Solicitar questões','Colaboração','mail','pedir professores convite simulado',act('requests')],
- ['Cadastros','Colaboração','graduation','professores cursos anos turmas disciplinas cadastrar vinculos',act('catalog')],
+ ['Cadastros','Cadastros','graduation','professores cursos anos turmas disciplinas cadastrar vinculos',act('catalog')],
  ['Central de simulados','Colaboração','listTree','matriz de cobertura planejamento convites impressao lote simulado varias turmas pendencias regular recuperacao vincular questoes professores',act('sim-area')],
  ['Conta e sincronização','Colaboração','cloud','login entrar sair online',act('account')],
  ['Corrigir pelo celular','Revisão','phone','corretor camera notas',act('phone-grader')],

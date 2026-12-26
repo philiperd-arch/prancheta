@@ -218,6 +218,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 20:29:43 | Editor no celular | `src/editor/phone.css`, `src/editor/phone.js`, `src/editor/view.js`, `src/editor/sheet.js`, `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/inspector.js`, `src/editor/sim-area.js`, `src/main.js`, `index.html`, `README.md` | Barras numa linha, folha ajustada à largura, painéis por cima da folha, menu embaixo, modo Questões com letra maior; banco e Central de simulados arrumados para tela pequena [Prompt 220](#prompt-220). |
 | 25/12/2026 | 20:55:40 | Vínculos do professor filtrados | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/phone.css`, `src/styles.css`, `tests/request-classes.test.js`, `README.md` | Disciplina, ano e curso se filtram entre si e só mostram o que tem turma cadastrada; listas com o nome em cima, como no Novo pedido; botão Limpar [Prompt 221](#prompt-221). |
 | 25/12/2026 | 20:56:04 | Botão Cadastros | `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/commands.js`, `README.md` | Botão novo na aba Colaboração (e na busca de comandos) que abre os cadastros direto [Prompt 222](#prompt-222). |
+| 25/12/2026 | 21:15:52 | Aba Cadastros | `src/editor/ribbon.js`, `src/editor/actions.js`, `src/editor/commands.js`, `README.md` | Cadastros virou uma aba depois de Colaboração, com botões para Professores, Cursos, Anos, Turmas e Disciplinas; saiu o botão de Colaboração [Prompt 223](#prompt-223). |
 
 ## Prompts usados
 
@@ -1665,3 +1666,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 222
 
 > Coloque cadastro como um botão novo dentro da aba colaboração
+
+### Prompt 223
+
+> coloque cadastros em um menu depois de colaboração
