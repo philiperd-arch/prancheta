@@ -13,14 +13,14 @@ export function questionSets(cards){
  if(keys.some(k=>!k)||new Set(keys).size===keys.length)return null;
  const sets=[],late=[];
  for(const key of new Set(keys)){
-  const all=cards.filter((c,i)=>keys[i]===key),order=[...all].sort((a,b)=>b.list.length-a.list.length),mine=[{key,main:order[0],cards:[order[0]]}];
+  // O conjunto é da prova regular, mesmo ainda vazia; entre as regulares, vale a que tem mais questões.
+  const all=cards.filter((c,i)=>keys[i]===key),order=[...all].sort((a,b)=>isRecovery(a.item)-isRecovery(b.item)||b.list.length-a.list.length),mine=[{key,main:order[0],cards:[order[0]]}];
   for(const c of order.slice(1)){
    // Quem escreveu questões só suas forma um conjunto à parte.
    const best=mine.map(s=>({s,n:c.list.filter(q=>has(union(s.cards),q)).length})).sort((a,b)=>b.n-a.n)[0];
    if(c.list.length&&!best.n)mine.push({key,main:c,cards:[c]});else best.s.cards.push(c);
   }
-  // O conjunto da prova regular é o principal e leva a cor do turno dela; os outros têm cor própria.
-  mine.sort((a,b)=>b.cards.some(c=>!isRecovery(c.item))-a.cards.some(c=>!isRecovery(c.item)));mine[0].tone=key[0];
+  mine[0].tone=key[0];// a cor do turno; os outros conjuntos têm cor própria
   sets.push(mine[0]);late.push(...mine.slice(1));
  }
  const out=new Map(),want=c=>Number(c.item.count)||1;let make=0,made=0;

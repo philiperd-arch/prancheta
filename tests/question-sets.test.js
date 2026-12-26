@@ -12,8 +12,11 @@ test('conjuntos: regular de um turno com a recuperação do outro',()=>{
 });
 test('conjuntos: cópias não contam de novo; questões próprias contam',()=>{
  let c=[card('3M1','M',0,['a','b']),card('3V1','V'),card('3M1','M',1,['z']),card('3V1','V',1,['a','b'])],s=questionSets(c);
- assert.equal(letters(s,c),'A:main B:same B:main A:same');
- assert.deepEqual([s.make,s.made],[6,3]);
+ assert.equal(letters(s,c),'A:main B:own C:own A:same');// recuperação com questões próprias, regular ainda vazia
+ assert.deepEqual([s.make,s.made],[9,3]);
+ c=[card('3M1','M',0,['a','b']),card('3V1','V'),card('3M1','M',1,['z']),card('3V1','V',1,['w'])];s=questionSets(c);
+ assert.equal(letters(s,c),'A:own B:own D:own C:own');
+ assert.equal(s.make,12);
  c=[card('3M1','M',0,['a','b','c']),card('3V1','V'),card('3M1','M',1),card('3V1','V',1,['x'])];s=questionSets(c);
  assert.equal(letters(s,c),'A:own B:main B:same C:own');
  assert.equal(s.make,9);
