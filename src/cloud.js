@@ -1,4 +1,5 @@
 // Acesso ao Supabase pela API REST (sem bibliotecas extras).
+import {MAILER_URL} from './mail-script.js';
 const SESSION='prancheta.cloud.session';
 const TABLE='/rest/v1/workspace_items';
 const INVITES='/rest/v1/question_invites',REQUESTS='/rest/v1/question_requests';
@@ -68,6 +69,19 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
    const t=session?.access;
    session=null;keep();
    if(t)http(root+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+t}}).catch(()=>{});
+  },
+  // Preferências da própria conta (user_metadata): cada pessoa só lê e muda a sua.
+  getMeta:()=>rest('GET','',undefined,undefined,'/auth/v1/user').then(u=>u?.user_metadata||{}),
+  setMeta:data=>rest('PUT','',{data},undefined,'/auth/v1/user').then(u=>u?.user_metadata||{}),
+  // Envio automático (mail-script.js). O acesso da pessoa vai junto, então só para um endereço do Apps Script.
+  // text/plain: o Apps Script não responde à consulta prévia que o navegador faz com application/json.
+  async mailer(url,body){
+   if(!MAILER_URL.test(url))throw new CloudError('Endereço do envio automático inválido.');
+   const acesso=await token();let res,data;
+   try{res=await http(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,acesso})});data=JSON.parse(await res.text());}
+   catch{throw Object.assign(new CloudError('O Google não confirmou o envio. Confira a internet e se, na implantação do script, “Quem pode acessar” está como “Qualquer pessoa”.',0,'mailer'),{stop:true});}
+   if(!data?.ok)throw Object.assign(new CloudError(data?.erro||'O script não conseguiu enviar.',0,'mailer'),{stop:!!data?.parar});
+   return data;
   },
   list:()=>rest('GET','?select=key,version,updated_at,updated_by'),
   async fetch(keys){

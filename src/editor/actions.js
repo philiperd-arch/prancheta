@@ -28,13 +28,14 @@ import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
-import {startCentralSend} from './invite-center.js';
+import {sendAll,startCentralSend} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
 import {MANY,docList,docName,importFinalAssessment,newDocumentForm,paintStart} from './document-list.js';
 import {addAnswerCard,addCover} from './answer-card.js';
-import {copyCard} from './invite-view.js';
+import {copyCard,sendCurrent} from './invite-view.js';
+import {mailSetupAction} from './auto-mail.js';
 import {mode,phone,setMode,setZoom,toggleView,view,zoomNow,zoomToWidth} from './view.js';
 import {documentFrom,insertAt,makeModel,modelsOf,oneColumn} from '../document-models.js';
 import {openProp} from './inspector.js';
@@ -313,6 +314,9 @@ export function initActions(){
   }
   if(action==='plan-save'||action==='plan-request')savePlan(action==='plan-request');
   if(action==='central-send')startCentralSend();
+  if(action==='central-auto')sendAll();
+  if(action==='am-send')sendCurrent(control);
+  else if(action.startsWith('am-'))mailSetupAction(action,control);
   if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.centralMsg=plural(n,'convite preparado','convites preparados')+'.';ui.reqTab='list';showRequests();}}
   if(action==='import-batch')showImportBatch();
   if(action==='rq-approve-all'||action==='rq-approve-item'){

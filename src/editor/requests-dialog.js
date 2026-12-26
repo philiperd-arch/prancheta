@@ -8,7 +8,8 @@ import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
 import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
-import {showInviteCard} from './invite-view.js';
+import {loadMailer} from './auto-mail.js';
+import {autoButton,setMail,showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
@@ -76,7 +77,7 @@ export async function loadRequests(){
  }catch(e){
   reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
  }
- redraw();
+ redraw();loadMailer();
 }
 // Chegou novidade do servidor: a janela aberta se atualiza.
 function redraw(){
@@ -232,11 +233,15 @@ export async function createRequestFrom(form){
   ui.centralOff?.delete(token);ui.reqTab='list';showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
+// Mensagem do convite, com todos os pedidos em aberto da pessoa.
+export function inviteMessage(token){
+ const inv=inviteOf(token),link=inviteLink(location.href,token),mine=reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee);
+ return {inv,link,m:inviteMail(inv,mine,link),data:inviteData(inv,mine)};
+}
 export function showInviteMail(token,lead=''){
- const inv=inviteOf(token);if(!inv)return;
- const link=inviteLink(location.href,token);
- const m=inviteMail(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee),link);
- showInviteCard({title:'Convite para '+inv.name,view:'invite',to:inv.email,m,link,token,data:inviteData(inv,reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee)),
+ if(!inviteOf(token))return;
+ const {inv,link,m,data}=inviteMessage(token);
+ showInviteCard({title:'Convite para '+inv.name,view:'invite',to:inv.email,m,link,token,data,
   lead:(ui.sendQueue?'<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>':'')+(lead?'<p class="req-ok">'+esc(lead)+'</p>':''),
   hint:'O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':''),
   tail:ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar')});
@@ -402,7 +407,8 @@ export function showCorrectionMail(){
  const link=inviteLink(location.href,r.invite_token);
  const m=correctionMail(inv,{...r,docTitle:r.doc_title},link);
  const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email||'')+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
- show('Avisar sobre a correção','<div class="invite-mail"><label>Para<input readonly value="'+esc(inv.email||'')+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label><label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
+ setMail({token:r.invite_token,m,to:inv.email||'',html:'',mark:false});
+ show('Avisar sobre a correção','<div class="invite-mail">'+autoButton()+'<label>Para<input readonly value="'+esc(inv.email||'')+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label><label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
   '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+button('copy-invite',null,'Copiar mensagem')+button('rq-back',null,'Voltar')+'</div></div>');
  dialog.dataset.view='invite';
 }

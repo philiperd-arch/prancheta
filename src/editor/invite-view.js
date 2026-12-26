@@ -1,4 +1,6 @@
 // Janela do convite: prévia do cartão, cópia já formatada para colar no e-mail e a versão só em texto.
+import {autoMail,mailerOn} from './auto-mail.js';
+import {markInviteSent} from './requests-dialog.js';
 import {dialog} from './core.js';
 import {inviteCard} from '../invite-card.js';
 import {esc} from '../render.js';
@@ -7,12 +9,23 @@ import {show} from './sheet.js';
 
 let card='',plain='';
 // lead: linha acima da mensagem; tail: botões a mais; m: {subject, body, mailto} (versão em texto).
+export const cardFor=(data,link)=>inviteCard(data,link,new URL('convite/',link.split('#')[0]).href);
+// E-mail que está na tela: o botão de envio automático manda este.
+let current=null;
+export const setMail=x=>{current=x;};
+export const autoButton=()=>mailerOn()?'<div class="am-send">'+'<button type="button" class="primary" data-action="am-send">'+icon('mail')+'<span>Enviar agora pelo meu Gmail</span></button><span class="am-msg" role="status"></span></div>':'';
+export async function sendCurrent(control){
+ const x=current,say=(t,bad)=>{const p=control.parentElement.querySelector('.am-msg');p.textContent=t;p.classList.toggle('bad',!!bad);};if(!x)return;
+ control.disabled=true;say('Enviando…');
+ try{await autoMail(x.token,x.m,x.html);say('E-mail enviado para '+x.to+'.');if(x.mark)await markInviteSent(x.token);}
+ catch(e){control.disabled=false;say(e.message,true);}
+}
 export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,tail=''}){
- card=inviteCard(data,link,new URL('convite/',link.split('#')[0]).href);plain=m.body;
+ card=cardFor(data,link);plain=m.body;setMail({token,m,to,html:card,mark:true});
  const b=(action,text,extra='')=>'<button type="button" data-action="'+action+'" data-token="'+esc(token)+'" '+extra+'>'+text+'</button>';
  show(title,'<div class="invite-mail">'+lead+(hint?'<p class="hint">'+hint+'</p>':'')+
   '<div class="invite-to"><label>Para<input readonly value="'+esc(to)+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label></div>'+
-  '<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
+  autoButton()+(mailerOn()?'<p class="hint">Ou envie você mesmo:</p>':'')+'<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
   '<div class="account-actions"><a class="button primary" target="_blank" rel="noopener" href="'+esc('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(m.subject))+'" data-action="invite-gmail" data-token="'+esc(token)+'">'+icon('mail')+'<span>Copiar e abrir o Gmail</span></a>'+
    b('copy-card','Copiar convite')+b('copy-link','Copiar link','data-link="'+esc(link)+'"')+tail+'</div>'+
   '<p class="invite-status" role="status"></p>'+

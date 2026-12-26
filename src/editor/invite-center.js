@@ -9,8 +9,11 @@ import {icon} from '../icons.js';
 import {dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
 import {show} from './sheet.js';
+import {paintStatus} from './account.js';
 import {needLogin,pendingTeachers,plural,reqTabs} from './exam-plan.js';
-import {inviteOf,loadRequests,reqCache,reqForDoc,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
+import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
+import {cardFor} from './invite-view.js';
+import {inviteMessage,inviteOf,loadRequests,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');};
 const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido',revoked:'Acesso cancelado'};
@@ -76,20 +79,22 @@ function linksBox(listed){
  }).join('')+'</div>',false,'ic-links');
 }
 const heading=(tone,title,n,text)=>'<header class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3><p>'+text+'</p></header>';
-let shown='';
+const autoLine=()=>'<p class="ic-auto">'+(mailerOn()?'<span class="ic-pill ok">Envio automático ligado</span> '+button('am-setup',null,'Configurar','class="mini"'):button('am-setup','gear','Enviar automaticamente pelo meu Gmail','class="mini"'))+'</p>';
+let shown='',sending=false;
 const snapshot=()=>JSON.stringify([reqCache.loaded,reqCache.error,reqCache.invites,reqCache.requests]);
 export function showCentral(){
  if(needLogin())return;
  if(!reqCache.loaded&&!reqCache.error)loadRequests();
+ loadMailer().then(on=>{if(on&&dialog.open&&dialog.dataset.view==='central'&&!sending)showCentral();});
  if(!ui.centralOff)ui.centralOff=new Set();
  // Redesenhando a própria aba: a rolagem e o prazo já escolhido ficam.
  const same=dialog.open&&dialog.dataset.view==='central',top=dialog.scrollTop,old=same&&dialog.querySelector('#central-due'),typed=old&&old.value!==old.defaultValue?old.value:null;
- const msg=ui.centralMsg;ui.centralMsg='';shown=snapshot();
+ const msg=ui.centralMsg,bad=ui.centralBad;ui.centralMsg=ui.centralBad='';shown=snapshot();
  const groups=pendingTeachers(),wait=waitingList(groups),dues=[...new Set(groups.flatMap(g=>g.requests).map(dueOf))];
  const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported');
  const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(r=>r.doc_title||'Avaliação sem título'))];
  const listed=new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)]);
- show('Pedidos de questões',reqTabs()+'<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+
+ show('Pedidos de questões',reqTabs()+'<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   '<div class="ic-top"><p>Peça questões, avise os professores e acompanhe as respostas.</p>'+button('request-new','plus','Novo pedido','class="primary"')+'</div>'+
   (came.length?'<section>'+heading('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.')+'<div class="ic-list">'+came.map(arrivedRow).join('')+'</div></section>':'')+
@@ -98,11 +103,11 @@ export function showCentral(){
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
-    '<div class="ic-sum" role="status"></div>'+button('central-send','mail','Avisar','class="primary"')+
-    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div></section>':'')+
+    '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"')+button('central-send','eye','Ver antes de enviar'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
+    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div></section>':'')+
   (wait.length?'<section>'+heading('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.')+'<div class="ic-list">'+wait.map(waitingRow).join('')+'</div></section>':'')+
   (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
-  (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed))+
+  (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
@@ -111,29 +116,52 @@ export function showCentral(){
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){
- if(snapshot()===shown||dialog.querySelector('.req-due:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
+ if(sending||snapshot()===shown||dialog.querySelector('.req-due:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
  showCentral();
 }
 // Marcou um professor ou mudou o prazo: só o resumo do envio muda, sem redesenhar a lista.
 function paintSend(){
- const box=dialog.querySelector('.ic-send');if(!box)return;
+ const box=dialog.querySelector('.ic-send');if(!box||sending)return;
  const groups=pendingTeachers(),on=groups.filter(isOn),all=dialog.querySelector('[data-central-all]'),due=box.querySelector('#central-due').value,tip=box.querySelector('#central-tip'),send=box.querySelector('[data-action=central-send]');
  for(const c of dialog.querySelectorAll('[data-central]')){c.checked=!ui.centralOff.has(c.dataset.central);c.closest('.ic-card').classList.toggle('on',c.checked);}
  if(all){all.checked=on.length===groups.length;all.indeterminate=on.length>0&&!all.checked;}
  box.querySelector('.ic-sum').innerHTML=on.length?'<b>'+plural(on.length,'professor','professores')+'</b> · <b>'+plural(on.reduce((n,g)=>n+g.total,0),'questão','questões')+'</b>':'Marque ao menos um professor';
- send.disabled=!on.length;send.lastChild.textContent=on.length>1?'Avisar '+on.length+' professores':'Avisar professor';
+ const auto=box.querySelector('[data-action=central-auto]');
+ send.disabled=!on.length;
+ if(auto){auto.disabled=!on.length;auto.lastChild.textContent=on.length>1?'Enviar '+on.length+' e-mails':'Enviar e-mail';}
+ else send.lastChild.textContent=on.length>1?'Avisar '+on.length+' professores':'Avisar professor';
  const late=due&&due<today();tip.classList.toggle('late',!!late);
- tip.textContent=late?'Atenção: este prazo já passou.':(tip.dataset.mixed&&!due?'Os pedidos têm prazos diferentes; em branco, cada um mantém o seu. ':'')+(on.length>1?'As mensagens abrem uma de cada vez, já escritas, e você envia pelo seu e-mail.':'A mensagem abre já escrita, e você envia pelo seu e-mail.');
+ tip.textContent=late?'Atenção: este prazo já passou.':(tip.dataset.mixed&&!due?'Os pedidos têm prazos diferentes; em branco, cada um mantém o seu. ':'')+(auto?'O convite sai na hora, do seu Gmail.':on.length>1?'As mensagens abrem uma de cada vez, já escritas, e você envia pelo seu e-mail.':'A mensagem abre já escrita, e você envia pelo seu e-mail.');
+}
+// Prazo escolhido: vale para todos os pedidos de quem vai ser avisado.
+async function saveDues(groups){
+ const due=dialog.querySelector('#central-due')?.value||null;if(!due)return true;
+ try{for(const r of groups.flatMap(g=>g.requests))if(dueOf(r)!==due){const u=await client.updateRequest(r.id,{due});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}return true;}
+ catch(e){alert('Não foi possível salvar o prazo: '+e.message);return false;}
 }
 export async function startCentralSend(){
  const groups=pendingTeachers().filter(isOn);
- if(!groups.length)return;
- const due=dialog.querySelector('#central-due')?.value||null;
- if(due)try{
-  for(const r of groups.flatMap(g=>g.requests))if(dueOf(r)!==due){const u=await client.updateRequest(r.id,{due});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
- }catch(e){alert('Não foi possível salvar o prazo: '+e.message);return;}
+ if(sending||!groups.length||!await saveDues(groups))return;
  ui.sendQueue={tokens:groups.map(g=>g.invite.token),i:0};
  showInviteMail(ui.sendQueue.tokens[0]);
+}
+// Envio automático dos marcados, um de cada vez. Quem falhar continua em "Falta avisar".
+export async function sendAll(){
+ const groups=pendingTeachers().filter(isOn);if(sending||!groups.length||!mailerOn())return;
+ sending=true;
+ const box=dialog.querySelector('.ic-send'),label=box.querySelector('[data-action=central-auto]').lastChild,sent=[],bad=[];
+ for(const c of dialog.querySelectorAll('.ic-send button,.ic-send input,[data-central],[data-central-all]'))c.disabled=true;
+ try{
+  if(await saveDues(groups))for(const [k,g] of groups.entries()){
+   label.textContent='Enviando '+(k+1)+' de '+groups.length+'…';
+   try{const x=inviteMessage(g.invite.token);await autoMail(g.invite.token,x.m,cardFor(x.data,x.link));sent.push(g.invite.name);await markInviteSent(g.invite.token);}
+   catch(e){bad.push(g.invite.name+': '+e.message);if(e.stop)break;}
+  }
+ }finally{sending=false;}
+ ui.centralMsg=sent.length?(sent.length===1?'E-mail enviado para '+sent[0]+'.':sent.length+' e-mails enviados.'):'';
+ ui.centralBad=bad.length?'Não foi enviado. '+bad.join(' '):'';
+ if(dialog.open&&dialog.dataset.view==='central')showCentral();
+ else{ui.notice=[ui.centralMsg,ui.centralBad].filter(Boolean).join(' ');ui.centralMsg=ui.centralBad='';if(ui.notice)paintStatus();}
 }
 export function initInviteCenter(){
  get('#dialog').addEventListener('toggle',e=>{if(e.target.dataset?.fold)opened.set(e.target.dataset.fold,e.target.open);},true);
