@@ -362,7 +362,7 @@ function groupHtml({x,rec},exams){
  const parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(f=>({f,both:!rec||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x):'';
  const own=y=>parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
  const name=it=>className({...it,modality:''}),rows=rec?[...new Set([...g.items,...rec.g.items].map(name))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})):[];
- const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))+2)+'/'+n)).join('');
+ const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))*5+2)+'/'+n+'/span 5')).join('');
  return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
   (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>':'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';

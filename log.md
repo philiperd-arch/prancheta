@@ -234,6 +234,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 00:07:13 | Turma e turno na linha de baixo | `src/convite/app.js`, `src/convite/convite.css` | No convite, ao abrir uma turma, o nome dela e o turno ficam sempre abaixo da disciplina [Prompt 236](#prompt-236). |
 | 26/12/2026 | 00:12:41 | Recuperação em vermelho | `src/convite/app.js`, `src/convite/convite.css` | No convite, a palavra Recuperação aparece em vermelho na etiqueta, nos cartões, nas abas, no título e na Matriz de Cobertura [Prompt 237](#prompt-237). |
 | 26/12/2026 | 02:19:06 | Regular e recuperação lado a lado | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | No convite, a prova regular e a recuperação da mesma disciplina ficam no mesmo quadro, em duas colunas, com uma turma por linha e cartões mais estreitos no celular [Prompt 238](#prompt-238). |
+| 26/12/2026 | 02:26:29 | Textos alinhados entre regular e recuperação | `src/convite/app.js`, `src/convite/convite.css` | No convite, turno, situação, prova, quantidade, barra e botão ficam na mesma altura nas duas colunas; no celular, a situação fica sempre abaixo do turno [Prompt 239](#prompt-239). |
 
 ## Prompts usados
 
@@ -1745,3 +1746,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 238
 
 > Consegue colocar os pedidos lado a lado caso haja recuperação? Tente diminuir a largura do card pra isso
+
+### Prompt 239
+
+> (imagem do convite no celular) Alinhe os textos da prova regular e recuperação nas mesmas linhas
