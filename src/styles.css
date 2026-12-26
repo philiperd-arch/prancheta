@@ -1015,9 +1015,6 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .req-chip{align-self:start;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#e8eef3;color:#4b6274}
 .req-chip.submitted{background:#fdecea;color:#a12a20}.req-chip.imported{background:#e6f4ea;color:#1c6b3b}
 .req-actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.req-people summary{cursor:pointer;font-weight:600;color:#243447;font-size:13px}
-.req-person{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f5;font-size:13px}
-.req-person small{color:#6b8193}
 .request-form{display:flex;flex-direction:column;gap:12px}
 .request-form fieldset{border:1px solid #e1e9ef;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:0}
 .request-form legend{font-weight:650;font-size:13px;color:#243447;padding:0 4px}
@@ -1076,14 +1073,6 @@ dialog:has(.requests),dialog:has(.request-form),dialog:has(.req-review),dialog:h
 .req-item-row>.req-mode:has(+.req-cat:not([hidden])),.req-item-row>label.req-cat{grid-column:span 3}
 .req-item-row>.req-cat:not([hidden])+label.wide{grid-column:span 5}
 .request-form label[hidden]{display:none}
-.inv-chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#e8eef3;color:#4b6274;vertical-align:1px}
-.inv-chip.sent{background:#e3eefb;color:#1d4f87}.inv-chip.accessed{background:#efe9fb;color:#55409a}.inv-chip.editing{background:#fff1df;color:#8a5200}
-.inv-chip.done{background:#e6f4ea;color:#1c6b3b}.inv-chip.expired,.inv-chip.revoked{background:#fdecea;color:#a12a20}
-.req-person{flex-wrap:wrap}
-.req-person-main{flex:1;min-width:240px}
-.req-person-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.inv-exp{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#6b8193}
-.inv-exp input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid #cbd7e1;border-radius:6px}
 .req-due{grid-column:1/-1;display:flex;align-items:end;gap:8px;background:#f4f8fb;border-radius:6px;padding:6px 8px}
 .req-due[hidden]{display:none}
 .req-due label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
@@ -1205,6 +1194,10 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .ic-sum{padding-bottom:9px;text-align:right;font-size:14px;color:#33506b}.ic-send p{grid-column:1/-1;margin:0;font-size:12.5px;color:#3f5567}.ic-send p.late{color:#a12a20;font-weight:700}
 .ic-list{border:1px solid #d5e0e9;border-radius:10px;background:#fff}
 .ic-row{display:flex;align-items:center;gap:11px;padding:10px 12px}.ic-row+.ic-row{border-top:1px solid #e6edf3}
+.ic-links summary{cursor:pointer;font-size:14px;font-weight:600;color:#1d4f87;padding:4px 0}.ic-links>p{margin:2px 0 9px;font-size:13px;color:#4b6274}
+.ic-link{display:flex;flex-wrap:wrap;align-items:center;gap:7px 8px;padding:9px 12px}.ic-link+.ic-link{border-top:1px solid #e6edf3}.ic-link .ic-name{flex:1 1 220px}
+.ic-link label{white-space:nowrap;display:flex;align-items:center;gap:6px;font-size:12.5px;color:#4b6274}.ic-link input{font-size:13px;padding:4px 6px;border:1px solid #cbd7e1;border-radius:6px;background:#fff;color:#1d2f3d}
+@media(max-width:620px){.ic-link .ic-name,.ic-link label{flex-basis:100%}}
 @media(min-width:621px) and (max-width:900px){.ic-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:7px}.ic-row .ic-tags{grid-column:2/-1;grid-row:2;justify-content:flex-start}}
 .central .ic-empty{align-items:center;gap:6px;padding:22px 16px;border-radius:10px;background:#eaf7ef;color:#17603a;text-align:center}.ic-empty>svg{width:34px;height:34px}.ic-empty b{font-size:15.5px}.ic-empty p{margin:0 0 6px;font-size:13px;color:#3f5567}
 @media(max-width:620px){

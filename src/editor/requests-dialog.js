@@ -7,7 +7,7 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,INVITE_STATUS,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,inviteStatus,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,requestLabels,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,requestLabels,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
@@ -90,41 +90,27 @@ function showRequestList(){
  if(!client?.user){show('Solicitar questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
  if(!reqCache.loaded&&!reqCache.error)loadRequests();
  const list=reqForDoc();
- const invChip=inv=>{const st=inviteStatus(inv,reqCache.requests);return '<span class="inv-chip '+st+'" title="Situação do convite desta pessoa">'+esc(INVITE_STATUS[st])+'</span>';};
  const row=r=>{
   const inv=inviteOf(r.invite_token)||{};
   const live=!['imported','cancelled'].includes(r.status);
-  return '<div class="req-row" data-req="'+esc(r.id)+'"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small> '+(inv.token?invChip(inv):'')+'</div>'+
+  return '<div class="req-row" data-req="'+esc(r.id)+'"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small></div>'+
    '<ul>'+requestLabels(r.items).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+(lacking(r)?'<p class="warning">'+(classError?'Não foi possível gravar as turmas neste pedido: '+esc(classError):'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.')+'</p>':'')+
    '<small>'+(r.due?'Prazo '+dateBR(r.due)+' · ':'')+(r.status==='open'?'Pedido em '+reqWhen(r.created_at):r.submitted_at?'Recebido em '+reqWhen(r.submitted_at):'')+reviewSummary(r)+'</small></div>'+
    '<span class="req-chip '+esc(r.status)+'">'+esc(REQ_STATUS[r.status]||r.status)+'</span>'+
    '<div class="req-actions">'+(r.status==='submitted'?button('request-review','check','Revisar e importar','class="mini primary" data-id="'+esc(r.id)+'"'):['reviewed','correction','imported'].includes(r.status)?button('request-review','check','Ver questões','class="mini" data-id="'+esc(r.id)+'"'):'')+
    (r.status==='open'?button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'"'):'')+
    (live?button('request-due','undo','Prorrogar prazo','class="mini" data-id="'+esc(r.id)+'"'):'')+
-   (r.status!=='imported'?button('request-mail','mail','Convite','class="mini" data-token="'+esc(r.invite_token)+'" title="Mensagem com o link para enviar à pessoa"'):'')+
    (r.status==='open'?button('request-cancel','close','Cancelar','class="mini danger" data-id="'+esc(r.id)+'"'):'')+'</div>'+
    '<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(r.due||'')+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary" data-id="'+esc(r.id)+'"')+'</div></div>';
  };
- const people=reqCache.invites;
- const openCount=t=>reqCache.requests.filter(r=>r.invite_token===t&&['open','correction'].includes(r.status)).length;
- const person=p=>{
-  const st=inviteStatus(p,reqCache.requests);
-  return '<div class="req-person"><div class="req-person-main"><b>'+esc(p.name)+'</b> <small>'+esc(p.email)+' · '+openCount(p.token)+' em aberto'+(p.last_access_at?' · último acesso '+reqWhen(p.last_access_at):'')+'</small> '+invChip(p)+'</div>'+
-   '<div class="req-person-actions"><label class="inv-exp">Link vale até<input type="date" value="'+esc(String(p.expires_at||'').slice(0,10))+'" data-exp="'+esc(p.token)+'"></label>'+
-   (st==='revoked'?button('invite-renew',null,'Reativar com link novo','class="mini primary" data-token="'+esc(p.token)+'"'):
-    button('request-mail','mail','Convite','class="mini" data-token="'+esc(p.token)+'"')+button('invite-renew',null,'Link novo','class="mini" data-token="'+esc(p.token)+'" title="Gera um link novo; o antigo para de funcionar"')+button('invite-revoke',null,'Revogar acesso','class="mini danger" data-token="'+esc(p.token)+'"'))+
-   '</div></div>';
- };
-show('Pedidos de questões',reqTabs()+'<div class="requests">'+
-  '<p class="hint">Peça questões a outros professores: cada pessoa recebe um link pessoal (sem precisar de conta) com todos os pedidos feitos a ela, escreve ou cola as questões, com imagens e equações, e envia. Quando chegam, esta prova avisa e você revisa antes de importar.</p>'+
+ show('Pedidos de questões',reqTabs()+'<div class="requests">'+
+  '<p class="hint">O que você pediu para esta prova. Quando as questões chegam, revise e importe por aqui. O aviso aos professores é na <b>Central de convites</b>.</p>'+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
   '<h3>Nesta avaliação</h3>'+(list.length?list.map(row).join(''):'<p class="hint">Nenhum pedido feito para esta avaliação.</p>')+
   '<div class="account-actions">'+button('request-new','plus','Novo pedido','class="primary"'+(reqCache.error?' disabled':''))+'</div>'+
-  (people.length?'<details class="req-people"'+(reqPeopleOpen?' open':'')+'><summary>Pessoas convidadas ('+people.length+')</summary>'+people.map(person).join('')+'</details>':'')+
   '</div>');
  dialog.dataset.view='requests';
 }
-let reqPeopleOpen=false;
 const itemLabelFor=reqItemLabel;
 // Resumo da revisão: "3 importadas · 1 correção pedida".
 function reviewSummary(r){
@@ -261,7 +247,10 @@ export async function createRequestFrom(form){
    const r=await client.createRequest({invite_token:token,doc_id:docId,doc_title:d?.title||'',items,message,due});
    reqCache.requests.unshift(r);
   }
-  showInviteMail(token,(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+' Agora envie o convite para a pessoa:');
+  // Quem avisa é a Central de convites: o pedido novo já aparece lá em "Falta avisar".
+  const inv=inviteOf(token);
+  ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
+  ui.centralOff?.delete(token);ui.reqTab='central';showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
 export function showInviteMail(token,lead=''){
@@ -281,8 +270,8 @@ export async function markInviteSent(token){
 }
 export async function inviteRevoke(token){
  const inv=inviteOf(token);
- if(!confirm('Revogar o acesso de '+(inv?.name||'esta pessoa')+'?\n\nO link para de funcionar na hora. As questões já enviadas continuam aqui.'))return;
- try{const u=await client.updateInvite(token,{active:false});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);ui.notice='Acesso revogado.';paintStatus();showRequests();}
+ if(!confirm('Cancelar o acesso de '+(inv?.name||'esta pessoa')+'?\n\nO link para de funcionar na hora. As questões já enviadas continuam aqui.'))return;
+ try{const u=await client.updateInvite(token,{active:false});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);ui.notice='Acesso cancelado.';paintStatus();showRequests();}
  catch(e){alert(e.message);}
 }
 export async function inviteRenew(token){
@@ -449,7 +438,6 @@ export async function cancelRequest(rid){
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initRequestsDialog(){
- get('#dialog').addEventListener('toggle',e=>{if(e.target.classList?.contains('req-people'))reqPeopleOpen=e.target.open;},true);
  // Ordem automática ligada: as setas ficam apagadas (a ordem é escolhida ao organizar).
  get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
  get('#dialog').addEventListener('change',e=>{
@@ -480,7 +468,7 @@ export function initRequestsDialog(){
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
  get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
- // Validade do link (Pessoas convidadas): salva ao escolher a data.
+ // Validade do link (Central de convites, Links de acesso): salva ao escolher a data.
  get('#dialog').addEventListener('change',async e=>{
   const t=e.target.dataset?.exp;if(!t)return;
   try{const u=await client.updateInvite(t,{expires_at:e.target.value||null});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);ui.notice=e.target.value?'Link vale até '+dateBR(e.target.value)+'.':'Link sem data de validade.';paintStatus();showRequests();}
