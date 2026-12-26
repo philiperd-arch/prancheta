@@ -1240,7 +1240,7 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .rq-edit textarea{font:inherit;font-size:13.5px;padding:8px;border:1px solid #cbd7e1;border-radius:6px}
 .rq-edit label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
 .q-author{margin:6px 0 0;font-size:12.5px;color:#243447}.q-author small{color:#647b8e}
-@media (max-width:760px){.plan-row{grid-template-columns:1fr 80px}.plan-row>label:nth-child(3){grid-column:1/-1}.sim-counters{grid-template-columns:repeat(3,minmax(0,1fr))}.link-head,.link-row{grid-template-columns:1fr 1fr}.link-head.classes{display:none}.link-row.classes{grid-template-columns:minmax(0,1fr) 32px;padding-bottom:8px;border-bottom:1px solid #e1e9ef}.link-row.classes>select{grid-column:1/-1}.link-row.classes>button{grid-column:2;grid-row:1}.offers{margin-left:0}.offers-grid span{flex-basis:100%}.teacher-top{grid-template-columns:1fr}}
+@media (max-width:760px){.plan-row{grid-template-columns:1fr 80px}.plan-row>label:nth-child(3){grid-column:1/-1}.sim-counters{grid-template-columns:repeat(3,minmax(0,1fr))}.link-head,.link-row{grid-template-columns:1fr 1fr}.link-head.classes{display:none}.link-row.classes{grid-template-columns:minmax(0,1fr) 32px;padding-bottom:12px;margin-bottom:6px;border-bottom:2px solid #33506b}.link-row.classes:last-child{border-bottom:0}.link-row.classes>select{grid-column:1/-1}.link-row.classes>button{grid-column:2;grid-row:1}.offers{margin-left:0}.offers-grid span{flex-basis:100%}.teacher-top{grid-template-columns:1fr}}
 .paste-q-head .rq-chip+.rq-chip{margin-left:6px}
 
 /* ---- Matemática direto no texto ---- */
