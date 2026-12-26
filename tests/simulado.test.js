@@ -43,6 +43,14 @@ test('sugestão pelas turmas do vínculo: quem dá aula nas turmas da prova vem 
  assert.deepEqual(s('3V1ELT')[0],'Tarde*');assert.equal(s().filter(x=>x.endsWith('*')).length,4);
 });
 
+test('vínculo com turmas marcadas vale para o curso e o ano delas',()=>{
+ const {c,ele,aut,y2,y3,cmd}=cat();c.classes=[{id:'m',name:'3M1ELT',courseId:ele.id,yearId:y3.id},{id:'n',name:'2M1AID',courseId:aut.id,yearId:y2.id}];
+ c.teachers=[{id:'x',name:'Duas',links:[{id:'x',disciplineId:cmd.id,courseId:'',yearId:'',classIds:['m','n']}]},{id:'z',name:'Outro',links:[{id:'z',disciplineId:cmd.id,courseId:aut.id,yearId:y3.id}]}];
+ const s=(k,y)=>suggestTeachers(c,{courseId:k.id,yearId:y.id,disciplineId:cmd.id}).map(t=>t.name+(t.exact?'*':''));
+ assert.deepEqual(s(ele,y3),['Duas*','Outro']);assert.deepEqual(s(aut,y2),['Duas*','Outro']);
+ assert.ok(disciplinesFor(c,aut.id,y2.id).includes(cmd));
+});
+
 test('disciplina com curso e ano: só entra onde é dada; sem definição, continua em todos',()=>{
  const {c,ele,aut,y2,y3,cmd,pot,bas}=cat();
  assert.equal(isOffered(c,pot,aut.id,y2.id),true);assert.equal(offersText(c,pot),'');

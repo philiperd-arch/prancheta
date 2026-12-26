@@ -55,6 +55,11 @@ export function usage(catalog,kind,id){
  return 0;
 }
 
+// Onde o vínculo vale: com turmas marcadas, o curso e o ano de cada uma; sem elas, os do próprio vínculo.
+function placesOf(catalog,l){
+ const own=(catalog.classes||[]).filter(c=>(l.classIds||[]).includes(c.id));
+ return own.length?own.map(c=>({courseId:c.courseId||l.courseId,yearId:c.yearId||l.yearId})):[l];
+}
 // Professores sugeridos para uma disciplina: primeiro quem tem o vínculo exato (curso, ano e disciplina),
 // depois quem dá a disciplina no mesmo curso, depois em qualquer curso.
 // classNames: turmas da prova. Quem está vinculado a mais delas vem antes; quem só está em outras turmas vai para trás.
@@ -65,7 +70,7 @@ export function suggestTeachers(catalog,{courseId,yearId,disciplineId,classNames
   const n=classNames.filter(x=>own.some(c=>c.name===x)).length;
   return n?n/classNames.length/2:-1;
  };
- const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).map(l=>(l.courseId===courseId?2:0)+(l.yearId===yearId?1:0)+1+inClass(l)));
+ const score=t=>Math.max(0,...t.links.filter(l=>l.disciplineId===disciplineId).flatMap(l=>placesOf(catalog,l).map(o=>(o.courseId===courseId?2:0)+(o.yearId===yearId?1:0)+1+inClass(l))));
  return (catalog.teachers||[]).map(t=>({t,s:score(t)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.t.name.localeCompare(b.t.name,'pt-BR')).map(x=>({...x.t,exact:x.s>=4,score:x.s}));
 }
 // Cursos e anos da disciplina, sem os que já saíram do cadastro.
@@ -112,7 +117,7 @@ export function offersText(catalog,d){
 // Disciplinas de um curso e ano (as que entram por padrão num simulado novo). As que ainda não têm
 // curso e ano definidos entram quando algum professor está vinculado a elas ali.
 export function disciplinesFor(catalog,courseId,yearId){
- const ids=new Set((catalog.teachers||[]).flatMap(t=>t.links).filter(l=>l.courseId===courseId&&l.yearId===yearId).map(l=>l.disciplineId));
+ const ids=new Set((catalog.teachers||[]).flatMap(t=>t.links).filter(l=>placesOf(catalog,l).some(o=>o.courseId===courseId&&o.yearId===yearId)).map(l=>l.disciplineId));
  return (catalog.disciplines||[]).filter(d=>offersOf(catalog,d).length?isOffered(catalog,d,courseId,yearId):ids.has(d.id));
 }
 export const planTotal=plan=>(plan?.parts||[]).reduce((a,p)=>a+(Math.max(0,Number(p.count)||0)),0);

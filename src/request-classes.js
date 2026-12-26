@@ -81,10 +81,10 @@ export function linkOptions(catalog,l){
   years:pick('years','yearId','courseId'),courses:pick('courses','courseId','yearId')
  };
 }
-// Turmas do cadastro que combinam com o vínculo.
+// Turmas para escolher no vínculo: as que combinam com a disciplina e com a busca por ano e curso, mais as já marcadas.
 export function linkClasses(catalog,l){
  const d=catalog.disciplines.find(x=>x.id===l.disciplineId);
- return listed(catalog).filter(k=>(!l.courseId||k.courseId===l.courseId)&&(!l.yearId||k.yearId===l.yearId)&&(!d||gives(catalog,d,k)));
+ return listed(catalog).filter(k=>(!d||gives(catalog,d,k))&&((l.classIds||[]).includes(k.id)||(!l.courseId||k.courseId===l.courseId)&&(!l.yearId||k.yearId===l.yearId)));
 }
 // Marca ou desmarca uma turma no vínculo (l.classIds). Ao marcar, os campos vazios se preenchem: curso e ano,
 // se forem os mesmos em todas as marcadas; disciplina, se só uma combinar.
@@ -98,7 +98,13 @@ export function setLinkClass(catalog,l,id,on){
  }
  fitClasses(catalog,l);
 }
-// Tira do vínculo as turmas que não combinam mais com os outros campos.
+// Escolha pronta: ano e curso (que só servem para achar as turmas) voltam a ser os das turmas marcadas; vazio se variam.
+export function settleLink(catalog,l){
+ const own=markedClasses(catalog,l);if(!own.length)return;
+ for(const f of ['courseId','yearId'])l[f]=own.every(x=>x[f]===own[0][f])?own[0][f]:'';
+}
+export const markedClasses=(catalog,l)=>listed(catalog).filter(k=>(l.classIds||[]).includes(k.id));
+// Tira do vínculo as turmas em que a disciplina não é dada (ou que saíram do cadastro).
 export function fitClasses(catalog,l){
  if(!l.classIds)return;
  const ok=new Set(linkClasses(catalog,l).map(k=>k.id));l.classIds=l.classIds.filter(x=>ok.has(x));

@@ -227,6 +227,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 21:35:59 | Turmas em ordem alfabética | `src/simulado.js`, `src/editor/exam-plan.js`, `tests/simulado.test.js`, `README.md` | As turmas do cadastro ficam em ordem alfabética em todas as telas; quem mudar a ordem com as setas ou arrastando pode voltar com um botão [Prompt 229](#prompt-229). |
 | 25/12/2026 | 21:37:55 | Marcar a turma preenche o vínculo | `src/request-classes.js`, `src/editor/exam-plan.js`, `tests/request-classes.test.js` | Marcar uma turma no vínculo do professor preenche os campos vazios: curso, ano e, se só uma combinar, a disciplina; se houver mais de uma, avisa para escolher [Prompt 230](#prompt-230). |
 | 25/12/2026 | 21:42:31 | Turmas sempre em ordem alfabética | `src/class-order.js`, `src/simulado.js`, `src/requests.js`, `src/request-classes.js`, `src/editor/`, `src/convite/app.js`, `src/colaborador/app.js`, `src/corretor/app.js`, `src/styles.css`, `tests/`, `README.md` | Todas as listas de turmas (cadastro, pedidos, convite, simulados, colaborador e corretor) usam a ordem alfabética; saíram as setas e o arrastar do cadastro [Prompt 231](#prompt-231). |
+| 25/12/2026 | 22:09:09 | Vínculo: ano e curso só ao procurar turmas | `src/editor/exam-plan.js`, `src/request-classes.js`, `src/simulado.js`, `src/styles.css`, `src/editor/phone.css`, `tests/`, `README.md` | Com as turmas escolhidas, o vínculo mostra só a disciplina e as turmas; Mudar turmas traz de volta o ano e o curso, que só servem para achar as turmas. A sugestão de professor usa o curso e o ano de cada turma marcada [Prompt 232](#prompt-232). |
 
 ## Prompts usados
 
@@ -1710,3 +1711,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 231
 
 > exiba as turmas sempre em ordem alfabética
+
+### Prompt 232
+
+> (imagem do cadastro de professor no celular) Já entende-se que as turmas 3m1ser é do terceiro ano matutino do curso de sistemas de energias renováveis. Após escolher as turmas, as outras informações sobre ano e curso não são mais relevantes. Dê um jeito dessas informações aparecerem só quando eu estiver buscando as turmas e depois não é necessário mais

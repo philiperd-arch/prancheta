@@ -98,6 +98,7 @@
   & .teacher-top label:first-child{grid-column:1/-1}
   & .teacher-top .req-del,& .link-row[data-link] .req-del{width:40px;height:36px}
   & .link-row[data-link]{grid-template-columns:104px minmax(0,1fr) 40px;padding-bottom:10px;border-bottom:1px dashed #e1e9ef}
+  & .link-row.chosen{grid-template-columns:minmax(0,1fr) 40px!important}
   & .link-row[data-link] .link-disciplineId{grid-column:1/-1}
   & .link-row[data-link] .link-courseId{grid-column:2/-1}
   & .link-row[data-link] [data-action=cg-link-clear]{grid-column:1/3;justify-self:start;height:36px}

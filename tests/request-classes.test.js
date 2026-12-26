@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
+import {attachClasses,classesOf,fillLink,fitClasses,linkClasses,setLinkClass,settleLink,linkOptions,requestOptions,splitItem,unusedDisciplines} from '../src/request-classes.js';
 import {classText,groupItems,orderedItems,inviteData,inviteMail,itemLabel,sameSent} from '../src/requests.js';
 
 const cat={courses:[{id:'s',name:'Sistemas de Energia Renovável'},{id:'e',name:'Eletrotécnica'}],years:[{id:'2',name:'2º ano'},{id:'3',name:'3º ano'}],
@@ -91,7 +91,9 @@ test('turmas do vínculo: marcar preenche curso e ano, e mudar o curso tira as q
  setLinkClass(c,l,'b',true);assert.deepEqual(l.classIds,['a','b']);
  l.yearId='';setLinkClass(c,l,'c',true);assert.equal(l.classIds.length,3);assert.equal(l.yearId,'');// curso sem ano: turmas de vários anos
  l.disciplineId='A';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);
- l.courseId='e';fitClasses(c,l);assert.equal('classIds' in l,false);
+ l.courseId='e';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);// ano e curso só procuram: as marcadas ficam
+ settleLink(c,l);assert.deepEqual([l.courseId,l.yearId],['s','3']);
+ c.disciplines.push({id:'B',name:'Motores',offers:[{courseId:'e',yearId:'3'}]});l.disciplineId='B';fitClasses(c,l);assert.equal('classIds' in l,false);
 });
 test('marcar a turma preenche os campos vazios do vínculo',()=>{
  const o=(c,y)=>({courseId:c,yearId:y}),c={...cat,disciplines:[{id:'A',name:'Solar',offers:[o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3'),o('s','2')]}]};
