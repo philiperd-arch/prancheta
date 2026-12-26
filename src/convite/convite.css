@@ -202,8 +202,6 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 }
 /* Conjuntos de questões: mesma faixa = mesmas questões */
 .set-band{margin:-14px -14px 0;padding:6px 14px;border-radius:11px 11px 0 0;font-weight:700;font-size:14px}.t-M{background:#cdeed9;color:#14593a}.t-V{background:#d0e3fc;color:#0c447c}.t-x0{background:#e6e3fa;color:#3c3489}.t-x1{background:#fae6c4;color:#633806}
-/* Prova regular: o cartão inteiro leva a cor do turno */
-.class-card.by-shift.M{background:#f0faf3;border-color:#9fd6b5}.class-card.by-shift.V{background:#eff6ff;border-color:#a3c6f4}
 .go-box{display:flex;flex-direction:column;gap:4px}.go-box .go{width:100%;margin:0}.go-box .link{min-height:36px;font-size:14px;font-weight:600}
 .go.use{background:#f3f8ff;color:#0f4fae;border:1.5px dashed #6f9fdf}.go.use:hover{background:#e3eefd}.go.wait{background:#eef2f6;color:#4a6075;cursor:default;text-align:center}
 .set-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;border-top:1px solid #d3e0ee;padding-top:12px}.set-sum span,.set-sum small{display:block;color:#36506b;font-size:13.5px}.set-sum b{font-size:24px;line-height:1.25;color:#0c1f4d}

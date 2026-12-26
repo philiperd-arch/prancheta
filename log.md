@@ -240,6 +240,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 14:37:58 | Tabelas da Matriz com o mesmo tamanho | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, todas as tabelas têm as mesmas colunas e cabem na janela do celular; (recuperação) passou para o título da tabela [Prompt 242](#prompt-242). |
 | 26/12/2026 | 14:42:43 | Turnos coloridos na Matriz | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, Matutino e Vespertino usam as mesmas etiquetas coloridas dos cartões [Prompt 243](#prompt-243). |
 | 26/12/2026 | 14:45:40 | Cartões da prova regular na cor do turno | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `tests/question-sets.test.js` | No convite com recuperação, o cartão da prova regular fica verde no matutino e azul no vespertino; a faixa das questões segue a mesma cor na recuperação que as aproveita [Prompt 244](#prompt-244). |
+| 26/12/2026 | 14:48:47 | Cor do turno só na faixa das questões | `src/convite/app.js`, `src/convite/convite.css` | No convite, a cor do turno fica só na faixa Questões A, Questões B…; fundo e borda do cartão voltam ao que eram [Prompt 245](#prompt-245). |
 
 ## Prompts usados
 
@@ -1777,3 +1778,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 244
 
 > (imagem dos cartões do convite no celular) Nessa tela, na prova regular, use as cores do turno para colorir o card
+
+### Prompt 245
+
+> Eu queria só onde aparece questões a, questões b, etc com a cor do turno. O resto é pra deixar como estava
