@@ -1,5 +1,5 @@
-// Central de convites: quem ainda precisa ser avisado dos pedidos, quem já foi avisado e ainda não entregou, e os links de acesso.
-// Todo aviso a professor sai daqui; a aba Pedidos cuida só das questões da prova aberta.
+// Avisar professores: quem ainda precisa ser avisado dos pedidos, quem já foi avisado e ainda não entregou, e os links de acesso.
+// Todo aviso a professor sai daqui; a aba Questões pedidas cuida só das questões da prova aberta.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
 import {SHIFTS} from '../linking.js';
@@ -76,7 +76,7 @@ export function showCentral(){
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div>'+button('central-send','mail','Avisar','class="primary"')+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div></section>':
-   '<section class="ic-empty">'+icon('circleCheck')+'<b>'+(wait.length?'Todos os professores já foram avisados':'Nenhum convite para enviar')+'</b><p>'+(wait.length?'Quando você fizer um pedido novo, o professor aparece aqui.':'Faça um pedido na aba Pedidos e o professor aparece aqui, pronto para ser avisado.')+'</p></section>')+
+   '<section class="ic-empty">'+icon('circleCheck')+'<b>'+(wait.length?'Todos os professores já foram avisados':'Nenhum convite para enviar')+'</b><p>'+(wait.length?'Quando você fizer um pedido novo, o professor aparece aqui.':'Faça um pedido na aba Questões pedidas e o professor aparece aqui, pronto para ser avisado.')+'</p></section>')+
   (wait.length?'<section>'+heading('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.')+'<div class="ic-list">'+wait.map(waitingRow).join('')+'</div></section>':'')+linksBox(new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)])))+
   '</div>');
  dialog.dataset.view='central';paintSend();

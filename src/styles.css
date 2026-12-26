@@ -1165,7 +1165,7 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .plan-total{margin:0;font-size:14px;color:#243447}.plan-total b{font-size:18px;color:#1d4f87}
 .count-chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#e8eef3;color:#243447;white-space:nowrap}
 .count-chip.ok{background:#e6f4ea;color:#1c6b3b}
-/* Central de convites: laranja = falta avisar, azul = aguardando, vermelho = prazo vencido, verde = tudo certo */
+/* Avisar professores: laranja = falta avisar, azul = aguardando, vermelho = prazo vencido, verde = tudo certo */
 .central{gap:22px}.central section{display:flex;flex-direction:column;gap:10px}
 .ic-head{border-left:4px solid #2563a6;padding-left:11px}.ic-head.todo{border-color:#e08a00}
 .ic-head h3{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;color:#1f3345}

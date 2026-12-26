@@ -26,7 +26,7 @@ const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur
 export const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
 export function reqTabs(){
  const n=client?.user?pendingTeachers().length:0;
- return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Pedidos'],['central','Central de convites'],['catalog','Cadastros']].map(([k,l])=>
+ return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Questões pedidas'],['central','Avisar professores'],['catalog','Cadastros']].map(([k,l])=>
   '<button type="button" role="tab" data-action="req-tab" data-tab="'+k+'" aria-selected="'+(ui.reqTab===k)+'">'+esc(l)+(k==='central'&&n?'<em class="badge alert" title="Professores com pedidos ainda não avisados">'+n+'</em>':'')+'</button>').join('')+'</nav>';
 }
 export function needLogin(){
@@ -185,7 +185,7 @@ export async function savePlan(withRequests){
   for(const {g,r} of made)for(const x of g.items){const p=dd.plan.parts.find(pp=>pp.id===x.partId);if(p){p.requestId=r.id;p.itemId=x.item.id;}}
  });
  ui.centralOff=null;
- ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Envie os convites na Central de convites.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
+ ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Agora envie os convites na aba Avisar professores.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
  paintStatus();ui.reqTab=made.length?'central':'panel';showRequests();
 }
 // ---------- Cadastros ----------

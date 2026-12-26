@@ -104,7 +104,7 @@ function showRequestList(){
    '<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(r.due||'')+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary" data-id="'+esc(r.id)+'"')+'</div></div>';
  };
  show('Pedidos de questões',reqTabs()+'<div class="requests">'+
-  '<p class="hint">O que você pediu para esta prova. Quando as questões chegam, revise e importe por aqui. O aviso aos professores é na <b>Central de convites</b>.</p>'+
+  '<p class="hint">O que você pediu para esta prova. Quando as questões chegam, revise e importe por aqui. Para mandar o convite, use a aba <b>Avisar professores</b>.</p>'+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
   '<h3>Nesta avaliação</h3>'+(list.length?list.map(row).join(''):'<p class="hint">Nenhum pedido feito para esta avaliação.</p>')+
   '<div class="account-actions">'+button('request-new','plus','Novo pedido','class="primary"'+(reqCache.error?' disabled':''))+'</div>'+
@@ -247,7 +247,7 @@ export async function createRequestFrom(form){
    const r=await client.createRequest({invite_token:token,doc_id:docId,doc_title:d?.title||'',items,message,due});
    reqCache.requests.unshift(r);
   }
-  // Quem avisa é a Central de convites: o pedido novo já aparece lá em "Falta avisar".
+  // Quem avisa é a Avisar professores: o pedido novo já aparece lá em "Falta avisar".
   const inv=inviteOf(token);
   ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
   ui.centralOff?.delete(token);ui.reqTab='central';showRequests();
@@ -468,7 +468,7 @@ export function initRequestsDialog(){
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
  get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
- // Validade do link (Central de convites, Links de acesso): salva ao escolher a data.
+ // Validade do link (Avisar professores, Links de acesso): salva ao escolher a data.
  get('#dialog').addEventListener('change',async e=>{
   const t=e.target.dataset?.exp;if(!t)return;
   try{const u=await client.updateInvite(t,{expires_at:e.target.value||null});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);ui.notice=e.target.value?'Link vale até '+dateBR(e.target.value)+'.':'Link sem data de validade.';paintStatus();showRequests();}
