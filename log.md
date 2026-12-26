@@ -237,6 +237,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 02:26:29 | Textos alinhados entre regular e recuperação | `src/convite/app.js`, `src/convite/convite.css` | No convite, turno, situação, prova, quantidade, barra e botão ficam na mesma altura nas duas colunas; no celular, a situação fica sempre abaixo do turno [Prompt 239](#prompt-239). |
 | 26/12/2026 | 14:21:03 | Questões aproveitadas no convite | `src/convite/question-sets.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/question-sets.test.js`, `README.md` | Faixa com letra e cor mostra quais turmas podem usar as mesmas questões; botão para usar as questões do conjunto direto no cartão; totais de questões solicitadas e a elaborar [Prompt 240](#prompt-240). |
 | 26/12/2026 | 14:31:29 | Correção vale para as cópias da questão | `src/convite/twins.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/twins.test.js`, `README.md` | No convite, mudar uma questão usada em mais de uma turma (texto, gabarito, imagem ou resposta esperada) atualiza as outras; um aviso permite mudar só a turma atual [Prompt 241](#prompt-241). |
+| 26/12/2026 | 14:37:58 | Tabelas da Matriz com o mesmo tamanho | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, todas as tabelas têm as mesmas colunas e cabem na janela do celular; (recuperação) passou para o título da tabela [Prompt 242](#prompt-242). |
 
 ## Prompts usados
 
@@ -1762,3 +1763,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 241
 
 > Ao corrigir uma questão, atualize também na outra turma
+
+### Prompt 242
+
+> (imagem da Matriz de Cobertura no celular) Faça as tabelas terem o mesmo tamanho
