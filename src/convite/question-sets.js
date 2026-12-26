@@ -7,7 +7,7 @@ const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+
 const has=(list,q)=>list.some(x=>sameSent(x,q));
 const union=cards=>cards.reduce((a,c)=>[...a,...c.list.filter(q=>!has(a,q))],[]);
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
-// Cada cartão recebe {letter, index, main (de onde vêm as questões), role: 'main'|'same'|'part'|'own', mates}.
+// Cada cartão recebe {letter, tone (cor: M, V, x0 ou x1), main (de onde vêm as questões), role: 'main'|'same'|'part'|'own', mates}.
 export function questionSets(cards){
  const keys=cards.map(c=>keyOf(c.item));
  if(keys.some(k=>!k)||new Set(keys).size===keys.length)return null;
@@ -19,12 +19,14 @@ export function questionSets(cards){
    const best=mine.map(s=>({s,n:c.list.filter(q=>has(union(s.cards),q)).length})).sort((a,b)=>b.n-a.n)[0];
    if(c.list.length&&!best.n)mine.push({key,main:c,cards:[c]});else best.s.cards.push(c);
   }
+  // O conjunto da prova regular é o principal e leva a cor do turno dela; os outros têm cor própria.
+  mine.sort((a,b)=>b.cards.some(c=>!isRecovery(c.item))-a.cards.some(c=>!isRecovery(c.item)));mine[0].tone=key[0];
   sets.push(mine[0]);late.push(...mine.slice(1));
  }
  const out=new Map(),want=c=>Number(c.item.count)||1;let make=0,made=0;
  [...sets,...late].forEach((s,index)=>{
   const written=union(s.cards).length;make+=Math.max(written,...s.cards.map(want));made+=written;
-  for(const c of s.cards)out.set(c,{letter:String.fromCharCode(65+index%26),index,main:s.main,mates:cards.filter(x=>x!==c&&s.cards.includes(x)),
+  for(const c of s.cards)out.set(c,{letter:String.fromCharCode(65+index%26),tone:s.tone||'x'+(index-sets.length)%2,main:s.main,mates:cards.filter(x=>x!==c&&s.cards.includes(x)),
    role:s.cards.length===1?'own':c===s.main?'main':c.list.some(q=>!has(s.main.list,q))?'part':'same'});
  });
  return {of:c=>out.get(c),asked:cards.reduce((a,c)=>a+want(c),0),make,made};

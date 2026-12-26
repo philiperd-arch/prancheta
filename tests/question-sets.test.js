@@ -8,6 +8,7 @@ test('conjuntos: regular de um turno com a recuperação do outro',()=>{
  assert.equal(letters(s,c),'A:main B:main B:same A:same');
  assert.deepEqual([s.asked,s.make,s.made],[12,6,0]);
  assert.equal(s.of(c[3]).main,c[0]);
+ assert.deepEqual(c.map(x=>s.of(x).tone),['M','V','V','M']);
 });
 test('conjuntos: cópias não contam de novo; questões próprias contam',()=>{
  let c=[card('3M1','M',0,['a','b']),card('3V1','V'),card('3M1','M',1,['z']),card('3V1','V',1,['a','b'])],s=questionSets(c);
@@ -16,6 +17,9 @@ test('conjuntos: cópias não contam de novo; questões próprias contam',()=>{
  c=[card('3M1','M',0,['a','b','c']),card('3V1','V'),card('3M1','M',1),card('3V1','V',1,['x'])];s=questionSets(c);
  assert.equal(letters(s,c),'A:own B:main B:same C:own');
  assert.equal(s.make,9);
+ assert.equal(s.of(c[3]).tone,'x0');
+ c=[card('3M1','M',0,['a']),card('3V1','V',1,['x','y'])];s=questionSets(c);// a regular fica com a letra e a cor do turno
+ assert.deepEqual(c.map(x=>s.of(x).letter+s.of(x).tone),['AM','Bx0']);
  c=[card('3M1','M',0,['a','b','c']),card('3V1','V',1,['a','x'])];s=questionSets(c);
  assert.equal(letters(s,c),'A:main A:part');
  assert.equal(s.make,4);

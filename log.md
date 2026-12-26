@@ -239,6 +239,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 14:31:29 | Correção vale para as cópias da questão | `src/convite/twins.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/twins.test.js`, `README.md` | No convite, mudar uma questão usada em mais de uma turma (texto, gabarito, imagem ou resposta esperada) atualiza as outras; um aviso permite mudar só a turma atual [Prompt 241](#prompt-241). |
 | 26/12/2026 | 14:37:58 | Tabelas da Matriz com o mesmo tamanho | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, todas as tabelas têm as mesmas colunas e cabem na janela do celular; (recuperação) passou para o título da tabela [Prompt 242](#prompt-242). |
 | 26/12/2026 | 14:42:43 | Turnos coloridos na Matriz | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, Matutino e Vespertino usam as mesmas etiquetas coloridas dos cartões [Prompt 243](#prompt-243). |
+| 26/12/2026 | 14:45:40 | Cartões da prova regular na cor do turno | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `tests/question-sets.test.js` | No convite com recuperação, o cartão da prova regular fica verde no matutino e azul no vespertino; a faixa das questões segue a mesma cor na recuperação que as aproveita [Prompt 244](#prompt-244). |
 
 ## Prompts usados
 
@@ -1772,3 +1773,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 243
 
 > Use o mesmo esquema de cor pra destacar as palavras matutino e vespertino
+
+### Prompt 244
+
+> (imagem dos cartões do convite no celular) Nessa tela, na prova regular, use as cores do turno para colorir o card

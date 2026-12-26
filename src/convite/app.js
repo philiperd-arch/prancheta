@@ -385,7 +385,7 @@ function goButton(r,it,set){
 }
 function classCard(r,it,place='',set=null){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
- return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+(set?'<div class="set-band s'+set.index%4+'">Questões '+set.letter+'</div>':'')+'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+ return '<article class="class-card '+st[0]+(place&&!isRecovery(it)&&x?' by-shift '+x:'')+'"'+(place?' style="'+place+'"':'')+'>'+(set?'<div class="set-band t-'+set.tone+'">Questões '+set.letter+'</div>':'')+'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
   '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+'</article>';
 }
