@@ -224,6 +224,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 21:23:41 | Turmas no vínculo do professor | `src/request-classes.js`, `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/sim-setup.js`, `src/editor/sim-hub.js`, `tests/`, `README.md` | Cada vínculo tem as turmas cadastradas para marcar (nenhuma marcada = todas); marcar uma turma preenche curso e ano. O simulado sugere antes quem dá aula nas turmas da prova [Prompt 226](#prompt-226). |
 | 25/12/2026 | 21:23:41 | Borda no professor em edição | `src/editor/exam-plan.js`, `src/styles.css` | O cartão do professor que está sendo editado fica com a borda mais escura [Prompt 227](#prompt-227). |
 | 25/12/2026 | 21:31:32 | Convite: dicas em cima e progresso em faixa | `src/convite/app.js`, `src/convite/convite.css` | No computador, Dicas importantes ocupa toda a largura e, embaixo, Progresso geral vira uma faixa também na largura toda; no celular nada muda [Prompt 228](#prompt-228). |
+| 25/12/2026 | 21:35:59 | Turmas em ordem alfabética | `src/simulado.js`, `src/editor/exam-plan.js`, `tests/simulado.test.js`, `README.md` | As turmas do cadastro ficam em ordem alfabética em todas as telas; quem mudar a ordem com as setas ou arrastando pode voltar com um botão [Prompt 229](#prompt-229). |
 
 ## Prompts usados
 
@@ -1695,3 +1696,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 228
 
 > (imagem do convite) no computador, coloque o progresso geral como uma barra ocupando toda a largura. Coloque dicas importantes ocupando toda largura em cima de progresso geral
+
+### Prompt 229
+
+> organize a lista de turmas em ordem alfabética

@@ -270,7 +270,7 @@ export function showCatalog(alone=catAlone){
    (reqCache.invites.some(i=>!cat.teachers.some(t=>(t.email||'').toLowerCase()===i.email.toLowerCase()))?button('cg-from-invites',null,'Trazer as pessoas já convidadas','class="mini"'):'')+'</div>';
  }else if(ui.catTab==='classes'){
   body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Ordem</span><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+cat.classes.map((c,i)=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><span class="class-order"><i class="cat-grip" draggable="true" title="Arraste para mudar a ordem">'+icon('grip')+'</i>'+button('cg-up','chevronUp','','class="mini" title="Subir" aria-label="Subir '+esc(c.name)+'"'+(i?'':' disabled'))+button('cg-down','chevron','','class="mini" title="Descer" aria-label="Descer '+esc(c.name)+'"'+(i<cat.classes.length-1?'':' disabled'))+'</span><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),c.shift||guessShift(c.name),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
-   '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+'</div>';
+   '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+(cat.classesManual&&cat.classes.length>1?button('cg-sort',null,'Voltar à ordem alfabética','class="mini"'):'')+'</div>';
  }else{
   const list=cat[ui.catTab],color=ui.catTab==='disciplines';
   body='<div class="cat-simple">'+(list.length?list.map(x=>{const n=usage(cat,ui.catTab,x.id);return '<div class="link-row simple'+(color?' with-color':'')+'" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'">'+(color?'<input type="color" data-cat-field="color" value="'+esc(x.color||'#1f6fd1')+'" aria-label="Cor">':'')+'<input data-cat-field="name" value="'+esc(x.name)+'" aria-label="Nome"><small>'+(n?n+' em uso':'')+'</small>'+del(ui.catTab,x.id,' data-used="'+n+'"')+(color?offersBox(cat,x):'')+'</div>';}).join(''):'<p class="hint">Lista vazia.</p>')+'</div>'+
@@ -278,7 +278,7 @@ export function showCatalog(alone=catAlone){
  }
  show(alone?'Cadastrar':'Pedidos de questões',(alone?'':reqTabs())+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Para mudar a ordem, arraste ou use as setas. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam em ordem alfabética; para usar outra ordem, arraste ou use as setas. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }
@@ -311,6 +311,7 @@ export function catalogAction(action,control){
   changeCatalog(c=>{c.disciplines=c.disciplines.filter(d=>!ids.has(d.id));for(const t of c.teachers)t.links=t.links.filter(l=>!ids.has(l.disciplineId));});
   ui.notice=plural(gone.length,'disciplina excluída','disciplinas excluídas')+'.';paintStatus();showCatalog();return;
  }
+ if(action==='cg-sort'){changeCatalog(c=>{delete c.classesManual;});showCatalog();return;}
  if(action==='cg-up'||action==='cg-down'){
   const idv=control.closest('[data-id]').dataset.id,to=cat.classes[cat.classes.findIndex(c=>c.id===idv)+(action==='cg-up'?-1:1)];if(!to)return;
   changeCatalog(c=>moveClass(c,idv,to.id));showCatalog();

@@ -7,6 +7,7 @@
 //     disciplines:[{id,name,color,offers:[{courseId,yearId}]}], teachers:[{id,name,email,links:[{id,courseId,yearId,disciplineId,classIds}]}] }
 //   classIds: turmas em que o professor dá a disciplina. Vazio ou ausente = todas as daquele curso e ano.
 //   offers: cursos e anos em que a disciplina é dada. Vazio ou ausente = ainda não definido (aparece em todos).
+//   classes: em ordem alfabética, a não ser que alguém mude a ordem à mão (classesManual:true).
 // Plano do simulado (doc.plan): { parts:[{id, disciplineId, count, teacherId, categoryId, requestId, itemId}] }
 //   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
 
@@ -25,6 +26,8 @@ export function defaultCatalog(disciplineNames=[]){
   teachers:[]
  };
 }
+// Ordem alfabética das turmas; a que ainda está sem nome fica no fim.
+const byClassName=(a,b)=>{const x=String(a.name||'').trim(),y=String(b.name||'').trim();return !x-!y||x.localeCompare(y,'pt-BR',{numeric:true});};
 // Completa um cadastro antigo ou parcial (listas que faltam).
 export function normalizeCatalog(c,disciplineNames=[]){
  const base=defaultCatalog(disciplineNames);
@@ -32,6 +35,7 @@ export function normalizeCatalog(c,disciplineNames=[]){
  const out={...c};
  for(const k of Object.keys(base))if(!Array.isArray(out[k]))out[k]=base[k];
  out.teachers=out.teachers.map(t=>({...t,links:Array.isArray(t.links)?t.links:[]}));
+ if(!out.classesManual)out.classes=[...out.classes].sort(byClassName);
  return out;
 }
 export const byId=(list,id)=>(list||[]).find(x=>x.id===id)||null;
@@ -78,11 +82,11 @@ export function classOrder(catalog){
  const pos=x=>at.get(key(x.className,x.course,x.year))??1e6,cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{numeric:true});
  return (a,b)=>pos(a)-pos(b)||cmp(a.course,b.course)||cmp(a.year,b.year)||cmp(a.className,b.className);
 }
-// Põe a turma `id` no lugar da turma `to` (as outras andam).
+// Põe a turma `id` no lugar da turma `to` (as outras andam). A partir daí a ordem é a escolhida à mão.
 export function moveClass(catalog,id,to){
  const l=catalog.classes,i=l.findIndex(c=>c.id===id),j=l.findIndex(c=>c.id===to);
  if(i<0||j<0||i===j)return false;
- l.splice(j,0,...l.splice(i,1));return true;
+ l.splice(j,0,...l.splice(i,1));catalog.classesManual=true;return true;
 }
 // Vínculo do professor (disciplina → ano → curso): anos e cursos em que a disciplina escolhida é dada.
 export function linkChoices(catalog,l){

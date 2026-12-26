@@ -69,6 +69,13 @@ test('ordem das turmas: a do cadastro manda; fora dele, no fim por nome',()=>{
  assert.equal(moveClass(c,'c','c'),false);
 });
 
+test('turmas em ordem alfabética, até alguém mudar a ordem à mão',()=>{
+ const n=c=>normalizeCatalog(c).classes.map(x=>x.name),c={classes:['3V1SER','3V1ELT','','2M10','3M1ELT','2M2'].map((name,i)=>({id:'k'+i,name}))};
+ assert.deepEqual(n(c),['2M2','2M10','3M1ELT','3V1ELT','3V1SER','']);
+ const m=normalizeCatalog(c);moveClass(m,'k0','k5');assert.deepEqual(n(m).slice(0,2),['3V1SER','2M2']);
+ delete m.classesManual;assert.equal(n(m)[0],'2M2');
+});
+
 test('vínculo do professor: ano e curso seguem a disciplina escolhida',()=>{
  const {c,ele,aut,y2,y3,cmd,pot}=cat();
  setOffer(pot,ele.id,y3.id,true);setOffer(cmd,ele.id,y2.id,true);setOffer(cmd,aut.id,y3.id,true);setOffer(cmd,ele.id,y3.id,true);
