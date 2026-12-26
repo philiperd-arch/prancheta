@@ -229,6 +229,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 25/12/2026 | 21:42:31 | Turmas sempre em ordem alfabética | `src/class-order.js`, `src/simulado.js`, `src/requests.js`, `src/request-classes.js`, `src/editor/`, `src/convite/app.js`, `src/colaborador/app.js`, `src/corretor/app.js`, `src/styles.css`, `tests/`, `README.md` | Todas as listas de turmas (cadastro, pedidos, convite, simulados, colaborador e corretor) usam a ordem alfabética; saíram as setas e o arrastar do cadastro [Prompt 231](#prompt-231). |
 | 25/12/2026 | 22:09:09 | Vínculo: ano e curso só ao procurar turmas | `src/editor/exam-plan.js`, `src/request-classes.js`, `src/simulado.js`, `src/styles.css`, `src/editor/phone.css`, `tests/`, `README.md` | Com as turmas escolhidas, o vínculo mostra só a disciplina e as turmas; Mudar turmas traz de volta o ano e o curso, que só servem para achar as turmas. A sugestão de professor usa o curso e o ano de cada turma marcada [Prompt 232](#prompt-232). |
 | 25/12/2026 | 22:21:46 | Linha mais escura entre as turmas | `src/styles.css` | No celular, o cadastro de turmas separa uma turma da outra com uma linha mais escura e mais grossa [Prompt 233](#prompt-233). |
+| 25/12/2026 | 22:25:11 | Convite no celular: dicas antes do progresso | `src/convite/convite.css` | No celular, Dicas importantes também fica acima de Progresso geral [Prompt 234](#prompt-234). |
 
 ## Prompts usados
 
@@ -1720,3 +1721,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 233
 
 > (imagem do cadastro de turmas no celular) Coloque uma linha mais escura pra separar as turmas
+
+### Prompt 234
+
+> (imagem do convite no celular) No celular, dicas importantes também deve estar acima de progresso geral
