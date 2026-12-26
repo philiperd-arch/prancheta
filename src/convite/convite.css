@@ -244,5 +244,6 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 #twin-msg button{border:0;background:none;color:#a9d0ff;font:inherit;font-weight:700;min-height:44px;min-width:40px;padding:0 6px;cursor:pointer}#twin-msg [data-twin=ok]{color:#fff;font-size:22px}
 /* Matriz de Cobertura: todas as tabelas com as mesmas colunas, sem passar da largura da janela */
 .matrix{table-layout:fixed}.matrix th:nth-child(1){width:28%}.matrix th:nth-child(2){width:24%}.matrix th:nth-child(3){width:20%}.matrix .link{text-align:left;overflow-wrap:anywhere}
-@media(max-width:560px){#matrix{padding:14px}.matrix{font-size:13px}.matrix th,.matrix td{padding:8px 5px}.matrix th:nth-child(1){width:23%}.matrix th:nth-child(2){width:25%}.matrix th:nth-child(3){width:23%}.matrix .chip{font-size:12px;padding:3px 8px}}
-@media(max-width:345px){#matrix{padding:10px}.matrix{font-size:11.5px}.matrix th,.matrix td{padding:8px 3px}.matrix .chip{font-size:11px;padding:3px 5px}}
+@media(max-width:560px){#matrix{padding:14px}.matrix{font-size:13px}.matrix th,.matrix td{padding:8px 5px}.matrix thead th{font-size:12px}.matrix th:nth-child(1){width:21%}.matrix th:nth-child(2){width:28%}.matrix th:nth-child(3){width:21%}.matrix .chip,.matrix .shift{font-size:12px;padding:3px 7px}}
+@media(max-width:345px){#matrix{padding:10px}.matrix{font-size:11.5px}.matrix thead th{font-size:11px}.matrix th,.matrix td{padding:8px 3px}.matrix .chip,.matrix .shift{font-size:11px;padding:3px 5px}}
+.matrix .shift{display:inline-block;white-space:nowrap}

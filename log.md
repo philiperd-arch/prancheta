@@ -238,6 +238,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 14:21:03 | Questões aproveitadas no convite | `src/convite/question-sets.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/question-sets.test.js`, `README.md` | Faixa com letra e cor mostra quais turmas podem usar as mesmas questões; botão para usar as questões do conjunto direto no cartão; totais de questões solicitadas e a elaborar [Prompt 240](#prompt-240). |
 | 26/12/2026 | 14:31:29 | Correção vale para as cópias da questão | `src/convite/twins.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/twins.test.js`, `README.md` | No convite, mudar uma questão usada em mais de uma turma (texto, gabarito, imagem ou resposta esperada) atualiza as outras; um aviso permite mudar só a turma atual [Prompt 241](#prompt-241). |
 | 26/12/2026 | 14:37:58 | Tabelas da Matriz com o mesmo tamanho | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, todas as tabelas têm as mesmas colunas e cabem na janela do celular; (recuperação) passou para o título da tabela [Prompt 242](#prompt-242). |
+| 26/12/2026 | 14:42:43 | Turnos coloridos na Matriz | `src/convite/app.js`, `src/convite/convite.css` | Na Matriz de Cobertura do convite, Matutino e Vespertino usam as mesmas etiquetas coloridas dos cartões [Prompt 243](#prompt-243). |
 
 ## Prompts usados
 
@@ -1767,3 +1768,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 242
 
 > (imagem da Matriz de Cobertura no celular) Faça as tabelas terem o mesmo tamanho
+
+### Prompt 243
+
+> Use o mesmo esquema de cor pra destacar as palavras matutino e vespertino

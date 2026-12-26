@@ -315,7 +315,7 @@ function matrixHtml(){
  const groups=groupsOf(openRequests());
  return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g})=>
   '<table class="matrix"><caption>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec-t">(recuperação)</span>':'')+' <small>'+esc([g.course,g.year,openRequests().length>1?r.docTitle:''].filter(Boolean).join(' · '))+'</small></caption><thead><tr><th>Turma</th><th>Turno</th><th>Questões</th><th>Situação</th></tr></thead><tbody>'+
-  g.items.map(it=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className({...it,modality:''}))+'</button></th><td>'+(SHIFTS[shiftOf(it)]||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
+  g.items.map(it=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className({...it,modality:''}))+'</button></th><td>'+(shiftChip(it)||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
 }
 function render(){
  const rs=openRequests(),title=rs.length===1?rs[0].docTitle:rs.length?plural(rs.length,'prova','provas'):'';
