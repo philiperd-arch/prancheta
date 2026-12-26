@@ -246,6 +246,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 19:46:38 | Central de convites refeita | `src/editor/invite-center.js` (novo), `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/core.js`, `src/main.js`, `src/simulado.js`, `src/styles.css`, `tests/invite-center.test.js` (novo), `README.md` | Duas partes com cor (Falta avisar e Aguardando as questões), turmas na cor do turno, situação e prazo de cada professor, Marcar todos, textos mais simples; marcar não redesenha a lista; a aba carrega sozinha na primeira abertura; prazos diferentes não são trocados sem querer. Referências: tabler/tabler e satnaing/shadcn-admin [Prompt 248](#prompt-248). |
 | 26/12/2026 | 20:05:56 | Pedidos e Central de convites sem repetição | `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/styles.css`, `README.md` | Pedidos fica só com as questões da prova (sem botão Convite, situação do convite e lista de pessoas); criar um pedido leva à Central, onde ficam todos os avisos e os Links de acesso (validade, trocar link, cancelar acesso) [Prompt 249](#prompt-249). |
 | 26/12/2026 | 20:12:30 | Abas com nomes mais claros | `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/simulado.js`, `src/styles.css`, `README.md` | "Pedidos" passa a "Questões pedidas" e "Central de convites" a "Avisar professores", nas abas, nos avisos e no README [Prompt 250](#prompt-250). |
+| 26/12/2026 | 20:19:58 | Uma aba só para os pedidos | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/simulado.js`, `src/styles.css`, `README.md` | "Questões pedidas" e "Avisar professores" viram a aba Pedidos: Questões que chegaram, Falta avisar, Aguardando as questões, Finalizados e Links de acesso; editar, mudar prazo e cancelar ficam em cada pedido; a tela se atualiza sozinha sem perder o que estava aberto [Prompt 251](#prompt-251). |
 
 ## Prompts usados
 
@@ -1807,3 +1808,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 250
 
 > Consegue mudar o nome de pedidos e central de convites pra ficar mais fácil de entender a diferença?
+
+### Prompt 251
+
+> Não tem como juntar os dois não?

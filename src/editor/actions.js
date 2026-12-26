@@ -313,7 +313,7 @@ export function initActions(){
   }
   if(action==='plan-save'||action==='plan-request')savePlan(action==='plan-request');
   if(action==='central-send')startCentralSend();
-  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.notice=plural(n,'convite preparado','convites preparados')+'.';paintStatus();ui.reqTab='central';showRequests();}}
+  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.centralMsg=plural(n,'convite preparado','convites preparados')+'.';ui.reqTab='list';showRequests();}}
   if(action==='import-batch')showImportBatch();
   if(action==='rq-approve-all'||action==='rq-approve-item'){
    const {r}=reviewCache,only=control.dataset.item;
@@ -349,7 +349,7 @@ export function initActions(){
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
   if(action==='request-edit'){const r=reqCache.requests.find(x=>x.id===control.dataset.id);if(r)showRequestForm(r);}
-  if(action==='request-due'){const box=control.closest('.req-row').querySelector('.req-due');box.hidden=!box.hidden;}
+  if(action==='request-due'){const box=control.closest('[data-req]').querySelector('.req-due');box.hidden=!box.hidden;}
   if(action==='request-due-save')saveDue(control.dataset.id,control.closest('.req-due').querySelector('input').value);
   if(action==='invite-sent')markInviteSent(control.dataset.token);
   if(action==='invite-gmail'||action==='copy-card'){if(copyCard(action==='invite-gmail'))markInviteSent(control.dataset.token);else e.preventDefault();}

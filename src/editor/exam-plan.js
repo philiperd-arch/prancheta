@@ -25,9 +25,9 @@ export let planDraft=null,batchCache=null;
 const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+extra+'>'+esc(label)+'</option>';
 export const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
 export function reqTabs(){
- const n=client?.user?pendingTeachers().length:0;
- return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Questões pedidas'],['central','Avisar professores'],['catalog','Cadastros']].map(([k,l])=>
-  '<button type="button" role="tab" data-action="req-tab" data-tab="'+k+'" aria-selected="'+(ui.reqTab===k)+'">'+esc(l)+(k==='central'&&n?'<em class="badge alert" title="Professores com pedidos ainda não avisados">'+n+'</em>':'')+'</button>').join('')+'</nav>';
+ const tell=client?.user?pendingTeachers().length:0,came=client?.user?reqReceived().length:0,n=tell+came;
+ return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Pedidos'],['catalog','Cadastros']].map(([k,l])=>
+  '<button type="button" role="tab" data-action="req-tab" data-tab="'+k+'" aria-selected="'+(ui.reqTab===k)+'">'+esc(l)+(k==='list'&&n?'<em class="badge alert" title="'+[tell&&plural(tell,'professor para avisar','professores para avisar'),came&&plural(came,'pedido para revisar','pedidos para revisar')].filter(Boolean).join(' e ')+'">'+n+'</em>':'')+'</button>').join('')+'</nav>';
 }
 export function needLogin(){
  if(client?.user)return false;
@@ -185,8 +185,8 @@ export async function savePlan(withRequests){
   for(const {g,r} of made)for(const x of g.items){const p=dd.plan.parts.find(pp=>pp.id===x.partId);if(p){p.requestId=r.id;p.itemId=x.item.id;}}
  });
  ui.centralOff=null;
- ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Agora envie os convites na aba Avisar professores.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
- paintStatus();ui.reqTab=made.length?'central':'panel';showRequests();
+ ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Agora avise os professores.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
+ paintStatus();ui.reqTab=made.length?'list':'panel';showRequests();
 }
 // ---------- Cadastros ----------
 const CAT_TABS=[['teachers','Professores'],['courses','Cursos'],['years','Anos'],['classes','Turmas'],['disciplines','Disciplinas']];

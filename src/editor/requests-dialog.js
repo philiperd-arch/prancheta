@@ -7,15 +7,15 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,Q_STATUS,REQUEST_TYPES,STATUS as REQ_STATUS,correctionMail,dateBR,inviteData,inviteLink,inviteMail,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,requestLabels,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {showCentral} from './invite-center.js';
-import {catalog,needLogin,reqTabs,showCatalog,showPanel} from './exam-plan.js';
+import {refreshCentral,showCentral} from './invite-center.js';
+import {catalog,showCatalog,showPanel} from './exam-plan.js';
 
 // ---- Pedidos de questões a outros professores ----
 // O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
@@ -50,14 +50,13 @@ export async function fillClasses(){
   const todo=reqCache.requests.filter(r=>r.status==='open').map(r=>[r,attachClasses(r.items,catalog(),it=>planned.has(r.id+'/'+it.id),extraClasses||[])]).filter(x=>x[1]);
   let n=0;
   for(const [r,items] of todo){const u=await client.updateOpenRequest(r.id,{items});if(u){n++;reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}}
-  if(n){ui.notice=(n===1?'1 pedido em aberto passou':n+' pedidos em aberto passaram')+' a valer para todas as turmas do curso.';paintStatus();if(dialog.open&&dialog.dataset.view==='requests')showRequests();}
+  if(n){ui.notice=(n===1?'1 pedido em aberto passou':n+' pedidos em aberto passaram')+' a valer para todas as turmas do curso.';paintStatus();redraw();}
  classError='';
  }catch(e){classError=e.message;}
  filling=false;
 }
 export async function loadRequests(){
  if(!client?.user)return;
- const first=!reqCache.loaded;
  try{
   const [invites,requests]=await Promise.all([client.listInvites(),client.listRequests()]);
   const before=reqReceived().map(r=>r.id+r.status).join();
@@ -77,43 +76,23 @@ export async function loadRequests(){
  }catch(e){
   reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
  }
- if(dialog.open&&(dialog.dataset.view==='requests'||first&&dialog.dataset.view==='central'))showRequests();
+ redraw();
+}
+// Chegou novidade do servidor: a janela aberta se atualiza.
+function redraw(){
+ if(!dialog.open)return;
+ if(dialog.dataset.view==='requests')showRequests();else if(dialog.dataset.view==='central')refreshCentral();
 }
 export function showRequests(){
  if(ui.reqTab==='catalog')return showCatalog(false);
- if(ui.reqTab==='central')return showCentral();
  if(ui.reqTab==='panel')return showPanel();
- showRequestList();
+ showCentral();
 }
-function showRequestList(){
- if(needLogin())return;
- if(!client?.user){show('Solicitar questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase.</p>');return;}
- if(!reqCache.loaded&&!reqCache.error)loadRequests();
- const list=reqForDoc();
- const row=r=>{
-  const inv=inviteOf(r.invite_token)||{};
-  const live=!['imported','cancelled'].includes(r.status);
-  return '<div class="req-row" data-req="'+esc(r.id)+'"><div class="req-main"><div><b>'+esc(inv.name||'Pessoa removida')+'</b> <small>'+esc(inv.email||'')+'</small></div>'+
-   '<ul>'+requestLabels(r.items).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+(lacking(r)?'<p class="warning">'+(classError?'Não foi possível gravar as turmas neste pedido: '+esc(classError):'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.')+'</p>':'')+
-   '<small>'+(r.due?'Prazo '+dateBR(r.due)+' · ':'')+(r.status==='open'?'Pedido em '+reqWhen(r.created_at):r.submitted_at?'Recebido em '+reqWhen(r.submitted_at):'')+reviewSummary(r)+'</small></div>'+
-   '<span class="req-chip '+esc(r.status)+'">'+esc(REQ_STATUS[r.status]||r.status)+'</span>'+
-   '<div class="req-actions">'+(r.status==='submitted'?button('request-review','check','Revisar e importar','class="mini primary" data-id="'+esc(r.id)+'"'):['reviewed','correction','imported'].includes(r.status)?button('request-review','check','Ver questões','class="mini" data-id="'+esc(r.id)+'"'):'')+
-   (r.status==='open'?button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'"'):'')+
-   (live?button('request-due','undo','Prorrogar prazo','class="mini" data-id="'+esc(r.id)+'"'):'')+
-   (r.status==='open'?button('request-cancel','close','Cancelar','class="mini danger" data-id="'+esc(r.id)+'"'):'')+'</div>'+
-   '<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(r.due||'')+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary" data-id="'+esc(r.id)+'"')+'</div></div>';
- };
- show('Pedidos de questões',reqTabs()+'<div class="requests">'+
-  '<p class="hint">O que você pediu para esta prova. Quando as questões chegam, revise e importe por aqui. Para mandar o convite, use a aba <b>Avisar professores</b>.</p>'+
-  (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
-  '<h3>Nesta avaliação</h3>'+(list.length?list.map(row).join(''):'<p class="hint">Nenhum pedido feito para esta avaliação.</p>')+
-  '<div class="account-actions">'+button('request-new','plus','Novo pedido','class="primary"'+(reqCache.error?' disabled':''))+'</div>'+
-  '</div>');
- dialog.dataset.view='requests';
-}
+// Pedido sem turmas: o que falta para ele se completar.
+export const requestWarning=r=>!lacking(r)?'':classError?'Não foi possível gravar as turmas neste pedido: '+classError:'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.';
 const itemLabelFor=reqItemLabel;
 // Resumo da revisão: "3 importadas · 1 correção pedida".
-function reviewSummary(r){
+export function reviewSummary(r){
  const n={};for(const v of Object.values(r.review||{}))n[v.status]=(n[v.status]||0)+1;
  const parts=[['imported','importada','importadas'],['approved','aprovada','aprovadas'],['rejected','rejeitada','rejeitadas'],['correction','correção pedida','correções pedidas'],['resubmitted','corrigida','corrigidas']].filter(([k])=>n[k]).map(([k,a,b])=>n[k]+' '+(n[k]===1?a:b));
  return parts.length?' · '+parts.join(' · '):'';
@@ -247,10 +226,10 @@ export async function createRequestFrom(form){
    const r=await client.createRequest({invite_token:token,doc_id:docId,doc_title:d?.title||'',items,message,due});
    reqCache.requests.unshift(r);
   }
-  // Quem avisa é a Avisar professores: o pedido novo já aparece lá em "Falta avisar".
+  // O pedido novo já aparece em "Falta avisar".
   const inv=inviteOf(token);
   ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
-  ui.centralOff?.delete(token);ui.reqTab='central';showRequests();
+  ui.centralOff?.delete(token);ui.reqTab='list';showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
 export function showInviteMail(token,lead=''){
@@ -468,7 +447,7 @@ export function initRequestsDialog(){
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
  get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
- // Validade do link (Avisar professores, Links de acesso): salva ao escolher a data.
+ // Validade do link (Links de acesso): salva ao escolher a data.
  get('#dialog').addEventListener('change',async e=>{
   const t=e.target.dataset?.exp;if(!t)return;
   try{const u=await client.updateInvite(t,{expires_at:e.target.value||null});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);ui.notice=e.target.value?'Link vale até '+dateBR(e.target.value)+'.':'Link sem data de validade.';paintStatus();showRequests();}

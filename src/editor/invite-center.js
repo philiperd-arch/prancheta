@@ -1,5 +1,5 @@
-// Avisar professores: quem ainda precisa ser avisado dos pedidos, quem já foi avisado e ainda não entregou, e os links de acesso.
-// Todo aviso a professor sai daqui; a aba Questões pedidas cuida só das questões da prova aberta.
+// Aba Pedidos: tudo o que foi pedido, na ordem do que há para fazer: revisar o que chegou, avisar quem falta,
+// acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
 import {SHIFTS} from '../linking.js';
@@ -10,77 +10,109 @@ import {dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
 import {show} from './sheet.js';
 import {needLogin,pendingTeachers,plural,reqTabs} from './exam-plan.js';
-import {loadRequests,reqCache,showInviteMail} from './requests-dialog.js';
+import {inviteOf,loadRequests,reqCache,reqForDoc,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');};
-const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido'};
+const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido',revoked:'Acesso cancelado'};
 const dueOf=r=>String(r.due||'').slice(0,10);
 const isOn=g=>!ui.centralOff.has(g.invite.token);
 const face=(name,tone)=>'<span class="ic-face '+tone+'" aria-hidden="true">'+esc(initials(name))+'</span>';
 const pill=(tone,text)=>'<span class="ic-pill '+tone+'">'+esc(text)+'</span>';
-// Uma linha por disciplina: as turmas do mesmo pedido ficam juntas, cada uma na cor do turno.
-function requestLines(g){
- return g.requests.flatMap(r=>groupItems(r.items).map(x=>{
+// Partes que se abrem: continuam como a pessoa deixou quando a janela se atualiza.
+const opened=new Map();
+const fold=(key,title,html,open=false,cls='ic-more')=>'<details class="'+cls+'" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>';
+// Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
+function requestBlock(r,told){
+ const here=r.doc_id===doc().id,id=' data-id="'+esc(r.id)+'"',warn=requestWarning(r);
+ const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
   return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+'</b>'+
    (x.classes.length?'<span class="ic-classes">'+x.classes.map(c=>'<i class="'+(SHIFTS[c.shift]?esc(c.shift):'')+'"'+(SHIFTS[c.shift]?' title="'+SHIFTS[c.shift]+'"':'')+'>'+esc(c.name)+'</i>').join('')+'</span>':'')+
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
-   '<small class="ic-where">'+esc([x.course,x.year,r.doc_id!==doc().id||!x.course?r.doc_title:''].filter(Boolean).join(' · '))+'</small></li>';
- })).join('');
+   (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
+ }).join('');
+ return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':'')+'</p><ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
+  '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(r.status==='open'?button('request-edit','pencil','Editar','class="mini"'+id):'')+
+  (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
+  (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'')+'</div>';
 }
 function pendingCard(g,open){
  const {invite:i}=g,again=!!i.sent_at;
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
   '<span class="ic-tags">'+(again?pill('info','Pedido novo'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
-  '<details'+(open?' open':'')+'><summary>O que foi pedido</summary><ul>'+requestLines(g)+'</ul></details></article>';
+  fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r,false)).join(''),open)+'</article>';
 }
-// Já avisados: professor, situação, prazo mais próximo e quanto falta entregar.
+// Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
- const busy=new Set(groups.map(g=>g.invite.token)),now=today();
- return reqCache.invites.filter(i=>i.active!==false&&i.sent_at&&!busy.has(i.token)).map(i=>{
-  const mine=reqCache.requests.filter(r=>r.invite_token===i.token&&['open','correction'].includes(r.status));
-  return {i,mine,total:mine.filter(r=>r.status==='open').flatMap(r=>r.items||[]).reduce((n,x)=>n+(Number(x.count)||0),0),due:mine.map(dueOf).filter(Boolean).sort()[0]||'',fix:mine.some(r=>r.status==='correction'),st:inviteStatus(i,reqCache.requests,now)};
+ const fresh=new Set(groups.flatMap(g=>g.requests).map(r=>r.id)),busy=new Set(groups.map(g=>g.invite.token)),now=today();
+ return reqCache.invites.map(i=>{
+  const mine=reqCache.requests.filter(r=>r.invite_token===i.token&&['open','correction'].includes(r.status)&&!fresh.has(r.id));
+  return {i,mine,busy:busy.has(i.token),total:mine.filter(r=>r.status==='open').flatMap(r=>r.items||[]).reduce((n,x)=>n+(Number(x.count)||0),0),due:mine.map(dueOf).filter(Boolean).sort()[0]||'',fix:mine.some(r=>r.status==='correction'),st:inviteStatus(i,reqCache.requests,now)};
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
 function waitingRow(x){
  const n=dueNote(x.due,today());
- return '<article class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+(x.total?plural(x.total,'questão pedida','questões pedidas')+' · ':'')+'avisado em '+dateBR(x.i.sent_at)+'</small></div>'+
-  '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"')+'</article>';
+ return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at):''].filter(Boolean).join(' · ')+'</small></div>'+
+  '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
+  (x.busy||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+
+  fold('w'+x.i.token,'O que foi pedido',x.mine.map(r=>requestBlock(r,true)).join(''))+'</article>';
 }
+// Pedidos desta prova que já têm questões enviadas.
+const arrivedRow=r=>{
+ const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
+ return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at):'')+esc(reviewSummary(r))+'</small></div>'+
+  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+'</article>';
+};
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
-let linksOpen=false;
 function linksBox(listed){
  const l=[...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));if(!l.length)return '';
- return '<details class="ic-links"'+(linksOpen?' open':'')+'><summary>Links de acesso ('+l.length+')</summary><p>Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.</p><div class="ic-list">'+l.map(i=>{
+ return fold('links','Links de acesso ('+l.length+')','<p>Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.</p><div class="ic-list">'+l.map(i=>{
   const st=inviteStatus(i,reqCache.requests,today()),t=' data-token="'+esc(i.token)+'"';
   return '<div class="ic-link"><div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+(i.last_access_at?' · último acesso em '+dateBR(i.last_access_at):'')+'</small></div>'+
    (st==='revoked'?pill('late','Acesso cancelado')+button('invite-renew',null,'Reativar com link novo','class="mini primary"'+t):
     (st==='expired'?pill('late','Link vencido'):'')+'<label>Vale até<input type="date" value="'+esc(String(i.expires_at||'').slice(0,10))+'" data-exp="'+esc(i.token)+'"></label>'+
     (listed.has(i.token)?'':button('request-mail','mail','Enviar link','class="mini"'+t))+button('invite-renew',null,'Trocar link','class="mini" title="Gera um link novo; o antigo para de funcionar"'+t)+button('invite-revoke',null,'Cancelar acesso','class="mini danger"'+t))+'</div>';
- }).join('')+'</div></details>';
+ }).join('')+'</div>',false,'ic-links');
 }
 const heading=(tone,title,n,text)=>'<header class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3><p>'+text+'</p></header>';
+let shown='';
+const snapshot=()=>JSON.stringify([reqCache.loaded,reqCache.error,reqCache.invites,reqCache.requests]);
 export function showCentral(){
  if(needLogin())return;
  if(!reqCache.loaded&&!reqCache.error)loadRequests();
  if(!ui.centralOff)ui.centralOff=new Set();
- const msg=ui.centralMsg;ui.centralMsg='';
+ // Redesenhando a própria aba: a rolagem e o prazo já escolhido ficam.
+ const same=dialog.open&&dialog.dataset.view==='central',top=dialog.scrollTop,old=same&&dialog.querySelector('#central-due'),typed=old&&old.value!==old.defaultValue?old.value:null;
+ const msg=ui.centralMsg;ui.centralMsg='';shown=snapshot();
  const groups=pendingTeachers(),wait=waitingList(groups),dues=[...new Set(groups.flatMap(g=>g.requests).map(dueOf))];
+ const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported');
+ const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(r=>r.doc_title||'Avaliação sem título'))];
+ const listed=new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)]);
  show('Pedidos de questões',reqTabs()+'<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
-  (groups.length?'<section>'+heading('todo','Falta avisar',groups.length,'Estes professores têm pedidos que ainda não foram enviados a eles. Marque quem você quer avisar agora.')+
+  '<div class="ic-top"><p>Peça questões, avise os professores e acompanhe as respostas.</p>'+button('request-new','plus','Novo pedido','class="primary"')+'</div>'+
+  (came.length?'<section>'+heading('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.')+'<div class="ic-list">'+came.map(arrivedRow).join('')+'</div></section>':'')+
+  (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
+  (groups.length?'<section>'+heading('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.')+
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div>'+button('central-send','mail','Avisar','class="primary"')+
-    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div></section>':
-   '<section class="ic-empty">'+icon('circleCheck')+'<b>'+(wait.length?'Todos os professores já foram avisados':'Nenhum convite para enviar')+'</b><p>'+(wait.length?'Quando você fizer um pedido novo, o professor aparece aqui.':'Faça um pedido na aba Questões pedidas e o professor aparece aqui, pronto para ser avisado.')+'</p></section>')+
-  (wait.length?'<section>'+heading('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.')+'<div class="ic-list">'+wait.map(waitingRow).join('')+'</div></section>':'')+linksBox(new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)])))+
+    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div></section>':'')+
+  (wait.length?'<section>'+heading('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.')+'<div class="ic-list">'+wait.map(waitingRow).join('')+'</div></section>':'')+
+  (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
+  (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed))+
   '</div>');
- dialog.dataset.view='central';paintSend();
+ dialog.dataset.view='central';
+ if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
+ paintSend();if(same)dialog.scrollTop=top;
  const tabs=dialog.querySelector('.req-tabs'),tab=tabs?.querySelector('[aria-selected=true]');if(tab)tabs.scrollLeft=tab.offsetLeft-tabs.offsetLeft-12;// no celular as abas não cabem todas
+}
+// Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
+export function refreshCentral(){
+ if(snapshot()===shown||dialog.querySelector('.req-due:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
+ showCentral();
 }
 // Marcou um professor ou mudou o prazo: só o resumo do envio muda, sem redesenhar a lista.
 function paintSend(){
@@ -104,7 +136,7 @@ export async function startCentralSend(){
  showInviteMail(ui.sendQueue.tokens[0]);
 }
 export function initInviteCenter(){
- get('#dialog').addEventListener('toggle',e=>{if(e.target.classList?.contains('ic-links'))linksOpen=e.target.open;},true);
+ get('#dialog').addEventListener('toggle',e=>{if(e.target.dataset?.fold)opened.set(e.target.dataset.fold,e.target.open);},true);
  get('#dialog').addEventListener('change',e=>{
   const t=e.target,off=ui.centralOff;if(!off||!t.closest?.('.central'))return;
   if(t.dataset.central){if(t.checked)off.delete(t.dataset.central);else off.add(t.dataset.central);}

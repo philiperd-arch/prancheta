@@ -135,7 +135,7 @@ export function requestsFromPlan(plan,catalog,{courseId,yearId}){
  return [...by.values()];
 }
 
-// ---------- Avisar professores ----------
+// ---------- Quem falta avisar ----------
 // Pedido ainda não avisado: criado depois do último envio do convite (ou o convite nunca foi enviado).
 export const pendingSend=(r,inv)=>r.status==='open'&&(!inv?.sent_at||String(r.created_at||'')>String(inv.sent_at));
 export function groupByTeacher(requests,invites,{onlyPending=true}={}){
