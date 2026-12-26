@@ -242,6 +242,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 14:45:40 | Cartões da prova regular na cor do turno | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `tests/question-sets.test.js` | No convite com recuperação, o cartão da prova regular fica verde no matutino e azul no vespertino; a faixa das questões segue a mesma cor na recuperação que as aproveita [Prompt 244](#prompt-244). |
 | 26/12/2026 | 14:48:47 | Cor do turno só na faixa das questões | `src/convite/app.js`, `src/convite/convite.css` | No convite, a cor do turno fica só na faixa Questões A, Questões B…; fundo e borda do cartão voltam ao que eram [Prompt 245](#prompt-245). |
 | 26/12/2026 | 14:59:10 | Letra própria para a recuperação com questões diferentes | `src/convite/question-sets.js`, `tests/question-sets.test.js` | No convite, a recuperação com questões próprias recebe uma nova letra mesmo quando a prova regular do outro turno ainda está vazia [Prompt 246](#prompt-246). |
+| 26/12/2026 | 19:46:38 | Turma nova só muda de lugar quando está completa | `src/editor/exam-plan.js`, `README.md` | No cadastro de turmas, a turma recém-adicionada fica no fim da lista até ter nome, curso, ano e turno; então vai para a ordem alfabética. O turno tirado do nome aparece na hora [Prompt 247](#prompt-247). |
+| 26/12/2026 | 19:46:38 | Central de convites refeita | `src/editor/invite-center.js` (novo), `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/core.js`, `src/main.js`, `src/simulado.js`, `src/styles.css`, `tests/invite-center.test.js` (novo), `README.md` | Duas partes com cor (Falta avisar e Aguardando as questões), turmas na cor do turno, situação e prazo de cada professor, Marcar todos, textos mais simples; marcar não redesenha a lista; a aba carrega sozinha na primeira abertura; prazos diferentes não são trocados sem querer. Referências: tabler/tabler e satnaing/shadcn-admin [Prompt 248](#prompt-248). |
 
 ## Prompts usados
 
@@ -1787,3 +1789,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 246
 
 > (imagem dos cartões do convite no celular) Escrevi questões diferentes para 3m1ser recuperação e não mudou pra questões d
+
+### Prompt 247
+
+> Ao adicionar uma turma na hora de cadastrar turma, só mude a posição se todos os campos estiverem preenchidos.
+
+### Prompt 248
+
+> A central de convites está confusa. Melhore a interface e o texto. Use cores pra destaque quando necessário. Pesquise no GitHub estilos visuais pra melhorar a interface

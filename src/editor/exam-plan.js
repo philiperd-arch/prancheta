@@ -1,4 +1,4 @@
-// Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote.
+// Simulado colaborativo: cadastros, montagem, painel e importação em lote.
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
@@ -15,7 +15,7 @@ import {finishInline} from './inline-edit.js';
 import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
-// ---- Simulado colaborativo: cadastros, montagem, central de convites, painel e importação em lote ----
+// ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
 // O cadastro (cursos, anos, turmas, disciplinas e professores com vínculos) é compartilhado entre os editores
 // como as outras partes do espaço de trabalho. O plano do simulado fica na própria avaliação (doc.plan).
 export const plural=(n,one,many)=>n+' '+(n===1?one:many);
@@ -23,7 +23,7 @@ export const catalog=()=>normalizeCatalog(store.data.catalog,store.data.discipli
 export function changeCatalog(fn){store.change(s=>{s.catalog=normalizeCatalog(s.catalog,s.disciplines||[]);fn(s.catalog);});}
 export let planDraft=null,batchCache=null;
 const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+extra+'>'+esc(label)+'</option>';
-const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
+export const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
 export function reqTabs(){
  const n=client?.user?pendingTeachers().length:0;
  return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Pedidos'],['central','Central de convites'],['catalog','Cadastros']].map(([k,l])=>
@@ -184,43 +184,9 @@ export async function savePlan(withRequests){
   const dd=s.docs.find(x=>x.id===d.id);
   for(const {g,r} of made)for(const x of g.items){const p=dd.plan.parts.find(pp=>pp.id===x.partId);if(p){p.requestId=r.id;p.itemId=x.item.id;}}
  });
- ui.centralSel=null;
+ ui.centralOff=null;
  ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Envie os convites na Central de convites.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
  paintStatus();ui.reqTab=made.length?'central':'panel';showRequests();
-}
-// ---------- Central de convites ----------
-export function showCentral(){
- if(needLogin())return;
- if(!reqCache.loaded&&!reqCache.error)loadRequests();
- const groups=pendingTeachers();
- if(!ui.centralSel)ui.centralSel=new Set(groups.map(g=>g.invite.token));
- const chosen=groups.filter(g=>ui.centralSel.has(g.invite.token));
- const sent=reqCache.invites.filter(i=>i.active!==false&&i.sent_at&&!groups.some(g=>g.invite.token===i.token)&&reqCache.requests.some(r=>r.invite_token===i.token&&['open','correction'].includes(r.status)));
- const card=g=>'<details class="central-card"'+(groups.length<=3?' open':'')+'><summary><label class="central-pick" onclick="event.stopPropagation()"><input type="checkbox" data-central="'+esc(g.invite.token)+'"'+(ui.centralSel.has(g.invite.token)?' checked':'')+' aria-label="Enviar para '+esc(g.invite.name)+'"></label>'+
-  '<div><b>'+esc(g.invite.name)+'</b><small>'+plural(g.lines.length,'solicitação','solicitações')+' · '+plural(g.total,'questão','questões')+'</small></div></summary>'+
-  '<ul>'+g.lines.map(l=>'<li><div><b>'+esc(l.item.discipline||'Disciplina')+'</b><small>'+esc([l.item.course,l.item.year,classNames(l.item).join(', ')].filter(Boolean).join(' · ')||l.request.doc_title)+(l.request.doc_id!==doc().id?' · '+esc(l.request.doc_title):'')+'</small></div><span class="count-chip">'+plural(Number(l.item.count)||0,'questão','questões')+'</span></li>').join('')+'</ul></details>';
- show('Pedidos de questões',reqTabs()+'<div class="central">'+
-  (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+
-  '<h3>Solicitações pendentes de envio</h3>'+
-  (groups.length?'<p class="hint">Os pedidos de todas as provas são agrupados por professor: cada um recebe um convite só, com tudo o que foi pedido a ele.</p>'+groups.map(card).join('')+
-   '<label class="central-due">Prazo de entrega<input type="date" id="central-due" value="'+esc(groups.flatMap(g=>g.requests).map(r=>r.due).find(Boolean)||'')+'"></label>'+
-   '<dl class="central-sum"><div><dt>Professores selecionados</dt><dd>'+chosen.length+'</dd></div><div><dt>Total de questões solicitadas</dt><dd>'+chosen.reduce((a,g)=>a+g.total,0)+'</dd></div></dl>'+
-   '<div class="account-actions">'+button('central-send','mail','Enviar convites','class="primary"'+(chosen.length?'':' disabled'))+'</div>'+
-   '<p class="hint">O envio é pelo seu e-mail: abre-se um convite por vez, já preenchido (Gmail ou outro programa), e você passa para o próximo.</p>':
-   '<p class="hint">Nenhum pedido esperando convite. Monte o simulado ou crie um pedido; os novos aparecem aqui.</p>')+
-  (sent.length?'<details class="req-people"><summary>Convites já enviados, com pedidos em aberto ('+sent.length+')</summary>'+sent.map(i=>'<div class="req-person"><div class="req-person-main"><b>'+esc(i.name)+'</b> <small>'+esc(i.email)+' · enviado em '+reqWhen(i.sent_at)+'</small></div><div class="req-person-actions">'+button('request-mail','mail','Reenviar','class="mini" data-token="'+esc(i.token)+'"')+'</div></div>').join('')+'</details>':'')+
-  '</div>');
- dialog.dataset.view='central';
-}
-export async function startCentralSend(){
- const groups=pendingTeachers().filter(g=>ui.centralSel?.has(g.invite.token));
- if(!groups.length)return;
- const due=dialog.querySelector('#central-due')?.value||null;
- if(due)try{
-  for(const r of groups.flatMap(g=>g.requests))if(r.due!==due){const u=await client.updateRequest(r.id,{due});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
- }catch(e){alert('Não foi possível salvar o prazo: '+e.message);return;}
- ui.sendQueue={tokens:groups.map(g=>g.invite.token),i:0};
- showInviteMail(ui.sendQueue.tokens[0]);
 }
 // ---------- Cadastros ----------
 const CAT_TABS=[['teachers','Professores'],['courses','Cursos'],['years','Anos'],['classes','Turmas'],['disciplines','Disciplinas']];
@@ -238,10 +204,20 @@ function linkClassBox(cat,l){
   '<small class="req-sum">'+(on.some(x=>list.some(c=>c.id===x))?(l.disciplineId?'':'Agora escolha a disciplina.')+button('cg-link-done','check','Pronto','class="mini primary" title="Guardar as turmas e esconder o ano e o curso"'):l.courseId||l.yearId||l.disciplineId?'Nenhuma marcada: vale para todas estas.':'Marque as turmas em que dá aula. O ano e o curso ajudam a achar as turmas.')+'</small>':
   '<small class="req-sum">'+(cat.classes.length?'Nenhuma turma cadastrada para estas escolhas.':'Nenhuma turma cadastrada.')+' Cadastre na aba Turmas.</small>')+'</div>';
 }
-// Mudou o nome de uma turma: as linhas vão para a ordem alfabética sem perder o campo em uso.
-function placeClasses(){
- const box=dialog.querySelector('#catalog-view .cat-simple'),at=document.activeElement;if(!box)return;
- for(const c of catalog().classes){const r=box.querySelector('.link-row.classes[data-id="'+CSS.escape(c.id)+'"]');if(r)box.append(r);}
+// Turmas recém-adicionadas: ficam no fim da lista até terem nome, curso, ano e turno.
+const freshClasses=new Set();
+const shiftOf=c=>c.shift||guessShift(c.name);
+const classReady=(cat,c)=>!!(String(c.name||'').trim()&&byId(cat.courses,c.courseId)&&byId(cat.years,c.yearId)&&shiftOf(c));
+const classRows=cat=>[...cat.classes.filter(c=>!freshClasses.has(c.id)),...[...freshClasses].map(id=>byId(cat.classes,id)).filter(Boolean)];
+// Mudou um campo da turma: com todos preenchidos, a linha vai para a ordem alfabética sem perder o campo em uso.
+function placeClass(id){
+ const box=dialog.querySelector('#catalog-view .cat-simple'),cat=catalog(),x=byId(cat.classes,id),at=document.activeElement;if(!box||!x)return;
+ const shift=box.querySelector('.link-row.classes[data-id="'+CSS.escape(id)+'"] [data-cat-field=shift]');if(shift)shift.value=shiftOf(x);// turno tirado do nome
+ if(!classReady(cat,x))return;
+ freshClasses.delete(id);
+ const rows=[...box.querySelectorAll('.link-row.classes')],want=classRows(cat).map(c=>rows.find(r=>r.dataset.id===c.id)).filter(Boolean);
+ if(want.every((r,i)=>r===rows[i]))return;
+ box.append(...want);
  if(at&&at!==document.activeElement&&box.contains(at))at.focus();
 }
 // Vínculo em que se está procurando as turmas. Nos outros, se já há turma marcada, ficam só a disciplina e as turmas:
@@ -295,7 +271,7 @@ export function showCatalog(alone=catAlone){
    '<div class="plan-tools">'+button('cg-add-teacher','plus','Novo professor','class="mini primary"')+
    (reqCache.invites.some(i=>!cat.teachers.some(t=>(t.email||'').toLowerCase()===i.email.toLowerCase()))?button('cg-from-invites',null,'Trazer as pessoas já convidadas','class="mini"'):'')+'</div>';
  }else if(ui.catTab==='classes'){
-  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+cat.classes.map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),c.shift||guessShift(c.name),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
+  body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+classRows(cat).map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),shiftOf(c),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
    '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+'</div>';
  }else{
   const list=cat[ui.catTab],color=ui.catTab==='disciplines';
@@ -304,7 +280,7 @@ export function showCatalog(alone=catAlone){
  }
  show(alone?'Cadastrar':'Pedidos de questões',(alone?'':reqTabs())+'<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam sempre em ordem alfabética. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="hint">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam em ordem alfabética; a turma nova fica no fim até ter todos os campos preenchidos. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }
@@ -321,7 +297,8 @@ export function catalogAction(action,control){
  if(action==='cg-add'){
   const kind=control.dataset.kind;
   if(kind==='disciplines')ui.catOpen=newId('d');
-  changeCatalog(c=>c[kind].push(kind==='classes'?{id:newId('k'),name:'',courseId:'',yearId:''}:kind==='disciplines'?{id:ui.catOpen,name:'',color:nextColor(c.disciplines.map(x=>x.color)),offers:[]}:{id:newId(kind[0]),name:''}));
+  const added=newId('k');if(kind==='classes')freshClasses.add(added);
+  changeCatalog(c=>c[kind].push(kind==='classes'?{id:added,name:'',courseId:'',yearId:''}:kind==='disciplines'?{id:ui.catOpen,name:'',color:nextColor(c.disciplines.map(x=>x.color)),offers:[]}:{id:newId(kind[0]),name:''}));
   showCatalog();[...dialog.querySelectorAll('#catalog-view [data-cat-field="name"]')].pop()?.focus();return;
  }
  if(action==='cg-remove'){
@@ -450,13 +427,6 @@ export function initExamPlan(){
   const out=get('#plan-total');if(out)out.textContent=planTotal(planDraft);
  });
  get('#dialog').addEventListener('change',e=>{
-  const t=e.target.dataset?.central;if(!t||!ui.centralSel)return;
-  if(e.target.checked)ui.centralSel.add(t);else ui.centralSel.delete(t);
-  const keep=dialog.querySelector('#central-due')?.value;
-  showCentral();
-  const due=dialog.querySelector('#central-due');if(due&&keep!=null)due.value=keep;
- });
- get('#dialog').addEventListener('change',e=>{
   const field=e.target.dataset?.catField;if(!field||!e.target.closest('#catalog-view'))return;
   const host=e.target.closest('[data-kind][data-id]'),link=e.target.closest('[data-link]')?.dataset.link;
   const kind=host.dataset.kind,idv=host.dataset.id,value=field==='email'?e.target.value.trim().toLowerCase():field==='name'?e.target.value.trim():e.target.value;
@@ -465,7 +435,7 @@ export function initExamPlan(){
    if(link){const l=x.links.find(y=>y.id===link);if(l){l[field]=value;if(field==='disciplineId')fillLink(c,l);fitClasses(c,l);}}
    else x[field]=value;
   });
-  if(kind==='classes'&&field==='name')setTimeout(placeClasses);
+  if(kind==='classes')setTimeout(placeClass,0,idv);
   if(kind!=='teachers')return;
   const cat=catalog(),t=byId(cat.teachers,idv),l=t?.links.find(y=>y.id===link);
   if(t)host.querySelector('summary').innerHTML=teacherSummary(cat,t);

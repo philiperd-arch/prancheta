@@ -27,7 +27,8 @@ import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js'
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
-import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,savePlan,showImportBatch,showPlanForm,startCentralSend,suggestAll} from './exam-plan.js';
+import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
+import {startCentralSend} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
@@ -312,7 +313,7 @@ export function initActions(){
   }
   if(action==='plan-save'||action==='plan-request')savePlan(action==='plan-request');
   if(action==='central-send')startCentralSend();
-  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralSel=null;ui.notice=plural(n,'convite preparado','convites preparados')+'.';paintStatus();ui.reqTab='central';showRequests();}}
+  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.notice=plural(n,'convite preparado','convites preparados')+'.';paintStatus();ui.reqTab='central';showRequests();}}
   if(action==='import-batch')showImportBatch();
   if(action==='rq-approve-all'||action==='rq-approve-item'){
    const {r}=reviewCache,only=control.dataset.item;

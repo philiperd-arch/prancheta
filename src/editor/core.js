@@ -41,7 +41,7 @@ export const ui={
  cropMode:null,
  reqTab:'panel',
  catTab:'teachers',
- centralSel:null,
+ centralOff:null,
  sendQueue:null,
  pasted:null,// questao.html: recebe o texto colado que parece uma ou mais questões inteiras
 };

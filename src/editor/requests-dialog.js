@@ -14,7 +14,8 @@ import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {catalog,needLogin,reqTabs,showCatalog,showCentral,showPanel} from './exam-plan.js';
+import {showCentral} from './invite-center.js';
+import {catalog,needLogin,reqTabs,showCatalog,showPanel} from './exam-plan.js';
 
 // ---- Pedidos de questões a outros professores ----
 // O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
@@ -56,6 +57,7 @@ export async function fillClasses(){
 }
 export async function loadRequests(){
  if(!client?.user)return;
+ const first=!reqCache.loaded;
  try{
   const [invites,requests]=await Promise.all([client.listInvites(),client.listRequests()]);
   const before=reqReceived().map(r=>r.id+r.status).join();
@@ -75,7 +77,7 @@ export async function loadRequests(){
  }catch(e){
   reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
  }
- if(dialog.open&&dialog.dataset.view==='requests')showRequests();
+ if(dialog.open&&(dialog.dataset.view==='requests'||first&&dialog.dataset.view==='central'))showRequests();
 }
 export function showRequests(){
  if(ui.reqTab==='catalog')return showCatalog(false);

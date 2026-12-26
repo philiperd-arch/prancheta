@@ -150,6 +150,19 @@ export function groupByTeacher(requests,invites,{onlyPending=true}={}){
  return out.sort((a,b)=>a.invite.name.localeCompare(b.invite.name,'pt-BR'));
 }
 
+// Iniciais do nome: "Beto de Lima" → "BL".
+export function initials(name){
+ const l=String(name||'').trim().split(/\s+/).filter(w=>!/^(d[aeo]s?|e)$/i.test(w));
+ return ((l[0]?.[0]||'?')+(l.length>1?l.at(-1)[0]:'')).toUpperCase();
+}
+// Etiqueta do prazo (aaaa-mm-dd): vermelha quando passou, laranja quando está perto.
+export function dueNote(due,today){
+ if(!due)return null;
+ const n=Math.round((Date.parse(due)-Date.parse(today))/864e5),br=due.split('-').reverse().slice(0,2).join('/');
+ if(n<0)return {tone:'late',text:'Prazo venceu em '+br};
+ return n>3?{tone:'plain',text:'Prazo '+br}:{tone:'todo',text:n===0?'Prazo é hoje':n===1?'Prazo é amanhã':'Faltam '+n+' dias'};
+}
+
 // ---------- Contadores ----------
 // Por linha de pedido: solicitadas, elaboradas (prontas no portal, ainda não enviadas), recebidas, aprovadas, importadas.
 export function itemCounters(request,item){
