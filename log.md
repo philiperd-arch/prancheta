@@ -278,6 +278,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 01:28:47 | Página da pessoa mostra a questão que falta | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/editor/class-progress.js`, `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/actions.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | O editor anota no pedido a questão importada que foi excluída da prova; o cartão da turma mostra 2 / 3 e "Falta 1". Botão "Pedir a que falta" no painel e em Pedidos [Prompt 280](#prompt-280). |
 | 27/12/2026 | 01:38:13 | Cópia de questão excluída da prova não conta | `src/requests.js`, `src/convite/app.js`, `tests/requests.test.js`, `README.md` | A recuperação que aproveitou uma questão depois excluída da prova volta a mostrar que falta uma; a nova questão B entra no lugar da cópia [Prompt 281](#prompt-281). |
 | 27/12/2026 | 01:41:03 | Botão Voltar de novo no topo da página da turma | `src/convite/app.js`, `src/convite/convite.css` | "Voltar" fica acima do quadro da turma, sempre visível ali; "Voltar para enviar" continua embaixo quando tudo está pronto [Prompt 282](#prompt-282). |
+| 27/12/2026 | 01:45:28 | Prova regular sempre antes da recuperação | `src/requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/requests.test.js` | Em cada disciplina, a regular vem primeiro na matriz, no resumo do envio, nos pedidos e nos e-mails; na matriz, curso e série ficam embaixo da disciplina [Prompt 283](#prompt-283). |
 
 ## Prompts usados
 
@@ -1969,3 +1970,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 282
 
 > Coloque o botão de voltar de volta na parte de cima
+
+### Prompt 283
+
+> Sempre liste primeiro a prova regular, depois a recuperação. Coloque o nome do curso e série abaixo do nome da disciplina

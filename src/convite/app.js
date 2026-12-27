@@ -9,7 +9,7 @@ import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
 import {questionSets} from './question-sets.js';
 import {twinEdits,twinState} from './twins.js';
-import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -272,7 +272,7 @@ function sendAllCard(){
  const p=allProgress();
  if(!p.list.length)return allMsg?'<section class="card"><p class="saved">'+esc(allMsg)+'</p></section>':'';
  return '<section class="card send-all" id="send-all"><h2>'+icon('clipboardCheck')+'Enviar</h2>'+
-  '<ul class="summary">'+titlesOf(p.list.map(x=>x.r)).map(e=>'<li><b>'+esc(e.docTitle||'Avaliação')+'</b><ul>'+p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items).map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+(whereOf(it.item)?' – '+esc(whereOf(it.item)):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
+  '<ul class="summary">'+titlesOf(p.list.map(x=>x.r)).map(e=>'<li><b>'+esc(e.docTitle||'Avaliação')+'</b><ul>'+regularFirst(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items),x=>x.item).map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+(whereOf(it.item)?' – '+esc(whereOf(it.item)):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
   '<li class="total">Total: <b>'+p.done+'/'+p.want+'</b></li></ul>'+
   '<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>'+
   (p.ok?'':'<small class="muted">O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.</small>')+'</section>';
@@ -304,7 +304,7 @@ const dropDropped=(rid,it)=>{const l=questionsOf(rid,it.id);for(let i=l.length-1
 const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id),barred));
 // O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
 // Os adicionais do mesmo curso e ano ficam juntos; x.list traz cada turma com o pedido dela.
-const groupsOf=rs=>joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g}))));
+const groupsOf=rs=>regularFirst(joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g})))),x=>x.g,x=>x.r.docTitle);
 const titlesOf=rs=>[...new Map(rs.map(r=>[r.docTitle||'Avaliação',r])).values()];
 function helpHtml(){
  return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><ul>'+
@@ -339,7 +339,7 @@ function render(){
  app.innerHTML=head+'<main>'+(current?editorHtml():homeHtml())+'</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>'+(rs.length?helpHtml()+'<dialog id="sent"></dialog>':'');
 }
 // ---------- Tela inicial: o que foi pedido, uma turma por cartão ----------
-const openItems=()=>openRequests().flatMap(r=>orderedItems(r.items).map(it=>({r,it})));
+const openItems=()=>regularFirst(openRequests().flatMap(r=>orderedItems(r.items).map(it=>({r,it}))),x=>x.it,x=>x.r.docTitle);
 function checkCurrent(){
  if(current&&!openItems().some(x=>x.r.id===current.rid&&x.it.id===current.iid))current=null;
  if(examPick&&!openRequests().some(r=>(r.docTitle||'Avaliação')===examPick))examPick='';

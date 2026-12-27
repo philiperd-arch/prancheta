@@ -109,6 +109,11 @@ export const isRecovery=it=>it?.modality==='recovery';
 const plainNames=it=>(it?.classes||[]).map(c=>c.name).sort(byName);
 export const classNames=it=>plainNames(it).map(n=>n+(isRecovery(it)?' (recuperação)':''));
 const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
+// Em cada disciplina (curso e ano), a prova regular vem antes da recuperação. As disciplinas ficam na ordem em que aparecem.
+export function regularFirst(list,itemOf=x=>x,extra=()=>''){
+ const at=new Map(),place=x=>{const it=itemOf(x),k=JSON.stringify([extra(x),it.discipline,it.course,it.year].map(v=>String(v??'').trim().toLowerCase()));if(!at.has(k))at.set(k,at.size);return at.get(k);};
+ return list.map(x=>({x,p:place(x),r:isRecovery(itemOf(x))?1:0})).sort((a,b)=>a.p-b.p||a.r-b.r).map(o=>o.x);
+}
 export function groupItems(items){
  const by=new Map();
  for(const it of items||[]){
@@ -116,7 +121,7 @@ export function groupItems(items){
   if(!by.has(k))by.set(k,{...it,items:[],total:0});
   const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
  }
- return [...by.values()].map(g=>({...g,items:g.items.sort((a,b)=>byName(a.classes?.[0]?.name,b.classes?.[0]?.name)),classes:g.items.flatMap(it=>it.classes||[]).sort(byClassName)}));
+ return regularFirst([...by.values()]).map(g=>({...g,items:g.items.sort((a,b)=>byName(a.classes?.[0]?.name,b.classes?.[0]?.name)),classes:g.items.flatMap(it=>it.classes||[]).sort(byClassName)}));
 }
 // Linhas do pedido na ordem de exibição: por disciplina pedida, turmas em ordem alfabética.
 export const orderedItems=items=>groupItems(items).flatMap(g=>g.items);

@@ -148,3 +148,10 @@ test('pedidos: questão barrada não conta como pronta',async()=>{
  const c=checkItem(it,[q('a'),q('b')],no);assert.equal(c.ok,false);assert.deepEqual(c.perQuestion,[[],['saiu']]);assert.equal(checkItem(it,[q('a'),q('b')]).ok,true);
  assert.equal(checkSubmission({items:[it]},{items:[{itemId:'i',questions:[q('a'),q('b')]}]},no).ok,false);
 });
+
+test('pedidos: prova regular sempre antes da recuperação da mesma disciplina',async()=>{
+ const {orderedItems,regularFirst}=await import('../src/requests.js'),x=(id,discipline,modality)=>({id,discipline,course:'ELT',year:'3º ano',count:1,modality,classes:[{name:'T'+id}]});
+ const l=[x('1','A','recovery'),x('2','B','recovery'),x('3','B'),x('4','A'),x('5','C')];
+ assert.deepEqual(orderedItems(l).map(i=>i.id),['4','1','3','2','5']);assert.deepEqual(l.map(i=>i.id),['1','2','3','4','5']);
+ assert.deepEqual(regularFirst([{d:'P',it:l[0]},{d:'Q',it:l[3]},{d:'P',it:l[3]}],o=>o.it,o=>o.d).map(o=>o.d+o.it.id),['P4','P1','Q4']);
+});
