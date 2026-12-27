@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,linkChoices,fitLink,disciplinesNamed} from '../src/simulado.js';
+import {defaultCatalog,normalizeCatalog,suggestTeachers,disciplinesFor,planTotal,requestsFromPlan,groupByTeacher,pendingSend,itemCounters,sumCounters,partStatus,placeImported,usage,isOffered,setOffer,offersText,classOrder,linkChoices,fitLink,disciplinesNamed,addDiscipline,disciplinesAt,looseDisciplines} from '../src/simulado.js';
 import {inviteMail,itemLabel,withEdits,editedQuestion,sentQuestionText,submissionToEditor} from '../src/requests.js';
 
 const cat=()=>{
@@ -161,4 +161,15 @@ test('edição do editor: guarda o original, usa a versão editada e mantém ima
  assert.equal(r.submission.items[0].questions[0].statement,'Qual é 2+2?');
  const {questions}=submissionToEditor({...r,inviteName:'Ana',inviteEmail:'a@x.br',submittedAt:'2026-12-01T10:00:00Z'},sub);
  assert.deepEqual(questions[0].author,{name:'Ana',email:'a@x.br',at:'2026-12-01T10:00:00Z'});
+});
+test('disciplinas por curso e ano: nova, repetida e sem lugar',()=>{
+ const cat=normalizeCatalog({courses:[{id:'c1',name:'Eletrotécnica'},{id:'c2',name:'Automação'}],years:[{id:'y1',name:'1º ano'},{id:'y2',name:'2º ano'}],classes:[],teachers:[],disciplines:[{id:'d1',name:'Eletrônica Analógica',color:'#111111',offers:[{courseId:'c1',yearId:'y2'}]},{id:'d2',name:'Solta',color:'#222222',offers:[]}]},[]);
+ assert.equal(addDiscipline(cat,'  eletronica  analogica ','c2','y1','x').id,'d1');// mesma disciplina, sem criar outra
+ assert.equal(addDiscipline(cat,'Circuitos','c1','y1','d3').name,'Circuitos');
+ addDiscipline(cat,'Circuitos','c1','y1','d4');
+ assert.equal(cat.disciplines.length,3);
+ assert.deepEqual(disciplinesAt(cat,'c1','y1').map(d=>d.id),['d3']);
+ assert.deepEqual(disciplinesAt(cat,'c2','y1').map(d=>d.id),['d1']);
+ assert.deepEqual(looseDisciplines(cat).map(d=>d.id),['d2']);
+ assert.equal(addDiscipline(cat,' ','c1','y1','z'),null);assert.equal(addDiscipline(cat,'A','c9','y1','z'),null);
 });

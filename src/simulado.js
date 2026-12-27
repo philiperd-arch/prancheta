@@ -109,6 +109,19 @@ export function setOffer(d,courseId,yearId,on){
  d.offers=(d.offers||[]).filter(o=>!(o.courseId===courseId&&o.yearId===yearId));
  if(on)d.offers.push({courseId,yearId});
 }
+// Disciplinas de um curso e ano, em ordem alfabética; e as que ainda não têm nenhum.
+const byTitle=(a,b)=>a.name.localeCompare(b.name,'pt-BR');
+export const disciplinesAt=(catalog,courseId,yearId)=>(catalog.disciplines||[]).filter(d=>offersOf(catalog,d).some(o=>o.courseId===courseId&&o.yearId===yearId)).sort(byTitle);
+export const looseDisciplines=catalog=>(catalog.disciplines||[]).filter(d=>!offersOf(catalog,d).length).sort(byTitle);
+// Põe a disciplina no curso e ano. Se o nome já existe (sem ligar para acento e maiúscula), usa a mesma.
+export function addDiscipline(catalog,name,courseId,yearId,id){
+ const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),key=plain(name);
+ if(!key||!byId(catalog.courses,courseId)||!byId(catalog.years,yearId))return null;
+ let d=catalog.disciplines.find(x=>plain(x.name)===key);
+ if(!d)catalog.disciplines.push(d={id,name:String(name).replace(/\s+/g,' ').trim(),color:nextColor(catalog.disciplines.map(x=>x.color)),offers:[]});
+ setOffer(d,courseId,yearId,true);
+ return d;
+}
 // "Eletrotécnica: 1º e 3º · Automação Industrial: 2º"
 export function offersText(catalog,d){
  const l=offersOf(catalog,d);

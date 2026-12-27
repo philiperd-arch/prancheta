@@ -6,8 +6,9 @@ import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {classNames,isRecovery,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits,orderedItems} from '../requests.js';
-import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,nameOf,newId,nextColor,normalizeCatalog,offersOf,offersText,partStatus,placeImported,planTotal,requestsFromPlan,setOffer,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
+import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,nameOf,newId,normalizeCatalog,offersText,partStatus,placeImported,planTotal,requestsFromPlan,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
+import {disciplinesAction,disciplinesBody} from './disciplines-tab.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
@@ -260,13 +261,6 @@ function teacherSummary(cat,t){
   '<span class="t-tools"><button type="button" data-action="cg-teacher-edit" aria-label="Editar '+who+'"><i>Editar</i><i>Concluir</i></button><button type="button" class="t-del" data-action="cg-remove" data-kind="teachers" data-id="'+esc(t.id)+'" aria-label="Excluir '+who+'">Excluir</button></span>'+
   (links.length?'<span class="t-links">'+esc(links.map(l=>nameOf(cat.disciplines,l.disciplineId)+(markedClasses(cat,l).length?' ('+markedClasses(cat,l).map(c=>c.name).join(', ')+')':l.yearId?' '+shortYear(nameOf(cat.years,l.yearId)):'')).join(' · '))+'</span>':'');
 }
-// Cursos e anos da disciplina: um resumo que abre numa grade de marcar.
-const offersSummary=(cat,x)=>esc(offersText(cat,x))||'<em>Escolha os cursos e anos</em> <small>(por enquanto aparece em todos)</small>';
-function offersBox(cat,x){
- const l=offersOf(cat,x);
- return '<details class="offers"'+(ui.catOpen===x.id?' open':'')+'><summary>'+offersSummary(cat,x)+'</summary><div class="offers-grid">'+cat.courses.map(c=>'<div role="group" aria-label="'+esc(c.name)+'"><span>'+esc(c.name)+'</span>'+
-  cat.years.map(y=>'<label><input type="checkbox" data-offer="'+esc(c.id)+'" data-year="'+esc(y.id)+'"'+(l.some(o=>o.courseId===c.id&&o.yearId===y.id)?' checked':'')+'> '+esc(y.name)+'</label>').join('')+'</div>').join('')+'</div></details>';
-}
 // back: aberto a partir de Montar simulado, com o botão para voltar; sem dizer nada, continua como estava.
 let catBack=false;
 export function showCatalog(back=catBack){
@@ -287,14 +281,17 @@ export function showCatalog(back=catBack){
  }else if(ui.catTab==='classes'){
   body='<div class="cat-simple">'+(cat.classes.length?'<div class="link-head classes"><span>Turma</span><span>Curso</span><span>Ano</span><span>Turno</span><span></span></div>'+classRows(cat).map(c=>'<div class="link-row classes" data-kind="classes" data-id="'+esc(c.id)+'"><input data-cat-field="name" value="'+esc(c.name)+'" placeholder="Ex.: 3º A" aria-label="Turma">'+sel('courseId',cat.courses,c.courseId,'aria-label="Curso"')+sel('yearId',cat.years,c.yearId,'aria-label="Ano"')+sel('shift',Object.entries(SHIFTS).map(([id,name])=>({id,name})),shiftOf(c),'aria-label="Turno"')+del('classes',c.id)+'</div>').join(''):'<p class="hint">Nenhuma turma cadastrada.</p>')+'</div>'+
    '<div class="plan-tools">'+button('cg-add','plus','Turma','class="mini primary" data-kind="classes"')+'</div>';
+ }else if(ui.catTab==='disciplines'){
+  const gone=unusedDisciplines(cat).length;
+  body=disciplinesBody(cat)+(gone?'<div class="plan-tools">'+button('cg-clean',null,'Excluir as sem turma cadastrada ('+gone+')','class="mini danger" title="Disciplinas dadas só em cursos e anos que não têm nenhuma turma no cadastro"')+'</div>':'');
  }else{
-  const list=cat[ui.catTab],color=ui.catTab==='disciplines';
-  body='<div class="cat-simple">'+(list.length?list.map(x=>{const n=usage(cat,ui.catTab,x.id);return '<div class="link-row simple'+(color?' with-color':'')+'" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'">'+(color?'<input type="color" data-cat-field="color" value="'+esc(x.color||'#1f6fd1')+'" aria-label="Cor">':'')+'<input data-cat-field="name" value="'+esc(x.name)+'" aria-label="Nome">'+(n?'<small class="ic-pill info">'+n+' em uso</small>':'<small></small>')+del(ui.catTab,x.id,' data-used="'+n+'"')+(color?offersBox(cat,x):'')+'</div>';}).join(''):'<p class="hint">Lista vazia.</p>')+'</div>'+
-   '<div class="plan-tools">'+button('cg-add','plus',{courses:'Curso',years:'Ano',disciplines:'Disciplina'}[ui.catTab],'class="mini primary" data-kind="'+ui.catTab+'"')+(color&&unusedDisciplines(cat).length?button('cg-clean',null,'Excluir as sem turma cadastrada ('+unusedDisciplines(cat).length+')','class="mini danger" title="Disciplinas dadas só em cursos e anos que não têm nenhuma turma no cadastro"'):'')+'</div>';
+  const list=cat[ui.catTab];
+  body='<div class="cat-simple">'+(list.length?list.map(x=>{const n=usage(cat,ui.catTab,x.id);return '<div class="link-row simple" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'">'+'<input data-cat-field="name" value="'+esc(x.name)+'" aria-label="Nome">'+(n?'<small class="ic-pill info">'+n+' em uso</small>':'<small></small>')+del(ui.catTab,x.id,' data-used="'+n+'"')+'</div>';}).join(''):'<p class="hint">Lista vazia.</p>')+'</div>'+
+   '<div class="plan-tools">'+button('cg-add','plus',{courses:'Curso',years:'Ano'}[ui.catTab],'class="mini primary" data-kind="'+ui.catTab+'"')+'</div>';
  }
  show('Cadastros','<div class="catalog" id="catalog-view">'+(back?'<div>'+button('plan-back','undo','Voltar ao simulado','title="Voltar a Montar simulado, com o que você já escolheu"')+'</div>':'')+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
-  '<p class="cat-intro">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam em ordem alfabética; a turma nova fica no fim até ter todos os campos preenchidos. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Marque em quais cursos e anos cada disciplina é dada: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
+  '<p class="cat-intro">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',years:'Anos (séries) dos cursos.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Ficam em ordem alfabética; a turma nova fica no fim até ter todos os campos preenchidos. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Escolha o curso e o ano e adicione as disciplinas dadas ali: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
  dialog.dataset.view='catalog';
 }
@@ -307,6 +304,7 @@ export function catalogAction(action,control){
   if(matchMedia('(pointer:fine)').matches)card.querySelector('[data-cat-field=name]').focus();// no celular não abre o teclado sozinho
   return;
  }
+ if(action.startsWith('cg-place'))return disciplinesAction(action,control);
  if(action==='cg-add-teacher'){const added=newId('t');opened.clear();opened.add(added);changeCatalog(c=>c.teachers.push({id:added,name:'',email:'',links:[{id:newId('l'),courseId:'',yearId:'',disciplineId:''}]}));showCatalog();dialog.querySelector('.teacher-card:last-of-type input')?.focus();return;}
  if(action==='cg-from-invites'){
   const known=new Set(cat.teachers.map(t=>(t.email||'').toLowerCase()));
@@ -316,9 +314,8 @@ export function catalogAction(action,control){
  }
  if(action==='cg-add'){
   const kind=control.dataset.kind;
-  if(kind==='disciplines')ui.catOpen=newId('d');
   const added=newId('k');if(kind==='classes')freshClasses.add(added);
-  changeCatalog(c=>c[kind].push(kind==='classes'?{id:added,name:'',courseId:'',yearId:''}:kind==='disciplines'?{id:ui.catOpen,name:'',color:nextColor(c.disciplines.map(x=>x.color)),offers:[]}:{id:newId(kind[0]),name:''}));
+  changeCatalog(c=>c[kind].push(kind==='classes'?{id:added,name:'',courseId:'',yearId:''}:{id:newId(kind[0]),name:''}));
   showCatalog();[...dialog.querySelectorAll('#catalog-view [data-cat-field="name"]')].pop()?.focus();return;
  }
  if(action==='cg-remove'){
@@ -471,12 +468,7 @@ export function initExamPlan(){
  });
  dialog.addEventListener('toggle',e=>{if(!e.target.matches?.('.teacher-card'))return;const id=e.target.dataset.id;if(e.target.open)opened.add(id);else{opened.delete(id);if(editing===id)markEditing('');}},true);
  for(const ev of ['focusin','click'])dialog.addEventListener(ev,e=>{const c=e.target.closest?.('.teacher-card');if(c&&c.dataset.id!==editing&&c.open===!(ev==='click'&&e.target.closest('summary')))markEditing(c.dataset.id);});
- get('#dialog').addEventListener('change',e=>{
-  const {offer,year}=e.target.dataset||{};if(!offer||!e.target.closest('#catalog-view'))return;
-  const idv=e.target.closest('[data-kind][data-id]').dataset.id,on=e.target.checked;
-  changeCatalog(c=>{const x=byId(c.disciplines,idv);if(x)setOffer(x,offer,year,on);});
-  const cat=catalog();e.target.closest('details').querySelector('summary').innerHTML=offersSummary(cat,byId(cat.disciplines,idv));
- });
+
  get('#dialog').addEventListener('change',e=>{
   const form=e.target.closest('#batch-form');if(!form||!batchCache)return;
   const groups=batchGroups(),picked=[...form.querySelectorAll('input[name="g"]:checked')].map(c=>groups[Number(c.value)]);
