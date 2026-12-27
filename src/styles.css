@@ -1203,6 +1203,7 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .more-own,.more-new{grid-column:1/-1}.request-form .more-own{max-width:320px}.more-new{display:flex;flex-direction:column;gap:8px}.more-new .req-classes>span{flex-basis:100%;color:#4b6274}.more-new>label{max-width:320px}.more-new .req-sum{font-weight:650;color:#1d4f87}.more-new .req-sum:empty{display:none}
 @media(max-width:620px){.sim-row-foot{flex-wrap:wrap}.sim-row-foot>small{flex:1 1 100%}.ic-row>button[data-action=request-edit]{margin-left:0}}
 .ic-classes{display:flex;flex-wrap:wrap;gap:5px}.ic-classes i{font-style:normal;font-size:12px;font-weight:700;border-radius:5px;padding:2px 7px;background:#e8eef3;color:#3f5567}
+.sim-name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.req-classes label small:is(.M,.V){padding:1px 7px;border-radius:5px;font-weight:700}.req-classes label small.M{background:#d9f3e2;color:#14693a}.req-classes label small.V{background:#d9e8fc;color:#0f4fae}
 .ic-classes i.M{background:#d9f3e2;color:#14693a}.ic-classes i.V{background:#d9e8fc;color:#0f4fae}
 .ic-count{flex:none;display:flex;flex-direction:column;text-align:right;font-size:13.5px;color:#243447}
 .ic-send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:8px 16px;padding:13px 14px;border:1px solid #bcd4ee;border-radius:10px;background:#eaf3fc}

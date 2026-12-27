@@ -1,4 +1,5 @@
 // Simulado colaborativo: cadastros, montagem, painel e importação em lote.
+import {classTags} from './class-tags.js';
 import {extrasOf,isExtra} from '../extra-requests.js';
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
@@ -45,9 +46,9 @@ function panelRows(d){
   const it=r?(r.items||[]).find(i=>i.id===p.itemId):null;
   if(r&&it)linked.add(r.id+'/'+it.id);
   const teacher=byId(cat.teachers,p.teacherId);
-  rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:[nameOf(cat.disciplines,p.disciplineId)||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · '),who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
+  rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
- for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · ')+(isExtra(it)?' (adicionais)':''),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
+ for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:(it.discipline||'Disciplina')+(isExtra(it)?' (adicionais)':''),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
  // As adicionais ficam logo abaixo da linha de origem.
  for(const x of rows.filter(x=>isExtra(x.item)).reverse()){
   const from=rows.find(y=>y.request&&y.request.id+'/'+y.item.id===x.item.extraOf);if(!from)continue;
@@ -75,7 +76,7 @@ function panelGroup(rows){
 }
 function panelRow(x){
  const ready=x.request&&['submitted','reviewed','correction','imported'].includes(x.request.status);
- return '<div class="sim-row"><div class="sim-row-head"><div><b>'+esc(x.name)+'</b><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
+ return '<div class="sim-row"><div class="sim-row-head"><div><span class="sim-name"><b>'+esc(x.name)+'</b>'+classTags(x.item.classes)+'</span><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
   twoBar(x.c.received,Math.max(0,x.c.drafted-x.c.received),x.c.requested)+
   '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+(x.c.gone?' · '+plural(x.c.gone,'excluída da prova','excluídas da prova'):'')+'</small>'+
   (ready?'<span class="sim-row-acts">'+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(x.request.id)+'" title="Pedir mais questões"')+button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"')+'</span>':'')+'</div></div>';

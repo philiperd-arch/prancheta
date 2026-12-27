@@ -276,6 +276,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
   - `../request-classes.js` — turmas dos pedidos avulsos (uma linha por turma) e atualização dos pedidos antigos.
   - `requests-dialog.js` — Pedidos de questões a outros professores: convites, revisão e importação.
   - `exam-plan.js` — Simulado colaborativo: cadastros, montagem, painel e importação em lote.
+  - `class-tags.js` — Etiquetas de turma na cor do turno.
   - `disciplines-tab.js` — Cadastros → Disciplinas: cursos no alto e uma coluna por ano.
   - `auto-mail.js` — Envio automático pelo Gmail: passo a passo, teste e envio (o código do script está em `src/mail-script.js`).
   - `invite-center.js` — Aba Pedidos: o que chegou, quem falta avisar, quem ainda não entregou e os links.

@@ -1,4 +1,5 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
+import {classTags} from './class-tags.js';
 import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
 import {deliveredState,extraItems,keepExtra} from '../extra-requests.js';
@@ -124,7 +125,7 @@ function classBox({course='',year='',discipline=''}={},on=null){
  for(const c of on||[])if(!list.some(x=>x.name===c.name))list.push(c);
  const clear=course||year||discipline?button('request-clear-row',null,'Limpar escolhas','class="mini req-clear" title="Mostra de novo todos os cursos, anos, disciplinas e turmas"'):'';
  if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastrar → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastrar → Turmas.')+'</span>'+clear+'</div>';
- return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
+ return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
 }
 // Mudou um campo da linha: os outros passam a mostrar só o que combina com ele.
 function refitRow(row,from=''){
@@ -227,12 +228,12 @@ function showMoreForm(r){
   '<p class="hint"><b>'+esc(name)+'</b> já entregou as questões deste pedido para “'+esc(r.doc_title)+'”. As questões entregues não mudam. As que você pedir a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p>'+
   '<fieldset><legend>Pedir mais questões</legend>'+orderedItems(r.items).map(it=>{
    const s=stateOfItem(r,it),{list,exam}=moreClasses(r,it),own=(it.classes||[]).map(c=>c.name),on=own.length?own:exam?[exam]:[],mode=it.modality==='recovery'?'recovery':'regular';
-   return '<div class="more-row" data-item="'+esc(it.id)+'"'+(own.length>1?' data-shared="1"':'')+'><div><b>'+esc([it.discipline||'Disciplina',classNames({...it,modality:''}).join(', ')].filter(Boolean).join(' · '))+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b><small>'+
+   return '<div class="more-row" data-item="'+esc(it.id)+'"'+(own.length>1?' data-shared="1"':'')+'><div><span class="sim-name"><b>'+esc(it.discipline||'Disciplina')+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b>'+classTags(it.classes)+'</span><small>'+
     [n(Number(it.count)||1,'pedida','pedidas'),s.gone?n(s.gone,'excluída da prova','excluídas da prova'):'',s.rejected?n(s.rejected,'rejeitada','rejeitadas'):'',s.extra?'mais '+n(s.extra,'adicional já pedida','adicionais já pedidas'):''].filter(Boolean).join(' · ')+'</small></div>'+
     '<label>Pedir mais<input name="more" type="number" min="0" max="30" value="0" aria-label="Pedir mais questões de '+esc(it.discipline||'Disciplina')+'"></label>'+
     (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+
     (!own.length&&list.length?'<label class="more-own">Turma das questões já entregues<select name="own"><option value="">— sem turma —</option>'+list.map(c=>'<option value="'+esc(c.name)+'"'+(on.includes(c.name)?' selected':'')+'>'+esc(c.name)+(SHIFTS[c.shift]?' · '+SHIFTS[c.shift]:'')+'</option>').join('')+'</select></label>':'')+
-    '<div class="more-new">'+(list.length?'<div class="req-classes" role="group" aria-label="Turmas das questões a mais"><span>As questões a mais são para</span>'+list.map(c=>'<label><input type="checkbox" name="mcls" value="'+esc(c.name)+'"'+(on.includes(c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'</div>':'')+
+    '<div class="more-new">'+(list.length?'<div class="req-classes" role="group" aria-label="Turmas das questões a mais"><span>As questões a mais são para</span>'+list.map(c=>'<label><input type="checkbox" name="mcls" value="'+esc(c.name)+'"'+(on.includes(c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'</div>':'')+
      '<label>Avaliação<select name="mmode">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>'<option value="'+k+'"'+(k===mode?' selected':'')+'>'+v+'</option>').join('')+'</select></label><small class="req-sum" role="status"></small></div></div>';
   }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+'</fieldset>'+
   '<label>Mensagem sobre as questões adicionais (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+

@@ -2,6 +2,7 @@
 // acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
+import {classTags} from './class-tags.js';
 import {dayOf} from '../clock.js';
 import {SHIFTS} from '../linking.js';
 import {button,client,dialog,doc,get,ui} from './core.js';
@@ -32,7 +33,7 @@ function requestBlock(r,told){
  const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
   return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="ic-extra">Adicionais</em>':'')+'</b>'+
-   (x.classes.length?'<span class="ic-classes">'+x.classes.map(c=>'<i class="'+(SHIFTS[c.shift]?esc(c.shift):'')+'"'+(SHIFTS[c.shift]?' title="'+SHIFTS[c.shift]+'"':'')+'>'+esc(c.name)+'</i>').join('')+'</span>':'')+
+   classTags(x.classes)+
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
@@ -66,7 +67,7 @@ function waitingRow(x){
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
- return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+esc([...new Set((r.items||[]).flatMap(x=>(x.classes||[]).map(c=>c.name)))].map(n=>' · '+n).join(''))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small></div>'+
+ return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small>'+classTags((r.items||[]).flatMap(x=>x.classes||[]))+'</div>'+
   button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
