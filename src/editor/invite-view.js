@@ -1,4 +1,5 @@
-// Janela do convite: prévia do cartão, cópia já formatada para colar no e-mail e a versão só em texto.
+// Janela do convite. Com o envio automático ligado, só o botão de enviar; sem ele, a prévia do cartão, a cópia já formatada
+// para colar no e-mail e a versão só em texto.
 import {autoMail,mailerOn} from './auto-mail.js';
 import {markInviteSent} from './requests-dialog.js';
 import {dialog} from './core.js';
@@ -23,9 +24,10 @@ export async function sendCurrent(control){
 export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,tail=''}){
  card=cardFor(data,link);plain=m.body;setMail({token,m,to,html:card,mark:true});
  const b=(action,text,extra='')=>'<button type="button" data-action="'+action+'" data-token="'+esc(token)+'" '+extra+'>'+text+'</button>';
+ if(mailerOn()){show(title,'<div class="invite-mail">'+lead+'<p class="invite-dest">Para <b>'+esc(to)+'</b></p>'+autoButton()+(tail?'<div class="account-actions">'+tail+'</div>':'')+'</div>');dialog.dataset.view=view;return;}
  show(title,'<div class="invite-mail">'+lead+(hint?'<p class="hint">'+hint+'</p>':'')+
   '<div class="invite-to"><label>Para<input readonly value="'+esc(to)+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label></div>'+
-  autoButton()+(mailerOn()?'<p class="hint">Ou envie você mesmo:</p>':'')+'<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
+  '<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
   '<div class="account-actions"><a class="button primary" target="_blank" rel="noopener" href="'+esc('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(m.subject))+'" data-action="invite-gmail" data-token="'+esc(token)+'">'+icon('mail')+'<span>Copiar e abrir o Gmail</span></a>'+
    b('copy-card','Copiar convite')+b('copy-link','Copiar link','data-link="'+esc(link)+'"')+tail+'</div>'+
   '<p class="invite-status" role="status"></p>'+

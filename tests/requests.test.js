@@ -105,7 +105,7 @@ test('convite em cartão: dados, prazo, link e textos escapados',()=>{
  const it={discipline:'Matemática',year:'3º ano',count:2,type:'any'},r={docTitle:'Simulado <b>2</b>',status:'open',due:'2027-05-15',items:[it]},link='https://x/convite.html#t',h=l=>inviteCard(inviteData({name:'Ana Lima'},l),link,'https://x/convite/');
  const a=h([r,{...r,status:'imported'}]);assert.match(a,/Olá, Ana!/);assert.match(a,/2 questões/);assert.match(a,/Prazo para envio: <b>15\/05\/2027/);assert.ok(a.includes('href="'+link+'"')&&a.includes('Simulado &lt;b&gt;2'));
  assert.doesNotMatch(a,/<style|<script|undefined|<svg/);
- const b=h([r,{...r,due:'2027-05-20'}]);assert.match(b,/2 avaliações/);assert.match(b,/4 questões<\/span>/);assert.match(b,/de <b>15\/05\/2027<\/b> a <b>20\/05\/2027/);
+ const b=h([r,{...r,docTitle:'Prova',due:'2027-05-20'}]);assert.match(b,/2 avaliações/);assert.match(b,/4 questões<\/span>/);assert.match(b,/de <b>15\/05\/2027<\/b> a <b>20\/05\/2027/);
  assert.doesNotMatch(h([{...r,due:null}]),/Prazo/);
 });
 

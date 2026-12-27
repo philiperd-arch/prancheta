@@ -39,3 +39,8 @@ test('questões a mais por turma e avaliação; só a mesma linha repõe',()=>{
  assert.equal(extraItems(r,{...it,classes:[M,V]},{count:3,classes:[M,V],mode:'regular'},id).length,1);
  assert.equal(extraItems(r,it,{count:1,classes:[],mode:'recovery',missing:1},id)[0].replaces,0);
 });
+test('dois pedidos da mesma prova contam como uma avaliação no convite',()=>{
+ const l=[{id:'s',docTitle:'Simulado',status:'open',items:[more(2,0)]},{id:'t',docTitle:'Simulado',status:'open',items:[it]}],h=x=>inviteCard(inviteData({name:'Ana'},x),'http://x','http://x/');
+ assert.match(h(l),/questões para o <b>Simulado<\/b>/);assert.doesNotMatch(h(l),/2 avaliações/);assert.match(inviteMail({name:'Ana'},l,'http://x').subject,/ – Simulado$/);
+ assert.match(h([l[0],{...l[1],docTitle:'Prova'}]),/2 avaliações/);
+});

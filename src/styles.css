@@ -1019,6 +1019,7 @@ dialog:has(.request-form),dialog:has(.req-review),dialog:has(.invite-mail){width
 .narrow-field{max-width:200px}
 .invite-mail{display:flex;flex-direction:column;gap:9px}
 .invite-mail label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
+dialog:has(.invite-dest){width:min(480px,calc(100vw - 24px))}.invite-dest{margin:0;font-size:14px;color:#33506b;overflow-wrap:anywhere}
 .invite-mail textarea{resize:vertical;font-size:13px;width:100%}
 .invite-to{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}
 .invite-how{display:flex;flex-wrap:wrap;gap:4px 26px;margin:2px 0;padding-left:18px;font-size:13px;color:#243447}

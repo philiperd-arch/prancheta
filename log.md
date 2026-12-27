@@ -267,6 +267,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:55:41 | Turno na sugestão de usar questões de outra turma | `src/convite/app.js`, `src/convite/convite.css` | O botão "Usar as questões da…" mostra a etiqueta Matutino ou Vespertino da turma de origem, na cor do turno [Prompt 269](#prompt-269). |
 | 26/12/2026 | 23:09:56 | Recolher as partes de Pedidos; turma e recuperação ao pedir mais questões | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Tocar no título recolhe Aguardando as questões e as outras partes; em Editar pedido entregue, escolhem-se as turmas e a avaliação das questões a mais, e a turma das já entregues quando falta [Prompt 270](#prompt-270). |
 | 26/12/2026 | 23:13:07 | Etiquetas de turma na cor do turno | `src/editor/class-tags.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `README.md` | Matutino verde e Vespertino azul no Painel do simulado, nos pedidos entregues, em Editar pedido e em Novo pedido [Prompt 271](#prompt-271). |
+| 26/12/2026 | 23:20:19 | Convite só com o botão de enviar pelo Gmail | `src/editor/invite-view.js`, `src/editor/invite-center.js`, `src/invite-card.js`, `src/requests.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Com o envio automático ligado, saem a prévia, as cópias e o envio manual; dois pedidos da mesma prova contam como uma avaliação no convite [Prompt 272](#prompt-272). |
 
 ## Prompts usados
 
@@ -1914,3 +1915,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 271
 
 > Lebre de usar as cores pra matutino e vespertino nas tags
+
+### Prompt 272
+
+> Não preciso mais ver a prévia do convite e nem a opção de mandar email. Deixe apenas o botão enviar agora pelo meu gmail

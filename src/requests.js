@@ -165,14 +165,14 @@ export function inviteMail({name,email},requests,link,from=''){
  if(total)lines.push('','Total: '+(extra?plural(total,'questão adicional','questões adicionais'):plural(total,'questão','questões'))+'.');
  if(extra)lines.push('As questões que você já enviou continuam guardadas: faça só as novas.');
  lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. O link é individual e não exige cadastro nem senha:','',link,'','Por favor, não repasse o link.','','Obrigado!'+(from?'\n'+from:''));
- const subject=(extra?'Questões adicionais':'Pedido de questões')+(open.length===1?' – '+(open[0].docTitle||''):'');
+ const subject=(extra?'Questões adicionais':'Pedido de questões')+(new Set(open.map(r=>r.docTitle)).size===1?' – '+(open[0].docTitle||''):'');
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
 
 // Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
 export function inviteData({name},requests){
  const open=mailRequests(requests),extra=allExtra(open),items=r=>r.items||[];
- return {name,extra,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
+ return {name,extra,title:new Set(open.map(r=>r.docTitle)).size===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
   cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:groupItems(items(r)).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:it.total,...(isExtra(it)?{label:plural(it.total,'questão adicional','questões adicionais')}:{}),
    detail:[it.course,classText(it),it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
 }

@@ -107,7 +107,7 @@ export function showCentral(){
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
-    '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"')+button('central-send','eye','Ver antes de enviar'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
+    '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div>'):'')+
   (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(waitingRow).join('')+'</div>'):'')+
   (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
@@ -131,7 +131,7 @@ function paintSend(){
  if(all){all.checked=on.length===groups.length;all.indeterminate=on.length>0&&!all.checked;}
  box.querySelector('.ic-sum').innerHTML=on.length?'<b>'+plural(on.length,'professor','professores')+'</b> · <b>'+plural(on.reduce((n,g)=>n+g.total,0),'questão','questões')+'</b>':'Marque ao menos um professor';
  const auto=box.querySelector('[data-action=central-auto]');
- send.disabled=!on.length;
+ if(send)send.disabled=!on.length;
  if(auto){auto.disabled=!on.length;auto.lastChild.textContent=on.length>1?'Enviar '+on.length+' e-mails':'Enviar e-mail';}
  else send.lastChild.textContent=on.length>1?'Avisar '+on.length+' professores':'Avisar professor';
  const late=due&&due<today();tip.classList.toggle('late',!!late);
