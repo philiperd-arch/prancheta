@@ -265,6 +265,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:52:14 | Turmas em colunas por turno | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Uma coluna para o Matutino e outra para o Vespertino; a turma nova fica em Para completar até ter todos os campos [Prompt 267](#prompt-267). |
 | 26/12/2026 | 21:53:39 | Botão Voltar embaixo na página da pessoa | `src/convite/app.js`, `src/convite/convite.css` | Sai o "Todas as turmas" do topo; "Voltar" fica embaixo do quadro da turma e dá lugar a "Voltar para enviar" quando tudo está pronto [Prompt 268](#prompt-268). |
 | 26/12/2026 | 21:55:41 | Turno na sugestão de usar questões de outra turma | `src/convite/app.js`, `src/convite/convite.css` | O botão "Usar as questões da…" mostra a etiqueta Matutino ou Vespertino da turma de origem, na cor do turno [Prompt 269](#prompt-269). |
+| 26/12/2026 | 23:09:56 | Recolher as partes de Pedidos; turma e recuperação ao pedir mais questões | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Tocar no título recolhe Aguardando as questões e as outras partes; em Editar pedido entregue, escolhem-se as turmas e a avaliação das questões a mais, e a turma das já entregues quando falta [Prompt 270](#prompt-270). |
 
 ## Prompts usados
 
@@ -1904,3 +1905,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 269
 
 > na sugestão de usar questões de outra turma, informe o turno
+
+### Prompt 270
+
+> Não consigo colapsar aguardando questões. O pedido que vou concluído não tem turma atribuída (coloque a turma 3V1ELT pra resolver). Na hora de pedir mais questões, quero a possibilidade de escolher a turma e se precisa de recuperação

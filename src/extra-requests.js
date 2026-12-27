@@ -19,6 +19,16 @@ export function extraItem(request,item,count,missing,newId){
  const {points,...rest}=item;
  return {...rest,id:newId(),count,extraOf:request.id+'/'+item.id,replaces:Math.min(num(count),num(missing))};
 }
+// Questões a mais por turma e avaliação (mode: 'regular', 'recovery' ou 'both'): uma linha para cada, com a mesma quantidade.
+// Só a linha da mesma turma e avaliação da original repõe as que faltam. Original com várias turmas: a quantidade é do conjunto.
+export function extraItems(request,item,{count,classes=[],mode='regular',missing=0},newId){
+ const own=(item.classes||[]).map(c=>c.name),shared=own.length>1,had=item.modality==='recovery'?'recovery':'regular',plain=l=>l.map(c=>({name:c.name,shift:c.shift||''}));
+ const sets=!classes.length||shared?[classes]:classes.map(c=>[c]);let left=missing;
+ return (mode==='both'?['regular','recovery']:[mode]).flatMap(m=>sets.map(set=>{
+  const {modality,...base}=item,same=m===had&&(!own.length||set.some(c=>own.includes(c.name))),miss=same?left:0;if(same)left=0;
+  return extraItem(request,{...base,...(m==='recovery'?{modality:m}:{}),course:item.course||set[0]?.course||'',year:item.year||set[0]?.year||'',classes:plain(set)},count,miss,newId);
+ }));
+}
 // Ao editar um pedido adicional ainda em aberto, as linhas continuam marcadas.
 export function keepExtra(items,before){
  return items.map(x=>{const o=(before||[]).find(b=>b.id===x.id);return isExtra(o)?{...x,extraOf:o.extraOf,replaces:Math.min(num(o.replaces),num(x.count))}:x;});

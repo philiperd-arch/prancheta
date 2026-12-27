@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraItem,extrasOf,keepExtra} from '../src/extra-requests.js';
+import {deliveredState,extraItem,extraItems,extrasOf,keepExtra} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -29,4 +29,13 @@ test('o aviso diz que são questões adicionais e não repete o que já foi envi
  assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows[0].label,'2 questões adicionais');assert.match(inviteCard(d,'http://x','http://x/'),/questões adicionais<\/b> para/);
  assert.match(itemLabel(more(1,0)),/^1 questão adicional/);assert.equal(groupItems([it,more(3,0)]).length,2);
  assert.doesNotMatch(inviteMail({name:'Ana'},[{...l[1],items:[it]}],'http://x').body,/adiciona/);
+});
+test('questões a mais por turma e avaliação; só a mesma linha repõe',()=>{
+ let k=0;const id=()=>'n'+(++k),M={name:'3M1ELT',shift:'M'},V={name:'3V1ELT',shift:'V',course:'Eletrotécnica',year:'3º ano'};
+ const from={...it,classes:[V]},l=extraItems(r,from,{count:2,classes:[M,V],mode:'both',missing:1},id);
+ assert.deepEqual(l.map(x=>[x.id,x.modality||'',x.classes[0].name,x.count,x.replaces]),[['n1','','3M1ELT',2,0],['n2','','3V1ELT',2,1],['n3','recovery','3M1ELT',2,0],['n4','recovery','3V1ELT',2,0]]);
+ assert.deepEqual(l[1].classes,[{name:'3V1ELT',shift:'V'}]);
+ const one=extraItems(r,it,{count:1,classes:[V],mode:'regular',missing:1},id);assert.deepEqual([one.length,one[0].course,one[0].replaces],[1,'Eletrotécnica',1]);
+ assert.equal(extraItems(r,{...it,classes:[M,V]},{count:3,classes:[M,V],mode:'regular'},id).length,1);
+ assert.equal(extraItems(r,it,{count:1,classes:[],mode:'recovery',missing:1},id)[0].replaces,0);
 });

@@ -45,11 +45,11 @@ function panelRows(d){
   const it=r?(r.items||[]).find(i=>i.id===p.itemId):null;
   if(r&&it)linked.add(r.id+'/'+it.id);
   const teacher=byId(cat.teachers,p.teacherId);
-  rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
+  rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:[nameOf(cat.disciplines,p.disciplineId)||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · '),who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
  for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · ')+(isExtra(it)?' (adicionais)':''),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
  // As adicionais ficam logo abaixo da linha de origem.
- for(const x of rows.filter(x=>isExtra(x.item))){
+ for(const x of rows.filter(x=>isExtra(x.item)).reverse()){
   const from=rows.find(y=>y.request&&y.request.id+'/'+y.item.id===x.item.extraOf);if(!from)continue;
   rows.splice(rows.indexOf(x),1);rows.splice(rows.indexOf(from)+1,0,x);
  }

@@ -1,9 +1,11 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
 import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
-import {deliveredState,extraItem,keepExtra} from '../extra-requests.js';
+import {deliveredState,extraItems,keepExtra} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
+import {byClassName} from '../class-order.js';
 import {SHIFTS} from '../linking.js';
+import {guessShift} from '../assembly.js';
 import {freshItem} from '../models.js';
 import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
@@ -208,16 +210,30 @@ const DELIVERED=['submitted','reviewed','correction','imported'];
 export const isDelivered=r=>DELIVERED.includes(r?.status);
 export const stateOfItem=(r,it)=>deliveredState(reqCache.requests,r,it,itemCounters(r,it,k=>r.doc_id!==doc().id||stillInDoc(r,k)));
 export function editRequest(rid){const r=reqCache.requests.find(x=>x.id===rid);if(isDelivered(r))showMoreForm(r);else if(r)showRequestForm(r);}
+// Turmas para escolher na linha entregue: as do curso, ano e disciplina, a da prova e as que o pedido já tem.
+function moreClasses(r,it){
+ const d=store.data.docs.find(x=>x.id===r.doc_id),cat=catalog(),name=(l,id)=>l.find(x=>x.id===id)?.name||'',course=it.course||name(cat.courses,d?.courseId),year=it.year||name(cat.years,d?.yearId);
+ const list=[...(requestOptions(cat,{course,year,discipline:it.discipline})?.classes||[])];
+ for(const c of [...(it.classes||[]),...(d?.className?[{name:d.className,shift:guessShift(d.className)||'',course,year}]:[])])if(!list.some(x=>x.name===c.name))list.push(c);
+ return {list:list.sort(byClassName),exam:d?.className||''};
+}
+function paintMore(row){
+ const each=Number(row.querySelector('[name="more"]').value)||0,n=row.querySelectorAll('[name="mcls"]:checked').length,any=row.querySelector('[name="mcls"]'),both=row.querySelector('[name="mmode"]').value==='both',lines=(row.dataset.shared||!any?1:n)*(both?2:1);
+ row.querySelector('.req-sum').textContent=!each?'':any&&!n?'Marque ao menos uma turma.':row.dataset.shared||lines===1?each+' no total'+(both?' em cada prova':''):each+' por turma'+(both?' em cada prova':'')+' · '+each*lines+' no total';
+}
 function showMoreForm(r){
  const name=inviteOf(r.invite_token)?.name||'a pessoa',n=(k,one,many)=>k+' '+(k===1?one:many);
  show('Editar pedido','<form id="request-form" class="request-form" data-more="'+esc(r.id)+'" data-doc-id="'+esc(r.doc_id)+'">'+
-  '<p class="hint"><b>'+esc(name)+'</b> já entregou as questões deste pedido para “'+esc(r.doc_title)+'”. O que foi entregue não muda. As questões a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p>'+
+  '<p class="hint"><b>'+esc(name)+'</b> já entregou as questões deste pedido para “'+esc(r.doc_title)+'”. As questões entregues não mudam. As que você pedir a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p>'+
   '<fieldset><legend>Pedir mais questões</legend>'+orderedItems(r.items).map(it=>{
-   const s=stateOfItem(r,it);
-   return '<div class="more-row" data-item="'+esc(it.id)+'"><div><b>'+esc([it.discipline||'Disciplina',classNames({...it,modality:''}).join(', ')].filter(Boolean).join(' · '))+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b><small>'+
+   const s=stateOfItem(r,it),{list,exam}=moreClasses(r,it),own=(it.classes||[]).map(c=>c.name),on=own.length?own:exam?[exam]:[],mode=it.modality==='recovery'?'recovery':'regular';
+   return '<div class="more-row" data-item="'+esc(it.id)+'"'+(own.length>1?' data-shared="1"':'')+'><div><b>'+esc([it.discipline||'Disciplina',classNames({...it,modality:''}).join(', ')].filter(Boolean).join(' · '))+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b><small>'+
     [n(Number(it.count)||1,'pedida','pedidas'),s.gone?n(s.gone,'excluída da prova','excluídas da prova'):'',s.rejected?n(s.rejected,'rejeitada','rejeitadas'):'',s.extra?'mais '+n(s.extra,'adicional já pedida','adicionais já pedidas'):''].filter(Boolean).join(' · ')+'</small></div>'+
     '<label>Pedir mais<input name="more" type="number" min="0" max="30" value="0" aria-label="Pedir mais questões de '+esc(it.discipline||'Disciplina')+'"></label>'+
-    (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+'</div>';
+    (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+
+    (!own.length&&list.length?'<label class="more-own">Turma das questões já entregues<select name="own"><option value="">— sem turma —</option>'+list.map(c=>'<option value="'+esc(c.name)+'"'+(on.includes(c.name)?' selected':'')+'>'+esc(c.name)+(SHIFTS[c.shift]?' · '+SHIFTS[c.shift]:'')+'</option>').join('')+'</select></label>':'')+
+    '<div class="more-new">'+(list.length?'<div class="req-classes" role="group" aria-label="Turmas das questões a mais"><span>As questões a mais são para</span>'+list.map(c=>'<label><input type="checkbox" name="mcls" value="'+esc(c.name)+'"'+(on.includes(c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small>'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'</div>':'')+
+     '<label>Avaliação<select name="mmode">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>'<option value="'+k+'"'+(k===mode?' selected':'')+'>'+v+'</option>').join('')+'</select></label><small class="req-sum" role="status"></small></div></div>';
   }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+'</fieldset>'+
   '<label>Mensagem sobre as questões adicionais (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
   '<label class="narrow-field">Prazo das adicionais (opcional)<input name="due" type="date"></label>'+
@@ -228,15 +244,20 @@ async function saveMore(form){
  const warn=form.querySelector('.warning'),btn=form.querySelector('button.primary'),data=new FormData(form);
  const r=reqCache.requests.find(x=>x.id===form.dataset.more),rows=readRows(form);if(!r)return;
  if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
+ let noClass=false;
  const extras=[],items=(r.items||[]).map(it=>{
   const row=form.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),s=stateOfItem(r,it),less=row.querySelector('[name="less"]')?.checked;
   const more=Math.min(30,Math.max(0,Math.floor(Number(row.querySelector('[name="more"]').value)||0)));
-  if(more)extras.push(extraItem(r,it,more,less?0:s.missing,shortId));
-  return less?{...it,count:Number(it.count)-s.missing}:it;
+  const {list}=moreClasses(r,it),own=list.find(c=>c.name===row.querySelector('[name="own"]')?.value),picked=[...row.querySelectorAll('[name="mcls"]:checked')].map(b=>list.find(c=>c.name===b.value));
+  const base=own?{...it,course:it.course||own.course||'',year:it.year||own.year||'',classes:[{name:own.name,shift:own.shift||''}]}:it;
+  if(more&&list.length&&!picked.length)noClass=true;
+  if(more)extras.push(...extraItems(r,base,{count:more,classes:picked,mode:row.querySelector('[name="mmode"]').value,missing:less?0:s.missing},shortId));
+  return less?{...base,count:Number(it.count)-s.missing}:base;
  });
- const less=items.some((it,i)=>it!==r.items[i]);
+ if(noClass){warn.textContent='Marque ao menos uma turma para as questões a mais.';return;}
+ const changed=items.some((it,i)=>it!==r.items[i]);
  extras.push(...rows.flatMap(x=>x.items).map(x=>({...x,extraOf:r.id})));
- if(!extras.length&&!less){warn.textContent='Diga quantas questões a mais você quer ou acrescente uma disciplina.';return;}
+ if(!extras.length&&!changed){warn.textContent='Nada mudou. Diga quantas questões a mais você quer ou acrescente uma disciplina.';return;}
  btn.disabled=true;warn.textContent='Salvando…';
  try{
   // Primeiro o pedido adicional: se falhar, nada mudou no que já foi entregue.
@@ -245,7 +266,7 @@ async function saveMore(form){
    reqCache.requests.unshift(made);
    form.querySelectorAll('[name="more"]').forEach(i=>{i.value=0;});form.querySelector('#req-rows').innerHTML='';
   }
-  if(less){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
+  if(changed){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
   const inv=inviteOf(r.invite_token);
   if(!extras.length){ui.notice='Pedido atualizado.';paintStatus();showRequests();return;}
   if(!inv||inv.active===false){ui.centralMsg='Questões adicionais pedidas.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');ui.reqTab='list';showRequests();return;}
@@ -501,6 +522,13 @@ export function initRequestsDialog(){
    box.querySelector('select').innerHTML='<option value="">—</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
   }
   if(row)paintSum(row);
+  const more=e.target.closest('.more-row');
+  if(more){
+   // A turma das entregues também vale para as novas, até a pessoa marcar outras.
+   if(e.target.name==='own'&&!more.dataset.pick)for(const b of more.querySelectorAll('[name="mcls"]'))b.checked=b.value===e.target.value;
+   if(e.target.name==='mcls')more.dataset.pick='1';
+   paintMore(more);return;
+  }
   if(e.target.name==='discipline'&&e.target.value===OTHER){
    const box=document.createElement('input');box.name='discipline';box.required=true;box.maxLength=80;box.placeholder='Nome da disciplina';
    e.target.replaceWith(box);box.focus();return;

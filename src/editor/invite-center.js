@@ -66,7 +66,7 @@ function waitingRow(x){
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
- return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small></div>'+
+ return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+esc([...new Set((r.items||[]).flatMap(x=>(x.classes||[]).map(c=>c.name)))].map(n=>' · '+n).join(''))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small></div>'+
   button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
@@ -80,7 +80,8 @@ function linksBox(listed){
     (listed.has(i.token)?'':button('request-mail','mail','Enviar link','class="mini"'+t))+button('invite-renew',null,'Trocar link','class="mini" title="Gera um link novo; o antigo para de funcionar"'+t)+button('invite-revoke',null,'Cancelar acesso','class="mini danger"'+t))+'</div>';
  }).join('')+'</div>',false,'ic-links');
 }
-const heading=(tone,title,n,text)=>'<header class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3><p>'+text+'</p></header>';
+// Parte da tela com título; tocar no título recolhe ou abre.
+const part=(tone,title,n,text,html)=>'<details class="ic-part" data-fold="part-'+tone+'"'+(opened.get('part-'+tone)??true?' open':'')+'><summary class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3><p>'+text+'</p></summary><div class="ic-body">'+html+'</div></details>';
 const autoLine=()=>'<p class="ic-auto">'+(mailerOn()?'<span class="ic-pill ok">Envio automático ligado</span> '+button('am-setup',null,'Configurar','class="mini"'):button('am-setup','gear','Enviar automaticamente pelo meu Gmail','class="mini"'))+'</p>';
 let shown='',sending=false;
 const snapshot=()=>JSON.stringify([reqCache.loaded,reqCache.error,reqCache.invites,reqCache.requests]);
@@ -99,15 +100,15 @@ export function showCentral(){
  show('Pedidos de questões',reqTabs()+'<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   '<div class="ic-top"><p>Peça questões, avise os professores e acompanhe as respostas.</p>'+button('request-new','plus','Novo pedido','class="primary"')+'</div>'+
-  (came.length?'<section>'+heading('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.')+'<div class="ic-list">'+came.map(arrivedRow).join('')+'</div></section>':'')+
+  (came.length?part('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.','<div class="ic-list">'+came.map(arrivedRow).join('')+'</div>'):'')+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
-  (groups.length?'<section>'+heading('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.')+
+  (groups.length?part('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.',
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"')+button('central-send','eye','Ver antes de enviar'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
-    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div></section>':'')+
-  (wait.length?'<section>'+heading('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.')+'<div class="ic-list">'+wait.map(waitingRow).join('')+'</div></section>':'')+
+    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div>'):'')+
+  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(waitingRow).join('')+'</div>'):'')+
   (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
   (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
   '</div>');
