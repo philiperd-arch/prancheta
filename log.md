@@ -276,6 +276,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 00:45:43 | Barra de progresso em Pedidos e renovação do link vencido | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/styles.css`, `README.md` | Barra do conjunto e por turma, contando as já importadas; link vencido se renova no próprio cartão, com o mesmo endereço [Prompt 278](#prompt-278). |
 | 27/12/2026 | 01:21:29 | Progresso e pedidos numa lista só | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css`, `README.md` | Em Aguardando as questões, "Progresso por turma" e "O que foi pedido" viraram "Pedidos por turma"; os botões aparecem ao tocar na turma [Prompt 279](#prompt-279). |
 | 27/12/2026 | 01:28:47 | Página da pessoa mostra a questão que falta | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/editor/class-progress.js`, `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/actions.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | O editor anota no pedido a questão importada que foi excluída da prova; o cartão da turma mostra 2 / 3 e "Falta 1". Botão "Pedir a que falta" no painel e em Pedidos [Prompt 280](#prompt-280). |
+| 27/12/2026 | 01:38:13 | Cópia de questão excluída da prova não conta | `src/requests.js`, `src/convite/app.js`, `tests/requests.test.js`, `README.md` | A recuperação que aproveitou uma questão depois excluída da prova volta a mostrar que falta uma; a nova questão B entra no lugar da cópia [Prompt 281](#prompt-281). |
 
 ## Prompts usados
 
@@ -1959,3 +1960,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 280
 
 > Em pedidos fala que falta questão (2/3), mas essa informação não aparece na hora de editar questões
+
+### Prompt 281
+
+> Falta 1 questão pra 3v1elt, mas a recuperação da 3m1elt diz que já está completa, mesmo que uma das questões não tenha sido importada

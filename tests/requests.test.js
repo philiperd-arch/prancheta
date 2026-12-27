@@ -142,3 +142,9 @@ test('pedidos: quem pede define o tipo, não o texto de quem escreve',async()=>{
  assert.equal(asType(mc,'any'),mc);
  assert.equal(editedQuestion({type:'essay'},'1) Explique:\na) x\nb) y','essay').type,'essay');
 });
+
+test('pedidos: questão barrada não conta como pronta',async()=>{
+ const {checkItem,checkSubmission}=await import('../src/requests.js'),q=s=>({type:'essay',statement:s,options:[]}),it={id:'i',count:2,type:'essay'},no=x=>x.statement==='b'?'saiu':'';
+ const c=checkItem(it,[q('a'),q('b')],no);assert.equal(c.ok,false);assert.deepEqual(c.perQuestion,[[],['saiu']]);assert.equal(checkItem(it,[q('a'),q('b')]).ok,true);
+ assert.equal(checkSubmission({items:[it]},{items:[{itemId:'i',questions:[q('a'),q('b')]}]},no).ok,false);
+});

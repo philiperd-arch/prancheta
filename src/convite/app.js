@@ -259,7 +259,7 @@ const openRequests=()=>(invite?.requests||[]).filter(r=>r.status==='open'&&!r.la
 const isClosed=r=>r.status==='imported'||Boolean(r.late);
 function itemProgress(check){return {done:Math.min(check.want,check.perQuestion.filter((p,i)=>!p.length&&i<check.want).length),want:check.want};}
 function requestProgress(r){
- const c=checkSubmission(r,submissionOf(r));
+ const c=checkSubmission(r,submissionOf(r),barred);
  const parts=c.items.map(itemProgress);
  return {done:parts.reduce((a,p)=>a+p.done,0),want:parts.reduce((a,p)=>a+p.want,0),ok:c.ok,items:c.items.map((x,k)=>({item:x.item,...parts[k]}))};
 }
@@ -295,7 +295,13 @@ const shiftChip=it=>{const x=shiftOf(it);return SHIFTS[x]?'<span class="shift '+
 const className=it=>classNames(it).join(', ')||'Todas as turmas'+(it.course?' de '+it.course:'');
 const classHtml=it=>esc(className(it)).replaceAll('(recuperação)','<span class="rec-t">(recuperação)</span>');
 const stateOf=p=>p.done>=p.want?['done','Concluída','circleCheck']:p.done?['editing','Em elaboração','pencil']:['pending','Pendente','circleAlert'];
-const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id)));
+// Cópia, em outra turma, de uma questão que saiu da prova: não conta, e a próxima que entrar fica no lugar dela.
+const sentIn=(it,out)=>invite.requests.flatMap(r=>r.status==='open'?[]:(r.items||[]).filter(y=>(y.discipline||'')===(it.discipline||'')).flatMap(y=>((r.submission?.items||[]).find(s=>s.itemId===y.id)?.questions||[]).filter((q,i)=>isGone(r,y,q,i)===out)));
+const isDropped=(q,it)=>!String(it.id).startsWith('fix:')&&sentIn(it,true).some(x=>sameSent(x,q))&&!sentIn(it,false).some(x=>sameSent(x,q));
+const barred=(q,it)=>isDropped(q,it)?'Esta questão foi excluída da prova e não conta. A próxima que você adicionar entra no lugar dela':'';
+const keptOf=(rid,it)=>questionsOf(rid,it.id).filter(q=>!isDropped(q,it));
+const dropDropped=(rid,it)=>{const l=questionsOf(rid,it.id);for(let i=l.length-1;i>=0;i--)if(isDropped(l[i],it))l.splice(i,1);};
+const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id),barred));
 // O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
 // Os adicionais do mesmo curso e ano ficam juntos; x.list traz cada turma com o pedido dela.
 const groupsOf=rs=>joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g}))));
@@ -375,7 +381,7 @@ function groupHtml(pair,exams){
  const each=f=>y=>[...new Set(y.list.map(f))].join(''),parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(each).map((f,k)=>k===2?y=>dues(y)?'':f(y):f).map(f=>({f,both:!rec||!x.list.length||!rec.list.length||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x.list.length?x:rec):'';
  const own=y=>(sets&&title(r)!==title(rec.r)?'<p class="muted">'+esc(title(y.r))+'</p>':'')+parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
  // A mesma turma pode estar em dois pedidos adicionais: cada um tem a sua linha no quadro (n: 1º, 2º…).
- const name=it=>className({...it,modality:''}),cards=(rec?[x,rec]:[x]).flatMap((y,col)=>y.list.map((m,i)=>({r:m.r,item:m.it,col,name:name(m.it),n:y.list.slice(0,i).filter(o=>name(o.it)===name(m.it)).length,list:questionsOf(m.r.id,m.it.id)})));
+ const name=it=>className({...it,modality:''}),cards=(rec?[x,rec]:[x]).flatMap((y,col)=>y.list.map((m,i)=>({r:m.r,item:m.it,col,name:name(m.it),n:y.list.slice(0,i).filter(o=>name(o.it)===name(m.it)).length,list:keptOf(m.r.id,m.it)})));
  for(const b of before){
   const col=rec&&isRecovery(b.item)?1:0,at=name(b.item);let c=cards.find(c=>c.col===col&&c.name===at&&!c.n);
   if(!c)cards.push(c={r:b.request,item:b.item,col,name:at,n:0,locked:true,list:[]});
@@ -426,18 +432,18 @@ function lockedCard(c,place,set,band){
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
 const setText=s=>s.role==='own'?'Só para esta turma':s.role==='main'?'Servem também para '+s.mates.map(setName).join(' e '):(s.role==='part'?'Em parte, as mesmas da ':'As mesmas da ')+setName(s.main);
 function goButton(r,it,set){
- const p=progressOf(r.id,it),list=questionsOf(r.id,it.id),ids='data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"',free=p.want-list.length;
+ const p=progressOf(r.id,it),list=keptOf(r.id,it),gone=questionsOf(r.id,it.id).length-list.length,ids='data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"',free=p.want-list.length;
  if(set&&free>0&&['same','part'].includes(set.role)){
   const mates=[set.main,...set.mates],can=others(r.id,it),from=mates.flatMap(c=>[...(c.sent||[]).map(b=>[b.request.id,b.item.id]),[c.r.id,c.item.id]]).map(([a,b])=>can.find(o=>o.r.id===a&&o.it.id===b)).find(o=>o&&reusable(o,r.id,it).length),write='<button type="button" class="link" data-act="pick" '+ids+'>'+(list.length?'Continuar escrevendo':'Escrever outras')+'</button>';
   if(from)return '<div class="go-box"><button type="button" class="go use" data-act="reuse" '+ids+' data-from="'+esc(from.it.id)+'" data-from-req="'+esc(from.r.id)+'">'+icon('copy')+'<span>Usar questões '+set.letter+'</span></button>'+write+'</div>';
-  if(!list.length&&!set.main.locked)return '<div class="go-box"><p class="go wait"><span>Aguardando questões '+set.letter+'</span></p>'+write+'</div>';
+  if((!list.length||gone)&&!set.main.locked&&set.main.item!==it)return '<div class="go-box"><p class="go wait"><span>Aguardando questões '+set.letter+'</span></p>'+write+'</div>';
  }
  return '<button type="button" class="go" data-act="pick" '+ids+'>'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button>';
 }
 function classCard(r,it,place='',set=null,due=false,sent=null,band=''){
- const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
+ const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want),gone=questionsOf(r.id,it.id).length-keptOf(r.id,it).length;
  return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+band+cardHead(it,x,'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span>')+
-  '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+  '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+(sent?sentButton(sent):'')+'</article>';
 }
 function overallHtml(){
@@ -478,23 +484,23 @@ const alike=(a,b)=>['discipline','course','year','type'].every(k=>String(a[k]??'
 function others(rid,it){
  const x=groupsOf(openRequests()).find(x=>x.list.some(m=>m.r.id===rid&&m.it.id===it.id)),own=className(it),mine=invite.requests.find(r=>r.id===rid);
  // Outro pedido da mesma turma e avaliação não serve: a questão sairia duas vezes para ela.
- const out=(x?.list||[]).filter(m=>(m.r.id!==rid||m.it.id!==it.id)&&(m.r.id===rid||className(m.it)!==own)).map(m=>({r:m.r,it:m.it,list:questionsOf(m.r.id,m.it.id)}));
+ const out=(x?.list||[]).filter(m=>(m.r.id!==rid||m.it.id!==it.id)&&(m.r.id===rid||className(m.it)!==own)).map(m=>({r:m.r,it:m.it,list:keptOf(m.r.id,m.it)}));
  for(const r of invite.requests)for(const y of r.items||[])if(alike(y,it)&&(isRecovery(y)!==isRecovery(it)||r.status!=='open'&&isExtra(it)&&r.docTitle===mine?.docTitle&&className(y)!==own)){
-  const list=r.status==='open'?(r.late?[]:questionsOf(r.id,y.id)):goodSent(r,y);
+  const list=r.status==='open'?(r.late?[]:keptOf(r.id,y)):goodSent(r,y);
   out.push({r,it:y,list});
  }
  return out;
 }
 const reusable=(from,rid,it)=>from.list.filter(q=>!questionsOf(rid,it.id).some(x=>sameSent(x,q)));
 function reuseHtml(r,it){
- const free=(Number(it.count)||1)-questionsOf(r.id,it.id).length;if(free<=0)return '';
+ const free=(Number(it.count)||1)-keptOf(r.id,it).length;if(free<=0)return '';
  return others(r.id,it).filter(o=>canShare(o.it,it)).map(o=>{const n=Math.min(free,reusable(o,r.id,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.it.id)+'" data-from-req="'+esc(o.r.id)+'">'+icon('copy')+'<span>Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o.it)+(isRecovery(it)&&!isRecovery(o.it)?' (prova regular)':''))+'</span>'+shiftChip(o.it)+'</button>':'';}).join('');
 }
 function editorHtml(){
  if(!current)return '';
  const r=invite.requests.find(x=>x.id===current.rid),it=(r?.items||[]).find(x=>x.id===current.iid);
  if(!it)return '';
- const check=checkItem(it,questionsOf(r.id,it.id)),p=itemProgress(check);
+ const check=checkItem(it,questionsOf(r.id,it.id),barred),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  return syncNote()+
   '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
@@ -506,7 +512,7 @@ function editorHtml(){
   composerHtml(it,c)+nextHtml()+beforeHtml([{r,it}])+'</section><button type="button" class="back" data-act="home">← Voltar</button>';
 }
 function composerHtml(it,c){
- const editing=c.editing!=null,want=Number(it.count)||1,have=questionsOf(current.rid,it.id).length,n=editing?c.editing+1:have+1;
+ const editing=c.editing!=null,want=Number(it.count)||1,have=keptOf(current.rid,it).length,n=editing?c.editing+1:have+1;
  // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
  if(!editing&&have>=want&&!c.text.trim()&&!c.cleared)return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
  return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
@@ -723,7 +729,7 @@ function refresh(rid,iid){
  }
  const it=(r.items||[]).find(x=>x.id===(iid||current?.iid));
  if(it&&card.dataset.item===it.id){
-  const check=checkItem(it,questionsOf(r.id,it.id)),p=itemProgress(check);
+  const check=checkItem(it,questionsOf(r.id,it.id),barred),p=itemProgress(check);
   card.querySelector('.preview').innerHTML=previewHtml(r,it,check);
   const b=card.querySelector('[data-progress="item"]');if(b)b.outerHTML=bar(p.done,p.want,'data-progress="item"');
  }
@@ -845,8 +851,8 @@ app.addEventListener('click',async e=>{
  else if(act==='close')b.closest('dialog').close();
  else if(act==='reuse'){
   if(b.dataset.rid)Object.assign(w,{rid:b.dataset.rid,iid:b.dataset.iid});// botão do cartão, na tela inicial
-  const it=itemOf(w.rid,w.iid),from=others(w.rid,it).find(o=>o.r.id===b.dataset.fromReq&&o.it.id===b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-list.length;
-  if(!from)return;list.push(...reusable(from,w.rid,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
+  const it=itemOf(w.rid,w.iid),from=others(w.rid,it).find(o=>o.r.id===b.dataset.fromReq&&o.it.id===b.dataset.from),list=questionsOf(w.rid,w.iid),free=(Number(it.count)||1)-keptOf(w.rid,it).length;
+  if(!from)return;dropDropped(w.rid,it);list.push(...reusable(from,w.rid,it).slice(0,free).map(q=>({...structuredClone(q),id:newQid()})));
   touch();const y=scrollY;render();scrollTo(0,y);
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
@@ -900,7 +906,7 @@ function composeAdd(rid,iid){
  const editing=c.editing!=null&&list[c.editing];
  fresh[0]=merged(fresh[0],editing||c.base);
  for(const q of fresh)q.id??=newQid();
- if(editing)list.splice(c.editing,1,...fresh);else list.push(...fresh);
+ if(editing)list.splice(c.editing,1,...fresh);else{dropDropped(rid,itemOf(rid,iid));list.push(...fresh);}
  Object.assign(c,{text:'',editing:null,preview:false,base:null,cleared:''});
  opened.clear();
  touch();

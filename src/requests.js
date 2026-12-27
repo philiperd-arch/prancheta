@@ -199,16 +199,17 @@ export function checkQuestion(q,type='any'){
  }
  return problems;
 }
-export function checkItem(item,questions){
+// barred(q,item): motivo para a questão não contar (ex.: cópia de uma excluída da prova), ou ''.
+export function checkItem(item,questions,barred=()=>''){
  const want=Math.max(1,Number(item.count)||1),have=(questions||[]).length;
- const perQuestion=(questions||[]).map(q=>checkQuestion(q,item.type));
+ const perQuestion=(questions||[]).map(q=>[barred(q,item),...checkQuestion(q,item.type)].filter(Boolean));
  const missing=Math.max(0,want-have),extra=Math.max(0,have-want);
  const ok=!missing&&!extra&&perQuestion.every(p=>!p.length);
  return {ok,want,have,missing,extra,perQuestion};
 }
-export function checkSubmission(request,submission){
+export function checkSubmission(request,submission,barred){
  const by=new Map((submission?.items||[]).map(s=>[s.itemId,s.questions||[]]));
- const items=orderedItems(request.items).map(it=>({item:it,...checkItem(it,by.get(it.id))}));
+ const items=orderedItems(request.items).map(it=>({item:it,...checkItem(it,by.get(it.id),barred)}));
  return {ok:items.length>0&&items.every(i=>i.ok),items};
 }
 
