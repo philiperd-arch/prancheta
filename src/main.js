@@ -19,7 +19,7 @@ import {initActions} from './editor/actions.js';
 import {initDocumentTools} from './editor/document-tools.js';
 import {initMarginMenu} from './editor/margin-menu.js';
 import {initInsertImage} from './editor/insert-image.js';
-import {initInlineEdit} from './editor/inline-edit.js';
+import {commitInline,initInlineEdit} from './editor/inline-edit.js';
 import {initImageTools} from './editor/image-tools.js';
 import {initRibbon} from './editor/ribbon.js';
 import {initMathInline} from './editor/math-inline.js';
@@ -53,6 +53,7 @@ import {initTableView} from './editor/table-view.js';
 import {initPageThumbs} from './editor/page-thumbs.js';
 import {snapshotLocal} from './editor/history.js';
 import {EMBED} from './embed.js';
+import {initAppSwitch} from './app-switch.js';
 
 onStore.status=paintStatus;
 onStore.change=()=>{snapshotLocal();if(client?.user&&!ui.inline)ui.sync?.schedule();};
@@ -116,6 +117,8 @@ initAnswerTip();
 whole(initDocumentList);
 whole(initReorder);
 whole(initPhone);
+// Trocar para o corretor: antes, guarda o texto que ainda está sendo escrito.
+whole(()=>initAppSwitch(app,()=>{commitInline();return store.persist();}));
 initView();
 whole(initCommands);
 render();

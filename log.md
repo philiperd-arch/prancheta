@@ -292,6 +292,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 15:38:36 | Pedidos de questões em abas: Chegaram, Falta questão, Falta avisar e Aguardando | `src/editor/invite-center.js`, `src/editor/actions.js`, `src/editor/requests-dialog.js`, `src/styles.css` | Uma aba por tarefa, com a quantidade; a janela abre na primeira com algo a fazer, aba vazia não aparece e o número fica vermelho quando há atraso [Prompt 294](#prompt-294). |
 | 27/12/2026 | 16:06:11 | Links de acesso e Central de simulados mais simples | `src/editor/invite-center.js`, `src/editor/sim-*.js`, `src/editor/sim-area.css`, `src/editor/phone.css`, `src/styles.css` | Links viram aba; na Central, abas com contagem, ações secundárias em ícones com descrição, explicações e partes recolhidas [Prompt 295](#prompt-295). |
 | 27/12/2026 | 16:49:49 | Botão Imagem no quadro de escrever questão | `src/convite/app.js`, `src/convite/draft-merge.js`, `src/convite/convite.css`, `tests/draft-merge.test.js` | Antes a imagem só entrava depois de adicionar a questão; agora entra enquanto se escreve, edita ou corrige [Prompt 296](#prompt-296). |
+| 27/12/2026 | 20:24:26 | Botão Editor | Corretor no cabeçalho | `src/app-switch.js` e `src/app-switch.css` (novos), `src/editor/core.js`, `src/main.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `README.md` | Alterna entre o editor e o corretor na mesma aba, guardando antes o texto que está sendo escrito; no celular, o editor mostra só o ícone do corretor. [Prompt 297](#prompt-297). |
 
 ## Prompts usados
 
@@ -2043,3 +2044,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 296
 
 > Olha nessas imagens. Só aparece o botão de adicionar imagem em uma. Na outra só aparece botão de equação, tabela, etc
+
+### Prompt 297
+
+> No cabeçalho da prancheta, coloque um botão pra alternar entre o editor e o corretor

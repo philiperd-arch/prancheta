@@ -7,6 +7,7 @@ import {grayFrom,readCard,grade,summary} from './omr.js';
 import cloudConfig from '../cloud-config.js';
 import {createClient} from '../cloud.js';
 import {createCorretorSync} from './sync.js';
+import {appSwitch,initAppSwitch} from '../app-switch.js';
 
 const KEY='corretor.v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
@@ -113,10 +114,10 @@ function rememberExam(exam,rows){
 function render(){
  // Com a conta online configurada, turmas e notas só aparecem depois do login.
  if(client&&!client.user){
-  app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div></header><main>'+accountCard()+'</main>';
+  app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+appSwitch('corretor')+'</header><main>'+accountCard()+'</main>';
   return;
  }
- app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+
+ app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+appSwitch('corretor')+
   (tab==='corrigir'&&scan?'<button class="ghost" data-act="new-scan">Novo cartão</button>':'')+'</header>'+
   '<main>'+({corrigir:screenScan,turmas:screenClasses,notas:screenGrades}[tab])()+'</main>'+
   '<nav class="tabs">'+[['corrigir','Corrigir',iconCam],['turmas','Turmas',iconPeople],['notas','Notas',iconList]].map(([k,n,ic])=>'<button data-tab="'+k+'"'+(tab===k?' class="on"':'')+'>'+ic()+'<span>'+n+'</span></button>').join('')+'</nav>';
@@ -386,6 +387,7 @@ function saveGrade(){
 }
 
 if(!db.classId&&db.classes[0])db.classId=db.classes[0].id;
+initAppSwitch(app);
 render();
 restoreScan();
 // Sincroniza ao abrir, ao voltar para o app, quando a internet volta e a cada 30 segundos.
