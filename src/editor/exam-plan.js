@@ -53,14 +53,15 @@ function panelRows(d){
   return {...x,c,st:st==='imported'&&c.gone?'missing':st};
  });
 }
-const twoBar=(received,drafted,want)=>{
+// main: a barra do total da prova, em azul; as das disciplinas são verdes e amarelas.
+const twoBar=(received,drafted,want,main=false)=>{
  const pct=n=>want?Math.min(100,Math.round(n/want*100)):0;
- return '<div class="sim-bar" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
+ return '<div class="sim-bar'+(main?' main':'')+'" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
 };
 // Total, barra e contadores de um grupo de linhas (a prova regular ou a recuperação), com as linhas embaixo.
 function panelGroup(rows){
  const sum=sumCounters(rows.map(x=>x.c)),drafting=Math.max(0,sum.drafted-sum.received);
- return '<div class="sim-total"><b>'+(sum.received+drafting)+'/'+sum.requested+'</b> <span>questões</span><small>'+sum.received+' recebidas'+(drafting?' · '+drafting+' em elaboração (rascunho até o envio)':'')+(sum.gone?' · '+plural(sum.gone,'excluída da prova','excluídas da prova'):'')+'</small></div>'+twoBar(sum.received,drafting,sum.requested)+
+ return '<div class="sim-total"><b>'+(sum.received+drafting)+'/'+sum.requested+'</b> <span>questões</span><small>'+sum.received+' recebidas'+(drafting?' · '+drafting+' em elaboração (rascunho até o envio)':'')+(sum.gone?' · '+plural(sum.gone,'excluída da prova','excluídas da prova'):'')+'</small></div>'+twoBar(sum.received,drafting,sum.requested,true)+
   '<dl class="sim-counters">'+[['Solicitadas',sum.requested],['Elaboradas',sum.drafted],['Recebidas',sum.received],['Aprovadas',sum.approved],['Importadas',sum.imported]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
   rows.map(panelRow).join('');
 }

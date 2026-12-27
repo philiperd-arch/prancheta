@@ -258,6 +258,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:33:04 | Disciplinas organizadas por curso e ano | `src/editor/disciplines-tab.js` (novo), `src/editor/exam-plan.js`, `src/simulado.js`, `src/main.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Em Cadastros → Disciplinas, escolhe-se o curso e o ano e adicionam-se as disciplinas dali; nome repetido usa a mesma disciplina; o X tira só daquele lugar; as sem curso e ano ficam à parte [Prompt 260](#prompt-260). |
 | 26/12/2026 | 21:34:09 | Editar e Excluir em cada turma do cadastro | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Cada turma num cartão com curso, ano e turno; Editar abre os campos, Excluir pergunta antes; faixa verde (matutino), azul (vespertino) ou laranja (falta algum campo) [Prompt 261](#prompt-261). |
 | 26/12/2026 | 21:37:10 | Painel desconta a questão importada que foi excluída da prova | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Elaboradas, recebidas, aprovadas e importadas diminuem; aparecem "excluída da prova" e "Falta questão"; restaurar ou desfazer devolve a conta; em Ver questões há Importar de novo [Prompt 262](#prompt-262). |
+| 26/12/2026 | 21:42:01 | Importar de novo no lugar de Importada; barras principais azuis | `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/styles.css` | Na questão excluída da prova, o botão fica no lugar da etiqueta; no Painel do simulado, a barra do total é azul (recebidas) e azul-clara (em elaboração) e só as das disciplinas têm verde e amarelo [Prompt 263](#prompt-263). |
 
 ## Prompts usados
 
@@ -1869,3 +1870,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 262
 
 > ao deletar uma questão que foi importada, quero que ela seja subtraída no painel do simulado também
+
+### Prompt 263
+
+> coloque o botão importar de novo no lugar de importada. A barra de progresso principal de painel do simulado da prova regular e recuperação devem ser azuis. Deixe apenas as barras de progresso por disciplina com cor

@@ -1135,7 +1135,8 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .sim-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .sim-total b{font-size:24px;color:#1d4f87}.sim-total small{color:#647b8e;flex-basis:100%}
 .sim-bar{position:relative;display:flex;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}
-.sim-bar i{display:block;height:100%}.sim-bar .got{background:#2f9e5a}.sim-bar .draft{background:#f0b429}
+.sim-bar i{display:block;height:100%}.sim-bar .got{background:#2f9e5a}.sim-bar .draft{background:#f0b429}.sim-bar.main .got{background:#2563a6}.sim-bar.main .draft{background:#8db8e6}
+.paste-q-head .rq-again{margin-left:auto;color:#1d4f87;border-color:#7fa9d6;background:#eaf3fc}
 .sim-counters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}
 .sim-counters div{background:#f4f8fb;border-radius:6px;padding:6px 8px;text-align:center}
 .sim-counters dt{font-size:11px;color:#647b8e;text-transform:uppercase;letter-spacing:.03em}

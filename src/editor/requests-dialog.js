@@ -328,11 +328,11 @@ export function paintReview(){
   const btn=(a,label,cls='')=>button(a,null,label,'class="mini '+cls+'" data-key="'+esc(key)+'"');
   return '<div class="rq-card '+esc(st)+'" data-key="'+esc(key)+'">'+
    '<div class="paste-q-head">'+(canImport(r,key)?'<input type="checkbox" class="rq-pick" value="'+esc(key)+'"'+(checked.has(key)?' checked':'')+' aria-label="Selecionar para importar">':'')+
-   '<b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small><span class="rq-chip '+esc(st)+'">'+esc(Q_STATUS[st]||st)+'</span>'+(info.edited?'<span class="rq-chip edited" title="Editada por você em '+esc(reqWhen(info.editedAt))+'. O original continua guardado.">Editada</span>':'')+(rep[key]?'<span class="rq-chip" title="O professor usou a mesma questão nas duas turmas. Na prova ela entra uma vez só.">Igual à da '+esc(classNames(rep[key].item).join(', ')||'outra linha')+'</span>':'')+'</div>'+
+   '<b>Questão '+(i+1)+'</b><small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(removed(r,key)?btn('rq-import-again','Importar de novo','rq-again'):'<span class="rq-chip '+esc(st)+'">'+esc(Q_STATUS[st]||st)+'</span>')+(info.edited?'<span class="rq-chip edited" title="Editada por você em '+esc(reqWhen(info.editedAt))+'. O original continua guardado.">Editada</span>':'')+(rep[key]?'<span class="rq-chip" title="O professor usou a mesma questão nas duas turmas. Na prova ela entra uma vez só.">Igual à da '+esc(classNames(rep[key].item).join(', ')||'outra linha')+'</span>':'')+'</div>'+
    body(q,assets)+
    (info.note&&(st==='correction'||st==='resubmitted')?'<p class="rq-note"><b>Sua observação:</b> '+esc(info.note)+'</p>':'')+old+
    '<div class="rq-actions">'+
-    (st==='imported'||inDoc?(inDoc?button('go-item',null,'Ir para a questão na prova','class="mini" data-id="'+esc(inDoc.id)+'"'):removed(r,key)?'<small class="hint">Excluída da prova. Dá para restaurar pela Lixeira ou importar de novo.</small>'+btn('rq-import-again','Importar de novo'):'<small class="hint">Importada em '+reqWhen(info.at)+'</small>'):
+    (st==='imported'||inDoc?(inDoc?button('go-item',null,'Ir para a questão na prova','class="mini" data-id="'+esc(inDoc.id)+'"'):removed(r,key)?'<small class="hint">Excluída da prova. Também dá para restaurar pela Lixeira.</small>':'<small class="hint">Importada em '+reqWhen(info.at)+'</small>'):
      (canImport(r,key)?btn('rq-import','Importar','primary'):'')+
      (st!=='approved'&&st!=='correction'?btn('rq-approve','Aprovar'):'')+
      (st!=='rejected'&&st!=='correction'?btn('rq-reject','Rejeitar','danger'):'')+
