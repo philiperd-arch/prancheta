@@ -3,6 +3,7 @@
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
 import {classTags} from './class-tags.js';
+import {progressHtml} from './class-progress.js';
 import {dayOf} from '../clock.js';
 import {SHIFTS} from '../linking.js';
 import {button,client,dialog,doc,get,ui} from './core.js';
@@ -42,11 +43,24 @@ function requestBlock(r,told){
   (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
   (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'')+'</div>';
 }
+// Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
+const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
+const extendBox=(i,due)=>{const t=' data-token="'+esc(i.token)+'"',date=due>today()?due:plusDays(7);
+ return '<div class="ic-extend"><label>Link vale até<input type="date" min="'+today()+'" value="'+esc(date)+'"></label>'+button('link-extend',null,'Renovar link','class="mini primary"'+t)+button('link-forever',null,'Deixar sem validade','class="mini"'+t)+'<small>O endereço do link não muda.</small></div>';};
+export async function extendLink(control,forever){
+ const t=control.dataset.token,v=forever?null:control.closest('.ic-extend').querySelector('input').value;
+ if(!forever&&(!v||v<today())){alert('Escolha uma data de hoje em diante.');return;}
+ control.disabled=true;
+ try{const u=await client.updateInvite(t,{expires_at:v});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);
+  ui.centralMsg='Link de '+(u?.name||'professor')+' renovado'+(v?': vale até '+dateBR(v):', sem data de validade')+'. É o mesmo endereço de antes.';showCentral();}
+ catch(e){control.disabled=false;alert(e.message);}
+}
 function pendingCard(g,open){
- const {invite:i}=g,again=!!i.sent_at;
+ const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
-  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info','Questões adicionais'):again?pill('info','Pedido novo'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
+  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info','Questões adicionais'):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
+  (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>'+(pr.list?fold('g'+i.token,'Progresso por turma','<div class="cp">'+pr.list+'</div>'):''):'')+
   fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r,false)).join(''),open)+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
@@ -58,10 +72,10 @@ function waitingList(groups){
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
 function waitingRow(x){
- const n=dueNote(x.due,today());
+ const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine);
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at&&dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  (x.busy||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+
+  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.total?'<div class="cp in-row">'+pr.total+'</div>'+(pr.list?fold('g'+x.i.token,'Progresso por turma','<div class="cp">'+pr.list+'</div>',pr.any):''):'')+
   fold('w'+x.i.token,'O que foi pedido',x.mine.map(r=>requestBlock(r,true)).join(''))+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.

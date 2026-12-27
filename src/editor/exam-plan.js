@@ -1,6 +1,7 @@
 // Simulado colaborativo: cadastros, montagem, painel e importação em lote.
 import {classTags} from './class-tags.js';
-import {extrasOf,isExtra} from '../extra-requests.js';
+import {countersOf} from './class-progress.js';
+import {isExtra} from '../extra-requests.js';
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
@@ -15,7 +16,7 @@ import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stateOfItem,stillInDoc,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
@@ -55,17 +56,15 @@ function panelRows(d){
   rows.splice(rows.indexOf(x),1);rows.splice(rows.indexOf(from)+1,0,x);
  }
  return rows.map(x=>{
-  const c=x.request?itemCounters(x.request,x.item,k=>stillInDoc(x.request,k)):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0,gone:0};
+  const c=x.request?countersOf(x.request,x.item):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0,gone:0};
   const st=partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token));
-  // As que foram repostas por um pedido adicional contam só nele.
-  if(x.request&&c.received){const s=stateOfItem(x.request,x.item),r=extrasOf(reqCache.requests,x.request,x.item).replaces;c.requested=Math.max(s.valid,c.requested-r);if(r)c.received=c.drafted=Math.min(c.received,c.requested);}
   return {...x,c,st:st==='imported'&&c.gone&&c.received<c.requested?'missing':st};
  });
 }
 // main: a barra do total da prova, em azul; as das disciplinas são verdes e amarelas.
-const twoBar=(received,drafted,want,main=false)=>{
+export const twoBar=(received,drafted,want,main=false)=>{
  const pct=n=>want?Math.min(100,Math.round(n/want*100)):0;
- return '<div class="sim-bar'+(main?' main':'')+'" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
+ return '<div class="sim-bar'+(main?' whole':'')+'" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
 };
 // Total, barra e contadores de um grupo de linhas (a prova regular ou a recuperação), com as linhas embaixo.
 function panelGroup(rows){
