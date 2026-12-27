@@ -279,6 +279,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 01:38:13 | Cópia de questão excluída da prova não conta | `src/requests.js`, `src/convite/app.js`, `tests/requests.test.js`, `README.md` | A recuperação que aproveitou uma questão depois excluída da prova volta a mostrar que falta uma; a nova questão B entra no lugar da cópia [Prompt 281](#prompt-281). |
 | 27/12/2026 | 01:41:03 | Botão Voltar de novo no topo da página da turma | `src/convite/app.js`, `src/convite/convite.css` | "Voltar" fica acima do quadro da turma, sempre visível ali; "Voltar para enviar" continua embaixo quando tudo está pronto [Prompt 282](#prompt-282). |
 | 27/12/2026 | 01:45:28 | Prova regular sempre antes da recuperação | `src/requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/requests.test.js` | Em cada disciplina, a regular vem primeiro na matriz, no resumo do envio, nos pedidos e nos e-mails; na matriz, curso e série ficam embaixo da disciplina [Prompt 283](#prompt-283). |
+| 27/12/2026 | 01:51:03 | Painel do simulado e Pedidos numa tela só | `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/core.js`, `src/styles.css`, `README.md` | Saem as abas, os cinco contadores e a segunda lista de turmas; o resumo da prova fica no topo, com uma contagem só (enviadas); parte nova Falta questão [Prompt 284](#prompt-284). |
 
 ## Prompts usados
 
@@ -1974,3 +1975,9 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 283
 
 > Sempre liste primeiro a prova regular, depois a recuperação. Coloque o nome do curso e série abaixo do nome da disciplina
+
+### Prompt 284
+
+> Essas duas telas separadas são necessárias?
+>
+> Sim (juntar o Painel do simulado e os Pedidos numa tela só)

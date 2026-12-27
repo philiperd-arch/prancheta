@@ -1,4 +1,4 @@
-// Aba Pedidos: tudo o que foi pedido, na ordem do que há para fazer: revisar o que chegou, avisar quem falta,
+// Janela Pedidos de questões: no topo, o resumo da prova aberta; embaixo, tudo o que foi pedido, na ordem do que há para fazer: revisar o que chegou, avisar quem falta,
 // acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
@@ -13,11 +13,11 @@ import {dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
 import {show} from './sheet.js';
 import {paintStatus} from './account.js';
-import {needLogin,pendingTeachers,plural,reqTabs} from './exam-plan.js';
+import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
 import {isExtra} from '../extra-requests.js';
-import {inviteMessage,inviteOf,loadRequests,missingButton,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
+import {inviteMessage,inviteOf,loadRequests,missingButton,missingOf,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>dayOf();
 const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido',revoked:'Acesso cancelado'};
@@ -38,13 +38,15 @@ function actsOf(r,told){
 // Ao tocar numa turma: os pedidos em aberto dela. Se o que ela tem já foi entregue, dá para pedir mais.
 function rowActs(requests,it){
  const open=requests.filter(r=>['open','correction'].includes(r.status)),list=open.length?open:requests.slice(-1);
+ // Já entregues desta turma, nesta prova: dá para ver as questões.
+ const sent=requests.filter(r=>r.doc_id===doc().id&&['submitted','reviewed','imported'].includes(r.status)).map((r,i,l)=>button('request-review','check',(r.status==='submitted'?'Revisar questões':'Ver questões')+(l.length>1?' ('+(i+1)+'ª entrega)':''),'class="mini" data-id="'+esc(r.id)+'"')).join('');
  return list.map(r=>{
   const own=(r.items||[]).filter(x=>x.discipline===it.discipline&&isRecovery(x)===isRecovery(it)&&(x.classes||[]).some(c=>(it.classes||[]).some(d=>d.name===c.name))),rest=(r.items||[]).filter(x=>!own.includes(x)&&own.length),warn=open.length?requestWarning(r):'';
   const more=[...new Set(rest.map(x=>[x.discipline===it.discipline?'':x.discipline,(x.classes||[]).map(c=>c.name).join(', ')||'sem turma'].filter(Boolean).join(' ')+(isRecovery(x)?' (recuperação)':'')))];
   return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?(r.items||[]).some(isExtra)?'Questões adicionais':'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
    (open.length&&more.length?'<p class="cp-also">O mesmo pedido inclui '+esc(more.join('; '))+'. Os botões valem para todas.</p>':'')+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-   (open.length?actsOf(r,true):'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+'</div>')+'</div>';
- }).join('');
+   (open.length?actsOf(r,true):'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+sent+'</div>')+'</div>';
+ }).join('')+(open.length&&sent?'<div class="ic-acts">'+sent+'</div>':'');
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
 function requestBlock(r){
@@ -87,17 +89,18 @@ function waitingList(groups){
   return {i,mine,busy:busy.has(i.token),total:mine.filter(r=>r.status==='open').flatMap(r=>r.items||[]).reduce((n,x)=>n+(Number(x.count)||0),0),due:mine.map(dueOf).filter(Boolean).sort()[0]||'',fix:mine.some(r=>r.status==='correction'),st:inviteStatus(i,reqCache.requests,now)};
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
-function waitingRow(x,alone){
+// same: a pessoa é a única da prova aberta e só tem pedidos dela; o total já está no resumo do topo.
+function waitingRow(x,alone,same){
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold),tip='<p class="cp-tip">Toque numa turma para editar, mudar o prazo ou cancelar.</p>';
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at&&dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.rows>1?'<div class="cp in-row">'+pr.total+'</div>'+fold('w'+x.i.token,'Pedidos por turma','<div class="cp">'+tip+pr.list+'</div>',alone||pr.any):'<div class="cp in-row">'+pr.list+'</div>')+'</article>';
+  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.rows>1?(same?'':'<div class="cp in-row">'+pr.total+'</div>')+fold('w'+x.i.token,'Pedidos por turma','<div class="cp">'+tip+pr.list+'</div>',alone||pr.any):'<div class="cp in-row">'+pr.list+'</div>')+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
  return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small>'+classTags((r.items||[]).flatMap(x=>x.classes||[]))+'</div>'+
-  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</article>';
+  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+missingButton(r,'mini primary')+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
 function linksBox(listed){
@@ -121,31 +124,33 @@ export function showCentral(){
  loadMailer().then(on=>{if(on&&dialog.open&&dialog.dataset.view==='central'&&!sending)showCentral();});
  if(!ui.centralOff)ui.centralOff=new Set();
  // Redesenhando a própria aba: a rolagem e o prazo já escolhido ficam.
- const same=dialog.open&&dialog.dataset.view==='central',top=dialog.scrollTop,old=same&&dialog.querySelector('#central-due'),typed=old&&old.value!==old.defaultValue?old.value:null;
+ const same=dialog.open&&dialog.dataset.view==='central',scroll=dialog.scrollTop,old=same&&dialog.querySelector('#central-due'),typed=old&&old.value!==old.defaultValue?old.value:null;
  const msg=ui.centralMsg,bad=ui.centralBad;ui.centralMsg=ui.centralBad='';shown=snapshot();
  const groups=pendingTeachers(),wait=waitingList(groups),dues=[...new Set(groups.flatMap(g=>g.requests).map(dueOf))];
- const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported');
+ const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported'),top=examSummary();
+ // Entregues em que falta questão: uma foi rejeitada ou saiu da prova, e ainda não foi pedida outra.
+ const lack=done.filter(r=>missingOf(r)),over=done.filter(r=>!lack.includes(r));
  const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(r=>r.doc_title||'Avaliação sem título'))];
  const listed=new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)]);
- show('Pedidos de questões',reqTabs()+'<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
+ show('Pedidos de questões','<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
-  '<div class="ic-top"><p>Peça questões, avise os professores e acompanhe as respostas.</p>'+button('request-new','plus','Novo pedido','class="primary"')+'</div>'+
+  top.html+
   (came.length?part('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.','<div class="ic-list">'+came.map(arrivedRow).join('')+'</div>'):'')+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
+  (lack.length?part('todo lack','Falta questão',lack.length,'Uma questão entregue foi rejeitada ou saiu da prova.','<div class="ic-list">'+lack.map(arrivedRow).join('')+'</div>'):'')+
   (groups.length?part('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.',
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div>'):'')+
-  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,wait.length===1)).join('')+'</div>'):'')+
-  (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
-  (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
+  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,wait.length===1,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))).join('')+'</div>'):'')+
+  (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
+  (over.length?fold('done','Finalizados nesta prova ('+over.length+')','<div class="ic-list">'+over.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
- paintSend();if(same)dialog.scrollTop=top;
- const tabs=dialog.querySelector('.req-tabs'),tab=tabs?.querySelector('[aria-selected=true]');if(tab)tabs.scrollLeft=tab.offsetLeft-tabs.offsetLeft-12;// no celular as abas não cabem todas
+ paintSend();if(same)dialog.scrollTop=scroll;
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){

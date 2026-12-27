@@ -297,7 +297,6 @@ export function initActions(){
   if(action==='cat-up'||action==='cat-down'){const li=control.closest('li');if(action==='cat-up'&&li.previousElementSibling)li.parentNode.insertBefore(li,li.previousElementSibling);if(action==='cat-down'&&li.nextElementSibling)li.parentNode.insertBefore(li.nextElementSibling,li);}
   if(action==='sim-area')import('./sim-area.js').then(m=>m.openArea());
   if(action==='requests'){ui.sendQueue=null;showRequests();}
-  if(action==='req-tab'){ui.reqTab=control.dataset.tab;showRequests();}
   if(action.startsWith('cg-'))catalogAction(action,control);
   if(action==='plan-edit')showPlanForm();
   if(action==='catalog'){if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog(false);}
@@ -318,7 +317,7 @@ export function initActions(){
   if(action==='central-auto')sendAll();
   if(action==='am-send')sendCurrent(control);
   else if(action.startsWith('am-'))mailSetupAction(action,control);
-  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.centralMsg=plural(n,'convite preparado','convites preparados')+'.';ui.reqTab='list';showRequests();}}
+  if(action==='send-next'&&ui.sendQueue){ui.sendQueue.i++;if(ui.sendQueue.i<ui.sendQueue.tokens.length)showInviteMail(ui.sendQueue.tokens[ui.sendQueue.i]);else{const n=ui.sendQueue.tokens.length;ui.sendQueue=null;ui.centralOff=null;ui.centralMsg=plural(n,'convite preparado','convites preparados')+'.';showRequests();}}
   if(action==='import-batch')showImportBatch();
   if(action==='rq-approve-all'||action==='rq-approve-item'){
    const {r}=reviewCache,only=control.dataset.item;

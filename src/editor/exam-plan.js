@@ -1,6 +1,5 @@
 // Simulado colaborativo: cadastros, montagem, painel e importação em lote.
-import {classTags} from './class-tags.js';
-import {countersOf} from './class-progress.js';
+import {countersOf,progressText} from './class-progress.js';
 import {isExtra} from '../extra-requests.js';
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
@@ -9,14 +8,14 @@ import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
 import {classNames,isRecovery,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits,orderedItems} from '../requests.js';
-import {PART_STATUS,byId,disciplinesFor,groupByTeacher,isOffered,itemCounters,nameOf,newId,normalizeCatalog,offersText,partStatus,placeImported,planTotal,requestsFromPlan,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
+import {byId,disciplinesFor,groupByTeacher,isOffered,nameOf,newId,normalizeCatalog,offersText,placeImported,planTotal,requestsFromPlan,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
 import {disciplinesAction,disciplinesBody} from './disciplines-tab.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,missingButton,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,paintReceived,reqCache,reqForDoc,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
@@ -28,18 +27,13 @@ export function changeCatalog(fn){store.change(s=>{s.catalog=normalizeCatalog(s.
 export let planDraft=null,batchCache=null;
 const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+extra+'>'+esc(label)+'</option>';
 export const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
-export function reqTabs(){
- const tell=client?.user?pendingTeachers().length:0,came=client?.user?reqReceived().length:0,n=tell+came;
- return '<nav class="req-tabs" role="tablist">'+[['panel','Painel do simulado'],['list','Pedidos']].map(([k,l])=>
-  '<button type="button" role="tab" data-action="req-tab" data-tab="'+k+'" aria-selected="'+(ui.reqTab===k)+'">'+esc(l)+(k==='list'&&n?'<em class="badge alert" title="'+[tell&&plural(tell,'professor para avisar','professores para avisar'),came&&plural(came,'pedido para revisar','pedidos para revisar')].filter(Boolean).join(' e ')+'">'+n+'</em>':'')+'</button>').join('')+'</nav>';
-}
 export function needLogin(){
  if(client?.user)return false;
- show('Pedidos de questões',reqTabs()+'<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase. A aba <b>Cadastros</b>, no alto do editor, funciona mesmo sem entrar.</p>');
+ show('Pedidos de questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase. A aba <b>Cadastros</b>, no alto do editor, funciona mesmo sem entrar.</p>');
  dialog.dataset.view='requests-login';
  return true;
 }
-// ---------- Painel do simulado (acompanhamento e contadores) ----------
+// ---------- Resumo da prova aberta, no topo de Pedidos de questões ----------
 function panelRows(d){
  const cat=catalog(),rows=[],linked=new Set();
  for(const p of d.plan?.parts||[]){
@@ -57,8 +51,7 @@ function panelRows(d){
  }
  return rows.map(x=>{
   const c=x.request?countersOf(x.request,x.item):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0,gone:0};
-  const st=partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token));
-  return {...x,c,st:st==='imported'&&c.gone&&c.received<c.requested?'missing':st};
+  return {...x,c};
  });
 }
 // main: a barra do total da prova, em azul; as das disciplinas são verdes e amarelas.
@@ -66,37 +59,17 @@ export const twoBar=(received,drafted,want,main=false)=>{
  const pct=n=>want?Math.min(100,Math.round(n/want*100)):0;
  return '<div class="sim-bar'+(main?' whole':'')+'" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
 };
-// Total, barra e contadores de um grupo de linhas (a prova regular ou a recuperação), com as linhas embaixo.
-function panelGroup(rows){
- const sum=sumCounters(rows.map(x=>x.c)),drafting=Math.max(0,sum.drafted-sum.received);
- return '<div class="sim-total"><b>'+(sum.received+drafting)+'/'+sum.requested+'</b> <span>questões</span><small>'+sum.received+' recebidas'+(drafting?' · '+drafting+' em elaboração (rascunho até o envio)':'')+(sum.gone?' · '+plural(sum.gone,'excluída da prova','excluídas da prova'):'')+'</small></div>'+twoBar(sum.received,drafting,sum.requested,true)+
-  '<dl class="sim-counters">'+[['Solicitadas',sum.requested],['Elaboradas',sum.drafted],['Recebidas',sum.received],['Aprovadas',sum.approved],['Importadas',sum.imported]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
-  rows.map(panelRow).join('');
-}
-function panelRow(x){
- const ready=x.request&&['submitted','reviewed','correction','imported'].includes(x.request.status);
- return '<div class="sim-row"><div class="sim-row-head"><div><span class="sim-name"><b>'+esc(x.name)+'</b>'+classTags(x.item.classes)+'</span><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
-  twoBar(x.c.received,Math.max(0,x.c.drafted-x.c.received),x.c.requested)+
-  '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+(x.c.gone?' · '+plural(x.c.gone,'excluída da prova','excluídas da prova'):'')+'</small>'+
-  (ready?'<span class="sim-row-acts">'+(x.st==='missing'?missingButton(x.request,'mini primary'):'')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(x.request.id)+'" title="Pedir mais questões"')+button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"')+'</span>':'')+'</div></div>';
-}
-export function showPanel(){
- if(needLogin())return;
- if(!reqCache.loaded&&!reqCache.error)loadRequests();
- const d=doc(),cat=catalog(),rows=panelRows(d);
- const sum=sumCounters(rows.map(x=>x.c)),split=rows.some(x=>isRecovery(x.item));// com recuperação, cada prova tem o seu progresso
- const course=nameOf(cat.courses,d.courseId),year=nameOf(cat.years,d.yearId);
- const fresh=reqReceived().length;
- const importable=rows.some(x=>x.c.approved>x.c.imported);
- const body=!rows.length?
-  '<div class="sim-empty"><p>Monte o simulado: escolha o curso, o ano e as disciplinas com a quantidade de questões de cada uma. O sistema sugere o professor de cada disciplina pelos vínculos do cadastro e cria os pedidos.</p></div>':
-  '<div class="sim-card"><div class="sim-head"><div><h3>'+esc(d.title)+'</h3><small>'+esc([course,year,plural(sum.requested,'questão','questões')].filter(Boolean).join(' · '))+'</small></div>'+(fresh?'<span class="sim-new">'+icon('mail')+' '+plural(fresh,'nova entrega','novas entregas')+'</span>':'')+'</div>'+
-  (split?[['Prova regular','',rows.filter(x=>!isRecovery(x.item))],['Recuperação',' rec',rows.filter(x=>isRecovery(x.item))]].filter(g=>g[2].length).map(([n,c,l])=>'<section class="sim-group'+c+'"><h4>'+n+'</h4>'+panelGroup(l)+'</section>').join(''):panelGroup(rows))+'</div>';
- show('Pedidos de questões',reqTabs()+'<div class="sim-panel">'+
-  (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':'')+body+
-  '<div class="account-actions">'+button('plan-edit','settings',d.plan?.parts?.length?'Editar simulado':'Montar simulado','class="'+(d.plan?.parts?.length?'':'primary')+'"')+
-  (importable?button('import-batch','download','Importar contribuições','class="primary"'):'')+button('request-new','plus','Pedido avulso','title="Pedir questões a uma pessoa sem montar o simulado"')+'</div></div>');
- dialog.dataset.view='requests';
+// Uma barra para a prova regular e outra para a recuperação. O número é o das enviadas; o rascunho aparece como "em elaboração".
+// tokens: de quem são os pedidos desta prova.
+export function examSummary(){
+ const d=doc(),cat=catalog(),rows=panelRows(d),sum=sumCounters(rows.map(x=>x.c)),planned=d.plan?.parts?.length;
+ const where=[nameOf(cat.courses,d.courseId),nameOf(cat.years,d.yearId),rows.length?plural(sum.requested,'questão','questões'):''].filter(Boolean).join(' · ');
+ const line=(name,cls,l)=>{if(!l.length)return '';const c=sumCounters(l.map(x=>x.c));return '<div class="ex-line'+cls+'"><p><b>'+name+'</b><b>'+c.received+' / '+c.requested+'</b></p>'+twoBar(c.received,Math.max(0,c.drafted-c.received),c.requested,true)+'<small>'+esc(progressText(c))+'</small></div>';};
+ const rec=rows.filter(x=>isRecovery(x.item)),none=rows.filter(x=>!x.request);
+ return {rows:rows.length,tokens:new Set(rows.filter(x=>x.request).map(x=>x.request.invite_token)),html:'<section class="ex-sum"><div class="ex-head"><div><h3>'+esc(d.title||'Avaliação sem título')+'</h3>'+(where?'<small>'+esc(where)+'</small>':'')+'</div><div class="ex-acts">'+
+  (rows.some(x=>x.c.approved>x.c.imported)?button('import-batch','download','Importar aprovadas','class="primary"'):'')+button('plan-edit','settings',planned?'Editar simulado':'Montar simulado')+button('request-new','plus','Novo pedido','class="primary"')+'</div></div>'+
+  (rows.length?line('Prova regular','',rows.filter(x=>!isRecovery(x.item)))+line('Recuperação',' rec',rec):'<p class="ex-none">Esta prova ainda não tem pedidos. <b>Montar simulado</b> pede as questões de várias disciplinas de uma vez; <b>Novo pedido</b> é para uma pessoa só.</p>')+
+  (none.length?'<p class="ex-none">Ainda sem pedido: '+none.map(x=>'<b>'+esc(x.name)+'</b> ('+plural(x.c.requested,'questão','questões')+' · '+esc(x.who)+')').join(', ')+'. Use <b>Editar simulado</b> para pedir.</p>':'')+'</section>'};
 }
 // ---------- Montar o simulado ----------
 export function showPlanForm(){
@@ -179,7 +152,7 @@ export async function savePlan(withRequests){
    }
   }
  }catch(e){warn.textContent='Não foi possível atualizar a quantidade no pedido: '+e.message;return;}
- if(!withRequests){ui.notice='Simulado salvo.';paintStatus();ui.reqTab='panel';showRequests();return;}
+ if(!withRequests){ui.notice='Simulado salvo.';paintStatus();showRequests();return;}
  if(!client?.user){warn.textContent='Entre na conta online para criar os pedidos.';return;}
  const d=doc(),plan=d.plan;
  const missing=plan.parts.filter(p=>!p.requestId&&!p.teacherId);
@@ -208,7 +181,7 @@ export async function savePlan(withRequests){
  });
  ui.centralOff=null;
  ui.notice=made.length?plural(made.length,'pedido criado','pedidos criados')+(missing.length?'. '+plural(missing.length,'disciplina ficou','disciplinas ficaram')+' sem professor.':'. Agora avise os professores.'):'Nenhum pedido novo: as disciplinas já têm pedido ou estão sem professor.';
- paintStatus();ui.reqTab=made.length?'list':'panel';showRequests();
+ paintStatus();showRequests();
 }
 // ---------- Cadastros ----------
 const CAT_TABS=[['teachers','Professores'],['courses','Cursos'],['years','Anos'],['classes','Turmas'],['disciplines','Disciplinas']];
@@ -454,7 +427,7 @@ export async function importBatch(form){
  }
  ui.notice=plural(fresh.length,'questão importada','questões importadas')+' para o simulado.'+(failed?' Atenção: a revisão não foi salva no servidor ('+failed+').':'');
  paintStatus();paintNav();paintReceived();
- ui.reqTab='panel';showRequests();
+ showRequests();
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.

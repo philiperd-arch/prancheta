@@ -21,7 +21,7 @@ import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {refreshCentral,showCentral} from './invite-center.js';
-import {catalog,showPanel} from './exam-plan.js';
+import {catalog} from './exam-plan.js';
 
 // ---- Pedidos de questões a outros professores ----
 // O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
@@ -100,19 +100,16 @@ export const inExam=(r,k)=>r.doc_id===doc().id?stillInDoc(r,k):!r.review?.[k]?.g
 // Chegou novidade do servidor: a janela aberta se atualiza.
 function redraw(){
  if(!dialog.open)return;
- if(dialog.dataset.view==='requests')showRequests();else if(dialog.dataset.view==='central')refreshCentral();
+ if(dialog.dataset.view==='central')refreshCentral();
 }
-export function showRequests(){
- if(ui.reqTab==='panel')return showPanel();
- showCentral();
-}
+export const showRequests=()=>showCentral();
 // Pedido sem turmas: o que falta para ele se completar.
 export const requestWarning=r=>!lacking(r)?'':classError?'Não foi possível gravar as turmas neste pedido: '+classError:'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.';
 const itemLabelFor=reqItemLabel;
 // Resumo da revisão: "3 importadas · 1 correção pedida".
 export function reviewSummary(r){
- const n={};for(const v of Object.values(r.review||{}))n[v.status]=(n[v.status]||0)+1;
- const parts=[['imported','importada','importadas'],['approved','aprovada','aprovadas'],['rejected','rejeitada','rejeitadas'],['correction','correção pedida','correções pedidas'],['resubmitted','corrigida','corrigidas']].filter(([k])=>n[k]).map(([k,a,b])=>n[k]+' '+(n[k]===1?a:b));
+ const n={};for(const [k,v] of Object.entries(r.review||{})){const s=v.status==='imported'&&!inExam(r,k)?'out':v.status;n[s]=(n[s]||0)+1;}
+ const parts=[['imported','importada','importadas'],['out','excluída da prova','excluídas da prova'],['approved','aprovada','aprovadas'],['rejected','rejeitada','rejeitadas'],['correction','correção pedida','correções pedidas'],['resubmitted','corrigida','corrigidas']].filter(([k])=>n[k]).map(([k,a,b])=>n[k]+' '+(n[k]===1?a:b));
  return parts.length?' · '+parts.join(' · '):'';
 }
 // Disciplina: lista com as do curso e ano escolhidos e as categorias próprias da prova; "Outra…" troca a lista por um
@@ -290,7 +287,7 @@ async function saveMore(form){
   if(changed){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
   const inv=inviteOf(r.invite_token);
   if(!extras.length){ui.notice='Pedido atualizado.';paintStatus();showRequests();return;}
-  if(!inv||inv.active===false){ui.centralMsg='Questões adicionais pedidas.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');ui.reqTab='list';showRequests();return;}
+  if(!inv||inv.active===false){ui.centralMsg='Questões adicionais pedidas.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');showRequests();return;}
   ui.centralOff?.delete(inv.token);
   showInviteMail(inv.token,'Questões adicionais pedidas. Agora avise '+inv.name.split(/\s+/)[0]+':');
  }catch(e){warn.textContent=e.message;btn.disabled=false;}
@@ -330,7 +327,7 @@ export async function createRequestFrom(form){
   // O pedido novo já aparece em "Falta avisar".
   const inv=inviteOf(token);
   ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
-  ui.centralOff?.delete(token);ui.reqTab='list';showRequests();
+  ui.centralOff?.delete(token);showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
 // Mensagem do convite, com todos os pedidos em aberto da pessoa.

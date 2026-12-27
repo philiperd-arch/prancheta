@@ -26,7 +26,7 @@ function classRows(mine){
  return [...by.values()].map(x=>({...x,c:sumCounters(x.list)})).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')||plain(a.it.discipline).localeCompare(plain(b.it.discipline),'pt-BR')||isRecovery(a.it)-isRecovery(b.it)||names(a.it).localeCompare(names(b.it),'pt-BR',{numeric:true}));
 }
 const draftOf=c=>Math.max(0,c.drafted-c.received),lackOf=c=>Math.max(0,c.requested-c.received-draftOf(c));
-const detail=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa'].filter(Boolean).join(' · ');};
+export const progressText=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa',c.gone&&plural(c.gone,'excluída da prova','excluídas da prova')].filter(Boolean).join(' · ');};
 // {total: barra do conjunto; list: uma linha por turma}. Tocar na linha mostra os botões dos pedidos dela: acts(pedidos, linha).
 // fold(chave, título, html): parte que se abre e continua aberta quando a janela se atualiza.
 export function progressHtml(mine,acts,fold){
@@ -34,8 +34,8 @@ export function progressHtml(mine,acts,fold){
  let last='';
  const list=acts?rows.map(x=>{
   const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),where=[x.it.course,x.it.year].filter(Boolean).join(' · '),k=head+where+isRecovery(x.it),h=k===last?'':'<p class="cp-head"><b>'+esc(head)+'</b>'+(isRecovery(x.it)?' <em class="ic-rec">Recuperação</em>':'')+(where?'<small>'+esc(where)+'</small>':'')+'</p>';last=k;
-  const line='<span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+esc(detail(x.c))+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c);
+  const line='<span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+esc(progressText(x.c))+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c);
   return h+fold(mine[0].invite_token+x.key,line,acts(x.requests,x.it),false,'cp-row');
  }).join(''):'';
- return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(detail(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
+ return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
 }
