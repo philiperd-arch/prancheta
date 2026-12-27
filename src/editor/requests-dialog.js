@@ -2,7 +2,7 @@
 import {classTags} from './class-tags.js';
 import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
-import {extraTitle,deliveredState,extraItems,keepExtra,goneReview} from '../extra-requests.js';
+import {extraTitle,deliveredState,extraItems,forgetMissing,keepExtra,goneReview,splitExtra} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {byClassName} from '../class-order.js';
 import {SHIFTS} from '../linking.js';
@@ -164,21 +164,29 @@ export function clearRow(row){
  refitRow(row);row.querySelector('[name="course"]').focus();
 }
 export function paintSum(row){
+ // Linha com questões que faltam e adicionais: a quantidade é a soma dos dois campos.
+ const lack=row.querySelector('[name="lack"]'),count=row.querySelector('[name="count"]');
+ if(lack)count.value=whole(lack)+whole(row.querySelector('[name="more"]'));
  const out=row.querySelector('.req-sum');if(!out)return;
- const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(row.querySelector('[name="count"]').value)||1,both=val(row,'modality')==='both';
+ const n=row.querySelectorAll('[name="cls"]:checked').length,each=lack?Number(count.value):Number(count.value)||1,both=val(row,'modality')==='both';
  out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
+ const off=lack?Number(lack.max)-whole(lack):0;
+ if(off&&n)out.textContent+='. '+(off===1?'1 que falta foi dispensada':off+' que faltam foram dispensadas')+(n>1?' em cada turma':'')+': deixa'+(off===1?'':'m')+' de contar como falta.';
 }
+const whole=i=>Math.min(Number(i.max),Math.max(0,Math.floor(Number(i.value)||0)));
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
- const cats=categoriesOf(d);
+ const cats=categoriesOf(d),lack=splitExtra(it.items?.[0]||it).lack;
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
- return '<div class="req-item-row'+(withDoc?' with-doc':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
+ return '<div class="req-item-row'+(withDoc?' with-doc':'')+(lack?' has-lack':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
   (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
   '<label class="req-course">Curso<select name="course">'+choices('courses',it)+'</select></label>'+
   '<label class="req-year">Ano<select name="year">'+choices('years',it)+'</select></label>'+
   '<label class="req-dis">Disciplina'+disciplineSelect(d,{course:it.course,year:it.year,cur:it.discipline||'',keep:true})+'</label>'+
-  '<label class="narrow">Questões<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>'+
+  // Pedido adicional que também repõe questões: um campo para cada, para dispensar só as que faltam ou só as adicionais.
+  (lack?'<label class="narrow">Que faltam<input name="lack" type="number" min="0" max="'+lack+'" value="'+lack+'" required></label><label class="narrow">Adicionais<input name="more" type="number" min="0" max="30" value="'+(Number(it.count)-lack)+'" required></label><input name="count" type="hidden" value="'+esc(it.count)+'">':
+  '<label class="narrow">Questões<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>')+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   classBox(it,it.classes?.length?it.classes:null)+
   '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
@@ -209,9 +217,10 @@ export function showRequestForm(edit=null){
 function readRows(form){
  const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
-  const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim()};
+  const lack=row.querySelector('[name="lack"]');paintSum(row);
+  const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim(),...(lack?{replaces:whole(lack)}:{})};
   const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,year:b.dataset.year}));
-  return {docId:v('docId'),item,missing:boxes.length>0&&!on.length&&!!item.course,items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
+  return {docId:v('docId'),item,empty:Boolean(lack)&&!Number(v('count')),missing:boxes.length>0&&!on.length&&!!item.course,items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
  }).filter(x=>x.item.discipline);
  return rows.some(x=>x.missing)?null:rows;
 }
@@ -304,8 +313,12 @@ export async function createRequestFrom(form){
   if(form.dataset.edit){
    const rid=form.dataset.edit,r=reqCache.requests.find(x=>x.id===rid);
    if(r?.status!=='open'){warn.textContent='A pessoa acabou de enviar as questões. Volte e clique em Editar de novo para pedir mais.';btn.disabled=false;return;}
-   const u=await client.updateRequest(rid,{items:keepExtra(rows.flatMap(x=>x.items),r.items),message,due});
-   if(u)reqCache.requests=reqCache.requests.map(x=>x.id===rid?{...x,...u}:x);
+   if(rows.some(x=>x.empty)){warn.textContent='Uma linha ficou sem nenhuma questão. Para tirar só ela, use o × da linha; para desistir do pedido inteiro, volte e use Cancelar pedido.';btn.disabled=false;return;}
+   const items=keepExtra(rows.flatMap(x=>x.items),r.items);
+   for(const [id,change] of [[rid,{items,message,due}],...forgetMissing(reqCache.requests,r.items,items).map(x=>[x.id,{items:x.items}])]){
+    const u=await client.updateRequest(id,change);
+    if(u)reqCache.requests=reqCache.requests.map(x=>x.id===id?{...x,...u}:x);
+   }
    ui.notice='Pedido atualizado. A pessoa vê a mudança no mesmo link.';paintStatus();showRequests();return;
   }
   let token=data.get('who');

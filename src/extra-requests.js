@@ -35,9 +35,18 @@ export function extraItems(request,item,{count,classes=[],mode='regular',missing
   return extraItem(request,{...base,...(m==='recovery'?{modality:m}:{}),course:item.course||set[0]?.course||'',year:item.year||set[0]?.year||'',classes:plain(set)},count,miss,newId);
  }));
 }
-// Ao editar um pedido adicional ainda em aberto, as linhas continuam marcadas.
+// Ao editar um pedido adicional ainda em aberto, as linhas continuam marcadas. replaces na linha editada: quantas das que
+// faltam continuam pedidas (nunca mais do que antes).
 export function keepExtra(items,before){
- return items.map(x=>{const o=(before||[]).find(b=>b.id===x.id);return isExtra(o)?{...x,extraOf:o.extraOf,replaces:Math.min(num(o.replaces),num(x.count))}:x;});
+ return items.map(x=>{const o=(before||[]).find(b=>b.id===x.id);const {replaces,...rest}=x;return isExtra(o)?{...rest,extraOf:o.extraOf,replaces:Math.min(num(replaces??o.replaces),num(o.replaces),num(x.count))}:rest;});
+}
+// Questões que faltavam e foram dispensadas ao editar o adicional: o pedido de origem diminui, para a turma não voltar a
+// aparecer como incompleta. Devolve [{id, items}] dos pedidos de origem que mudam (uma linha nunca fica com menos de 1).
+export function forgetMissing(requests,before,after){
+ const less=new Map();
+ for(const b of (before||[]).filter(isExtra)){const a=(after||[]).find(x=>x.id===b.id),n=a?splitExtra(b).lack-splitExtra(a).lack:0;if(n>0)less.set(b.extraOf,(less.get(b.extraOf)||0)+n);}
+ const cut=(r,it)=>{const n=less.get(r.id+'/'+it.id)||0;return n&&num(it.count)-n>=1?{...it,count:num(it.count)-n}:it;};
+ return (requests||[]).map(r=>({r,items:(r.items||[]).map(it=>cut(r,it))})).filter(({r,items})=>items.some((it,i)=>it!==r.items[i])).map(({r,items})=>({id:r.id,items}));
 }
 // O que a pessoa já enviou para a mesma disciplina de um pedido adicional: o pedido de origem e os outros da mesma prova.
 // Curso ou ano em branco não separa. Devolve [{request, item, questions}], do mais antigo para o mais novo.

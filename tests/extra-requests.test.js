@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,forgetMissing,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -22,6 +22,14 @@ test('faltam as rejeitadas e as excluídas, menos as já repostas',()=>{
 });
 test('editar o pedido adicional em aberto mantém a ligação',()=>{
  assert.deepEqual(keepExtra([{id:'n',count:1},{id:'z',count:1}],[more(3,2)]),[{id:'n',count:1,extraOf:'r/i',replaces:1},{id:'z',count:1}]);
+});
+test('dispensar a que falta: sobram só as adicionais e a turma não volta a ficar incompleta',()=>{
+ const old=more(3,1),now=keepExtra([{...old,count:2,replaces:0}],[old]);
+ assert.deepEqual(splitExtra(now[0]),{lack:0,more:2});assert.deepEqual(splitExtra(keepExtra([{...old,count:2,replaces:1}],[old])[0]),{lack:1,more:1});
+ const cut=forgetMissing([r,{id:'n',items:[old]}],[old],now);assert.deepEqual(cut.map(x=>[x.id,x.items[0].count]),[['r',2]]);
+ assert.equal(deliveredState([{id:'n',items:now}],{...r,items:cut[0].items},cut[0].items[0],{received:3}).missing,0);
+ assert.deepEqual(forgetMissing([r],[old],[{...old,count:2}]),[]);assert.deepEqual(forgetMissing([{...r,items:[{...it,count:1}]}],[old],now),[]);
+ assert.deepEqual(keepExtra([{id:'z',count:1,replaces:1}],[old]),[{id:'z',count:1}]);
 });
 test('o aviso diz que são questões adicionais e não repete o que já foi enviado',()=>{
  const l=[{...r,status:'submitted'},{id:'s',docTitle:'P',status:'open',items:[more(2,0)]}],m=inviteMail({name:'Ana'},l,'http://x'),d=inviteData({name:'Ana'},l);

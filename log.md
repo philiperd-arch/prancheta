@@ -282,6 +282,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 01:51:03 | Painel do simulado e Pedidos numa tela só | `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/core.js`, `src/styles.css`, `README.md` | Saem as abas, os cinco contadores e a segunda lista de turmas; o resumo da prova fica no topo, com uma contagem só (enviadas); parte nova Falta questão [Prompt 284](#prompt-284). |
 | 27/12/2026 | 11:46:51 | E-mail do pedido refeito para o celular e só com o que é novo | `src/invite-card.js`, `src/requests.js`, `src/simulado.js`, `src/editor/requests-dialog.js`, `src/editor/sim-state.js`, `tests/requests.test.js`, `tests/extra-requests.test.js`, `tests/request-classes.test.js`, `README.md` | Um quadro por avaliação, com uma linha por turma na cor do turno; sem a moldura lateral; com questões adicionais, o aviso leva só elas; sem nada novo, vira lembrete [Prompt 285](#prompt-285). |
 | 27/12/2026 | 11:58:36 | Questões que faltam separadas das adicionais | `src/extra-requests.js`, `src/requests.js`, `src/invite-card.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | No e-mail, na página do professor e em Pedidos, as que repõem ou completam o pedido anterior aparecem à parte das questões a mais [Prompt 286](#prompt-286). |
+| 27/12/2026 | 13:30:06 | Dispensar as questões que faltam sem mexer nas adicionais | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Ao editar o pedido, um campo para as que faltam e outro para as adicionais; as dispensadas saem do aviso e deixam de contar como falta no pedido original [Prompt 287](#prompt-287). |
 
 ## Prompts usados
 
@@ -1991,3 +1992,9 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 286
 
 > Consegue separar as questões adicionais das questões que não foram entregues de um pedido anterior?
+
+### Prompt 287
+
+> Vamos supor que eu não precise mais de uma questão que não foi entregue. Como fica o próximo aviso?
+>
+> Sim (separar as que faltam das adicionais na tela de editar pedido)
