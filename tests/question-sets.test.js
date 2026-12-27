@@ -38,3 +38,8 @@ test('conjuntos: turma que já enviou tem letra, mas não conta no que falta',()
  c[2]=card('3M1','M',1,['a','b','c']);s=questionSets(c);assert.deepEqual([letters(s,c),s.make,s.made],['A:main B:main B:same A:same',3,0]);
  c[2]=card('3M1','M',1,[],5);assert.equal(questionSets(c).make,5);
 });
+test('conjuntos: turma com enviadas e uma a repor',()=>{
+ const more={...card('3V1','V',0,[],1),ready:['a','b'].map(q)},c=[card('3M1','M'),more,card('3M1','M',1),card('3V1','V',1)];let s=questionSets(c);
+ assert.deepEqual([s.asked,s.make,s.made],[10,4,0]);
+ c[2]=card('3M1','M',1,['a','b']);s=questionSets(c);assert.deepEqual([letters(s,c),s.make,s.made],['A:main B:main B:same A:same',4,0]);
+});

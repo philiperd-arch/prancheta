@@ -1775,3 +1775,5 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 .ic-list .cp .cp-row>summary{display:block;position:relative;padding:3px 22px 3px 0;list-style:none;cursor:pointer;font-weight:400;color:inherit}.cp-row>summary::-webkit-details-marker{display:none}
 .cp-row>summary::after{content:'';position:absolute;right:5px;top:9px;width:7px;height:7px;border:solid #1d4f87;border-width:0 2px 2px 0;transform:rotate(45deg)}.cp-row[open]>summary::after{transform:rotate(-135deg);top:13px}
 .cp-row>summary .sim-bar{margin-top:2px}.cp .cp-row .ic-req{margin:6px 0 2px;padding:8px 10px 10px;border:1px solid #dbe5ec;border-radius:8px;background:#f8fafc}
+@media(max-width:760px){.sim-counters div{padding:6px 2px}.sim-counters dt{font-size:10px;letter-spacing:0}}
+.sim-row-acts{flex:0 1 auto;flex-wrap:wrap}

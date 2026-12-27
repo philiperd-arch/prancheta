@@ -354,6 +354,7 @@ export function initActions(){
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
+  if(action==='request-missing')editRequest(control.dataset.id,true);
   if(action==='request-edit')editRequest(control.dataset.id);
   if(action==='request-due'){const box=control.closest('[data-req]').querySelector('.req-due');box.hidden=!box.hidden;}
   if(action==='request-due-save')saveDue(control.dataset.id,control.closest('.req-due').querySelector('input').value);

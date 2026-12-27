@@ -275,6 +275,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 23:52:49 | Progresso da turma já atendida e textos alinhados | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O cartão bloqueado mostra a contagem, a porcentagem e a barra completa em verde, com contagem, barra e botão na mesma altura do cartão ao lado [Prompt 277](#prompt-277). |
 | 27/12/2026 | 00:45:43 | Barra de progresso em Pedidos e renovação do link vencido | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/styles.css`, `README.md` | Barra do conjunto e por turma, contando as já importadas; link vencido se renova no próprio cartão, com o mesmo endereço [Prompt 278](#prompt-278). |
 | 27/12/2026 | 01:21:29 | Progresso e pedidos numa lista só | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css`, `README.md` | Em Aguardando as questões, "Progresso por turma" e "O que foi pedido" viraram "Pedidos por turma"; os botões aparecem ao tocar na turma [Prompt 279](#prompt-279). |
+| 27/12/2026 | 01:28:47 | Página da pessoa mostra a questão que falta | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/editor/class-progress.js`, `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/actions.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | O editor anota no pedido a questão importada que foi excluída da prova; o cartão da turma mostra 2 / 3 e "Falta 1". Botão "Pedir a que falta" no painel e em Pedidos [Prompt 280](#prompt-280). |
 
 ## Prompts usados
 
@@ -1954,3 +1955,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 279
 
 > Essas duas informações não são redundantes?
+
+### Prompt 280
+
+> Em pedidos fala que falta questão (2/3), mas essa informação não aparece na hora de editar questões

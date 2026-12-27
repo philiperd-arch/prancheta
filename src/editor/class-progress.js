@@ -1,16 +1,15 @@
 // Progresso dos pedidos, turma por turma: junta o pedido de origem e os adicionais, com o que já foi importado.
-import {doc} from './core.js';
 import {esc} from '../render.js';
 import {isRecovery} from '../requests.js';
 import {itemCounters,sumCounters} from '../simulado.js';
 import {extrasOf} from '../extra-requests.js';
 import {classTags} from './class-tags.js';
 import {plural,twoBar} from './exam-plan.js';
-import {reqCache,stateOfItem,stillInDoc} from './requests-dialog.js';
+import {inExam,reqCache,stateOfItem} from './requests-dialog.js';
 
 // Contagem de uma linha. As que foram repostas por um pedido adicional contam só nele.
 export function countersOf(r,it){
- const c=itemCounters(r,it,k=>r.doc_id!==doc().id||stillInDoc(r,k));
+ const c=itemCounters(r,it,k=>inExam(r,k));
  if(c.received){const s=stateOfItem(r,it),n=extrasOf(reqCache.requests,r,it).replaces;c.requested=Math.max(s.valid,c.requested-n);if(n)c.received=c.drafted=Math.min(c.received,c.requested);}
  return c;
 }

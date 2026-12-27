@@ -2,7 +2,7 @@
 import {classTags} from './class-tags.js';
 import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
-import {deliveredState,extraItems,keepExtra} from '../extra-requests.js';
+import {deliveredState,extraItems,keepExtra,goneReview} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {byClassName} from '../class-order.js';
 import {SHIFTS} from '../linking.js';
@@ -82,8 +82,21 @@ export async function loadRequests(){
  }catch(e){
   reqCache.error=e.code==='PGRST205'||e.code==='42P01'||(e.status===404&&e.code)?'As tabelas de pedidos ainda não existem no Supabase. Rode o arquivo supabase.sql de novo no SQL Editor do Supabase.':e.message;
  }
- redraw();loadMailer();
+ redraw();loadMailer();shareGone();
 }
+// Questão importada que foi excluída desta prova: fica anotada no pedido, e a página da pessoa mostra. Só com a prova
+// sincronizada: numa cópia antiga a questão pode só não ter chegado.
+let sharing=false;
+async function shareGone(){
+ const s=ui.sync;if(sharing||reqCache.error||!s?.lastSync||s.busy||s.lastError)return;
+ sharing=true;
+ try{for(const r of reqForDoc()){
+  const review=['reviewed','correction','imported'].includes(r.status)&&goneReview(r,k=>stillInDoc(r,k));if(!review)continue;
+  const u=await client.updateRequest(r.id,{review});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);
+ }}catch{}finally{sharing=false;}// fica para a próxima atualização
+}
+// A questão importada continua na prova? Em outra prova, vale o que está anotado no pedido.
+export const inExam=(r,k)=>r.doc_id===doc().id?stillInDoc(r,k):!r.review?.[k]?.gone;
 // Chegou novidade do servidor: a janela aberta se atualiza.
 function redraw(){
  if(!dialog.open)return;
@@ -209,8 +222,15 @@ const shortId=()=>crypto.randomUUID().slice(0,8);
 // ---- Pedido já entregue: pedir questões a mais (extra-requests.js) ----
 const DELIVERED=['submitted','reviewed','correction','imported'];
 export const isDelivered=r=>DELIVERED.includes(r?.status);
-export const stateOfItem=(r,it)=>deliveredState(reqCache.requests,r,it,itemCounters(r,it,k=>r.doc_id!==doc().id||stillInDoc(r,k)));
-export function editRequest(rid){const r=reqCache.requests.find(x=>x.id===rid);if(isDelivered(r))showMoreForm(r);else if(r)showRequestForm(r);}
+export const stateOfItem=(r,it)=>deliveredState(reqCache.requests,r,it,itemCounters(r,it,k=>inExam(r,k)));
+// missing: já vem com a quantidade que falta em cada linha.
+export function editRequest(rid,missing=false){
+ const r=reqCache.requests.find(x=>x.id===rid);
+ if(isDelivered(r)){showMoreForm(r);if(missing)for(const it of r.items||[]){const row=dialog.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),n=stateOfItem(r,it).missing;if(row&&n){row.querySelector('[name="more"]').value=n;paintMore(row);}}}
+ else if(r)showRequestForm(r);
+}
+export const missingOf=r=>isDelivered(r)?(r.items||[]).reduce((n,it)=>n+stateOfItem(r,it).missing,0):0;
+export const missingButton=(r,cls='mini')=>{const n=missingOf(r);return n?button('request-missing','plus',n===1?'Pedir a que falta':'Pedir as '+n+' que faltam','class="'+cls+'" data-id="'+esc(r.id)+'"'):'';};
 // Turmas para escolher na linha entregue: as do curso, ano e disciplina, a da prova e as que o pedido já tem.
 function moreClasses(r,it){
  const d=store.data.docs.find(x=>x.id===r.doc_id),cat=catalog(),name=(l,id)=>l.find(x=>x.id===id)?.name||'',course=it.course||name(cat.courses,d?.courseId),year=it.year||name(cat.years,d?.yearId);

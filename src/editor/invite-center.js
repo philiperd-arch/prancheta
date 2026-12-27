@@ -17,7 +17,7 @@ import {needLogin,pendingTeachers,plural,reqTabs} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
 import {isExtra} from '../extra-requests.js';
-import {inviteMessage,inviteOf,loadRequests,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
+import {inviteMessage,inviteOf,loadRequests,missingButton,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>dayOf();
 const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido',revoked:'Acesso cancelado'};
@@ -43,7 +43,7 @@ function rowActs(requests,it){
   const more=[...new Set(rest.map(x=>[x.discipline===it.discipline?'':x.discipline,(x.classes||[]).map(c=>c.name).join(', ')||'sem turma'].filter(Boolean).join(' ')+(isRecovery(x)?' (recuperação)':'')))];
   return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?(r.items||[]).some(isExtra)?'Questões adicionais':'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
    (open.length&&more.length?'<p class="cp-also">O mesmo pedido inclui '+esc(more.join('; '))+'. Os botões valem para todas.</p>':'')+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-   (open.length?actsOf(r,true):'<div class="ic-acts">'+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+'</div>')+'</div>';
+   (open.length?actsOf(r,true):'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+'</div>')+'</div>';
  }).join('');
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.

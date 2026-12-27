@@ -55,3 +55,13 @@ export function joinExtras(groups){
  for(const y of by.values())y.list.sort((a,b)=>name(a).localeCompare(name(b),'pt-BR',{numeric:true}));
  return out;
 }
+// Marca na revisão (gone) as questões importadas que saíram da prova, para a página da pessoa saber; desmarca as que voltaram.
+// inExam(key): a questão está na prova? Devolve a revisão nova, ou null se não há o que mudar.
+export function goneReview(request,inExam){
+ let changed=false;
+ const out=Object.fromEntries(Object.entries(request.review||{}).map(([k,v])=>{
+  const gone=v?.status==='imported'&&!inExam(k);if(Boolean(v?.gone)===gone)return [k,v];
+  changed=true;const {gone:old,...rest}=v;return [k,gone?{...rest,gone:true}:rest];
+ }));
+ return changed?out:null;
+}

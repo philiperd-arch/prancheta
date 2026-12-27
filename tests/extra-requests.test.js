@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraItem,extraItems,extrasOf,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraItem,extraItems,extrasOf,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -54,4 +54,9 @@ test('adicionais do mesmo curso e ano ficam num quadro só',()=>{
  const x=(id,name,o={})=>({...more(1,0),id,course:'ELT',year:'3º ano',classes:[{name,shift:'M'}],...o}),R=(id,items,docTitle='P')=>({id,docTitle,items}),G=l=>joinExtras(l.flatMap(r=>groupItems(r.items).map(g=>({r,g})))).map(y=>y.list.map(m=>m.r.id+m.it.id).join(' '));
  assert.deepEqual(G([R('1',[x('b','3M2'),x('r','3M1',{modality:'recovery'})]),R('2',[x('a','3M1',{count:3,notes:'n'}),x('q','3M1',{modality:'recovery'})])]),['2a 1b','1r 2q']);
  assert.deepEqual(G([R('1',[x('a','3M1')]),R('2',[x('a','3M1')],'Outra'),R('3',[x('a','3M1',{course:'SER'})]),R('4',[x('a','3M1',{year:'2º ano'})]),R('5',[x('a','3M1',{extraOf:''})]),R('6',[x('a','3M1',{extraOf:''})])]),['1a','2a','3a','4a','5a','6a']);
+});
+test('importada que saiu da prova fica anotada, e volta a contar se retornar',()=>{
+ const r={review:{a:{status:'imported',itemId:'i'},b:{status:'imported',itemId:'i'},c:{status:'rejected',itemId:'i'}}},x=goneReview(r,k=>k==='a');
+ assert.deepEqual([x.a.gone,x.b.gone,x.c.gone],[undefined,true,undefined]);
+ assert.equal(goneReview({review:x},k=>k==='a'),null);assert.deepEqual(goneReview({review:x},()=>true),r.review);
 });

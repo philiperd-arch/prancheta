@@ -16,7 +16,7 @@ import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,missingButton,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
@@ -78,7 +78,7 @@ function panelRow(x){
  return '<div class="sim-row"><div class="sim-row-head"><div><span class="sim-name"><b>'+esc(x.name)+'</b>'+classTags(x.item.classes)+'</span><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
   twoBar(x.c.received,Math.max(0,x.c.drafted-x.c.received),x.c.requested)+
   '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+(x.c.gone?' · '+plural(x.c.gone,'excluída da prova','excluídas da prova'):'')+'</small>'+
-  (ready?'<span class="sim-row-acts">'+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(x.request.id)+'" title="Pedir mais questões"')+button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"')+'</span>':'')+'</div></div>';
+  (ready?'<span class="sim-row-acts">'+(x.st==='missing'?missingButton(x.request,'mini primary'):'')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(x.request.id)+'" title="Pedir mais questões"')+button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"')+'</span>':'')+'</div></div>';
 }
 export function showPanel(){
  if(needLogin())return;

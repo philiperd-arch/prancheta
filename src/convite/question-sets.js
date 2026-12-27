@@ -5,9 +5,11 @@ const OTHER={M:'V',V:'M'};
 const shiftOf=it=>{const l=[...new Set((it.classes||[]).map(c=>c.shift||''))];return l.length===1?l[0]:'';};
 const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+(it.type||''):'';};
 const has=(list,q)=>list.some(x=>sameSent(x,q));
-const union=cards=>cards.reduce((a,c)=>[...a,...c.list.filter(q=>!has(a,q))],[]);
+const readyOf=c=>c.locked?c.list:c.ready||[],allOf=c=>c.locked?c.list:[...readyOf(c),...c.list];
+const union=(cards,of=allOf)=>cards.reduce((a,c)=>[...a,...of(c).filter(q=>!has(a,q))],[]);
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
 // locked: turma que já enviou (list = as enviadas): entra nas letras, mas não no que falta escrever.
+// ready: enviadas antes por uma turma que ainda tem questões a fazer; também já estão prontas.
 // Cada cartão recebe {letter, tone (cor: M, V, x0 ou x1), main (de onde vêm as questões), role: 'main'|'same'|'part'|'own', mates}.
 export function questionSets(cards){
  const keys=cards.map(c=>keyOf(c.item));
@@ -26,9 +28,9 @@ export function questionSets(cards){
  }
  const out=new Map(),want=c=>Number(c.item.count)||1;let make=0,made=0;
  [...sets,...late].forEach((s,index)=>{
-  const ready=union(s.cards.filter(c=>c.locked)).length,written=union(s.cards).length;make+=Math.max(written,...s.cards.filter(c=>!c.locked).map(want))-ready;made+=written-ready;
+  const ready=union(s.cards,readyOf).length,written=union(s.cards).length;make+=Math.max(written,...s.cards.filter(c=>!c.locked).map(c=>want(c)+readyOf(c).length))-ready;made+=written-ready;
   for(const c of s.cards)out.set(c,{letter:String.fromCharCode(65+index%26),tone:s.tone||'x'+(index-sets.length)%2,main:s.main,mates:cards.filter(x=>x!==c&&s.cards.includes(x)),
-   role:s.cards.length===1?'own':c===s.main?'main':c.list.some(q=>!has(s.main.list,q))?'part':'same'});
+   role:s.cards.length===1?'own':c===s.main?'main':c.list.some(q=>!has(allOf(s.main),q))?'part':'same'});
  });
  return {of:c=>out.get(c),asked:cards.filter(c=>!c.locked).reduce((a,c)=>a+want(c),0),make,made};
 }
