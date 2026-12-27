@@ -40,7 +40,27 @@ function nextStep(){
  if(i<1||!S.m)return '';
  return '<p class="sa-next">'+(next?'<span>Terminou aqui?</span>'+act('go','chevronRight','Próximo passo: '+next[1],'data-v="'+next[0]+'"'):'<span>Depois da aplicação:</span>'+act('phone','phone','Corrigir pelo celular'))+'</p>';
 }
-let root=null,timer=0;
+// Cada célula leva o nome da sua coluna: no celular a tabela vira cartões, com o nome ao lado do valor (phone.css).
+function nameCells(box){
+ for(const t of box.querySelectorAll('.sa-table')){
+  const heads=[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim());if(!heads.length)continue;
+  for(const r of t.querySelectorAll('tbody tr,tfoot tr'))[...r.cells].forEach((c,i)=>{if(i&&c.colSpan===1&&heads[i])c.dataset.th=heads[i];});
+ }
+}
+// Rola o quadro e a tela até a célula escolhida, sem deixá-la atrás dos títulos, dos totais ou dos detalhes.
+function revealCell(){
+ const cell=$('.sa-cell.sel'),box=cell?.closest('.sa-scroll'),page=$('.sa-main'),panel=$('.sa-panel');if(!box)return;
+ const shift=(el,top,bottom,left,right)=>{
+  const r=cell.getBoundingClientRect();
+  if(r.top<top)el.scrollTop-=top-r.top;else if(r.bottom>bottom)el.scrollTop+=Math.min(r.bottom-bottom,r.top-top);
+  if(r.left<left)el.scrollLeft-=left-r.left;else if(r.right>right)el.scrollLeft+=Math.min(r.right-right,r.left-left);
+ };
+ const b=box.getBoundingClientRect(),size=(s,k)=>box.querySelector(s)?.[k]||0;
+ shift(box,b.top+size('thead','offsetHeight')+5,b.bottom-size('tfoot','offsetHeight')-5,b.left+size('.corner','offsetWidth')+5,b.right-5);
+ const m=page.getBoundingClientRect(),p=panel&&getComputedStyle(panel).position==='fixed'?panel.getBoundingClientRect():null,under=p&&p.left<=m.left;
+ shift(page,m.top+8,under?p.top-10:m.bottom-8,-Infinity,Infinity);
+}
+let root=null,timer=0,painted='';
 const $=s=>root.querySelector(s);
 
 function shell(){
@@ -63,7 +83,7 @@ function main(){
  const focus=id&&(id.dataset.saFilter?'[data-sa-filter="'+id.dataset.saFilter+'"]':'[data-sa-set="'+id.dataset.saSet+'"]');
  box.className='sa-main '+S.view;box.innerHTML=noticeHtml()+content()+(S.error?'':nextStep());
  for(const e of root.querySelectorAll('[data-keep]')){const k=keep.get(e.dataset.keep);if(k){e.scrollLeft=k[0];e.scrollTop=k[1];}}
- paintPreviews(box);if(S.view==='setup')paintTotals();if(focus)box.querySelector(focus)?.focus();
+ nameCells(box);paintPreviews(box);if(S.view==='setup')paintTotals();if(focus)box.querySelector(focus)?.focus();
 }
 paint.main=()=>{if(S.open)main();};
 paint.notice=()=>{const n=root&&$('.sa-notice');if(n)n.outerHTML=noticeHtml();root?.classList.toggle('busy',S.busy);};
@@ -72,8 +92,10 @@ paint.all=()=>{
  if(!S.open)return;
  // Uma questão em edição na gaveta não pode se perder quando a tela se atualiza.
  const drawer=S.drawer?$('.sa-drawer'):null,old=[...root.querySelectorAll('[data-keep]')].map(e=>[e.dataset.keep,e.scrollLeft,e.scrollTop]);
+ const moved=painted!==S.view;painted=S.view;
  shell();root.classList.toggle('busy',S.busy);main();
- for(const [k,x,y] of old){const e=root.querySelector('[data-keep="'+k+'"]');if(e){e.scrollLeft=x;e.scrollTop=y;}}
+ for(const [k,x,y] of old){if(k==='nav'&&moved)continue;// outra tela: o menu já rolou até ela
+  const e=root.querySelector('[data-keep="'+k+'"]');if(e){e.scrollLeft=x;e.scrollTop=y;}}
  if(drawer)$('.sa-drawer').replaceWith(drawer);
 };
 export async function reload(){
@@ -144,7 +166,7 @@ async function onAct(el){
   const c=S.m.cells.find(x=>x.request.id===r);S.asking='';
   S.sel={requestId:r,examId:c.request.examId,disciplineId:c.request.disciplineId,questionId:q||c.links[0]?.question.id||''};
   if(a==='jump'){S.view='matrix';S.tab='class';S.filters={...NO_FILTER};paint.all();}else main();
-  root.querySelector('.sa-cell.sel')?.scrollIntoView({block:'nearest',inline:'nearest'});if(a==='cell')root.querySelector('.sa-cell.sel')?.focus({preventScroll:true});
+  revealCell();if(a==='cell')root.querySelector('.sa-cell.sel')?.focus({preventScroll:true});
  }
  else if(a==='none'||a==='exam'){S.sel={requestId:'',examId:el.dataset.e,disciplineId:el.dataset.d||'',questionId:''};main();}
  else if(a==='pick-q'){S.sel.questionId=q;S.asking='';main();}

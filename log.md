@@ -285,7 +285,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 13:30:06 | Dispensar as questões que faltam sem mexer nas adicionais | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Ao editar o pedido, um campo para as que faltam e outro para as adicionais; as dispensadas saem do aviso e deixam de contar como falta no pedido original [Prompt 287](#prompt-287). |
 | 27/12/2026 | 14:00:54 | Pedidos não atendidos à mostra, para pedir de novo ou dispensar | `src/editor/unmet.js`, `src/extra-requests.js`, `src/requests.js`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/editor/class-progress.js`, `src/editor/actions.js`, `src/main.js`, `src/convite/app.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Antes do aviso, o editor lista por turma o que não chegou, com **Pedir de novo** e **Não preciso mais**; o mesmo nas questões rejeitadas ou excluídas da prova [Prompt 288](#prompt-288). |
 | 27/12/2026 | 14:08:04 | Página do professor acompanha o que foi dispensado, rejeitado ou pedido de novo | `src/convite/app.js`, `src/convite/convite.css`, `src/extra-requests.js`, `src/simulado.js`, `src/editor/class-progress.js`, `tests/extra-requests.test.js`, `tests/simulado.test.js`, `README.md` | A tela de escrever separa as que faltam das adicionais; rejeitada não conta como entregue; com a página aberta, aparece o aviso O pedido mudou [Prompt 289](#prompt-289). |
-| 27/12/2026 | 14:29:34 | Pedidos e cadastros testados de ponta a ponta e com o mesmo estilo em todas as telas | `src/styles.css`, `src/convite/convite.css`, `src/editor/ribbon.js` | Um só azul nos botões principais do editor e um só na página do professor; um só vermelho para excluir, rejeitar e cancelar; no celular, os botões de Montar simulado não saem mais cortados, o título da revisão usa a largura toda e o Novo pedido cabe em telas de 320 px; textos cinza mais legíveis; descrição de Solicitar questões atualizada. |
+| 27/12/2026 | 14:29:34 | Pedidos e cadastros testados de ponta a ponta e com o mesmo estilo em todas as telas | `src/styles.css`, `src/convite/convite.css`, `src/editor/ribbon.js` | Um só azul nos botões principais do editor e um só na página do professor; um só vermelho para excluir, rejeitar e cancelar; no celular, os botões de Montar simulado não saem mais cortados, o título da revisão usa a largura toda e o Novo pedido cabe em telas de 320 px; textos cinza mais legíveis; descrição de Solicitar questões atualizada. [Prompt 290](#prompt-290). |
+| 27/12/2026 | 14:49:59 | Central de simulados arrumada para o celular | `src/editor/phone.css`, `src/editor/sim-area.js`, `src/editor/sim-area.css` | No celular, as tabelas viram cartões com todos os botões à vista; os detalhes do quadro geral abrem por cima, sem espremer o quadro nem esconder a célula tocada; o Banco de questões cabe na tela; botões e campos maiores; o menu mostra sempre a etapa atual [Prompt 291](#prompt-291). |
 
 ## Prompts usados
 
@@ -2013,3 +2014,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 290
 
 > Teste tudo relacionado ao envio de pedido de questões e cadastro e verifique se o estilo visual é coerente
+
+### Prompt 291
+
+> Teste também a central de simulados no celular
