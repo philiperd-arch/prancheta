@@ -108,8 +108,6 @@
   & .sa-top select{min-width:0;width:100%}
   & .sa-top button{flex:none}
   & .sa-top .sa-sim{flex:1}
-  & .sa-top [data-sa=leave]{order:-1;width:42px;padding:0;height:36px;margin-right:auto}
-  & .sa-top [data-sa=leave] span{display:none}
   & .sa-body{display:flex;flex-direction:column}
   & .sa-nav{display:flex;flex:none;gap:2px;padding:4px 6px;border-right:0;border-bottom:1px solid #d7e1ea;overflow-x:auto;scrollbar-width:none}
   & .sa-nav div{display:flex;gap:2px;border-top:0;border-left:1px solid #d7e1ea;padding:0 0 0 4px;margin-left:2px}

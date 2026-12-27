@@ -10,6 +10,7 @@ import {newId} from '../simulado.js';
 import {MODALITIES} from '../linking.js';
 import {S,NO_FILTER,act,api,catalog,change,ensureInvite,esc,icon,loadData,loadList,opt,paint,refreshPeople,reqCache,say,showTeacherMail,visible} from './sim-state.js';
 import {matrixView,paintPreviews} from './sim-matrix.js';
+import {appSwitch} from '../app-switch.js';
 import {addClass,allMode,distribute,leaveSetup,paintTotals,reuseSetup,saveSetup,setupDirty,setupInput,setupView,startSetup} from './sim-setup.js';
 import {historyView,hubView,progress,swapTeacher,teamView,welcome} from './sim-hub.js';
 import {linkTips,reviewView} from './sim-review.js';
@@ -65,8 +66,8 @@ const $=s=>root.querySelector(s);
 
 function shell(){
  const [t,sub]=TITLES[S.view],n=STEPS.findIndex(([k])=>k===S.view)+1;
- root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Central de simulados</small></div></div><div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+(n?'Passo '+n+' de '+STEPS.length+' · ':'')+sub+'</small></div>'+
-  (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado aberto" title="Simulado aberto">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','refresh','','data-tip="Atualizar" aria-label="Atualizar"')+act('leave','chevronLeft','Voltar ao editor')+'</header>'+
+ root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Central de simulados</small></div></div>'+appSwitch('simulados')+'<div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+(n?'Passo '+n+' de '+STEPS.length+' · ':'')+sub+'</small></div>'+
+  (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado aberto" title="Simulado aberto">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','refresh','','data-tip="Atualizar" aria-label="Atualizar"')+'</header>'+
   '<div class="sa-body"><nav class="sa-nav" data-keep="nav" aria-label="Seções">'+navHtml()+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
  const now=$('.sa-nav [aria-current]'),nav=now?.closest('.sa-nav');if(nav&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=now.offsetLeft-(nav.clientWidth-now.offsetWidth)/2;// celular: o menu rola de lado
 }
@@ -150,9 +151,8 @@ function go(v,el){
 }
 async function onAct(el){
  const a=el.dataset.sa,q=el.dataset.q,r=el.dataset.r,exam=el.dataset.e&&S.m?.ix.exams.get(el.dataset.e);
- if(S.busy&&!['leave','close-drawer'].includes(a))return;
- if(a==='leave')closeArea();
- else if(a==='login'){closeArea();showAccount();}
+ if(S.busy&&a!=='close-drawer')return;
+ if(a==='login'){closeArea();showAccount();}
  else if(a==='refresh'){S.bank=S.res=null;if(client?.user)await refreshPeople();reload();}
  else if(a==='go')go(el.dataset.v,el);
  else if(a==='phone')editorAction('phone-grader');

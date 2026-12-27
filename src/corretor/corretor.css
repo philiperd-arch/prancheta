@@ -5,7 +5,8 @@ html,body{margin:0;background:#f3f6f9;color:#1d2b36;font:15px/1.4 system-ui,-app
 .brand{display:flex;align-items:center;gap:10px}
 .brand b{display:block;font-size:17px}.brand small{opacity:.75;font-size:12px}
 .top .app-switch{margin-right:auto;margin-left:8px}
-@media(max-width:480px){.top .brand>div,.top .app-switch svg{display:none}.top .app-switch{margin-left:0}.top .app-switch a{height:36px}.top .ghost{padding-inline:10px;white-space:nowrap}}
+@media(max-width:1000px){.top .app-switch-btn{padding:0 10px}.top .app-switch-btn span{display:inline}}
+@media(max-width:480px){.top .brand>div{display:none}.top .app-switch{margin-left:0}.top .ghost{padding-inline:10px;white-space:nowrap}}
 .top .ghost{color:#fff;border-color:rgba(255,255,255,.45)}
 main{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;max-width:640px;width:100%;margin:0 auto}
 .card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(20,40,60,.08);display:flex;flex-direction:column;gap:12px}

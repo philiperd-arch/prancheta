@@ -151,7 +151,7 @@ const CARD_GROUP='Capa e cartão-resposta';
 // Barra de ícones: biblioteca (avaliações, banco, colaboração, lixeira) e configurações da avaliação.
 function paintRail(){
  const entry=(action,ic,name,count=0,attrs='')=>button(action,ic,name,'title="'+name+'" aria-label="'+name+(count?' ('+count+')':'')+'" '+attrs).replace('</button>',count?'<em class="badge">'+count+'</em></button>':'</button>');
- get('#rail').innerHTML=entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('sim-area','listTree','Central de simulados (várias turmas)')+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
+ get('#rail').innerHTML=entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+
   entry('document','gear','Configurações da avaliação',0,'class="rail-end"');
 }
 // Situação da questão: pendência, pronta (com gabarito) ou sem a resposta esperada escrita.

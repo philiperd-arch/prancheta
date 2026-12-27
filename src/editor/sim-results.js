@@ -31,7 +31,7 @@ function current(){
 }
 export function resultsView(){
  if(!resultsReady())return '<p class="sa-empty">Buscando as notas…</p>';
- const c=current(),head='<div class="sa-actions">'+act('phone','phone','Corrigir pelo celular')+'<a class="button" href="./corretor.html" target="_blank" rel="noopener">'+icon('listChecks')+'<span>Abrir corretor</span></a></div>';
+ const c=current(),head='<div class="sa-actions">'+act('phone','phone','Corrigir pelo celular')+'</div>';
  if(S.res.error)return '<section class="sa-card"><h2>Resultados</h2><p class="sa-alert bad">'+icon('warning')+'<span>'+esc(S.res.error)+'</span></p></section>';
  if(!c.list.length)return '<section class="sa-card"><div class="sa-card-head"><h2>Resultados</h2>'+head+'</div><p>Ainda não há notas. Corrija os cartões-resposta pelo celular, com o corretor conectado à mesma conta, e as notas aparecem aqui.</p><p class="hint">Só entram provas que estão neste editor e têm cartão-resposta.</p></section>';
  const x=last=analyse(c.list,{classes:S.res.classes}),fig=(n,v,s='')=>'<div class="sa-fig"><div><small>'+n+'</small><b>'+v+'</b>'+(s?'<em>'+s+'</em>':'')+'</div></div>',notes=x.items.filter(i=>i.note),tab=S.resTab||'items',maxes=new Set(x.students.map(s=>s.max));

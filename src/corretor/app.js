@@ -387,7 +387,7 @@ function saveGrade(){
 }
 
 if(!db.classId&&db.classes[0])db.classId=db.classes[0].id;
-initAppSwitch(app);
+initAppSwitch();
 render();
 restoreScan();
 // Sincroniza ao abrir, ao voltar para o app, quando a internet volta e a cada 30 segundos.

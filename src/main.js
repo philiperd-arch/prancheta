@@ -117,8 +117,11 @@ initAnswerTip();
 whole(initDocumentList);
 whole(initReorder);
 whole(initPhone);
-// Trocar para o corretor: antes, guarda o texto que ainda está sendo escrito.
-whole(()=>initAppSwitch(app,()=>{commitInline();return store.persist();}));
+// Trocar de tela pelo cabeçalho: antes, guarda o texto que ainda está sendo escrito. A Central abre e fecha sem recarregar a página.
+whole(()=>initAppSwitch({before:()=>{commitInline();return store.persist();},here:{
+ simulados:()=>{commitInline();import('./editor/sim-area.js').then(m=>m.openArea());},
+ editor:()=>import('./editor/sim-area.js').then(m=>m.closeArea())
+}}));
 initView();
 whole(initCommands);
 render();
