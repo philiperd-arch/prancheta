@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraItem,extraItems,extrasOf,keepExtra} from '../src/extra-requests.js';
+import {deliveredState,extraItem,extraItems,extrasOf,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -43,4 +43,10 @@ test('dois pedidos da mesma prova contam como uma avaliação no convite',()=>{
  const l=[{id:'s',docTitle:'Simulado',status:'open',items:[more(2,0)]},{id:'t',docTitle:'Simulado',status:'open',items:[it]}],h=x=>inviteCard(inviteData({name:'Ana'},x),'http://x','http://x/');
  assert.match(h(l),/questões para o <b>Simulado<\/b>/);assert.doesNotMatch(h(l),/2 avaliações/);assert.match(inviteMail({name:'Ana'},l,'http://x').subject,/ – Simulado$/);
  assert.match(h([l[0],{...l[1],docTitle:'Prova'}]),/2 avaliações/);
+});
+test('pedido adicional mostra as já enviadas da mesma disciplina',()=>{
+ const sub=id=>({items:[{itemId:id,questions:[{id:'q'}]}]}),x={...more(1,0),course:'ELT'},now={id:'s',docTitle:'P',status:'open',items:[x]};
+ const all=[{...r,submission:sub('i')},{id:'o',docTitle:'P',status:'submitted',items:[{id:'z',discipline:'Outra'},{id:'w',discipline:'comandos',course:'ELT'},{id:'v',discipline:'Comandos',course:'SER'}],submission:{items:['z','w','v'].map(k=>sub(k).items[0])}},{id:'k',docTitle:'Outra prova',status:'imported',items:[it],submission:sub('i')},now];
+ assert.deepEqual(sentBefore(all,now,x).map(y=>y.request.id+'/'+y.item.id),['r/i','o/w']);
+ assert.deepEqual(sentBefore(all,now,it),[]);
 });

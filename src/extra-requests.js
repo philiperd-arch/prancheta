@@ -33,3 +33,12 @@ export function extraItems(request,item,{count,classes=[],mode='regular',missing
 export function keepExtra(items,before){
  return items.map(x=>{const o=(before||[]).find(b=>b.id===x.id);return isExtra(o)?{...x,extraOf:o.extraOf,replaces:Math.min(num(o.replaces),num(x.count))}:x;});
 }
+// O que a pessoa já enviou para a mesma disciplina de um pedido adicional: o pedido de origem e os outros da mesma prova.
+// Curso ou ano em branco não separa. Devolve [{request, item, questions}], do mais antigo para o mais novo.
+export function sentBefore(requests,request,item){
+ if(!isExtra(item))return [];
+ const plain=v=>String(v||'').trim().toLowerCase(),fits=(a,b)=>!plain(a)||!plain(b)||plain(a)===plain(b),from=String(item.extraOf).split('/')[0];
+ return (requests||[]).filter(r=>r.id!==request.id&&r.status!=='open'&&(r.id===from||r.docTitle===request.docTitle)).flatMap(r=>(r.items||[])
+  .filter(x=>plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
+  .map(x=>({request:r,item:x,questions:(r.submission?.items||[]).find(s=>s.itemId===x.id)?.questions||[]})).filter(x=>x.questions.length));
+}

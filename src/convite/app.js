@@ -1,7 +1,7 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
-import {isExtra} from '../extra-requests.js';
+import {isExtra,sentBefore} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
@@ -371,7 +371,15 @@ function groupHtml({x,rec},exams){
  const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))*span+2)+'/'+n+'/span '+span,sets&&{...sets.of(cards.find(c=>c.item===it))})).join('');
  return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+(isExtra(g)?' <span class="rec extra">Questões adicionais</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
-  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';
+  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+beforeHtml(r,g)+'</div></section>';
+}
+// Pedido adicional: as questões já enviadas da mesma disciplina, só para consultar. Tocar numa abre a questão inteira.
+const firstLine=q=>{const l=String(q.statement||'').split('\n').map(x=>x.replace(/\*\*|__|[$~^]/g,'').trim()).find(Boolean)||'';return l||'Questão com imagem';};
+function beforeHtml(r,it){
+ const list=sentBefore(invite.requests,r,it),n=list.reduce((a,x)=>a+x.questions.length,0);if(!n)return '';
+ return '<section class="before"><h3>'+icon('circleCheck')+'Já enviadas nesta disciplina <span>'+n+'</span></h3>'+list.map(x=>
+  '<p class="before-for"><b>'+esc(className({...x.item,modality:''}))+'</b>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'</p>'+
+  x.questions.map((q,i)=>{const st=reviewOf(x.request,questionKey(q,x.item.id,i));return '<details class="before-q"><summary><b>'+(i+1)+'</b><span>'+esc(firstLine(q))+'</span><em class="qchip '+esc(st)+'">'+esc(st==='pending'?'Enviada':Q_STATUS[st]||st)+'</em></summary>'+staticQuestion(q)+'</details>';}).join('')).join('')+'</section>';
 }
 // Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
@@ -452,7 +460,7 @@ function editorHtml(){
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
   '<h3 class="added-title">Questões adicionadas</h3><div class="preview">'+previewHtml(r,it,check)+'</div>'+
-  composerHtml(it,c)+nextHtml()+'</section><button type="button" class="back" data-act="home">← Voltar</button>';
+  composerHtml(it,c)+nextHtml()+beforeHtml(r,it)+'</section><button type="button" class="back" data-act="home">← Voltar</button>';
 }
 function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=questionsOf(current.rid,it.id).length,n=editing?c.editing+1:have+1;
