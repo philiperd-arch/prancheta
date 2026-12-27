@@ -503,13 +503,13 @@ function editorHtml(){
  const check=checkItem(it,questionsOf(r.id,it.id),barred),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
  return syncNote()+
-  '<section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
+  '<button type="button" class="back" data-act="home">← Voltar</button><section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
   '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+classHtml(it)+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
   '<h3 class="added-title">Questões adicionadas</h3><div class="preview">'+previewHtml(r,it,check)+'</div>'+
-  composerHtml(it,c)+nextHtml()+beforeHtml([{r,it}])+'</section><button type="button" class="back" data-act="home">← Voltar</button>';
+  composerHtml(it,c)+nextHtml()+beforeHtml([{r,it}])+'</section>';
 }
 function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=keptOf(current.rid,it).length,n=editing?c.editing+1:have+1;
