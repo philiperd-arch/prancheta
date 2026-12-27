@@ -17,6 +17,7 @@ import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
 import {extraText,extraTitle,isExtra,splitExtra} from '../extra-requests.js';
+import {againTotal,lackBox,unmetBox} from './unmet.js';
 import {inviteMessage,inviteOf,loadRequests,missingButton,missingOf,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>dayOf();
@@ -77,9 +78,9 @@ function pendingCard(g,open){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
-  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
+  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
-  fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r)).join(''),open)+'</article>';
+  unmetBox(i.token)+fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r)).join(''),open)+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
@@ -99,8 +100,9 @@ function waitingRow(x,alone,same){
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
- return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small>'+classTags((r.items||[]).flatMap(x=>x.classes||[]))+'</div>'+
-  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+missingButton(r,'mini primary')+'</article>';
+ const lack=lackBox(r);
+ return '<article><div class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small>'+classTags((r.items||[]).flatMap(x=>x.classes||[]))+'</div>'+
+  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</div>'+lack+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
 function linksBox(listed){
@@ -137,7 +139,7 @@ export function showCentral(){
   top.html+
   (came.length?part('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.','<div class="ic-list">'+came.map(arrivedRow).join('')+'</div>'):'')+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
-  (lack.length?part('todo lack','Falta questão',lack.length,'Uma questão entregue foi rejeitada ou saiu da prova.','<div class="ic-list">'+lack.map(arrivedRow).join('')+'</div>'):'')+
+  (lack.length?part('todo lack','Falta questão',lack.length,'Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.','<div class="ic-list">'+lack.map(arrivedRow).join('')+'</div>'):'')+
   (groups.length?part('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.',
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
    groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
@@ -163,7 +165,7 @@ function paintSend(){
  const groups=pendingTeachers(),on=groups.filter(isOn),all=dialog.querySelector('[data-central-all]'),due=box.querySelector('#central-due').value,tip=box.querySelector('#central-tip'),send=box.querySelector('[data-action=central-send]');
  for(const c of dialog.querySelectorAll('[data-central]')){c.checked=!ui.centralOff.has(c.dataset.central);c.closest('.ic-card').classList.toggle('on',c.checked);}
  if(all){all.checked=on.length===groups.length;all.indeterminate=on.length>0&&!all.checked;}
- box.querySelector('.ic-sum').innerHTML=on.length?'<b>'+plural(on.length,'professor','professores')+'</b> · <b>'+plural(on.reduce((n,g)=>n+g.total,0),'questão','questões')+'</b>':'Marque ao menos um professor';
+ box.querySelector('.ic-sum').innerHTML=on.length?'<b>'+plural(on.length,'professor','professores')+'</b> · <b>'+plural(on.reduce((n,g)=>n+g.total+againTotal(g.invite.token),0),'questão','questões')+'</b>':'Marque ao menos um professor';
  const auto=box.querySelector('[data-action=central-auto]');
  if(send)send.disabled=!on.length;
  if(auto){auto.disabled=!on.length;auto.lastChild.textContent=on.length>1?'Enviar '+on.length+' e-mails':'Enviar e-mail';}

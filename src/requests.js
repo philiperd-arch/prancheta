@@ -158,19 +158,23 @@ export const pendingSend=(r,inv)=>r.status==='open'&&(!inv?.sent_at||String(r.cr
 const hasExtra=r=>(r.items||[]).some(isExtra);
 // O que vai no e-mail. Pedido novo: só ele, sem repetir o que a pessoa já sabe. Com questões adicionais, também fica de fora
 // o pedido comum que ela já viu ao abrir o link. Nada novo: é um lembrete, com tudo o que falta. Nada em aberto: o que já foi enviado.
-function mailRequests(requests,inv){
+// Pedido anterior deixado de fora: vai junto só o que foi marcado para pedir de novo, again(pedido, linha). left: os de fora.
+function mailRequests(requests,inv,again=()=>false){
  const open=requests.filter(r=>r.status==='open'),fresh=open.filter(r=>pendingSend(r,inv));
- if(!open.length)return {list:requests.filter(r=>r.status==='submitted'),reminder:false};
- if(!fresh.length)return {list:open,reminder:true};
+ if(!open.length)return {list:requests.filter(r=>r.status==='submitted'),left:[],reminder:false};
+ if(!fresh.length)return {list:open,left:[],reminder:true};
  const seen=r=>Boolean(inv?.last_access_at&&r.created_at&&String(r.created_at)<=String(inv.last_access_at));
- return {list:fresh.some(hasExtra)?fresh.filter(r=>hasExtra(r)||!seen(r)):fresh,reminder:false};
+ const list=fresh.some(hasExtra)?fresh.filter(r=>hasExtra(r)||!seen(r)):fresh,left=open.filter(r=>!list.includes(r));
+ return {list:[...list,...left.map(r=>({...r,before:true,items:(r.items||[]).filter(it=>again(r,it))})).filter(r=>r.items.length)],left,reminder:false};
 }
+// Pedidos não atendidos, para decidir antes do aviso: no lembrete, todos os em aberto; com pedido novo, os que ficam de fora.
+export function leftOut(requests,inv){const x=mailRequests(requests,inv);return {list:x.reminder?x.list:x.left,reminder:x.reminder};}
 const sumCount=list=>list.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
 // As questões vão separadas: as que faltam do pedido anterior ('lack'), as de um pedido novo ('new') e as adicionais ('extra').
 // Uma linha adicional pode ter das duas; no lembrete, o pedido comum que ela não entregou também é o que falta.
 const KIND_ORDER=['lack','new','extra'];
 export const KIND_TITLE={lack:'Faltam do pedido anterior',new:'Pedido novo',extra:'Questões adicionais'};
-const kindsOf=(it,reminder)=>{if(!isExtra(it))return [[reminder?'lack':'new',Number(it.count)||1]];const {lack,more}=splitExtra(it);return [['lack',lack],['extra',more]].filter(x=>x[1]);};
+const kindsOf=(it,reminder,before)=>{if(before)return [['lack',Number(it.count)||1]];if(!isExtra(it))return [[reminder?'lack':'new',Number(it.count)||1]];const {lack,more}=splitExtra(it);return [['lack',lack],['extra',more]].filter(x=>x[1]);};
 const countKinds=cards=>{const n={lack:0,new:0,extra:0};for(const c of cards)for(const r of c.rows)n[r.kind]+=r.count;return n;};
 // Um quadro por avaliação, mesmo com vários pedidos dela: em cada disciplina (curso, ano e tipo), uma linha por turma.
 function mailCards(list,reminder){
@@ -178,7 +182,7 @@ function mailCards(list,reminder){
  for(const r of list){
   const title=r.docTitle||'Avaliação';if(!cards.has(title))cards.set(title,{title,notes:[],rows:new Map(),dues:new Set()});
   const c=cards.get(title),due=r.due||'';c.dues.add(due);if(r.message&&!c.notes.includes(r.message))c.notes.push(r.message);
-  for(const it of r.items||[])for(const [kind,n] of kindsOf(it,reminder)){
+  for(const it of r.items||[])for(const [kind,n] of kindsOf(it,reminder,r.before)){
    const k=JSON.stringify([kind,...[it.discipline,it.course,it.year,it.type].map(v=>String(v??'').trim().toLowerCase())]);
    if(!c.rows.has(k))c.rows.set(k,{kind,discipline:it.discipline||'Disciplina a combinar',where:[it.course,it.year,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:''].filter(Boolean).join(' · '),count:0,lines:[]});
    const row=c.rows.get(k),classes=[...(it.classes||[])].sort(byClassName),recovery=isRecovery(it),notes=it.notes||'',same=x=>JSON.stringify([x.classes.map(y=>y.name),x.recovery,x.notes,x.due]);
@@ -190,8 +194,8 @@ function mailCards(list,reminder){
   lines:r.lines.sort((a,b)=>a.recovery-b.recovery||byName(a.classes[0]?.name,b.classes[0]?.name)).map(x=>({...x,due:c.dues.size>1?x.due:''}))}))}));
 }
 // Texto do e-mail, com as mesmas informações do cartão. inv: convite da pessoa (nome, e-mail, último aviso e último acesso).
-export function inviteMail(inv,requests,link,from=''){
- const {name,email}=inv,{list,reminder}=mailRequests(requests,inv),cards=mailCards(list,reminder),total=sumCount(list),kinds=countKinds(cards),mixed=Object.values(kinds).filter(Boolean).length>1,again=!reminder&&!kinds.new&&total>0,extra=again&&!kinds.lack;
+export function inviteMail(inv,requests,link,from='',picked){
+ const {name,email}=inv,{list,reminder}=mailRequests(requests,inv,picked),cards=mailCards(list,reminder),total=sumCount(list),kinds=countKinds(cards),mixed=Object.values(kinds).filter(Boolean).length>1,again=!reminder&&!kinds.new&&total>0,extra=again&&!kinds.lack;
  const first=String(name||'').trim().split(/\s+/)[0]||'',many=n=>plural(n,'questão','questões');
  const lines=['Olá'+(first?', '+first:'')+'!','',reminder?'Passando para lembrar: ainda faltam questões para as avaliações abaixo:':extra?'Preciso de questões adicionais, além das que já tinham sido pedidas, para as avaliações abaixo:':again?(kinds.lack===1?'Falta 1 questão':'Faltam '+kinds.lack+' questões')+' do pedido anterior'+(kinds.extra?', e preciso de mais '+plural(kinds.extra,'questão adicional','questões adicionais'):'')+':':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
  for(const c of cards){
@@ -210,8 +214,8 @@ export function inviteMail(inv,requests,link,from=''){
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
 // Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
-export function inviteData(inv,requests){
- const {list,reminder}=mailRequests(requests,inv),cards=mailCards(list,reminder);
+export function inviteData(inv,requests,again){
+ const {list,reminder}=mailRequests(requests,inv,again),cards=mailCards(list,reminder);
  return {name:inv.name,kinds:countKinds(cards),reminder,title:cards.length===1?cards[0].title:'',total:sumCount(list),dues:list.map(r=>r.due),cards};
 }
 

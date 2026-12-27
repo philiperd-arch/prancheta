@@ -18,7 +18,7 @@ export function extrasOf(requests,request,item){
 export function deliveredState(requests,request,item,c){
  const rejected=Object.values(request.review||{}).filter(v=>v.itemId===item.id&&v.status==='rejected').length;
  const extra=extrasOf(requests,request,item),valid=Math.max(0,c.received-rejected);
- return {valid,rejected,gone:c.gone||0,extra:extra.count,missing:Math.max(0,num(item.count)-valid-extra.replaces)};
+ return {valid,rejected,gone:c.gone||0,extra:extra.count,missing:item.waived?0:Math.max(0,num(item.count)-valid-extra.replaces)};
 }
 // A mesma linha, só com as questões a mais. missing: as que faltam são repostas primeiro.
 export function extraItem(request,item,count,missing,newId){
@@ -40,12 +40,21 @@ export function extraItems(request,item,{count,classes=[],mode='regular',missing
 export function keepExtra(items,before){
  return items.map(x=>{const o=(before||[]).find(b=>b.id===x.id);const {replaces,...rest}=x;return isExtra(o)?{...rest,extraOf:o.extraOf,replaces:Math.min(num(replaces??o.replaces),num(o.replaces),num(x.count))}:rest;});
 }
+// Linha com n questões a menos. A quantidade nunca chega a 0: a linha em que nada mais é preciso fica marcada (waived).
+const lessItem=(it,n)=>num(it.count)-n>=1?{...it,count:num(it.count)-n}:{...it,waived:true};
+// "Não preciso mais" numa linha: o que gravar em cada pedido, [{id, items ou status}]. Pedido em aberto: a linha sai (sem
+// nenhuma, ele é cancelado) e as que ela repunha deixam de faltar na origem. Já entregue: diminuem as n que faltam.
+export function waivePatches(requests,request,item,n){
+ if(request.status!=='open')return [{id:request.id,items:request.items.map(it=>it.id===item.id?lessItem(it,n):it)}];
+ const items=request.items.filter(it=>it.id!==item.id);
+ return [{id:request.id,...(items.length?{items}:{status:'cancelled'})},...forgetMissing(requests.filter(r=>r.id!==request.id),[item],[{...item,replaces:0}])];
+}
 // Questões que faltavam e foram dispensadas ao editar o adicional: o pedido de origem diminui, para a turma não voltar a
-// aparecer como incompleta. Devolve [{id, items}] dos pedidos de origem que mudam (uma linha nunca fica com menos de 1).
+// aparecer como incompleta. Devolve [{id, items}] dos pedidos de origem que mudam.
 export function forgetMissing(requests,before,after){
  const less=new Map();
  for(const b of (before||[]).filter(isExtra)){const a=(after||[]).find(x=>x.id===b.id),n=a?splitExtra(b).lack-splitExtra(a).lack:0;if(n>0)less.set(b.extraOf,(less.get(b.extraOf)||0)+n);}
- const cut=(r,it)=>{const n=less.get(r.id+'/'+it.id)||0;return n&&num(it.count)-n>=1?{...it,count:num(it.count)-n}:it;};
+ const cut=(r,it)=>{const n=less.get(r.id+'/'+it.id)||0;return n?lessItem(it,n):it;};
  return (requests||[]).map(r=>({r,items:(r.items||[]).map(it=>cut(r,it))})).filter(({r,items})=>items.some((it,i)=>it!==r.items[i])).map(({r,items})=>({id:r.id,items}));
 }
 // O que a pessoa já enviou para a mesma disciplina de um pedido adicional: o pedido de origem e os outros da mesma prova.

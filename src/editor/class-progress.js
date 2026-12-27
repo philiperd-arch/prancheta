@@ -10,7 +10,7 @@ import {inExam,reqCache,stateOfItem} from './requests-dialog.js';
 // Contagem de uma linha. As que foram repostas por um pedido adicional contam só nele.
 export function countersOf(r,it){
  const c=itemCounters(r,it,k=>inExam(r,k));
- if(c.received){const s=stateOfItem(r,it),n=extrasOf(reqCache.requests,r,it).replaces;c.requested=Math.max(s.valid,c.requested-n);if(n)c.received=c.drafted=Math.min(c.received,c.requested);}
+ if(c.received){const s=stateOfItem(r,it),n=extrasOf(reqCache.requests,r,it).replaces;c.requested=it.waived?s.valid:Math.max(s.valid,c.requested-n);if(n||c.received>c.requested)c.received=c.drafted=Math.min(c.received,c.requested);}
  return c;
 }
 const plain=v=>String(v||'').trim().toLowerCase(),names=it=>(it.classes||[]).map(c=>c.name).sort().join(', ');

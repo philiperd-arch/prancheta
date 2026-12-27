@@ -428,9 +428,9 @@ const cardHead=(it,x,chip)=>'<div class="cc-head"><span class="cc-icon '+x+'">'+
 function lockedCard(c,place,set,band){
  // As excluídas da prova não contam; as repostas por um pedido adicional contam só nele.
  const all=sentCount(c.sent),gone=c.sent.reduce((a,b)=>a+b.questions.filter((q,i)=>isGone(b.request,b.item,q,i)).length,0),n=all-gone;
- const want=Math.max(n,c.sent.reduce((a,b)=>a+(Number(b.item.count)||1)-(Number(b.item.replaces)||0),0)),full=pct(n,want),lack=want-n;
+ const want=Math.max(n,c.sent.reduce((a,b)=>a+(b.item.waived?0:(Number(b.item.count)||1)-(Number(b.item.replaces)||0)),0)),full=pct(n,want),lack=want-n;
  return '<article class="class-card locked"'+(place?' style="'+place+'"':'')+'>'+band+cardHead(c.item,shiftOf(c.item),lack?'<span class="chip pending">'+icon('circleAlert')+(lack===1?'Falta 1':'Faltam '+lack)+'</span>':'<span class="chip sent">'+icon('lock')+'Enviada</span>')+
-  '<p class="cc-exam">'+(isRecovery(c.item)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+(set&&set.role!=='own'?esc(setText(set)):gone?'':'Nada a fazer aqui')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p><div class="cc-count"><span><b>'+n+' / '+want+'</b> '+(want===1?'questão':'questões')+'</span><small>'+full+'% concluído</small></div><div class="bar"><i style="width:'+full+'%"></i></div>'+sentButton(c.sent)+'</article>';
+  '<p class="cc-exam">'+(isRecovery(c.item)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+(set&&set.role!=='own'?esc(setText(set)):gone?'':'Nada a fazer aqui')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p>'+(want?'<div class="cc-count"><span><b>'+n+' / '+want+'</b> '+(want===1?'questão':'questões')+'</span><small>'+full+'% concluído</small></div><div class="bar"><i style="width:'+full+'%"></i></div>':'')+sentButton(c.sent)+'</article>';
 }
 // Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');

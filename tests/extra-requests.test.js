@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,forgetMissing,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,forgetMissing,waivePatches,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
-import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
+import {groupItems,leftOut,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
 
 const it={id:'i',discipline:'Comandos',count:3,type:'essay',points:1},r={id:'r',status:'imported',docTitle:'P',received:{i:3},items:[it],review:{a:{itemId:'i',status:'imported'},b:{itemId:'i',status:'rejected'},c:{itemId:'i',status:'imported'}}};
@@ -28,8 +28,18 @@ test('dispensar a que falta: sobram só as adicionais e a turma não volta a fic
  assert.deepEqual(splitExtra(now[0]),{lack:0,more:2});assert.deepEqual(splitExtra(keepExtra([{...old,count:2,replaces:1}],[old])[0]),{lack:1,more:1});
  const cut=forgetMissing([r,{id:'n',items:[old]}],[old],now);assert.deepEqual(cut.map(x=>[x.id,x.items[0].count]),[['r',2]]);
  assert.equal(deliveredState([{id:'n',items:now}],{...r,items:cut[0].items},cut[0].items[0],{received:3}).missing,0);
- assert.deepEqual(forgetMissing([r],[old],[{...old,count:2}]),[]);assert.deepEqual(forgetMissing([{...r,items:[{...it,count:1}]}],[old],now),[]);
+ assert.deepEqual(forgetMissing([r],[old],[{...old,count:2}]),[]);assert.equal(forgetMissing([{...r,items:[{...it,count:1}]}],[old],now)[0].items[0].waived,true);
  assert.deepEqual(keepExtra([{id:'z',count:1,replaces:1}],[old]),[{id:'z',count:1}]);
+});
+test('pedidos não atendidos: só vai no aviso o que foi marcado, e dá para dispensar',()=>{
+ const inv={name:'Ana',sent_at:'2026-12-10'},a={...it,id:'a',classes:[{name:'3M1SER',shift:'M'}]},b={...it,id:'b',classes:[{name:'3V1SER',shift:'V'}]},old={id:'v',docTitle:'P',status:'open',created_at:'2026-12-01',items:[a,b]},nova={id:'w',docTitle:'P',status:'open',created_at:'2026-12-20',items:[more(2,0)]};
+ assert.deepEqual(leftOut([old,nova],inv),{list:[old],reminder:false});assert.deepEqual(leftOut([old],inv),{list:[old],reminder:true});
+ const d=inviteData(inv,[old,nova],(r,x)=>x.id==='b');assert.deepEqual([d.total,d.kinds],[5,{lack:3,new:0,extra:2}]);
+ const m=inviteMail(inv,[old,nova],'http://x','',(r,x)=>x.id==='b');assert.match(m.subject,/que faltam e adicionais/);assert.match(m.body,/3V1SER/);assert.doesNotMatch(m.body,/3M1SER/);
+ assert.equal(inviteData(inv,[old,nova]).total,2);
+ assert.deepEqual(waivePatches([old],old,a,3),[{id:'v',items:[b]}]);assert.deepEqual(waivePatches([old],{...old,items:[a]},a,3),[{id:'v',status:'cancelled'}]);
+ const x={id:'n',status:'open',items:[more(1,1)]},p=waivePatches([r,x],x,x.items[0],1);assert.deepEqual([p[0],p[1].id,p[1].items[0].count],[{id:'n',status:'cancelled'},'r',2]);
+ const one={...r,items:[{...it,count:1}]},w=waivePatches([one],one,one.items[0],1)[0].items[0];assert.equal(deliveredState([],one,w,{received:0}).missing,0);
 });
 test('o aviso diz que são questões adicionais e não repete o que já foi enviado',()=>{
  const l=[{...r,status:'submitted'},{id:'s',docTitle:'P',status:'open',items:[more(2,0)]}],m=inviteMail({name:'Ana'},l,'http://x'),d=inviteData({name:'Ana'},l);

@@ -22,6 +22,7 @@ import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {refreshCentral,showCentral} from './invite-center.js';
 import {catalog} from './exam-plan.js';
+import {askedAgain,forgetAgain,unmetBox} from './unmet.js';
 
 // ---- Pedidos de questões a outros professores ----
 // O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
@@ -346,13 +347,16 @@ export async function createRequestFrom(form){
 // Mensagem do convite: só o que a pessoa ainda não sabe (ou, no lembrete, tudo o que falta entregar).
 export function inviteMessage(token){
  const inv=inviteOf(token),link=inviteLink(location.href,token),mine=reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee);
- return {inv,link,m:inviteMail(inv,mine,link),data:inviteData(inv,mine)};
+ return {inv,link,m:inviteMail(inv,mine,link,'',askedAgain),data:inviteData(inv,mine,askedAgain)};
 }
-export function showInviteMail(token,lead=''){
+let leadOf={};// a janela se redesenha ao decidir sobre um pedido não atendido: a linha de cima continua
+export function showInviteMail(token,lead){
  if(!inviteOf(token))return;
+ const redo=lead===undefined&&dialog.open&&dialog.dataset.view==='invite'&&leadOf.token===token;
+ lead=redo?leadOf.lead:lead||'';leadOf={token,lead};
  const {inv,link,m,data}=inviteMessage(token);
  showInviteCard({title:'Convite para '+inv.name,view:'invite',to:inv.email,m,link,token,data,
-  lead:(ui.sendQueue?'<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>':'')+(lead?'<p class="req-ok">'+esc(lead)+'</p>':''),
+  lead:(ui.sendQueue?'<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>':'')+(lead?'<p class="req-ok">'+esc(lead)+'</p>':'')+unmetBox(token),
   hint:'O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':''),
   tail:ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar')});
 }
@@ -360,7 +364,7 @@ export function showInviteMail(token,lead=''){
 export async function markInviteSent(token){
  const inv=inviteOf(token);
  if(!inv)return;// cada envio atualiza a data: a central mostra quem já foi avisado neste simulado
- try{const u=await client.updateInvite(token,{sent_at:new Date().toISOString()});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);}catch{}
+ try{const u=await client.updateInvite(token,{sent_at:new Date().toISOString()});if(u){reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);forgetAgain(token);}}catch{}
 }
 export async function inviteRevoke(token){
  const inv=inviteOf(token);

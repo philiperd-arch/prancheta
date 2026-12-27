@@ -27,6 +27,7 @@ import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js'
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
+import {askAgain,dropUnmet} from './unmet.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
 import {sendAll,startCentralSend,extendLink} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
@@ -353,6 +354,8 @@ export function initActions(){
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
+  if(action==='unmet-ask')askAgain(control);
+  if(action==='unmet-drop')dropUnmet(control);
   if(action==='request-missing')editRequest(control.dataset.id,true);
   if(action==='request-edit')editRequest(control.dataset.id);
   if(action==='request-due'){const box=control.closest('[data-req]').querySelector('.req-due');box.hidden=!box.hidden;}
