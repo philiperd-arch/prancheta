@@ -34,3 +34,9 @@ test('rascunho: ida e volta, com a questão em edição e as imagens',()=>{
  assert.deepEqual([Object.keys(d.r),c['r|a'].editing,c['r|a'].preview,d.velho.a.list.length],[['a'],2,true,1]);
  assert.ok(samePack(p,packDraft(d,c,on)));
 });
+test('rascunho: imagem no quadro, mesmo sem texto, vai para o outro aparelho',()=>{
+ const base={images:['i1'],options:[{text:'',image:'i2'}]},p=packDraft({},{'r|a':{text:'',editing:null,base}},()=>true),c={};
+ assert.deepEqual(packRefs(p).sort(),['i1','i2']);
+ unpackDraft(p,{},c,()=>true);assert.deepEqual(c['r|a'].base,base);
+ assert.deepEqual(packDraft({},{'r|a':{text:'',editing:null,base:{images:[],options:[]}}},()=>true).boxes,{});
+});

@@ -16,7 +16,7 @@ export function packDraft(drafts,compose,active){
  for(const [key,c] of Object.entries(compose)){
   const [rid,iid]=split(key);if(!active(rid))continue;
   const q=c.editing==null?null:drafts[rid]?.[iid]?.list?.[c.editing];
-  if(c.text?.trim())out.boxes[key]={text:c.text,...(q?.id?{editing:q.id}:{}),...(c.base?{base:c.base}:{})};
+  if(c.text?.trim()||imageRefs(c.base||{}).length)out.boxes[key]={text:c.text||'',...(q?.id?{editing:q.id}:{}),...(c.base?{base:c.base}:{})};
  }
  return JSON.parse(JSON.stringify(out));
 }

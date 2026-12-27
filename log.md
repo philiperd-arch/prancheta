@@ -291,6 +291,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 15:33:46 | Pedidos de questões mais enxutos: ícones com descrição e detalhes recolhidos | `src/editor/tips.js`, `src/editor/invite-center.js`, `src/editor/unmet.js`, `src/editor/exam-plan.js`, `src/icons.js`, `src/main.js`, `src/styles.css` | Só a ação principal tem texto; as outras são ícones com descrição ao passar o mouse, pelo teclado ou segurando o dedo; os detalhes de cada professor ficam atrás de uma seta [Prompt 293](#prompt-293). |
 | 27/12/2026 | 15:38:36 | Pedidos de questões em abas: Chegaram, Falta questão, Falta avisar e Aguardando | `src/editor/invite-center.js`, `src/editor/actions.js`, `src/editor/requests-dialog.js`, `src/styles.css` | Uma aba por tarefa, com a quantidade; a janela abre na primeira com algo a fazer, aba vazia não aparece e o número fica vermelho quando há atraso [Prompt 294](#prompt-294). |
 | 27/12/2026 | 16:06:11 | Links de acesso e Central de simulados mais simples | `src/editor/invite-center.js`, `src/editor/sim-*.js`, `src/editor/sim-area.css`, `src/editor/phone.css`, `src/styles.css` | Links viram aba; na Central, abas com contagem, ações secundárias em ícones com descrição, explicações e partes recolhidas [Prompt 295](#prompt-295). |
+| 27/12/2026 | 16:49:49 | Botão Imagem no quadro de escrever questão | `src/convite/app.js`, `src/convite/draft-merge.js`, `src/convite/convite.css`, `tests/draft-merge.test.js` | Antes a imagem só entrava depois de adicionar a questão; agora entra enquanto se escreve, edita ou corrige [Prompt 296](#prompt-296). |
 
 ## Prompts usados
 
@@ -2038,3 +2039,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 295
 
 > Faça o mesmo com links de acesso e a central de simulados
+
+### Prompt 296
+
+> Olha nessas imagens. Só aparece o botão de adicionar imagem em uma. Na outra só aparece botão de equação, tabela, etc

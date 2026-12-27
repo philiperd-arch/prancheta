@@ -34,8 +34,8 @@ const opened=new Set();
 const WRAP={b:['**','texto'],i:['_','texto'],u:['__','texto'],sup:['^','2'],sub:['~','2']};
 const BLOCKS={table:'| Grandeza | Valor |\n| Tensão | 220 V |\n| Corrente | 10 A |',support:'> Escreva aqui o texto de apoio.\n> Fonte: autor, obra, ano.',list:'- primeiro item\n- segundo item'};
 const SYMBOLS=['Ω','µ','Δ','π','α','β','θ','λ','ω','τ','φ','°','±','×','·','÷','≤','≥','≠','≈','→','⇒','∞','½','²','³'];
-const TOOLS=[['undo','↶','Desfazer'],['redo','↷','Refazer'],['b','<b>N</b>','Negrito'],['i','<i>I</i>','Itálico'],['u','<u>S</u>','Sublinhado'],['sup','x²','Sobrescrito'],['sub','x₂','Subscrito'],['clear','A<small>✕</small>','Limpar a formatação do trecho selecionado'],['symbols','Ω','Símbolos'],['eq','∑ Equação','Equação: monte com botões. Com o cursor numa equação do texto, abre essa equação'],['list','• Lista','Lista'],['table','▦ Tabela','Tabela'],['support','❝ Texto de apoio','Texto de apoio']];
-const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div>';
+const TOOLS=[['undo','↶','Desfazer'],['redo','↷','Refazer'],['b','<b>N</b>','Negrito'],['i','<i>I</i>','Itálico'],['u','<u>S</u>','Sublinhado'],['sup','x²','Sobrescrito'],['sub','x₂','Subscrito'],['clear','A<small>✕</small>','Limpar a formatação do trecho selecionado'],['symbols','Ω','Símbolos'],['eq','∑ Equação','Equação: monte com botões. Com o cursor numa equação do texto, abre essa equação'],['list','• Lista','Lista'],['table','▦ Tabela','Tabela'],['img',icon('image')+' Imagem','Imagem no enunciado ou numa alternativa'],['support','❝ Texto de apoio','Texto de apoio']];
+const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div><div class="fmt img-to" hidden></div>';
 // insertText mantém o Desfazer do navegador.
 function put(ta,text,from=ta.selectionStart,to=ta.selectionEnd){
  ta.focus({preventScroll:true});ta.setSelectionRange(from,to);
@@ -165,7 +165,7 @@ async function syncOnce(){
 function screenState(){
  if(!current)return '';
  const k=itemKey(current.rid,current.iid),c=compose[k];
- return JSON.stringify([invite.requests.find(r=>r.id===current.rid)||null,drafts[current.rid]?.[current.iid]?.list||[],c?.text||'',c?.editing??null]);
+ return JSON.stringify([invite.requests.find(r=>r.id===current.rid)||null,drafts[current.rid]?.[current.iid]?.list||[],c?.text||'',c?.editing??null,imageRefs(c?.base||{})]);
 }
 function repaint(before){
  if(before&&before===screenState()){updateProgress();return;}
@@ -239,6 +239,14 @@ function parseCompose(text,type){
 const itemOf=(rid,iid)=>{const r=invite.requests.find(x=>x.id===rid);return (r?.items||[]).find(x=>x.id===iid)||(r&&String(iid).startsWith('fix:')?fixesOf(r).map(f=>fixItem(r,f)).find(x=>x.id===iid):null);};
 // Texto mudado: imagens, resposta esperada e código continuam os da questão de antes.
 const merged=(q,base)=>base?{...q,images:base.images||[],expected:base.expected||'',options:q.options.map((o,k)=>({...o,image:base.options?.[k]?.image||null})),...(base.rich?{rich:base.rich}:{}),...(base.id?{id:base.id}:{})}:q;
+// Como merged, mas alternativa que só tem imagem (sem texto no quadro) também entra.
+function withPics(q,base,type){
+ if(!base)return q;
+ const out=merged(q,base);
+ if(type!=='essay')(base.options||[]).forEach((o,k)=>{if(o?.image&&k>=out.options.length)for(let i=out.options.length;i<=k;i++)out.options.push({text:'',correct:Boolean(base.options[i]?.correct),image:base.options[i]?.image||null});});
+ if(out.options.length&&out.type==='essay')out.type='multiple_choice';
+ return out;
+}
 function submissionOf(r){
  // Cada questão tem um código fixo (id): é por ele que o editor aprova, rejeita ou devolve.
  const items=(r.items||[]).map(it=>({itemId:it.id,questions:questionsOf(r.id,it.id)}));
@@ -335,7 +343,7 @@ function helpHtml(){
    '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
    '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
-   '<li>Imagens: use os botões <b>+ Imagem</b> do enunciado ou de cada alternativa, ou arraste a imagem para a questão. Diagramas e circuitos entram como imagem.</li>'+
+   '<li>Imagens: ao escrever, use o botão <b>Imagem</b> e escolha o enunciado ou a alternativa. Também dá para colar ou arrastar a imagem, ou usar <b>+ Imagem</b> na questão pronta. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno. Se você corrigir uma questão usada em mais de uma turma, a mudança vale para todas; para mudar só uma, toque em <b>Mudar só nesta turma</b> no aviso que aparece.</li>'+
@@ -541,28 +549,53 @@ function editorHtml(){
 function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=keptOf(current.rid,it).length,n=editing?c.editing+1:have+1;
  // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
- if(!editing&&have>=want&&!c.text.trim()&&!c.cleared)return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
+ if(!editing&&have>=want&&!c.text.trim()&&!c.cleared&&!hasPics(c))return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
  return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
-  '<div class="compose-preview"'+(c.preview?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
+  '<div class="compose-pics">'+composePics(c)+'</div><div class="compose-preview"'+(c.preview?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
   '<div class="compose-actions"><button type="button" class="clear" data-act="compose-clear">Limpar</button>'+(c.cleared?'<button type="button" class="unclear" data-act="compose-unclear">Desfazer limpar</button>':'')+'<button type="button" data-act="compose-cancel">Cancelar</button>'+
   '<button type="button" data-act="compose-preview" aria-pressed="'+c.preview+'">Pré-visualizar</button>'+
   '<button type="button" class="primary" data-act="compose-add">'+(editing?'Salvar questão '+n:'Adicionar questão'+(n<=want?' '+n:''))+'</button></div>'+
-  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: depois de adicionar, toque na questão para abrir e use <b>+ Imagem</b>.</p></div>';
+  '<p class="muted small">Dá para colar várias questões numeradas de uma vez. '+(it.type==='essay'?'':'Gabarito: um * depois da alternativa correta, ou toque na letra depois de adicionar. ')+'Imagens: use o botão <b>Imagem</b>, acima do quadro.</p></div>';
+}
+// Imagens da questão que está no quadro: ficam em c.base (na edição, até a primeira mudança, valem as da questão).
+const basePics=(c,at=current)=>c.base||(c.editing!=null&&at?questionsOf(at.rid,at.iid)[c.editing]:null)||null;
+const hasPics=c=>imageRefs(c.base||{}).length>0;
+const ownBase=(c,at)=>c.base??=structuredClone(basePics(c,at)||{images:[],options:[],expected:''});
+const picThumb=(ref,label)=>images[ref]?'<span class="thumb">'+(label?'<small>'+label+'</small>':'')+'<img src="'+esc(images[ref].url)+'" alt=""><button type="button" class="x" data-act="cp-del" data-ref="'+esc(ref)+'" aria-label="Tirar imagem">×</button></span>':'';
+const composePics=c=>{const b=basePics(c);return b?(b.images||[]).map(ref=>picThumb(ref,'Enunciado')).join('')+(b.options||[]).map((o,k)=>o?.image?picThumb(o.image,'Alternativa '+LETTERS[k]):'').join(''):'';};
+function paintPics(){
+ const box=app.querySelector('.composer');if(!box||!current)return;
+ const el=box.querySelector('.compose-pics');if(!el)return;
+ el.innerHTML=composePics(compose[itemKey(current.rid,current.iid)]);paintCompose(box);
+}
+// Botão Imagem: abre as opções de lugar; na discursiva, vai direto para o enunciado.
+function imageMenu(b){
+ const box=b.closest('.composer,.fix-box'),menu=box.querySelector('.img-to'),w=where(b),fix=box.classList.contains('fix-box'),it=itemOf(w.rid,w.iid);
+ const n=fix?questionsOf(w.rid,w.iid)[0]?.options?.length||0:it?.type==='essay'?0:5;
+ if(!n){menu.hidden=true;pickImage(b,null);return;}
+ menu.innerHTML='<span>Onde colocar?</span><button type="button" data-act="img-to">Enunciado</button>'+[...LETTERS].slice(0,n).map((L,k)=>'<button type="button" data-act="img-to" data-k="'+k+'" aria-label="Alternativa '+L+'">'+L+'</button>').join('');
+ menu.hidden=!menu.hidden;
+}
+function pickImage(b,opt){
+ const w=where(b),fix=Boolean(b.closest('.fix-box'));
+ picking=fix?{...w,q:0,qid:questionsOf(w.rid,w.iid)[0]?.id,opt}:{...w,compose:true,opt};
+ const pick=document.getElementById('pick');pick.value='';pick.click();
 }
 // Prévia editável: a questão como fica pronta. Escrever aqui muda o texto do quadro, e vice-versa.
 const shownProblems=(q,it)=>checkQuestion(q,it.type).filter(x=>!/gabarito/.test(x)).join('; ');
 function composePreview(text,it){
- const found=parseCompose(text,it.type),blank={type:it.type==='essay'?'essay':'multiple_choice',statement:'',options:[]},list=found.length?found:[blank];
+ const found=parseCompose(text,it.type),blank={type:it.type==='essay'?'essay':'multiple_choice',statement:'',options:[]},list=found.length?found:[blank],base=basePics(compose[itemKey(current.rid,current.iid)]);
+ list[0]=withPics(list[0],base,it.type);
  const field=(part,k,html,label,hint)=>'<div class="pv-field" contenteditable="true" role="textbox" spellcheck="true" data-pv="'+part+'"'+(k==null?'':' data-k="'+k+'"')+' aria-label="'+label+'" data-hint="'+hint+'">'+html+'</div>';
  return list.map((q,i)=>{
-  const probs=found.length?shownProblems(q,it):'',objective=q.type!=='essay'&&it.type!=='essay'||it.type==='multiple_choice',options=q.options.length||!objective?q.options:[1,2,3,4,5].map(()=>({text:''}));
+  const probs=found.length||imageRefs(q).length?shownProblems(q,it):'',objective=q.type!=='essay'&&it.type!=='essay'||it.type==='multiple_choice',options=q.options.length||!objective?q.options:[1,2,3,4,5].map(()=>({text:''}));
   return '<div class="q pv '+(probs?'bad':'good')+'" data-type="'+q.type+'"><div class="q-head"><b>'+(list.length>1?'Questão '+(i+1):'Prévia')+'</b><small>toque no texto para editar</small></div><p class="problem"'+(probs?'':' hidden')+'>'+esc(probs)+'</p>'+
-   field('st',null,sourceToHtml(q.statement),'Enunciado','Escreva o enunciado')+
+   field('st',null,sourceToHtml(q.statement),'Enunciado','Escreva o enunciado')+(q.images?.length?'<div class="pics">'+q.images.map(ref=>picThumb(ref)).join('')+'</div>':'')+
    (objective?'<ol class="opts">'+options.map((o,k)=>pvOption(o,k)).join('')+'</ol><button type="button" class="add-img pv-add" data-act="pv-add"'+(options.length>=5?' hidden':'')+'>+ Alternativa</button>':'')+'</div>';
  }).join('');
 }
-const pvOption=(o,k)=>'<li class="'+(o.correct?'right':'')+'"><button type="button" class="letter" data-act="pv-answer" title="Marcar como correta" aria-pressed="'+Boolean(o.correct)+'">'+LETTERS[k]+'</button><div class="pv-field opt-text" contenteditable="true" role="textbox" spellcheck="true" data-pv="opt" aria-label="Alternativa '+LETTERS[k]+'" data-hint="Alternativa '+LETTERS[k]+'">'+sourceToHtml(o.text)+'</div><button type="button" class="pv-x" data-act="pv-del" aria-label="Tirar a alternativa '+LETTERS[k]+'">×</button></li>';
+const pvOption=(o,k)=>'<li class="'+(o.correct?'right':'')+'"><button type="button" class="letter" data-act="pv-answer" title="Marcar como correta" aria-pressed="'+Boolean(o.correct)+'">'+LETTERS[k]+'</button><div class="pv-field opt-text" contenteditable="true" role="textbox" spellcheck="true" data-pv="opt" aria-label="Alternativa '+LETTERS[k]+'" data-hint="Alternativa '+LETTERS[k]+'">'+sourceToHtml(o.text)+'</div>'+(o.image?picThumb(o.image):'')+'<button type="button" class="pv-x" data-act="pv-del" aria-label="Tirar a alternativa '+LETTERS[k]+'">×</button></li>';
 // Prévia → texto do quadro. O que está na tela não é redesenhado, para o cursor não sair do lugar.
 function readPreview(box){
  if(!box?.isConnected)return;// campo que acabou de sair da tela
@@ -574,7 +607,8 @@ function readPreview(box){
  });
  c.text=list.some(q=>q.statement||q.options.length)?list.map((q,i)=>(list.length>1?(i+1)+') ':'')+questionText(q,true)).join('\n\n'):'';
  box.querySelector('#compose-ta').value=c.text;
- cards.forEach((el,i)=>{const p=c.text?shownProblems(list[i],it):'',n=el.querySelector('.problem');n.textContent=p;n.hidden=!p;el.classList.toggle('bad',Boolean(p));el.classList.toggle('good',!p);});
+ const base=basePics(c);
+ cards.forEach((el,i)=>{const p=c.text?shownProblems(i?list[i]:withPics(list[i],base,it.type),it):'',n=el.querySelector('.problem');n.textContent=p;n.hidden=!p;el.classList.toggle('bad',Boolean(p));el.classList.toggle('good',!p);});
  touch();
 }
 const pvField=()=>{const f=document.activeElement?.closest?.('.pv-field');return f||null;};
@@ -767,6 +801,14 @@ function refresh(rid,iid){
 let picking=null;
 async function addImage(file,target){
  try{
+  if(target.compose){
+   const pic={...await shrinkImage(file),name:file.name},c=compose[itemKey(target.rid,target.iid)];if(!c)return;
+   const ref='img'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),base=ownBase(c,target);images[ref]=pic;
+   if(target.opt==null)(base.images??=[]).push(ref);
+   else{const l=base.options??=[];while(l.length<=target.opt)l.push({text:'',correct:false,image:null});if(l[target.opt].image)dropImage(base,l[target.opt].image,target.opt);l[target.opt].image=ref;}
+   touch();if(current?.rid===target.rid&&current.iid===target.iid)paintPics();
+   return;
+  }
   // Pelo código da questão: a lista pode mudar enquanto a imagem é escolhida e reduzida.
   const find=()=>questionsOf(target.rid,target.iid).find((x,i)=>target.qid?x.id===target.qid:i===target.q);
   let q=find();if(!q)return;
@@ -818,6 +860,13 @@ app.addEventListener('paste',e=>{
  if(whole)f.closest('.pv').querySelector('.opts')?.replaceChildren();
  readPreview(box);if(whole)paintCompose(box);
 });
+// Imagem copiada (um recorte de tela, por exemplo), colada no quadro ou na prévia: entra na questão.
+app.addEventListener('paste',e=>{
+ const box=e.target.closest?.('.composer'),file=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));
+ if(!box||!file||e.clipboardData.getData('text/plain').trim())return;
+ e.preventDefault();const li=e.target.closest('.opts li');
+ addImage(file,{...where(box),compose:true,opt:li?[...li.parentNode.children].indexOf(li):null});
+});
 // Texto do Word ou de uma página: negrito, itálico, tabelas e índices viram as marcas do quadro.
 app.addEventListener('paste',e=>{
  const t=e.target;if(!['compose','text'].includes(t.dataset?.act))return;
@@ -849,12 +898,22 @@ app.addEventListener('click',async e=>{
   draftOf(w.rid,w.iid).base=null;
   if(act==='del-st')dropImage(q,q.images[k]);else dropImage(q,q.options[k].image,k);
   touch();refresh(w.rid,w.iid);
+ }else if(act==='fmt'&&b.dataset.fmt==='img'){imageMenu(b);
+ }else if(act==='img-to'){
+  const opt=b.dataset.k==null?null:Number(b.dataset.k);b.closest('.img-to').hidden=true;pickImage(b,opt);
+ }else if(act==='cp-del'){
+  const base=ownBase(compose[itemKey(w.rid,w.iid)],w),ref=b.dataset.ref,k=(base.options||[]).findIndex(o=>o?.image===ref);
+  dropImage(base,ref,k<0?null:k);touch();paintPics();
  }else if(act.startsWith('pv-')){
   const list=b.closest('.pv').querySelector('.opts'),li=b.closest('li');
   if(act==='pv-answer')for(const x of list.children){const on=x===li;x.classList.toggle('right',on);x.querySelector('.letter').setAttribute('aria-pressed',on);}
-  else if(act==='pv-del'){if(list.children.length<=2)return;li.remove();relabel(list);}
+  else if(act==='pv-del'){if(list.children.length<=2)return;
+   // As imagens das alternativas seguintes acompanham a letra nova.
+   const c=compose[itemKey(w.rid,w.iid)],k=[...list.children].indexOf(li);
+   if(b.closest('.pv')===b.closest('.compose-preview').querySelector('.pv')&&imageRefs(basePics(c,w)||{}).length){const base=ownBase(c,w);base.options?.splice(k,1);if(base.rich?.options)base.rich.options.splice(k,1);}
+   li.remove();relabel(list);const box=app.querySelector('.compose-pics');if(box)box.innerHTML=composePics(c);}
   else{list.insertAdjacentHTML('beforeend',pvOption({text:''},list.children.length));relabel(list);list.lastElementChild.querySelector('.pv-field').focus();}
-  readPreview(b.closest('.composer'));
+  readPreview(app.querySelector('.composer'));
  }else if((act==='fmt'||act==='symbol')&&inPreview(b.closest('.composer'))){
   const box=b.closest('.composer');
   if(act==='symbol'){applyRich(box,'focus-only');if(pvField()){document.execCommand('insertText',false,b.dataset.v);readPreview(box);}}else applyRich(box,b.dataset.fmt);
@@ -884,13 +943,13 @@ app.addEventListener('click',async e=>{
   touch();const y=scrollY;render();scrollTo(0,y);
  }else if(act==='edit-q'){
   const c=compose[itemKey(w.rid,w.iid)],q=questionsOf(w.rid,w.iid)[w.q];if(!q)return;
-  if(c.text.trim()&&c.editing!==w.q&&!confirm('O quadro tem um texto ainda não adicionado. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
+  if((c.text.trim()||hasPics(c))&&c.editing!==w.q&&!confirm('O quadro tem uma questão ainda não adicionada. Trocar pelo texto da questão '+(w.q+1)+'?'))return;
   Object.assign(c,{text:questionText(q,true),editing:w.q,preview:false,base:null,cleared:''});render();
   const ta=app.querySelector('#compose-ta');ta?.scrollIntoView({behavior:'smooth',block:'center'});ta?.focus({preventScroll:true});
  }else if(act==='compose-cancel'){// questão nova: volta para a página das turmas; edição: volta para a questão como estava
   const c=compose[itemKey(w.rid,w.iid)],old=c.editing!=null?questionsOf(w.rid,w.iid)[c.editing]:null;
-  if(old?c.text.trim()!==questionText(old,true).trim():c.text.trim()){
-   if(!confirm(old?'Deseja mesmo cancelar? As mudanças na questão '+(c.editing+1)+' serão perdidas.':'Deseja mesmo cancelar? O texto desta questão será apagado.'))return;
+  if(old?c.text.trim()!==questionText(old,true).trim()||(c.base&&String(imageRefs(c.base))!==String(imageRefs(old))):c.text.trim()||hasPics(c)){
+   if(!confirm(old?'Deseja mesmo cancelar? As mudanças na questão '+(c.editing+1)+' serão perdidas.':'Deseja mesmo cancelar? Esta questão será apagada.'))return;
   }
   Object.assign(c,{text:'',editing:null,preview:false,base:null,cleared:''});saveDraft();
   if(old){const y=scrollY;render();scrollTo(0,y);}else goHome();
@@ -918,21 +977,23 @@ app.addEventListener('change',e=>{
  if(e.target.id==='pick'&&e.target.files[0]&&picking){addImage(e.target.files[0],picking);}
 });
 // Arrastar uma imagem para cima da questão: entra no enunciado (ou na alternativa, se cair nela).
-app.addEventListener('dragover',e=>{if(e.target.closest?.('.q')&&[...e.dataTransfer.items].some(i=>i.kind==='file')){e.preventDefault();e.target.closest('.q').classList.add('drop');}});
-app.addEventListener('dragleave',e=>{e.target.closest?.('.q')?.classList.remove('drop');});
+app.addEventListener('dragover',e=>{const el=e.target.closest?.('.q,.composer');if(el&&[...e.dataTransfer.items].some(i=>i.kind==='file')){e.preventDefault();el.classList.add('drop');}});
+app.addEventListener('dragleave',e=>{e.target.closest?.('.q,.composer')?.classList.remove('drop');});
 app.addEventListener('drop',e=>{
- const q=e.target.closest?.('.q');if(!q)return;
+ const q=e.target.closest?.('.q,.composer');if(!q)return;
+ if(![...e.dataTransfer.items].some(i=>i.kind==='file'))return;// texto arrastado: como sempre
  e.preventDefault();q.classList.remove('drop');
  const file=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(!file)return;
  const li=e.target.closest('.opts li'),k=li?[...li.parentNode.children].indexOf(li):null;
- addImage(file,{...where(q),opt:k});
+ addImage(file,{...where(q),compose:Boolean(q.closest('.composer')),opt:k});
 });
 
 function composeAdd(rid,iid){
  const c=compose[itemKey(rid,iid)],fresh=parseCompose(c.text,itemOf(rid,iid)?.type),list=questionsOf(rid,iid);
+ const editing=c.editing!=null&&list[c.editing],type=itemOf(rid,iid)?.type;
+ if(!fresh.length&&hasPics(c))fresh.push(asType({type:'essay',statement:'',images:[],options:[],expected:''},type));// só imagem
  if(!fresh.length){alert('Não reconheci nenhuma questão. Escreva o enunciado e, se for de múltipla escolha, as alternativas a) b) c)…');return;}
- const editing=c.editing!=null&&list[c.editing];
- fresh[0]=merged(fresh[0],editing||c.base);
+ fresh[0]=withPics(fresh[0],c.base&&editing?{...c.base,id:editing.id,expected:editing.expected}:c.base||editing,type);
  for(const q of fresh)q.id??=newQid();
  if(editing)list.splice(c.editing,1,...fresh);else{dropDropped(rid,itemOf(rid,iid));list.push(...fresh);}
  Object.assign(c,{text:'',editing:null,preview:false,base:null,cleared:''});
