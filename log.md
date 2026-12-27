@@ -270,6 +270,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 23:20:19 | Convite só com o botão de enviar pelo Gmail | `src/editor/invite-view.js`, `src/editor/invite-center.js`, `src/invite-card.js`, `src/requests.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Com o envio automático ligado, saem a prévia, as cópias e o envio manual; dois pedidos da mesma prova contam como uma avaliação no convite [Prompt 272](#prompt-272). |
 | 26/12/2026 | 23:33:26 | Questões já enviadas junto do pedido adicional | `src/extra-requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/extra-requests.test.js`, `README.md` | Na página da pessoa, o pedido adicional lista as questões já enviadas da mesma disciplina, por turma, com a situação; aparecem também na tela de escrever [Prompt 273](#prompt-273). |
 | 26/12/2026 | 23:36:45 | Adicionais do mesmo curso e ano num quadro só | `src/extra-requests.js`, `src/convite/app.js`, `tests/extra-requests.test.js`, `README.md` | Na página da pessoa, pedidos adicionais da mesma prova, disciplina, curso e ano aparecem juntos; a prova repetida conta uma vez no topo e no envio [Prompt 274](#prompt-274). |
+| 26/12/2026 | 23:46:43 | Questões já enviadas dentro do cartão da turma | `src/convite/app.js`, `src/convite/convite.css`, `src/icons.js`, `README.md` | No pedido adicional, a turma que já tem questões enviadas aparece com elas bloqueadas; sem nada a mais, num cartão só de consulta [Prompt 275](#prompt-275). |
 
 ## Prompts usados
 
@@ -1929,3 +1930,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 274
 
 > Junte o que for pro mesmo curso e mesmo ano nas questões adicionais
+
+### Prompt 275
+
+> E se eu já tenho questões enviadas de uma turma e peço adicionais? Ela não deveria aparecer no card, mesmo que bloqueada para edição?

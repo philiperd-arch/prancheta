@@ -330,7 +330,7 @@ function render(){
  if(error){app.innerHTML=head+'<main><section class="card"><h2>Não foi possível abrir</h2><p class="error">'+esc(error)+'</p></section></main>';return;}
  if(!invite){app.innerHTML=head+'<main><section class="card center"><div class="spinner"></div><p class="muted">Carregando os pedidos…</p></section></main>';return;}
  checkCurrent();
- app.innerHTML=head+'<main>'+(current?editorHtml():homeHtml())+'</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>'+(rs.length?helpHtml():'');
+ app.innerHTML=head+'<main>'+(current?editorHtml():homeHtml())+'</main><input type="file" id="pick" accept="image/png,image/jpeg,image/webp" hidden>'+(rs.length?helpHtml()+'<dialog id="sent"></dialog>':'');
 }
 // ---------- Tela inicial: o que foi pedido, uma turma por cartão ----------
 const openItems=()=>openRequests().flatMap(r=>orderedItems(r.items).map(it=>({r,it})));
@@ -363,31 +363,56 @@ function pairsOf(groups){
 const typeTag=g=>'<span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span>',dueTag=r=>'<span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span>';
 const byHtml=r=>r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'';
 const messageHtml=r=>r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'',notesHtml=g=>g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'';
-function groupHtml({x,rec},exams){
+function groupHtml(pair,exams){
+ // Adicionais: o que já foi enviado aparece no cartão da turma, bloqueado; turma sem nada a mais ganha um cartão só de consulta.
+ // Se só a outra avaliação (regular ou recuperação) tem enviadas, ela ganha a coluna dela.
+ const before=sentOf([...pair.x.list,...(pair.rec?.list||[])]),none={...pair.x,list:[]};let {x,rec}=pair;
+ if(!rec&&before.some(b=>isRecovery(b.item)!==isRecovery(x.g)))[x,rec]=isRecovery(x.g)?[none,x]:[x,none];
  const {r,g}=x,title=r=>r.docTitle||'Avaliação';
  // O que é igual nas duas fica no alto do quadro; o que muda vai para a coluna de cada uma. De pedidos diferentes, sem repetir.
  // Prazos diferentes no mesmo quadro: cada turma mostra o seu.
  const dues=y=>new Set(y.list.map(m=>m.r.due||'')).size>1;
- const each=f=>y=>[...new Set(y.list.map(f))].join(''),parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(each).map((f,k)=>k===2?y=>dues(y)?'':f(y):f).map(f=>({f,both:!rec||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x):'';
+ const each=f=>y=>[...new Set(y.list.map(f))].join(''),parts=[y=>byHtml(y.r),y=>typeTag(y.g),y=>dueTag(y.r),y=>messageHtml(y.r),y=>notesHtml(y.g)].map(each).map((f,k)=>k===2?y=>dues(y)?'':f(y):f).map(f=>({f,both:!rec||!x.list.length||!rec.list.length||f(x)===f(rec)})),top=k=>parts[k].both?parts[k].f(x.list.length?x:rec):'';
  const own=y=>(sets&&title(r)!==title(rec.r)?'<p class="muted">'+esc(title(y.r))+'</p>':'')+parts.filter(p=>!p.both).map(p=>p.f(y)).join('');
  // A mesma turma pode estar em dois pedidos adicionais: cada um tem a sua linha no quadro (n: 1º, 2º…).
- const name=it=>className({...it,modality:''}),cards=(rec?[x,rec]:[]).flatMap((y,col)=>y.list.map((m,i)=>({r:m.r,item:m.it,col,name:name(m.it),n:y.list.slice(0,i).filter(o=>name(o.it)===name(m.it)).length,list:questionsOf(m.r.id,m.it.id)})));
+ const name=it=>className({...it,modality:''}),cards=(rec?[x,rec]:[x]).flatMap((y,col)=>y.list.map((m,i)=>({r:m.r,item:m.it,col,name:name(m.it),n:y.list.slice(0,i).filter(o=>name(o.it)===name(m.it)).length,list:questionsOf(m.r.id,m.it.id)})));
+ for(const b of before){
+  const col=rec&&isRecovery(b.item)?1:0,at=name(b.item);let c=cards.find(c=>c.col===col&&c.name===at&&!c.n);
+  if(!c)cards.push(c={r:b.request,item:b.item,col,name:at,n:0,locked:true,list:[]});
+  (c.sent??=[]).push(b);
+ }
+ cards.sort((a,b)=>a.col-b.col||(before.length?a.name.localeCompare(b.name,'pt-BR',{numeric:true}):0));
  const rowOf=c=>c.name+'|'+c.n,rows=[...new Map([...cards].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{numeric:true})||a.n-b.n).map(c=>[rowOf(c),1])).keys()];
  // As letras (questões A, B…) valem para o primeiro pedido de cada turma; no outro, as questões são só dele.
  const more=cards.filter(c=>c.n),sum=f=>more.reduce((n,c)=>n+f(c),0),want=c=>Number(c.item.count)||1;
- const found=rec&&questionSets(cards.filter(c=>!c.n)),sets=found&&{...found,asked:found.asked+sum(want),make:found.make+sum(c=>Math.max(want(c),c.list.length)),made:found.made+sum(c=>c.list.length)},span=sets?6:5;
- const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+cards.filter(c=>c.col===n-1).map(c=>classCard(c.r,c.item,'grid-area:'+(rows.indexOf(rowOf(c))*span+2)+'/'+n+'/span '+span,sets&&!c.n?{...sets.of(c)}:null,dues(y))).join('');
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+(isExtra(g)?' <span class="rec extra">Questões adicionais</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
+ const found=rec&&questionSets(cards.filter(c=>!c.n&&!c.locked)),sets=found&&{...found,asked:found.asked+sum(want),make:found.make+sum(c=>Math.max(want(c),c.list.length)),made:found.made+sum(c=>c.list.length)},span=5+(sets?1:0)+(before.length?1:0);
+ const cardOf=(c,place,due)=>c.locked?lockedCard(c,place):classCard(c.r,c.item,place,sets&&!c.n?{...sets.of(c)}:null,due,c.sent);
+ const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+cards.filter(c=>c.col===n-1).map(c=>cardOf(c,'grid-area:'+(rows.indexOf(rowOf(c))*span+2)+'/'+n+'/span '+span+';--rows:'+span,dues(y))).join('');
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(!rec&&isRecovery(g)?' <span class="rec">Recuperação</span>':'')+(isExtra(g)?' <span class="rec extra">Questões adicionais</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
-  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+x.list.map(m=>classCard(m.r,m.it,'',null,dues(x))).join('')+'</div>')+beforeHtml([...x.list,...(rec?.list||[])])+'</div></section>';
+  (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+cards.map(c=>cardOf(c,'',dues(x))).join('')+'</div>')+'</div></section>';
 }
 // Pedido adicional: as questões já enviadas da mesma disciplina, só para consultar. Tocar numa abre a questão inteira.
 const firstLine=q=>{const l=String(q.statement||'').split('\n').map(x=>x.replace(/\*\*|__|[$~^]/g,'').trim()).find(Boolean)||'';return l||'Questão com imagem';};
+const sentOf=items=>[...new Map(items.flatMap(m=>sentBefore(invite.requests,m.r,m.it)).map(x=>[x.request.id+'/'+x.item.id,x])).values()],sentCount=l=>l.reduce((n,x)=>n+x.questions.length,0);
+const sentList=(list,open='')=>list.map(x=>'<p class="before-for"><b>'+esc(className({...x.item,modality:''}))+'</b>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'</p>'+
+  x.questions.map((q,i)=>{const st=reviewOf(x.request,questionKey(q,x.item.id,i));return '<details class="before-q"'+open+'><summary><b>'+(i+1)+'</b><span>'+esc(firstLine(q))+'</span><em class="qchip '+esc(st)+'">'+esc(st==='pending'?'Enviada':Q_STATUS[st]||st)+'</em></summary>'+staticQuestion(q)+'</details>';}).join('')).join('');
 function beforeHtml(items){
- const list=[...new Map(items.flatMap(m=>sentBefore(invite.requests,m.r,m.it)).map(x=>[x.request.id+'/'+x.item.id,x])).values()],n=list.reduce((a,x)=>a+x.questions.length,0);if(!n)return '';
- return '<section class="before"><h3>'+icon('circleCheck')+'Já enviadas nesta disciplina <span>'+n+'</span></h3>'+list.map(x=>
-  '<p class="before-for"><b>'+esc(className({...x.item,modality:''}))+'</b>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'</p>'+
-  x.questions.map((q,i)=>{const st=reviewOf(x.request,questionKey(q,x.item.id,i));return '<details class="before-q"><summary><b>'+(i+1)+'</b><span>'+esc(firstLine(q))+'</span><em class="qchip '+esc(st)+'">'+esc(st==='pending'?'Enviada':Q_STATUS[st]||st)+'</em></summary>'+staticQuestion(q)+'</details>';}).join('')).join('')+'</section>';
+ const list=sentOf(items),n=sentCount(list);
+ return n?'<section class="before"><h3>'+icon('lock')+'Já enviadas nesta disciplina <span>'+n+'</span></h3>'+sentList(list)+'</section>':'';
+}
+// No cartão da turma: abre as enviadas numa janela, só para ler.
+const sentButton=list=>{const n=sentCount(list);return '<button type="button" class="see-sent" data-act="sent" data-sent="'+esc(list.map(x=>x.request.id+'/'+x.item.id).join(' '))+'">'+icon('lock')+'<span>Ver '+(n===1?'a já enviada':'as '+n+' já enviadas')+'</span></button>';};
+function showSent(keys){
+ const list=invite.requests.flatMap(r=>(r.items||[]).filter(it=>keys.includes(r.id+'/'+it.id)).map(it=>({request:r,item:it,questions:(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[]}))),d=app.querySelector('#sent');if(!d||!list.length)return;
+ d.innerHTML='<div class="dlg-head"><h2>'+esc(list[0].item.discipline||'Questões')+'</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões já enviadas: não dá para mudar por aqui.</p><div class="before">'+sentList(list,' open')+'</div>';d.showModal();
+}
+const cardHead=(it,x,chip)=>'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+chip+'</div>';
+// Turma sem questões a mais: o cartão mostra o que ela já tem, sem botão de escrever.
+function lockedCard(c,place){
+ const n=sentCount(c.sent);
+ return '<article class="class-card locked"'+(place?' style="'+place+'"':'')+'>'+cardHead(c.item,shiftOf(c.item),'<span class="chip sent">'+icon('lock')+'Enviada</span>')+
+  '<p class="cc-exam">'+(isRecovery(c.item)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+'Nada a fazer aqui</p><div class="cc-count"><span><b>'+n+'</b> '+(n===1?'questão enviada':'questões enviadas')+'</span></div><div class="bar"><i style="width:100%"></i></div>'+sentButton(c.sent)+'</article>';
 }
 // Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
@@ -401,11 +426,11 @@ function goButton(r,it,set){
  }
  return '<button type="button" class="go" data-act="pick" '+ids+'>'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button>';
 }
-function classCard(r,it,place='',set=null,due=false){
+function classCard(r,it,place='',set=null,due=false,sent=null){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want);
- return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+(set?'<div class="set-band t-'+set.tone+'">Questões '+set.letter+'</div>':'')+'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span></div>'+
+ return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+(set?'<div class="set-band t-'+set.tone+'">Questões '+set.letter+'</div>':'')+cardHead(it,x,'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span>')+
   '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
-  '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+'</article>';
+  '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+(sent?sentButton(sent):'')+'</article>';
 }
 function overallHtml(){
  const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),each=new Set(items.map(it=>Number(it.count)||1));
@@ -808,6 +833,7 @@ app.addEventListener('click',async e=>{
  }else if(act==='home'){
   goHome();
  }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
+ else if(act==='sent')showSent(b.dataset.sent.split(' '));
  else if(act==='close')b.closest('dialog').close();
  else if(act==='reuse'){
   if(b.dataset.rid)Object.assign(w,{rid:b.dataset.rid,iid:b.dataset.iid});// botão do cartão, na tela inicial
