@@ -248,6 +248,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 20:12:30 | Abas com nomes mais claros | `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/simulado.js`, `src/styles.css`, `README.md` | "Pedidos" passa a "Questões pedidas" e "Central de convites" a "Avisar professores", nas abas, nos avisos e no README [Prompt 250](#prompt-250). |
 | 26/12/2026 | 20:19:58 | Uma aba só para os pedidos | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/simulado.js`, `src/styles.css`, `README.md` | "Questões pedidas" e "Avisar professores" viram a aba Pedidos: Questões que chegaram, Falta avisar, Aguardando as questões, Finalizados e Links de acesso; editar, mudar prazo e cancelar ficam em cada pedido; a tela se atualiza sozinha sem perder o que estava aberto [Prompt 251](#prompt-251). |
 | 26/12/2026 | 20:37:42 | Envio automático dos convites pelo Gmail | `src/mail-script.js` (novo), `src/editor/auto-mail.js` (novo), `src/cloud.js`, `src/editor/invite-center.js`, `src/editor/invite-view.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css`, `tests/mail-script.test.js` (novo), `README.md` | Script do Google Apps Script com passo a passo no editor; Enviar e-mails manda os convites marcados, um por um, e quem falhar continua em Falta avisar; o script só aceita a conta dona e só escreve para e-mails do cadastro de convites [Prompt 252](#prompt-252). |
+| 26/12/2026 | 21:09:39 | Avisos no passo a passo do envio automático | `src/editor/auto-mail.js`, `src/cloud.js`, `src/styles.css`, `README.md` | Destaque para "Qualquer pessoa" (sem "com Conta do Google"), para as duas caixas da autorização e para conferir a conta; a mensagem de erro cita os mesmos pontos [Prompt 253](#prompt-253). |
 
 ## Prompts usados
 
@@ -1819,3 +1820,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > É possível mandar o email automaticamente?
 >
 > Sim, prepare o envio automático pelo meu Gmail. Por enquanto vou usar minha conta pessoal para testar
+
+### Prompt 253
+
+> Acrescente os avisos

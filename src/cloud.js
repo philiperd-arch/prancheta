@@ -79,7 +79,7 @@ export function createClient({url,key},{fetch:http=(...a)=>globalThis.fetch(...a
    if(!MAILER_URL.test(url))throw new CloudError('Endereço do envio automático inválido.');
    const acesso=await token();let res,data;
    try{res=await http(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,acesso})});data=JSON.parse(await res.text());}
-   catch{throw Object.assign(new CloudError('O Google não confirmou o envio. Confira a internet e se, na implantação do script, “Quem pode acessar” está como “Qualquer pessoa”.',0,'mailer'),{stop:true});}
+   catch{throw Object.assign(new CloudError('O Google não confirmou o envio. Confira a internet e, no script: se “Quem pode acessar” está como “Qualquer pessoa” (e não “Qualquer pessoa com Conta do Google”) e se você autorizou o acesso com as duas caixas marcadas.',0,'mailer'),{stop:true});}
    if(!data?.ok)throw Object.assign(new CloudError(data?.erro||'O script não conseguiu enviar.',0,'mailer'),{stop:!!data?.parar});
    return data;
   },

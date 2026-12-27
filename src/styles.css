@@ -1165,6 +1165,7 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .am-row,.am-send{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.am-done{color:#17603a;font-weight:600}
 .am summary{cursor:pointer;color:#1d4f87;font-size:13px}.am textarea{width:100%;box-sizing:border-box;margin-top:6px;font:12px/1.45 Consolas,monospace;border:1px solid #cbd7e1;border-radius:6px;padding:8px}
 #am-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}#am-form button{max-width:100%;white-space:normal}#am-form input{flex:1 1 min(260px,100%);min-width:0;font-size:14px;padding:8px 10px;border:1px solid #a9c3de;border-radius:6px}
+.am .am-warn{margin:7px 0 0;padding:8px 11px;border-left:4px solid #e08a00;border-radius:0 6px 6px 0;background:#fff4e0;color:#5c3500;font-size:13.5px}
 .am-msg{font-size:13.5px;font-weight:600;color:#17603a}.am-msg.bad,.ic-bad{color:#a12a20}.ic-bad{margin:0;padding:8px 12px;border-radius:6px;background:#fde2df;font-weight:600;font-size:13.5px}
 .am-send{padding:11px 13px;border:1px solid #bcd4ee;border-radius:10px;background:#eaf3fc;margin:0}
 .ic-auto button{max-width:100%;white-space:normal;text-align:left}
