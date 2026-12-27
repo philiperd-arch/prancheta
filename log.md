@@ -249,6 +249,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 20:19:58 | Uma aba só para os pedidos | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/simulado.js`, `src/styles.css`, `README.md` | "Questões pedidas" e "Avisar professores" viram a aba Pedidos: Questões que chegaram, Falta avisar, Aguardando as questões, Finalizados e Links de acesso; editar, mudar prazo e cancelar ficam em cada pedido; a tela se atualiza sozinha sem perder o que estava aberto [Prompt 251](#prompt-251). |
 | 26/12/2026 | 20:37:42 | Envio automático dos convites pelo Gmail | `src/mail-script.js` (novo), `src/editor/auto-mail.js` (novo), `src/cloud.js`, `src/editor/invite-center.js`, `src/editor/invite-view.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css`, `tests/mail-script.test.js` (novo), `README.md` | Script do Google Apps Script com passo a passo no editor; Enviar e-mails manda os convites marcados, um por um, e quem falhar continua em Falta avisar; o script só aceita a conta dona e só escreve para e-mails do cadastro de convites [Prompt 252](#prompt-252). |
 | 26/12/2026 | 21:09:39 | Avisos no passo a passo do envio automático | `src/editor/auto-mail.js`, `src/cloud.js`, `src/styles.css`, `README.md` | Destaque para "Qualquer pessoa" (sem "com Conta do Google"), para as duas caixas da autorização e para conferir a conta; a mensagem de erro cita os mesmos pontos [Prompt 253](#prompt-253). |
+| 26/12/2026 | 21:10:58 | Botão repetido fora da aba Colaboração | `src/editor/ribbon.js`, `README.md` | Conta e sincronização sai da aba Colaboração: o botão da conta, no canto superior direito, abre a mesma janela [Prompt 254](#prompt-254). |
 
 ## Prompts usados
 
@@ -1824,3 +1825,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 253
 
 > Acrescente os avisos
+
+### Prompt 254
+
+> o botão de conta e sincronização pode ser excluído de dentro de colaboração pois já existe um botão no canto superior direito da tela  pra isso
