@@ -13,13 +13,17 @@ import {loadRequests,reqCache} from './requests-dialog.js';
 import {showInviteCard} from './invite-view.js';
 
 export const NO_FILTER={course:'',year:'',shift:'',className:'',discipline:'',modality:'',status:'',teacher:'',due:'',quick:'all'};
-export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',setup:null,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
+export const S={open:false,view:'home',list:null,simId:'',data:null,m:null,filters:{...NO_FILTER},group:'shift',tab:'class',more:false,sel:null,drawer:null,notice:{text:'',kind:''},busy:false,error:'',setup:null,folds:new Map(),examTab:'',legend:false,bank:null,bankFilter:{q:'',discipline:'',level:'',type:'',use:''}};
 // sim-area.js diz aqui como redesenhar.
 export const paint={all:()=>{},main:()=>{},drawer:()=>{},notice:()=>{}};
 export const api=(name,args)=>client.rpc(name,args);
 export const act=(name,symbol,text,attrs='')=>'<button type="button" data-sa="'+name+'" '+attrs+'>'+(symbol?icon(symbol):'')+(text?'<span>'+text+'</span>':'')+'</button>';
 export const opt=(v,text,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(cur??'')?' selected':'')+'>'+esc(text)+'</option>';
 export const ICONS={none:'minus',pending:'close',draft:'pencil',sent:'history',changes:'undo',approved:'circleCheck',conflict:'warning'};
+// Botão só com ícone: o nome aparece ao passar o mouse ou segurar o dedo (tips.js). tip: descrição mais longa.
+export const actIcon=(name,symbol,text,attrs='',tip=text,tone='')=>act(name,symbol,text,'class="icon-only'+(tone?' '+tone:'')+'" data-tip="'+esc(tip)+'" '+attrs);
+// Abas com a quantidade de cada uma. list: [chave, nome, quantidade, cor do número, descrição].
+export const countTabs=(name,list,on,label)=>'<div class="ic-tabs" role="tablist" aria-label="'+label+'">'+list.map(([k,n,count,tone='plain',tip=''])=>'<button type="button" role="tab" data-sa="'+name+'" data-k="'+k+'" aria-selected="'+(k===on)+'"'+(tip?' data-tip="'+esc(tip)+'"':'')+'><span>'+n+'</span>'+(count==null?'':'<b class="'+(count?tone:'plain')+'">'+count+'</b>')+'</button>').join('')+'</div>';
 export const chip=s=>'<span class="st '+s+'">'+icon(ICONS[s])+(CELL_STATUS[s]||QUESTION_STATUS[s])+'</span>';
 export const meter=(value,text=percent(value))=>'<span class="sa-meter"><i><b style="width:'+Math.min(100,value)+'%"></b></i><em>'+text+'</em></span>';
 export const when=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}):'';
@@ -88,7 +92,7 @@ export async function ensureInvite(value){
  if(!value)return '';
  if(value.startsWith('t:')){
   const t=catalog().teachers.find(x=>'t:'+x.id===value),email=(t?.email||'').trim().toLowerCase();
-  if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Cadastre o e-mail de '+(t?.name||'todos os professores')+' em Cadastrar → Professores.');
+  if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Cadastre o e-mail de '+(t?.name||'todos os professores')+' em Cadastros → Professores.');
   const old=reqCache.invites.find(i=>i.email.toLowerCase()===email);
   if(old)return ensureInvite(old.token);
   const inv=await client.saveInvite({token:newToken(),name:t.name,email,created_by:client.user});

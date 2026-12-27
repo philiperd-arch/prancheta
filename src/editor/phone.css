@@ -116,6 +116,12 @@
   & .sa-nav button{width:auto;height:38px;flex:none;white-space:nowrap;padding:0 10px;gap:7px}
   & .sa-nav button span:not(.sr-only){display:inline}
   & .sa-nav button .sa-n{display:grid}
+  & .sa-reg{display:flex;align-items:center;margin:0;padding:0 0 0 4px;border-top:0;border-left:1px solid #d7e1ea}
+  & .sa-reg summary{height:38px;white-space:nowrap;padding:0 10px}
+  & .sa-reg summary span{display:inline}
+  & .sa-reg summary::after{display:block;transform:rotate(-45deg)}
+  & .sa-reg[open] summary::after{transform:rotate(135deg)}
+  & .sa-reg>div{border:0;margin:0;padding:0}
   & .sa-nav em{position:static;margin-left:4px}
   & .sa-main{flex:1;min-height:0}
   & .sa-drawer{width:100vw}
@@ -147,7 +153,11 @@
    & td:has(>input[type=checkbox]:first-child:last-child):first-child+td>small{text-align:left}
    & input[type=checkbox]{width:22px;height:22px}
    & td.sa-dist{white-space:normal}
-   & td.sa-actions{display:flex;flex-wrap:wrap;gap:6px}& td.sa-actions button{flex:1 1 auto;min-height:38px;margin:0;justify-content:center}
+   & td.sa-actions{display:flex;flex-wrap:wrap;gap:6px}& td.sa-actions button:not(.icon-only){flex:1 1 auto;min-height:38px;margin:0;justify-content:center}& td.sa-actions button.icon-only{margin:0}
+   /* Só ícones: ficam no canto do cartão, ao lado do nome */
+   & tr:has(>td.sa-actions>.icon-only):not(:has(>td.sa-actions>:not(.icon-only))){position:relative;
+    & td.sa-actions{position:absolute;top:7px;right:8px;flex-wrap:nowrap}
+    & td:has(>b:first-child),& td:first-child:has(>.linkish){padding-right:92px;min-height:32px}}
   }
   & .sa-cells{grid-template-columns:minmax(0,1fr)}
   & .sa-cells li{flex-wrap:wrap}
@@ -181,8 +191,19 @@
   & .sa-class-filter select{flex:1;width:0;min-width:0;max-width:none}
   & .sa-group{padding:8px;min-width:0}
   & .sa-queue>article>header{flex-wrap:wrap}
-  & .sa-tabs{width:100%}
-  & .sa-tabs button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25}
+  & #sim-area button.icon-only{width:40px;height:40px;min-height:40px}
+  & #sim-area .ic-tabs{flex-wrap:nowrap;flex:1 1 100%}
+  & .sa-card-head:has(>.ic-tabs):not(:has(.primary)){flex-wrap:nowrap;& .sa-actions{flex:none;flex-wrap:nowrap}}
+  & .sa-card-head:has(>.ic-tabs):has(.primary){padding-bottom:9px;& .sa-actions{width:100%;justify-content:flex-end}}
+  & #sim-area .sa-card-head:has(>h3){flex-wrap:nowrap;& .sa-actions{flex:none;flex-wrap:nowrap;width:auto}}
+  & #sim-area .sa-stages.sa-line button{padding:8px 1px}
+  & .sa-add>.icon-only{flex:none}
+  & .sa-stats{gap:5px}
+  & .sa-stat{padding:5px 6px;justify-content:center;text-align:center}
+  & .sa-stat svg{display:none}
+  & .sa-stat div{flex-direction:column;align-items:center;gap:0}
+  & .sa-stat small{font-size:11px}
+  & #sim-area .sa-line b{font-size:11px;overflow-wrap:anywhere}
   & .sa-picks>li{grid-template-columns:minmax(0,1fr) auto}
   & .sa-picks>li>.sa-pick{grid-column:1/-1}
   & .sa-check{min-height:34px}

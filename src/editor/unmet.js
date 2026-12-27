@@ -45,7 +45,7 @@ export async function askAgain(control){
   const items=extraItems(r,it,{count:n,classes:it.classes||[],mode:isRecovery(it)?'recovery':'regular',missing:n},()=>crypto.randomUUID().slice(0,8));
   reqCache.requests.unshift(await client.createRequest({invite_token:r.invite_token,doc_id:r.doc_id,doc_title:r.doc_title||'',items,message:'',due:null}));
   ui.centralOff?.delete(r.invite_token);
-  repaint('',(n===1?'Questão pedida':n+' questões pedidas')+' de novo.'+(!inv||inv.active===false?' O acesso da pessoa está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+inv.name+'.'));
+  repaint('',(n===1?'Questão pedida':n+' questões pedidas')+' de novo.'+(!inv||inv.active===false?' O acesso da pessoa está cancelado: gere um link novo na aba “Links”.':' Agora é só avisar '+inv.name+'.'));
  }catch(e){control.disabled=false;alert(e.message);}
 }
 export async function dropUnmet(control){

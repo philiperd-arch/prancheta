@@ -32,7 +32,7 @@ function navHtml(){
  const list=S.m?progress().steps:[],sent=S.m?new Set(S.m.cells.flatMap(c=>c.links.filter(x=>x.question.status==='sent').map(x=>x.question.id))).size:0;
  return navButton(['home','layoutGrid','Início'])+'<div role="group" aria-labelledby="sa-nav-1"><h2 id="sa-nav-1">Passo a passo</h2>'+STEPS.map(([k,n],i)=>{const done=list[i]?.done;return navButton([k,'<i class="sa-n'+(done?' done':'')+'">'+(done?icon('check'):i+1)+'</i>',n],(done?'<small class="sr-only">feito</small>':'')+(k==='review'&&sent?'<em title="Questões para revisar">'+sent+'</em>':''),!S.m&&k!=='setup');}).join('')+'</div>'+
   '<div role="group" aria-labelledby="sa-nav-2"><h2 id="sa-nav-2">Consultar</h2>'+LOOK.map(x=>navButton(x,'',!S.m&&['matrix','list','history','reports'].includes(x[0]))).join('')+'</div>'+
-  '<div role="group" aria-labelledby="sa-nav-3"><h2 id="sa-nav-3">Cadastrar</h2>'+REGISTER.map(x=>navButton(x)).join('')+'</div>';
+  '<details class="sa-reg" data-sa-fold="nav"'+(S.folds.get('nav')?' open':'')+'><summary data-tip="Professores, cursos, anos, turmas e disciplinas">'+icon('settings')+'<span>Cadastros</span></summary><div role="group" aria-label="Cadastros">'+REGISTER.map(x=>navButton(x)).join('')+'</div></details>';
 }
 // No fim de cada passo, o caminho para o seguinte.
 function nextStep(){
@@ -66,7 +66,7 @@ const $=s=>root.querySelector(s);
 function shell(){
  const [t,sub]=TITLES[S.view],n=STEPS.findIndex(([k])=>k===S.view)+1;
  root.innerHTML='<header class="sa-top"><div class="sa-brand">'+icon('logo')+'<div><b>Prancheta</b><small>Central de simulados</small></div></div><div class="sa-title"><h1 tabindex="-1">'+t+'</h1><small>'+(n?'Passo '+n+' de '+STEPS.length+' · ':'')+sub+'</small></div>'+
-  (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado aberto" title="Simulado aberto">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','redo','','title="Atualizar" aria-label="Atualizar"')+act('leave','chevronLeft','Voltar ao editor')+'</header>'+
+  (S.list?.length?'<label class="sa-sim">'+icon('quote')+'<select data-sa-sim aria-label="Simulado aberto" title="Simulado aberto">'+S.list.map(s=>opt(s.id,s.title,S.simId)).join('')+'</select></label>':'')+act('refresh','refresh','','data-tip="Atualizar" aria-label="Atualizar"')+act('leave','chevronLeft','Voltar ao editor')+'</header>'+
   '<div class="sa-body"><nav class="sa-nav" data-keep="nav" aria-label="Seções">'+navHtml()+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
  const now=$('.sa-nav [aria-current]'),nav=now?.closest('.sa-nav');if(nav&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=now.offsetLeft-(nav.clientWidth-now.offsetWidth)/2;// celular: o menu rola de lado
 }
@@ -197,6 +197,7 @@ async function onAct(el){
  // colaboradores, revisão, impressão e resultados
  else if(a==='team-pick'){S.teamPick=el.dataset.k;main();}
  else if(a==='swap'){S.swap=S.swap===el.dataset.t?'':el.dataset.t;main();root.querySelector('.sa-swap select')?.focus();}
+ else if(a==='exam-tab'){S.examTab=el.dataset.k;main();}
  else if(a==='review-tab'){S.reviewTab=el.dataset.k;main();}
  else if(a==='link-one')linkTips(q,r);
  else if(a==='link-all'){if(confirm('Vincular todas as questões sugeridas?\n\nDá para desvincular depois, uma a uma, na matriz.'))linkTips();}
@@ -261,7 +262,9 @@ function listen(){
   else if(t.dataset.pf==='q')drawerFilter(t);
   else if(t.dataset.su==='title')setupInput(t);
  });
- root.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.matches('.sa-more'))S.print.more=e.target.open;else if(e.target.closest('.sa-panel'))S.logOpen=e.target.open;else if(e.target.closest('.sa-drawer')&&S.drawer)S.drawer.ownOpen=e.target.open;},true);
+ root.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.dataset.saFold)S.folds.set(e.target.dataset.saFold,e.target.open);else if(e.target.matches('.sa-legend-box'))S.legend=e.target.open;else if(e.target.matches('.sa-more'))S.print.more=e.target.open;else if(e.target.closest('.sa-panel'))S.logOpen=e.target.open;else if(e.target.closest('.sa-drawer')&&S.drawer)S.drawer.ownOpen=e.target.open;},true);
+ // Campo com erro dentro de uma parte recolhida: ela se abre para mostrar o aviso.
+ root.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true;},true);
  root.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,k=f.dataset.saForm,data=new FormData(f);
   if(k==='setup')saveSetup();

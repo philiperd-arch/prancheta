@@ -105,7 +105,7 @@ function redraw(){
 }
 export const showRequests=()=>showCentral();
 // Pedido sem turmas: o que falta para ele se completar.
-export const requestWarning=r=>!lacking(r)?'':classError?'Não foi possível gravar as turmas neste pedido: '+classError:'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastrar → Turmas e o pedido se atualiza sozinho.';
+export const requestWarning=r=>!lacking(r)?'':classError?'Não foi possível gravar as turmas neste pedido: '+classError:'Pedido sem turmas: não há turma cadastrada para este curso e ano. Cadastre em Cadastros → Turmas e o pedido se atualiza sozinho.';
 const itemLabelFor=reqItemLabel;
 // Resumo da revisão: "3 importadas · 1 correção pedida".
 export function reviewSummary(r){
@@ -135,7 +135,7 @@ function classBox({course='',year='',discipline=''}={},on=null){
  const o=requestOptions(catalog(),{course,year,discipline}),list=o?o.classes:classesOf(catalog(),course,year,extraClasses||[]);
  for(const c of on||[])if(!list.some(x=>x.name===c.name))list.push(c);
  const clear=course||year||discipline?button('request-clear-row',null,'Limpar escolhas','class="mini req-clear" title="Mostra de novo todos os cursos, anos, disciplinas e turmas"'):'';
- if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastrar → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastrar → Turmas.')+'</span>'+clear+'</div>';
+ if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastros → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastros → Turmas.')+'</span>'+clear+'</div>';
  return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
 }
 // Mudou um campo da linha: os outros passam a mostrar só o que combina com ele.
@@ -297,7 +297,7 @@ async function saveMore(form){
   if(changed){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
   const inv=inviteOf(r.invite_token);
   if(!extras.length){ui.notice='Pedido atualizado.';paintStatus();showRequests();return;}
-  if(!inv||inv.active===false){ui.centralMsg=extraTitle(extras)+': pedido feito.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');showRequests();return;}
+  if(!inv||inv.active===false){ui.centralMsg=extraTitle(extras)+': pedido feito.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo na aba “Links”.':'');showRequests();return;}
   ui.centralOff?.delete(inv.token);
   showInviteMail(inv.token,extraTitle(extras)+': pedido feito. Agora avise '+inv.name.split(/\s+/)[0]+':');
  }catch(e){warn.textContent=e.message;btn.disabled=false;}
@@ -340,7 +340,7 @@ export async function createRequestFrom(form){
   }
   // O pedido novo já aparece em "Falta avisar".
   const inv=inviteOf(token);
-  ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
+  ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo na aba “Links”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
   ui.centralOff?.delete(token);ui.centralGo='warn';showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
@@ -581,10 +581,4 @@ export function initRequestsDialog(){
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
  get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
- // Validade do link (Links de acesso): salva ao escolher a data.
- get('#dialog').addEventListener('change',async e=>{
-  const t=e.target.dataset?.exp;if(!t)return;
-  try{const u=await client.updateInvite(t,{expires_at:e.target.value||null});if(u)reqCache.invites=reqCache.invites.map(i=>i.token===t?u:i);ui.notice=e.target.value?'Link vale até '+dateBR(e.target.value)+'.':'Link sem data de validade.';paintStatus();showRequests();}
-  catch(err){alert(err.message);}
- });
 }

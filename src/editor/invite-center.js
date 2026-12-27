@@ -1,5 +1,5 @@
 // Janela Pedidos de questões: no topo, o resumo da prova aberta; embaixo, uma aba para cada coisa a fazer: revisar o que chegou, repor o que falta, avisar os professores
-// e acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
+// e acompanhar quem está escrevendo; a última aba tem os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
 import {classTags} from './class-tags.js';
@@ -68,8 +68,8 @@ function requestBlock(r){
 }
 // Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
 const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
-const extendBox=(i,due)=>{const t=' data-token="'+esc(i.token)+'"',date=due>today()?due:plusDays(7);
- return '<div class="ic-extend"><label>Link vale até<input type="date" min="'+today()+'" value="'+esc(date)+'"></label>'+button('link-extend',null,'Renovar link','class="mini primary"'+t)+iconButton('link-forever','infinity','Deixar sem validade',t,'Deixar o link sem validade')+infoTip('O endereço do link não muda: o professor usa o mesmo de antes.')+'</div>';};
+const extendBox=(i,due,closed)=>{const t=' data-token="'+esc(i.token)+'"',date=due>today()?due:plusDays(7);
+ return '<div class="ic-extend"'+(closed?' hidden':'')+'><label>Link vale até<input type="date" min="'+today()+'" value="'+esc(date)+'"></label>'+button('link-extend',null,closed?'Salvar':'Renovar link','class="mini primary"'+t)+iconButton('link-forever','infinity','Deixar sem validade',t,'Deixar o link sem validade')+infoTip('O endereço do link não muda: o professor usa o mesmo de antes.')+'</div>';};
 export async function extendLink(control,forever){
  const t=control.dataset.token,v=forever?null:control.closest('.ic-extend').querySelector('input').value;
  if(!forever&&(!v||v<today())){alert('Escolha uma data de hoje em diante.');return;}
@@ -111,27 +111,27 @@ const arrivedRow=r=>{
   (r.status==='imported'?iconButton('request-review','eye','Ver questões',id):button('request-review','check',fresh?'Revisar e importar':'Continuar revisão','class="mini primary" '+id))+iconButton('request-edit','pencil','Editar',id,'Editar ou pedir mais questões')+'</div></div>'+lack+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
-function linksBox(listed){
- const l=[...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));if(!l.length)return '';
- return fold('links','Links de acesso ('+l.length+') '+infoTip('Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.'),'<div class="ic-list">'+l.map(i=>{
-  const st=inviteStatus(i,reqCache.requests,today()),t=' data-token="'+esc(i.token)+'"';
-  return '<div class="ic-link"><div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+(i.last_access_at?' · último acesso em '+dateBR(i.last_access_at&&dayOf(i.last_access_at)):'')+'</small></div>'+
-   (st==='revoked'?pill('late','Acesso cancelado')+button('invite-renew',null,'Reativar com link novo','class="mini primary"'+t):
-    (st==='expired'?pill('late','Link vencido'):'')+'<label>Vale até<input type="date" value="'+esc(String(i.expires_at||'').slice(0,10))+'" data-exp="'+esc(i.token)+'"></label>'+
-    (listed.has(i.token)?'':iconButton('request-mail','mail','Enviar link',t))+iconButton('invite-renew','refresh','Trocar link',t,'Trocar link: gera um novo e o antigo para de funcionar')+iconButton('invite-revoke','ban','Cancelar acesso',t,'Cancelar acesso','danger'))+'</div>';
- }).join('')+'</div>',false,'ic-links');
+function linkRow(i,listed){
+ const st=inviteStatus(i,reqCache.requests,today()),t='data-token="'+esc(i.token)+'"',exp=String(i.expires_at||'').slice(0,10),off=st==='revoked';
+ return '<article class="ic-link"><div class="ic-row">'+face(i.name,'wait')+'<div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small><small>'+[off?'':exp?(exp<today()?'venceu em ':'vale até ')+dateBR(exp):'sem data de validade',i.last_access_at?'último acesso em '+dateBR(dayOf(i.last_access_at)):'nunca abriu'].filter(Boolean).join(' · ')+'</small></div>'+
+  (off||st==='expired'?'<div class="ic-tags">'+pill('late',STATUS[st])+'</div>':'')+'<div class="ic-acts">'+
+  (off?button('invite-renew',null,'Reativar com link novo','class="mini primary" '+t):
+   iconButton('link-due','calendarClock','Mudar validade',t,'Mudar até quando o link vale')+(listed.has(i.token)?'':iconButton('request-mail','mail','Enviar link',t))+
+   iconButton('invite-renew','refresh','Trocar link',t,'Trocar link: gera um novo e o antigo para de funcionar')+iconButton('invite-revoke','ban','Cancelar acesso',t,'Cancelar acesso','danger'))+'</div></div>'+
+  (off?'':extendBox(i,exp,true))+'</article>';
 }
 // As abas da janela, na ordem do que há para fazer. Só aparecem as que têm alguma coisa, com a quantidade.
 // A descrição de cada uma aparece ao passar o mouse. late: quantos estão atrasados.
 const TABS={came:['Chegaram','ok','Questões que chegaram: revise e importe para esta prova.'],lack:['Falta questão','todo','Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.'],
- warn:['Falta avisar','todo','Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.'],wait:['Aguardando','wait','Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.']};
+ warn:['Falta avisar','todo','Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.'],wait:['Aguardando','wait','Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.'],
+ links:['Links','plain','Links de acesso: cada professor entra por um link só dele. Mude até quando ele vale, troque o link ou cancele o acesso.']};
 let tab='';
 function tabsHtml(list){
  const all=list.filter(x=>x.n);if(!all.length)return '';
  if(ui.centralGo){tab=ui.centralGo;ui.centralGo='';}
  if(!all.some(x=>x.key===tab))tab=all[0].key;
  return '<div class="ic-tabs" role="tablist" aria-label="Pedidos por situação">'+all.map(({key,n,late})=>{const [name,tone,tip]=TABS[key],on=key===tab;
-  return button('central-tab',null,name,'role="tab" id="ic-tab-'+key+'" aria-controls="ic-panel-'+key+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+key+'" data-tip="'+esc(tip+(late?' '+plural(late,'atrasado','atrasados')+'.':''))+'"').replace('</button>','<b class="'+(late?'late':tone)+'">'+n+'</b></button>');}).join('')+'</div>'+
+  return button('central-tab',key==='links'?'link':null,name,'role="tab" id="ic-tab-'+key+'" aria-controls="ic-panel-'+key+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+key+'" data-tip="'+esc(tip+(late?' '+plural(late,'atrasado','atrasados')+'.':''))+'"').replace('</button>','<b class="'+(late?'late':tone)+'">'+n+'</b></button>');}).join('')+'</div>'+
   all.map(({key,html})=>'<section class="ic-panel" role="tabpanel" id="ic-panel-'+key+'" aria-labelledby="ic-tab-'+key+'"'+(key===tab?'':' hidden')+'>'+html+'</section>').join('');
 }
 export function pickTab(key){
@@ -160,14 +160,15 @@ export function showCentral(){
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   top.html+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
+  (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
   tabsHtml([{key:'came',n:came.length,html:list(came.map(arrivedRow))},{key:'lack',n:lack.length,html:list(lack.map(arrivedRow))},
    {key:'warn',n:groups.length,html:(groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+groups.map(pendingCard).join('')+
     '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'},
-   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))))}])+
-  (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
-  (over.length?fold('done','Finalizados nesta prova ('+over.length+')',list(over.map(arrivedRow)),false,'ic-links'):'')+linksBox(listed))+
+   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))))},
+   {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}])+
+  (over.length?fold('done','Finalizados nesta prova ('+over.length+')',list(over.map(arrivedRow)),false,'ic-links'):''))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
@@ -175,7 +176,7 @@ export function showCentral(){
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){
- if(sending||snapshot()===shown||dialog.querySelector('.req-due:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
+ if(sending||snapshot()===shown||dialog.querySelector('.req-due:not([hidden]),.ic-link .ic-extend:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
  showCentral();
 }
 // Marcou um professor ou mudou o prazo: só o resumo do envio muda, sem redesenhar a lista.

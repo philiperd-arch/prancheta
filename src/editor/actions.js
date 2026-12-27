@@ -352,6 +352,7 @@ export function initActions(){
   }
   if(action==='rq-mail')showCorrectionMail();
   if(action==='rq-back')paintReview();
+  if(action==='link-due'){const box=control.closest('.ic-link').querySelector('.ic-extend');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('input').focus();}
   if(action==='central-tab')pickTab(control.dataset.tab);
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
