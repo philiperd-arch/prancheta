@@ -1225,13 +1225,16 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .cat-tabs button[aria-pressed=true]{border-color:#7fa9d6;background:#eaf3fc;color:#1d4f87;font-weight:700}.cat-tabs [aria-pressed=true] small{background:#2563a6;color:#fff}
 /* Cadastros usa as cores da aba Pedidos: azul para o que está aberto, verde e azul para os turnos. */
 .cat-intro{margin:2px 0;border-left:4px solid #2563a6;padding-left:11px;font-size:13px;line-height:1.45;color:#4b6274}
-.link-row.classes [data-cat-field=shift]:has([value=M]:checked){background-color:#d9f3e2;color:#14693a;font-weight:700}.link-row.classes [data-cat-field=shift]:has([value=V]:checked){background-color:#d9e8fc;color:#0f4fae;font-weight:700}
-.link-row.classes [data-cat-field=shift] option{background:#fff;color:#1d2f3d;font-weight:400}
+.class-body [data-cat-field=shift]:has([value=M]:checked){background-color:#d9f3e2;color:#14693a;font-weight:700}.class-body [data-cat-field=shift]:has([value=V]:checked){background-color:#d9e8fc;color:#0f4fae;font-weight:700}
+.class-body [data-cat-field=shift] option{background:#fff;color:#1d2f3d;font-weight:400}
 .teacher-card{border:1px solid #d5e0e9;border-left:4px solid #6bb38a;border-radius:10px;background:#fff;overflow:hidden}.teacher-card:has(summary .todo){border-left-color:#e08a00}
 .teacher-card.editing{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
 .teacher-card summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 13px;cursor:pointer;list-style:none}.teacher-card summary::-webkit-details-marker{display:none}
 .teacher-card summary::before{content:"";flex:none;border:solid transparent;border-width:4px 0 4px 6px;border-left-color:#1d4f87;transition:transform .15s}.teacher-card[open] summary::before{transform:rotate(90deg)}
 .teacher-card summary b{font-size:15px;color:#1f3345;overflow-wrap:anywhere}.teacher-card summary small{font-size:12.5px;color:#5a7083;overflow-wrap:anywhere}
+.class-list{display:flex;flex-direction:column;gap:7px}.class-card:not(:has(summary .todo)):has(summary .V){border-left-color:#2563a6}
+.class-card summary{padding-block:7px}.class-card summary .M{background:#d9f3e2;color:#14693a}.class-card summary .V{background:#d9e8fc;color:#0f4fae}
+.class-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 100px 130px;gap:8px;padding:10px 12px}
 .t-tools{display:flex;gap:4px;margin-left:auto}.t-tools button{border:0;background:none;padding:5px 7px;font-size:14px;color:#1d5fae}.t-tools button:hover{background:#e3eefa}.t-tools .t-del{color:#a12a20}.t-tools .t-del:hover{background:#fde2df}
 .t-tools i{font-style:normal}.teacher-card:not([open]) .t-tools i+i,.teacher-card[open] .t-tools i:first-child{display:none}
 .t-links{flex-basis:100%;font-size:13.5px;line-height:1.45;color:#4b6274}
@@ -1247,7 +1250,6 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .link-chosen{display:grid;gap:4px;font-size:12px;color:#4b6274}.link-chosen>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:32px}
 .link-chosen b{border-radius:6px;background:#e8eef3;color:#3f5567;font-size:13px;padding:5px 9px}.link-chosen b.M{background:#d9f3e2;color:#14693a}.link-chosen b.V{background:#d9e8fc;color:#0f4fae}
 .req-sum:has(button){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.link-row.classes,.link-head.classes{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 90px 110px 32px}
 .link-row.simple{grid-template-columns:minmax(0,1fr) 90px 32px}
 .link-row.simple.with-color{grid-template-columns:44px minmax(0,1fr) 90px 32px}
 .link-row.simple small{justify-self:start}
@@ -1279,8 +1281,8 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .rq-edit textarea{font:inherit;font-size:13.5px;padding:8px;border:1px solid #cbd7e1;border-radius:6px}
 .rq-edit label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
 .q-author{margin:6px 0 0;font-size:12.5px;color:#243447}.q-author small{color:#647b8e}
-@media(max-width:620px){.dc-pick{flex-direction:column;align-items:stretch}.dc-pick>span{flex-basis:auto}.dc-note{grid-column:1/-1}.link-row.simple.with-color{grid-template-columns:44px minmax(0,1fr) auto 32px}}
-@media (max-width:760px){.plan-row{grid-template-columns:1fr 80px}.plan-row>label:nth-child(3){grid-column:1/-1}.sim-counters{grid-template-columns:repeat(3,minmax(0,1fr))}.link-head,.link-row{grid-template-columns:1fr 1fr}.link-head.classes{display:none}.link-row.classes{grid-template-columns:minmax(0,1fr) 32px;padding-bottom:12px;margin-bottom:6px;border-bottom:2px solid #33506b}.link-row.classes:last-child{border-bottom:0}.link-row.classes>select{grid-column:1/-1}.link-row.classes>button{grid-column:2;grid-row:1}.teacher-top{grid-template-columns:1fr}}
+@media(max-width:620px){.class-body{grid-template-columns:1fr 1fr}.class-body label:nth-child(-n+2){grid-column:1/-1}.dc-pick{flex-direction:column;align-items:stretch}.dc-pick>span{flex-basis:auto}.dc-note{grid-column:1/-1}.link-row.simple.with-color{grid-template-columns:44px minmax(0,1fr) auto 32px}}
+@media (max-width:760px){.plan-row{grid-template-columns:1fr 80px}.plan-row>label:nth-child(3){grid-column:1/-1}.sim-counters{grid-template-columns:repeat(3,minmax(0,1fr))}.link-head,.link-row{grid-template-columns:1fr 1fr}.teacher-top{grid-template-columns:1fr}}
 .paste-q-head .rq-chip+.rq-chip{margin-left:6px}
 
 /* ---- Matemática direto no texto ---- */
