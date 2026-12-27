@@ -17,6 +17,7 @@ import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
 import {extraText,extraTitle,isExtra,splitExtra} from '../extra-requests.js';
+import {iconButton,infoTip} from './tips.js';
 import {againTotal,lackBox,unmetBox} from './unmet.js';
 import {inviteMessage,inviteOf,loadRequests,missingButton,missingOf,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
@@ -26,15 +27,23 @@ const dueOf=r=>String(r.due||'').slice(0,10);
 const isOn=g=>!ui.centralOff.has(g.invite.token);
 const face=(name,tone)=>'<span class="ic-face '+tone+'" aria-hidden="true">'+esc(initials(name))+'</span>';
 const pill=(tone,text)=>'<span class="ic-pill '+tone+'">'+esc(text)+'</span>';
-// Partes que se abrem: continuam como a pessoa deixou quando a janela se atualiza.
-const opened=new Map();
+// Partes que se abrem: continuam como a pessoa deixou. As grandes (part-…) ficam guardadas neste computador.
+const KEY='prancheta-pedidos-partes';
+const opened=new Map((()=>{try{return Object.entries(JSON.parse(localStorage.getItem(KEY))||{});}catch{return [];}})());
+function keepOpen(key,open){
+ opened.set(key,open);
+ if(key.startsWith('part-'))try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries([...opened].filter(([k])=>k.startsWith('part-')))));}catch{/* sem espaço ou bloqueado: vale só até fechar */}
+}
 const fold=(key,title,html,open=false,cls='ic-more')=>'<details class="'+cls+'" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>';
+// Detalhes de um professor: a seta fica no canto da linha dele, sem ocupar outra linha.
+const corner=(key,tip,html,open=false)=>'<details class="ic-corner" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'"></summary>'+html+'</details>';
+const subjects=list=>[...new Set(list.flatMap(r=>r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', ');
 // Botões de um pedido. told: já avisado, dá para mudar o prazo.
-function actsOf(r,told){
- const here=r.doc_id===doc().id,id=' data-id="'+esc(r.id)+'"';
- return '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(['open','correction'].includes(r.status)?button('request-edit','pencil','Editar','class="mini"'+id):'')+
-  (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
-  (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'');
+function actsOf(r,told,title){
+ const here=r.doc_id===doc().id,id='data-id="'+esc(r.id)+'"';
+ return '<div class="ic-reqhead"><p class="ic-doc">'+title+'</p><div class="ic-acts">'+(r.status==='correction'&&here?iconButton('request-review','eye','Ver questões',id):'')+(['open','correction'].includes(r.status)?iconButton('request-edit','pencil','Editar',id,'Editar pedido'):'')+
+  (told?iconButton('request-due','calendarClock','Mudar prazo',id):'')+(r.status==='open'?iconButton('request-cancel','ban','Cancelar pedido',id,'Cancelar pedido','danger'):'')+'</div></div>'+
+  (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary" '+id)+'</div>':'');
 }
 // Ao tocar numa turma: os pedidos em aberto dela. Se o que ela tem já foi entregue, dá para pedir mais.
 function rowActs(requests,it){
@@ -44,9 +53,10 @@ function rowActs(requests,it){
  return list.map(r=>{
   const own=(r.items||[]).filter(x=>x.discipline===it.discipline&&isRecovery(x)===isRecovery(it)&&(x.classes||[]).some(c=>(it.classes||[]).some(d=>d.name===c.name))),rest=(r.items||[]).filter(x=>!own.includes(x)&&own.length),warn=open.length?requestWarning(r):'';
   const more=[...new Set(rest.map(x=>[x.discipline===it.discipline?'':x.discipline,(x.classes||[]).map(c=>c.name).join(', ')||'sem turma'].filter(Boolean).join(' ')+(isRecovery(x)?' (recuperação)':'')))];
-  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?extraTitle(r.items)||'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
+  const title=open.length?(extraTitle(r.items)||'Pedido')+(r.due?' · prazo '+dateBR(r.due):' · sem prazo')+(r.status==='correction'?' · correção pedida':''):'Questões já entregues';
+  return '<div class="ic-req" data-req="'+esc(r.id)+'">'+(open.length?actsOf(r,true,title):'<p class="ic-doc">'+title+'</p>')+
    (open.length&&more.length?'<p class="cp-also">O mesmo pedido inclui '+esc(more.join('; '))+'. Os botões valem para todas.</p>':'')+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-   (open.length?actsOf(r,true):'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+sent+'</div>')+'</div>';
+   (open.length?'':'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+sent+'</div>')+'</div>';
  }).join('')+(open.length&&sent?'<div class="ic-acts">'+sent+'</div>':'');
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
@@ -59,13 +69,12 @@ function requestBlock(r){
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
- return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':'')+'</p><ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-  actsOf(r,false)+'</div>';
+ return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,false,esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':''))+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
 }
 // Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
 const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
 const extendBox=(i,due)=>{const t=' data-token="'+esc(i.token)+'"',date=due>today()?due:plusDays(7);
- return '<div class="ic-extend"><label>Link vale até<input type="date" min="'+today()+'" value="'+esc(date)+'"></label>'+button('link-extend',null,'Renovar link','class="mini primary"'+t)+button('link-forever',null,'Deixar sem validade','class="mini"'+t)+'<small>O endereço do link não muda.</small></div>';};
+ return '<div class="ic-extend"><label>Link vale até<input type="date" min="'+today()+'" value="'+esc(date)+'"></label>'+button('link-extend',null,'Renovar link','class="mini primary"'+t)+iconButton('link-forever','infinity','Deixar sem validade',t,'Deixar o link sem validade')+infoTip('O endereço do link não muda: o professor usa o mesmo de antes.')+'</div>';};
 export async function extendLink(control,forever){
  const t=control.dataset.token,v=forever?null:control.closest('.ic-extend').querySelector('input').value;
  if(!forever&&(!v||v<today())){alert('Escolha uma data de hoje em diante.');return;}
@@ -74,13 +83,13 @@ export async function extendLink(control,forever){
   ui.centralMsg='Link de '+(u?.name||'professor')+' renovado'+(v?': vale até '+dateBR(v):', sem data de validade')+'. É o mesmo endereço de antes.';showCentral();}
  catch(e){control.disabled=false;alert(e.message);}
 }
-function pendingCard(g,open){
+function pendingCard(g){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
-  '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
+  '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(subjects(g.requests)||i.email)+'</small>'+classTags(g.requests.flatMap(r=>r.items||[]).flatMap(x=>x.classes||[]))+'</span>'+
   '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
-  unmetBox(i.token)+fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r)).join(''),open)+'</article>';
+  unmetBox(i.token)+corner('p'+i.token,'O que foi pedido: ver, editar ou cancelar','<p class="ic-mail">'+esc(i.email)+'</p>'+g.requests.map(r=>requestBlock(r)).join(''))+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
@@ -91,33 +100,35 @@ function waitingList(groups){
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
 // same: a pessoa é a única da prova aberta e só tem pedidos dela; o total já está no resumo do topo.
-function waitingRow(x,alone,same){
- const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold),tip='<p class="cp-tip">Toque numa turma para editar, mudar o prazo ou cancelar.</p>';
- return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at&&dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
+function waitingRow(x,same){
+ const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold);
+ return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.rows>1?(same?'':'<div class="cp in-row">'+pr.total+'</div>')+fold('w'+x.i.token,'Pedidos por turma','<div class="cp">'+tip+pr.list+'</div>',alone||pr.any):'<div class="cp in-row">'+pr.list+'</div>')+'</article>';
+  (x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+'</div>'+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
+  corner('w'+x.i.token,'Pedidos por turma: editar, mudar o prazo ou cancelar','<div class="cp">'+pr.list+'</div>')+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
- const lack=lackBox(r);
- return '<article><div class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small>'+classTags((r.items||[]).flatMap(x=>x.classes||[]))+'</div>'+
-  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</div>'+lack+'</article>';
+ // Quando falta questão, a caixa de baixo já diz a disciplina, a turma e o motivo.
+ const lack=lackBox(r),said=lack&&(r.items||[]).length===1,id='data-id="'+esc(r.id)+'"';
+ return '<article><div class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+[said?'':esc(subjects([r])),r.submitted_at?'chegou em '+dateBR(dayOf(r.submitted_at)):''].filter(Boolean).join(' · ')+(said?'':esc(reviewSummary(r)))+'</small>'+(said?'':classTags((r.items||[]).flatMap(x=>x.classes||[])))+'</div><div class="ic-acts">'+
+  (r.status==='imported'?iconButton('request-review','eye','Ver questões',id):button('request-review','check',fresh?'Revisar e importar':'Continuar revisão','class="mini primary" '+id))+iconButton('request-edit','pencil','Editar',id,'Editar ou pedir mais questões')+'</div></div>'+lack+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
 function linksBox(listed){
  const l=[...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));if(!l.length)return '';
- return fold('links','Links de acesso ('+l.length+')','<p>Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.</p><div class="ic-list">'+l.map(i=>{
+ return fold('links','Links de acesso ('+l.length+') '+infoTip('Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.'),'<div class="ic-list">'+l.map(i=>{
   const st=inviteStatus(i,reqCache.requests,today()),t=' data-token="'+esc(i.token)+'"';
   return '<div class="ic-link"><div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+(i.last_access_at?' · último acesso em '+dateBR(i.last_access_at&&dayOf(i.last_access_at)):'')+'</small></div>'+
    (st==='revoked'?pill('late','Acesso cancelado')+button('invite-renew',null,'Reativar com link novo','class="mini primary"'+t):
     (st==='expired'?pill('late','Link vencido'):'')+'<label>Vale até<input type="date" value="'+esc(String(i.expires_at||'').slice(0,10))+'" data-exp="'+esc(i.token)+'"></label>'+
-    (listed.has(i.token)?'':button('request-mail','mail','Enviar link','class="mini"'+t))+button('invite-renew',null,'Trocar link','class="mini" title="Gera um link novo; o antigo para de funcionar"'+t)+button('invite-revoke',null,'Cancelar acesso','class="mini danger"'+t))+'</div>';
+    (listed.has(i.token)?'':iconButton('request-mail','mail','Enviar link',t))+iconButton('invite-renew','refresh','Trocar link',t,'Trocar link: gera um novo e o antigo para de funcionar')+iconButton('invite-revoke','ban','Cancelar acesso',t,'Cancelar acesso','danger'))+'</div>';
  }).join('')+'</div>',false,'ic-links');
 }
-// Parte da tela com título; tocar no título recolhe ou abre.
-const part=(tone,title,n,text,html)=>'<details class="ic-part" data-fold="part-'+tone+'"'+(opened.get('part-'+tone)??true?' open':'')+'><summary class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3><p>'+text+'</p></summary><div class="ic-body">'+html+'</div></details>';
-const autoLine=()=>'<p class="ic-auto">'+(mailerOn()?'<span class="ic-pill ok">Envio automático ligado</span> '+button('am-setup',null,'Configurar','class="mini"'):button('am-setup','gear','Enviar automaticamente pelo meu Gmail','class="mini"'))+'</p>';
+// Parte da tela com título; tocar no título recolhe ou abre. note: o que não pode passar despercebido com ela fechada.
+const part=(tone,title,n,text,html,open=true,note='')=>{const key='part-'+tone;return '<details class="ic-part" data-fold="'+key+'"'+(opened.get(key)??open?' open':'')+'><summary class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3>'+infoTip(text)+note+'</summary><div class="ic-body">'+html+'</div></details>';};
+const autoButton=()=>iconButton('am-setup','gear','Envio automático','',(mailerOn()?'Envio automático pelo Gmail ligado: configurar':'Enviar automaticamente pelo meu Gmail'),mailerOn()?'is-on':'');
 let shown='',sending=false;
 const snapshot=()=>JSON.stringify([reqCache.loaded,reqCache.error,reqCache.invites,reqCache.requests]);
 export function showCentral(){
@@ -129,7 +140,7 @@ export function showCentral(){
  const same=dialog.open&&dialog.dataset.view==='central',scroll=dialog.scrollTop,old=same&&dialog.querySelector('#central-due'),typed=old&&old.value!==old.defaultValue?old.value:null;
  const msg=ui.centralMsg,bad=ui.centralBad;ui.centralMsg=ui.centralBad='';shown=snapshot();
  const groups=pendingTeachers(),wait=waitingList(groups),dues=[...new Set(groups.flatMap(g=>g.requests).map(dueOf))];
- const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported'),top=examSummary();
+ const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported'),top=examSummary(autoButton());
  // Entregues em que falta questão: uma foi rejeitada ou saiu da prova, e ainda não foi pedida outra.
  const lack=done.filter(r=>missingOf(r)),over=done.filter(r=>!lack.includes(r));
  const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(r=>r.doc_title||'Avaliação sem título'))];
@@ -142,13 +153,13 @@ export function showCentral(){
   (lack.length?part('todo lack','Falta questão',lack.length,'Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.','<div class="ic-list">'+lack.map(arrivedRow).join('')+'</div>'):'')+
   (groups.length?part('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.',
    (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
-   groups.map(g=>pendingCard(g,groups.length<=3)).join('')+
+   groups.map(g=>pendingCard(g)).join('')+
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
-    '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
-    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div>'):'')+
-  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,wait.length===1,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))).join('')+'</div>'):'')+
+    '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
+    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'):'')+
+  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))).join('')+'</div>',!(came.length||lack.length||groups.length),(n=>n?pill('late',plural(n,'atrasado','atrasados')):'')(wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length)):'')+
   (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
-  (over.length?fold('done','Finalizados nesta prova ('+over.length+')','<div class="ic-list">'+over.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
+  (over.length?fold('done','Finalizados nesta prova ('+over.length+')','<div class="ic-list">'+over.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
@@ -171,7 +182,9 @@ function paintSend(){
  if(auto){auto.disabled=!on.length;auto.lastChild.textContent=on.length>1?'Enviar '+on.length+' e-mails':'Enviar e-mail';}
  else send.lastChild.textContent=on.length>1?'Avisar '+on.length+' professores':'Avisar professor';
  const late=due&&due<today();tip.classList.toggle('late',!!late);
- tip.textContent=late?'Atenção: este prazo já passou.':(tip.dataset.mixed&&!due?'Os pedidos têm prazos diferentes; em branco, cada um mantém o seu. ':'')+(auto?'O convite sai na hora, do seu Gmail.':on.length>1?'As mensagens abrem uma de cada vez, já escritas, e você envia pelo seu e-mail.':'A mensagem abre já escrita, e você envia pelo seu e-mail.');
+ tip.textContent=late?'Atenção: este prazo já passou.':tip.dataset.mixed&&!due?'Os pedidos têm prazos diferentes; em branco, cada um mantém o seu.':'';
+ const how=box.querySelector('.tip-info'),text=auto?'O convite sai na hora, do seu Gmail.':on.length>1?'As mensagens abrem uma de cada vez, já escritas, e você envia pelo seu e-mail.':'A mensagem abre já escrita, e você envia pelo seu e-mail.';
+ how.dataset.tip=text;how.setAttribute('aria-label',text);
 }
 // Prazo escolhido: vale para todos os pedidos de quem vai ser avisado.
 async function saveDues(groups){
@@ -204,7 +217,8 @@ export async function sendAll(){
  else{ui.notice=[ui.centralMsg,ui.centralBad].filter(Boolean).join(' ');ui.centralMsg=ui.centralBad='';if(ui.notice)paintStatus();}
 }
 export function initInviteCenter(){
- get('#dialog').addEventListener('toggle',e=>{if(e.target.dataset?.fold)opened.set(e.target.dataset.fold,e.target.open);},true);
+ // Só o que a pessoa abre ou fecha fica guardado, e não o que já veio aberto.
+ get('#dialog').addEventListener('click',e=>{const d=e.target.closest('summary')?.parentElement;if(d?.dataset.fold)setTimeout(()=>keepOpen(d.dataset.fold,d.open));});
  get('#dialog').addEventListener('change',e=>{
   const t=e.target,off=ui.centralOff;if(!off||!t.closest?.('.central'))return;
   if(t.dataset.central){if(t.checked)off.delete(t.dataset.central);else off.add(t.dataset.central);}

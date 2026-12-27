@@ -60,14 +60,14 @@ export const twoBar=(received,drafted,want,main=false)=>{
  return '<div class="sim-bar'+(main?' whole':'')+'" role="img" aria-label="'+received+' recebidas e '+drafted+' em elaboração de '+want+'"><i class="got" style="width:'+pct(received)+'%"></i><i class="draft" style="width:'+Math.max(0,pct(received+drafted)-pct(received))+'%"></i></div>';
 };
 // Uma barra para a prova regular e outra para a recuperação. O número é o das enviadas; o rascunho aparece como "em elaboração".
-// tokens: de quem são os pedidos desta prova.
-export function examSummary(){
+// tokens: de quem são os pedidos desta prova. more: mais um botão ao lado de Novo pedido.
+export function examSummary(more=''){
  const d=doc(),cat=catalog(),rows=panelRows(d),sum=sumCounters(rows.map(x=>x.c)),planned=d.plan?.parts?.length;
  const where=[nameOf(cat.courses,d.courseId),nameOf(cat.years,d.yearId),rows.length?plural(sum.requested,'questão','questões'):''].filter(Boolean).join(' · ');
  const line=(name,cls,l)=>{if(!l.length)return '';const c=sumCounters(l.map(x=>x.c));return '<div class="ex-line'+cls+'"><p><b>'+name+'</b><b>'+c.received+' / '+c.requested+'</b></p>'+twoBar(c.received,Math.max(0,c.drafted-c.received),c.requested,true)+'<small>'+esc(progressText(c))+'</small></div>';};
  const rec=rows.filter(x=>isRecovery(x.item)),none=rows.filter(x=>!x.request);
  return {rows:rows.length,tokens:new Set(rows.filter(x=>x.request).map(x=>x.request.invite_token)),html:'<section class="ex-sum"><div class="ex-head"><div><h3>'+esc(d.title||'Avaliação sem título')+'</h3>'+(where?'<small>'+esc(where)+'</small>':'')+'</div><div class="ex-acts">'+
-  (rows.some(x=>x.c.approved>x.c.imported)?button('import-batch','download','Importar aprovadas','class="primary"'):'')+button('plan-edit','settings',planned?'Editar simulado':'Montar simulado')+button('request-new','plus','Novo pedido','class="primary"')+'</div></div>'+
+  (rows.some(x=>x.c.approved>x.c.imported)?button('import-batch','download','Importar aprovadas','class="primary"'):'')+button('plan-edit','settings',planned?'Editar simulado':'Montar simulado')+button('request-new','plus','Novo pedido','class="primary"')+more+'</div></div>'+
   (rows.length?line('Prova regular','',rows.filter(x=>!isRecovery(x.item)))+line('Recuperação',' rec',rec):'<p class="ex-none">Esta prova ainda não tem pedidos. <b>Montar simulado</b> pede as questões de várias disciplinas de uma vez; <b>Novo pedido</b> é para uma pessoa só.</p>')+
   (none.length?'<p class="ex-none">Ainda sem pedido: '+none.map(x=>'<b>'+esc(x.name)+'</b> ('+plural(x.c.requested,'questão','questões')+' · '+esc(x.who)+')').join(', ')+'. Use <b>Editar simulado</b> para pedir.</p>':'')+'</section>'};
 }

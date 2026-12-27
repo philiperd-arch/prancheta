@@ -276,6 +276,7 @@ Segurança: quem tem o link só consegue ler os próprios pedidos e enviar quest
   - `page-thumbs.js` — Modo páginas (miniaturas).
   - Os modelos de avaliação ficam em `src/document-models.js`, guardados na lista `templates` com `kind: 'model'`.
   - `../request-classes.js` — turmas dos pedidos avulsos (uma linha por turma) e atualização dos pedidos antigos.
+  - `tips.js` — botões que são só ícone e a descrição deles (mouse, teclado ou dedo segurado).
   - `requests-dialog.js` — Pedidos de questões a outros professores: convites, revisão e importação.
   - `exam-plan.js` — Simulado colaborativo: cadastros, montagem, painel e importação em lote.
   - `class-progress.js` — Progresso dos pedidos por turma (origem + adicionais, com as importadas).

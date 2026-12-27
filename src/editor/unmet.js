@@ -7,6 +7,7 @@ import {extraItems,waivePatches} from '../extra-requests.js';
 import {dateBR,isRecovery,leftOut,orderedItems} from '../requests.js';
 import {classTags} from './class-tags.js';
 import {button,client,dialog,get,ui} from './core.js';
+import {iconButton} from './tips.js';
 import {showCentral} from './invite-center.js';
 import {inviteOf,isDelivered,reqCache,showInviteMail,stateOfItem} from './requests-dialog.js';
 
@@ -18,7 +19,7 @@ export const forgetAgain=token=>{for(const r of reqCache.requests)if(r.invite_to
 const linesOf=token=>{const x=leftOut(reqCache.requests.filter(r=>r.invite_token===token),inviteOf(token));return {...x,lines:x.list.flatMap(r=>orderedItems(r.items).map(it=>({r,it})))};};
 export const againTotal=token=>{const x=linesOf(token);return x.reminder?0:x.lines.filter(({r,it})=>askedAgain(r,it)).reduce((n,{it})=>n+countOf(it),0);};
 const row=(r,it,n,info,acts)=>'<div class="um-row"><div><span class="sim-name"><b>'+esc(it.discipline||'Disciplina')+(isRecovery(it)?' <em class="ic-rec">Recuperação</em>':'')+'</b>'+classTags(it.classes)+'</span><small><b>'+plural(n,'questão','questões')+'</b> · '+esc(info.filter(Boolean).join(' · '))+'</small></div><div class="um-acts">'+acts+
- button('unmet-drop','close','Não preciso mais','class="mini" data-id="'+esc(r.id)+'" data-item="'+esc(it.id)+'"')+'</div></div>';
+ iconButton('unmet-drop','close','Não preciso mais','data-id="'+esc(r.id)+'" data-item="'+esc(it.id)+'"','Não preciso mais: dispensar')+'</div></div>';
 export function unmetBox(token){
  const {lines,reminder}=linesOf(token);if(!lines.length)return '';
  return '<section class="um"><h4>Pedidos '+(reminder?'':'anteriores ')+'não atendidos</h4><p>'+(reminder?'Todos vão neste lembrete. Tire o que você não precisa mais.':'Marque o que quer pedir de novo neste aviso. O que ficar sem marcar não vai no e-mail, mas continua no link do professor.')+'</p>'+
