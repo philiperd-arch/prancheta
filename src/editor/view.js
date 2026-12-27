@@ -1,4 +1,5 @@
 // Área de trabalho: painéis à mostra, faixa compacta, modo foco e zoom ajustado.
+import {printSheet} from './batch-print.js';
 import {app,doc,get,store,ui} from './core.js';
 import {mutate,render,waitPages,withPages} from './sheet.js';
 import {finishInline} from './inline-edit.js';
@@ -85,7 +86,7 @@ export function initView(){
  // Ctrl+P no modo questões: monta as folhas antes de abrir a impressão.
  document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='p'||mode()!=='questions'||app.inert)return;
-  e.preventDefault();e.stopImmediatePropagation();withPages(()=>window.print());
+  e.preventDefault();e.stopImmediatePropagation();withPages(printSheet);
  },true);
  document.addEventListener('keydown',e=>{
   if(EMBED||!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.key.toLowerCase()!=='f'||ui.preview||app.inert)return;

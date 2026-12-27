@@ -287,6 +287,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 14:08:04 | Página do professor acompanha o que foi dispensado, rejeitado ou pedido de novo | `src/convite/app.js`, `src/convite/convite.css`, `src/extra-requests.js`, `src/simulado.js`, `src/editor/class-progress.js`, `tests/extra-requests.test.js`, `tests/simulado.test.js`, `README.md` | A tela de escrever separa as que faltam das adicionais; rejeitada não conta como entregue; com a página aberta, aparece o aviso O pedido mudou [Prompt 289](#prompt-289). |
 | 27/12/2026 | 14:29:34 | Pedidos e cadastros testados de ponta a ponta e com o mesmo estilo em todas as telas | `src/styles.css`, `src/convite/convite.css`, `src/editor/ribbon.js` | Um só azul nos botões principais do editor e um só na página do professor; um só vermelho para excluir, rejeitar e cancelar; no celular, os botões de Montar simulado não saem mais cortados, o título da revisão usa a largura toda e o Novo pedido cabe em telas de 320 px; textos cinza mais legíveis; descrição de Solicitar questões atualizada. [Prompt 290](#prompt-290). |
 | 27/12/2026 | 14:49:59 | Central de simulados arrumada para o celular | `src/editor/phone.css`, `src/editor/sim-area.js`, `src/editor/sim-area.css` | No celular, as tabelas viram cartões com todos os botões à vista; os detalhes do quadro geral abrem por cima, sem espremer o quadro nem esconder a célula tocada; o Banco de questões cabe na tela; botões e campos maiores; o menu mostra sempre a etapa atual [Prompt 291](#prompt-291). |
+| 27/12/2026 | 14:56:19 | PDF gerado pelo celular não sai mais em branco nem fora do formato | `src/editor/batch-print.js`, `src/editor/print-wait.js`, `src/editor/actions.js`, `src/editor/view.js` | No celular, as folhas preparadas ficam prontas até a pessoa voltar a tocar na tela, porque o navegador pode pedi-las de novo ao mudar papel ou páginas [Prompt 292](#prompt-292). |
 
 ## Prompts usados
 
@@ -2018,3 +2019,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 291
 
 > Teste também a central de simulados no celular
+
+### Prompt 292
+
+> Teste também gerar o PDF pelo celular

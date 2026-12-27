@@ -1,4 +1,5 @@
 // Formulários e botões: o que cada data-action faz.
+import {printSheet} from './batch-print.js';
 import {app,button,client,dialog,doc,get,item,nobody,pages,store,ui} from './core.js';
 import {block,blockTypes,id,option,question,types} from '../models.js';
 import {documentTypes} from '../header.js';
@@ -290,7 +291,7 @@ export function initActions(){
    const errors=checkDocument(doc(),{assets:store.data.assets}).filter(i=>i.level==='error');
    if(errors.length&&!control.dataset.force){showCheck(true);return;}
    dialog.open&&dialog.close();
-   withPages(()=>window.print());
+   withPages(printSheet);
   }
   if(action==='check-doc')showCheck();
   if(action==='find')showFind();

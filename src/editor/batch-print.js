@@ -5,10 +5,17 @@ import {esc,paginate} from '../render.js';
 import {applyEvenPoints} from '../services.js';
 import {answerSheet} from '../central.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
+import {isTouch,whenBack} from './print-wait.js';
 
 let box=null;
 export function clearBatch(){box?.remove();box=null;ui.batch='';document.body.classList.remove('batch');}
-addEventListener('afterprint',()=>{if(box)clearBatch();});
+addEventListener('afterprint',()=>{if(box&&!isTouch())clearBatch();});
+// Imprime a folha aberta. No computador termina quando a janela de impressão fecha; no celular, no próximo toque.
+export function printSheet(){
+ clearBatch();// folhas de um lote que ainda esperavam não podem sair no lugar desta
+ window.print();
+ return isTouch()?new Promise(whenBack):undefined;
+}
 
 const keyHtml=({doc,name,note})=>{
  const rows=answerSheet(doc),bad=rows.filter(r=>r.objective&&!r.answer).length;
@@ -46,6 +53,7 @@ export async function batchPrint(jobs,what,{title='Provas',step=()=>{}}={}){
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode?.().catch(()=>{})));await document.fonts?.ready;
   ui.batch=title;document.body.classList.add('batch');
   window.print();
+  if(isTouch())whenBack(()=>{if(box===root)clearBatch();});
   return count;
  }catch(e){clearBatch();throw e;}
 }
