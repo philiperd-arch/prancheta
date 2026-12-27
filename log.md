@@ -280,6 +280,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 01:41:03 | Botão Voltar de novo no topo da página da turma | `src/convite/app.js`, `src/convite/convite.css` | "Voltar" fica acima do quadro da turma, sempre visível ali; "Voltar para enviar" continua embaixo quando tudo está pronto [Prompt 282](#prompt-282). |
 | 27/12/2026 | 01:45:28 | Prova regular sempre antes da recuperação | `src/requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/requests.test.js` | Em cada disciplina, a regular vem primeiro na matriz, no resumo do envio, nos pedidos e nos e-mails; na matriz, curso e série ficam embaixo da disciplina [Prompt 283](#prompt-283). |
 | 27/12/2026 | 01:51:03 | Painel do simulado e Pedidos numa tela só | `src/editor/exam-plan.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/core.js`, `src/styles.css`, `README.md` | Saem as abas, os cinco contadores e a segunda lista de turmas; o resumo da prova fica no topo, com uma contagem só (enviadas); parte nova Falta questão [Prompt 284](#prompt-284). |
+| 27/12/2026 | 11:46:51 | E-mail do pedido refeito para o celular e só com o que é novo | `src/invite-card.js`, `src/requests.js`, `src/simulado.js`, `src/editor/requests-dialog.js`, `src/editor/sim-state.js`, `tests/requests.test.js`, `tests/extra-requests.test.js`, `tests/request-classes.test.js`, `README.md` | Um quadro por avaliação, com uma linha por turma na cor do turno; sem a moldura lateral; com questões adicionais, o aviso leva só elas; sem nada novo, vira lembrete [Prompt 285](#prompt-285). |
 
 ## Prompts usados
 
@@ -1981,3 +1982,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 > Essas duas telas separadas são necessárias?
 >
 > Sim (juntar o Painel do simulado e os Pedidos numa tela só)
+
+### Prompt 285
+
+> Olha o email que tá sendo enviado. O pedido está todo quebrado. Quando tiver questões adicionais, mande um aviso apenas com as adicionais. Não precisa repetir o que já foi pedido. Além disso, está sobrando espaço na borda da moldura (vídeo)

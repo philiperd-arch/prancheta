@@ -35,9 +35,9 @@ test('textos: agrupa as turmas e soma o total',()=>{
  assert.match(itemLabel(l[0]),/3 questões .* 3º ano – 3M1SER$/);
  assert.equal(classText(g[0]),'3 para cada turma: 3M1SER e 3V1SER');
  const mail=inviteMail({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:l}],'http://x').body;
- assert.match(mail,/6 questões .*3 para cada turma: 3M1SER e 3V1SER/);assert.match(mail,/Total: 6 questões/);
+ assert.match(mail,/3M1SER: 3 questões\n.*3V1SER: 3 questões/);assert.match(mail,/Total: 6 questões/);
  const d=inviteData({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:l}]);
- assert.equal(d.cards[0].rows.length,1);assert.equal(d.cards[0].rows[0].count,6);assert.match(d.cards[0].rows[0].detail,/3 para cada turma/);
+ assert.equal(d.cards[0].rows.length,1);assert.equal(d.cards[0].rows[0].count,6);assert.deepEqual(d.cards[0].rows[0].lines.map(x=>[x.classes[0].name,x.count]),[['3M1SER',3],['3V1SER',3]]);
  assert.equal(groupItems([it,{...it,id:'x2',discipline:'Outra'}]).length,2);assert.equal(classText(groupItems([it])[0]),'');
 });
 test('mesma questão em duas turmas: compara o conteúdo, não o código',()=>{
@@ -117,5 +117,5 @@ test('recuperação: linhas próprias, código mantido ao editar e nome nos text
  const g=groupItems(both);assert.equal(g.length,2);
  assert.equal(classText(g[1]),'3 para cada turma: 3M1SER e 3V1SER (recuperação)');
  assert.match(itemLabel(both[2]),/3M1SER \(recuperação\)$/);assert.match(itemLabel({...it,modality:'recovery'}),/recuperação$/);
- assert.match(inviteMail({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:both}],'http://x').body,/3V1SER \(recuperação\)\)/);
+ assert.match(inviteMail({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:both}],'http://x').body,/3V1SER, recuperação: 3 questões/);
 });

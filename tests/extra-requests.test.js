@@ -25,8 +25,8 @@ test('editar o pedido adicional em aberto mantém a ligação',()=>{
 });
 test('o aviso diz que são questões adicionais e não repete o que já foi enviado',()=>{
  const l=[{...r,status:'submitted'},{id:'s',docTitle:'P',status:'open',items:[more(2,0)]}],m=inviteMail({name:'Ana'},l,'http://x'),d=inviteData({name:'Ana'},l);
- assert.match(m.subject,/^Questões adicionais – P$/);assert.match(m.body,/2 questões adicionais \(/);assert.match(m.body,/Total: 2 questões adicionais/);assert.doesNotMatch(m.body,/3 questões/);
- assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows[0].label,'2 questões adicionais');assert.match(inviteCard(d,'http://x','http://x/'),/questões adicionais<\/b> para/);
+ assert.match(m.subject,/^Questões adicionais – P$/);assert.match(m.body,/Total: 2 questões adicionais/);assert.doesNotMatch(m.body,/3 questões/);
+ assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows[0].count,2);assert.ok(d.extra&&d.cards[0].rows[0].extra);assert.match(inviteCard(d,'http://x','http://x/'),/<b>2 questões adicionais<\/b> para/);
  assert.match(itemLabel(more(1,0)),/^1 questão adicional/);assert.equal(groupItems([it,more(3,0)]).length,2);
  assert.doesNotMatch(inviteMail({name:'Ana'},[{...l[1],items:[it]}],'http://x').body,/adiciona/);
 });
@@ -59,4 +59,21 @@ test('importada que saiu da prova fica anotada, e volta a contar se retornar',()
  const r={review:{a:{status:'imported',itemId:'i'},b:{status:'imported',itemId:'i'},c:{status:'rejected',itemId:'i'}}},x=goneReview(r,k=>k==='a');
  assert.deepEqual([x.a.gone,x.b.gone,x.c.gone],[undefined,true,undefined]);
  assert.equal(goneReview({review:x},k=>k==='a'),null);assert.deepEqual(goneReview({review:x},()=>true),r.review);
+});
+test('e-mail: com questões adicionais, vai só o que é novo; sem nada novo, é um lembrete',()=>{
+ const at=h=>'2026-12-27T0'+h+':00:00+00:00',P='Simulado',old={id:'o',docTitle:P,status:'open',created_at:at(1),items:[{...it,id:'o1',count:6}]},add={id:'n',docTitle:P,status:'open',created_at:at(3),items:[more(2,0)]};
+ const total=inv=>{const d=inviteData({name:'Ana',...inv},[old,add]);return [d.total,d.extra,d.reminder];};
+ assert.deepEqual(total({sent_at:at(2)}),[2,true,false]);// já avisada do antigo
+ assert.deepEqual(total({sent_at:null,last_access_at:at(2)}),[2,true,false]);// link trocado, mas ela já viu o antigo
+ assert.deepEqual(total({sent_at:null,last_access_at:null}),[8,false,false]);// ainda não sabe de nenhum: vão os dois
+ assert.deepEqual(total({sent_at:at(4)}),[8,false,true]);
+ assert.match(inviteMail({name:'Ana',sent_at:at(4)},[old,add],'http://x').subject,/^Lembrete/);
+ assert.doesNotMatch(inviteMail({name:'Ana',sent_at:at(2)},[old,add],'http://x').body,/6 questões/);
+});
+test('e-mail: vários pedidos da mesma prova viram um quadro, com uma linha por turma',()=>{
+ const V={name:'3V1ELT',shift:'V'},M={name:'3M1ELT',shift:'M'},r=(id,c,x={})=>({id,docTitle:'S',status:'open',due:'2027-01-0'+(id==='4'?2:1),items:[{...more(1,0),id,classes:[c],...x}]});
+ const d=inviteData({name:'Ana'},[r('1',V,{modality:'recovery'}),r('2',V),r('3',M),r('5',M),r('4',M)]);
+ assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows.length,1);
+ assert.deepEqual(d.cards[0].rows[0].lines.map(x=>[x.classes[0].name,x.recovery,x.count,x.due]),[['3M1ELT',false,2,'2027-01-01'],['3M1ELT',false,1,'2027-01-02'],['3V1ELT',false,1,'2027-01-01'],['3V1ELT',true,1,'2027-01-01']]);
+ const h=inviteCard(d,'http://x','http://x/');assert.equal(h.split('alvo.png').length,2);assert.match(h,/#d9f3e2;color:#14693a[^>]*>3M1ELT/);assert.match(h,/#d9e8fc;color:#0f4fae[^>]*>3V1ELT/);
 });

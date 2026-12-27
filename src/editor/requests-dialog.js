@@ -31,7 +31,7 @@ const REQ_SEEN='prancheta.requestsSeen';
 export const reqForDoc=()=>{const d=doc();return d?reqCache.requests.filter(r=>r&&r.doc_id===d.id&&r.status!=='cancelled'):[];};
 export const reqReceived=()=>reqForDoc().filter(r=>r.status==='submitted');
 export const inviteOf=t=>reqCache.invites.find(i=>i.token===t);
-export const toInvitee=r=>({id:r.id,docTitle:r.doc_title,items:r.items||[],message:r.message,due:r.due,status:r.status});
+export const toInvitee=r=>({id:r.id,docTitle:r.doc_title,items:r.items||[],message:r.message,due:r.due,status:r.status,created_at:r.created_at});
 export const reqWhen=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}):'';
 export const receivedPill=()=>{const n=reqReceived().length;return n?button('requests','mail',n===1?'Questões recebidas':n+' pedidos com questões recebidas','class="received-pill" title="Revisar e importar as questões enviadas"'):'';};
 export function paintReceived(){const slot=get('#received-slot');if(slot)slot.innerHTML=receivedPill();}
@@ -330,7 +330,7 @@ export async function createRequestFrom(form){
   ui.centralOff?.delete(token);showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
-// Mensagem do convite, com todos os pedidos em aberto da pessoa.
+// Mensagem do convite: só o que a pessoa ainda não sabe (ou, no lembrete, tudo o que falta entregar).
 export function inviteMessage(token){
  const inv=inviteOf(token),link=inviteLink(location.href,token),mine=reqCache.requests.filter(r=>r.invite_token===token).map(toInvitee);
  return {inv,link,m:inviteMail(inv,mine,link),data:inviteData(inv,mine)};

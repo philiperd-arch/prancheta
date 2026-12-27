@@ -153,33 +153,59 @@ export function itemLabel(it){
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 
-// O que ainda falta fazer; sem nada em aberto, o que já foi enviado.
-const mailRequests=requests=>{const open=requests.filter(r=>r.status==='open');return open.length?open:requests.filter(r=>r.status==='submitted');};
-const allExtra=list=>list.length>0&&list.every(r=>(r.items||[]).some(isExtra));
-// Texto do e-mail com todos os pedidos em aberto da pessoa (de todas as provas).
-export function inviteMail({name,email},requests,link,from=''){
- const open=mailRequests(requests),extra=allExtra(open);
- const first=String(name||'').trim().split(/\s+/)[0]||'';
- const lines=['Olá'+(first?', '+first:'')+'!','',extra?'Além das questões que você já enviou, foram pedidas questões adicionais para as avaliações abaixo:':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
- for(const r of open){
-  lines.push('• '+(r.docTitle||'Avaliação')+(r.due?' (até '+dateBR(r.due)+')':''));
-  for(const it of groupItems(r.items))lines.push('   – '+groupLabel(it)+(it.notes?'. '+it.notes:''));
-  if(r.message)lines.push('   '+r.message);
+// Pedido ainda não avisado: criado depois do último envio do convite (ou o convite nunca foi enviado).
+export const pendingSend=(r,inv)=>r.status==='open'&&(!inv?.sent_at||String(r.created_at||'')>String(inv.sent_at));
+const hasExtra=r=>(r.items||[]).some(isExtra);
+// O que vai no e-mail. Pedido novo: só ele, sem repetir o que a pessoa já sabe. Com questões adicionais, também fica de fora
+// o pedido comum que ela já viu ao abrir o link. Nada novo: é um lembrete, com tudo o que falta. Nada em aberto: o que já foi enviado.
+function mailRequests(requests,inv){
+ const open=requests.filter(r=>r.status==='open'),fresh=open.filter(r=>pendingSend(r,inv));
+ if(!open.length)return {list:requests.filter(r=>r.status==='submitted'),reminder:false};
+ if(!fresh.length)return {list:open,reminder:true};
+ const seen=r=>Boolean(inv?.last_access_at&&r.created_at&&String(r.created_at)<=String(inv.last_access_at));
+ return {list:fresh.some(hasExtra)?fresh.filter(r=>hasExtra(r)||!seen(r)):fresh,reminder:false};
+}
+const allExtra=list=>list.length>0&&list.every(hasExtra);
+const sumCount=list=>list.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
+// Um quadro por avaliação, mesmo com vários pedidos dela: em cada disciplina (curso, ano e tipo), uma linha por turma.
+function mailCards(list){
+ const cards=new Map();
+ for(const r of list){
+  const title=r.docTitle||'Avaliação';if(!cards.has(title))cards.set(title,{title,notes:[],rows:new Map(),dues:new Set()});
+  const c=cards.get(title),due=r.due||'';c.dues.add(due);if(r.message&&!c.notes.includes(r.message))c.notes.push(r.message);
+  for(const it of r.items||[]){
+   const extra=isExtra(it),k=JSON.stringify([it.discipline,it.course,it.year,it.type,extra].map(v=>String(v??'').trim().toLowerCase()));
+   if(!c.rows.has(k))c.rows.set(k,{discipline:it.discipline||'Disciplina a combinar',extra,where:[it.course,it.year,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:''].filter(Boolean).join(' · '),count:0,lines:[]});
+   const row=c.rows.get(k),n=Number(it.count)||1,classes=[...(it.classes||[])].sort(byClassName),recovery=isRecovery(it),notes=it.notes||'',same=x=>JSON.stringify([x.classes.map(y=>y.name),x.recovery,x.notes,x.due]);
+   const line={classes,recovery,notes,due,count:n},old=row.lines.find(x=>same(x)===same(line));
+   row.count+=n;if(old)old.count+=n;else row.lines.push(line);
+  }
  }
- const total=open.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
- if(total)lines.push('','Total: '+(extra?plural(total,'questão adicional','questões adicionais'):plural(total,'questão','questões'))+'.');
- if(extra)lines.push('As questões que você já enviou continuam guardadas: faça só as novas.');
+ return [...cards.values()].map(c=>({title:c.title,note:c.notes.join('\n'),due:c.dues.size===1?[...c.dues][0]:'',rows:[...c.rows.values()].map(r=>({...r,
+  lines:r.lines.sort((a,b)=>a.recovery-b.recovery||byName(a.classes[0]?.name,b.classes[0]?.name)).map(x=>({...x,due:c.dues.size>1?x.due:''}))}))}));
+}
+// Texto do e-mail, com as mesmas informações do cartão. inv: convite da pessoa (nome, e-mail, último aviso e último acesso).
+export function inviteMail(inv,requests,link,from=''){
+ const {name,email}=inv,{list,reminder}=mailRequests(requests,inv),extra=allExtra(list),cards=mailCards(list),total=sumCount(list);
+ const first=String(name||'').trim().split(/\s+/)[0]||'',many=n=>plural(n,'questão','questões');
+ const lines=['Olá'+(first?', '+first:'')+'!','',reminder?'Passando para lembrar: ainda faltam questões para as avaliações abaixo:':extra?'Preciso de questões adicionais, além das que já tinham sido pedidas, para as avaliações abaixo:':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
+ for(const c of cards){
+  lines.push('• '+c.title+(c.due?' (até '+dateBR(c.due)+')':''));
+  for(const r of c.rows){
+   lines.push('   '+r.discipline+(r.where?' – '+r.where:'')+(r.extra&&!extra?' – questões adicionais':''));
+   for(const x of r.lines)lines.push('   – '+[x.classes.map(y=>y.name).join(', '),x.recovery?'recuperação':''].filter(Boolean).join(', ').replace(/(.)$/,'$1: ')+many(x.count)+(x.due?' (até '+dateBR(x.due)+')':'')+(x.notes?'. '+x.notes:''));
+  }
+  if(c.note)lines.push('   '+c.note);
+ }
+ if(total)lines.push('','Total: '+(extra?plural(total,'questão adicional','questões adicionais'):many(total))+'.');
  lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. O link é individual e não exige cadastro nem senha:','',link,'','Por favor, não repasse o link.','','Obrigado!'+(from?'\n'+from:''));
- const subject=(extra?'Questões adicionais':'Pedido de questões')+(new Set(open.map(r=>r.docTitle)).size===1?' – '+(open[0].docTitle||''):'');
+ const subject=(reminder?'Lembrete: questões pendentes':extra?'Questões adicionais':'Pedido de questões')+(cards.length===1?' – '+cards[0].title:'');
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
-
 // Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
-export function inviteData({name},requests){
- const open=mailRequests(requests),extra=allExtra(open),items=r=>r.items||[];
- return {name,extra,title:new Set(open.map(r=>r.docTitle)).size===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
-  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:groupItems(items(r)).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:it.total,...(isExtra(it)?{label:plural(it.total,'questão adicional','questões adicionais')}:{}),
-   detail:[it.course,classText(it),it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
+export function inviteData(inv,requests){
+ const {list,reminder}=mailRequests(requests,inv),cards=mailCards(list);
+ return {name:inv.name,extra:allExtra(list),reminder,title:cards.length===1?cards[0].title:'',total:sumCount(list),dues:list.map(r=>r.due),cards};
 }
 
 // O tipo é o do pedido, não o do texto: na discursiva, "a) … b) …" são itens do enunciado; na de múltipla escolha, faltam alternativas.

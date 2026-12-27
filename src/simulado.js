@@ -12,6 +12,8 @@
 //   O curso e o ano ficam na própria avaliação (doc.courseId, doc.yearId).
 
 import {byClassName,byName} from './class-order.js';
+import {pendingSend} from './requests.js';
+export {pendingSend};
 
 const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const DEFAULT_COURSES=['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável'];
@@ -149,8 +151,6 @@ export function requestsFromPlan(plan,catalog,{courseId,yearId}){
 }
 
 // ---------- Quem falta avisar ----------
-// Pedido ainda não avisado: criado depois do último envio do convite (ou o convite nunca foi enviado).
-export const pendingSend=(r,inv)=>r.status==='open'&&(!inv?.sent_at||String(r.created_at||'')>String(inv.sent_at));
 export function groupByTeacher(requests,invites,{onlyPending=true}={}){
  const out=[];
  for(const inv of invites||[]){

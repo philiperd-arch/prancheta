@@ -1,5 +1,6 @@
 // Área de simulados com várias turmas (Matriz de Cobertura): dados, filtros e ajudantes que as telas dividem.
 // Tudo vem do servidor (sim_load) e toda conta sai de linking.js, então as telas mostram sempre os mesmos números.
+import {byName} from '../class-order.js';
 import {ZONE,dayOf} from '../clock.js';
 import {client,store,ui} from './core.js';
 import {esc} from '../render.js';
@@ -113,11 +114,12 @@ export function showTeacherMail(token){
   for(const c of list){const e=S.m.ix.exams.get(c.request.examId);lines.push('   – '+e.className+' '+(e.modality==='recovery'?'Recuperação':'Regular')+': '+(c.missing?c.missing+(c.missing===1?' questão':' questões')+' a fazer':'em elaboração ou com ajuste pedido')+(c.request.due?' (até '+dateBR(c.request.due)+')':''));}
  }
  lines.push('','Pelo link abaixo você escreve as questões, vê a prévia e escolhe em quais turmas usar. Uma mesma questão pode atender várias turmas. O link é individual e não exige senha:','',inviteLink(location.href.split('#')[0],token),'','Por favor, não repasse o link.');
- // No cartão, uma linha por ano e disciplina, com as turmas embaixo.
+ // No cartão, um bloco por curso, ano e disciplina, com uma linha por turma.
  const rows=new Map(),list=todo.length?todo:cells,one=new Set(list.map(c=>c.request.due||'')).size<2;
- for(const c of list){const e=S.m.ix.exams.get(c.request.examId),k=e.year+'|'+c.request.discipline;if(!rows.has(k))rows.set(k,{year:e.year,discipline:c.request.discipline,count:0,at:[]});const r=rows.get(k);r.count+=todo.length?c.missing:c.wanted;r.at.push(e.className+(e.modality==='recovery'?' (recuperação)':'')+(!one&&c.request.due?' até '+dateBR(c.request.due):''));}
+ for(const c of list){const e=S.m.ix.exams.get(c.request.examId),k=[e.course,e.year,c.request.discipline].join('|'),count=todo.length?c.missing:c.wanted;if(!rows.has(k))rows.set(k,{discipline:c.request.discipline,where:[e.course,e.year].filter(Boolean).join(' · '),count:0,lines:[]});const r=rows.get(k);r.count+=count;r.lines.push({classes:[{name:e.className,shift:e.shift}],recovery:e.modality==='recovery',count,label:count?'':'em ajuste',due:one?'':c.request.due||''});}
+ for(const r of rows.values())r.lines.sort((a,b)=>a.recovery-b.recovery||byName(a.classes[0].name,b.classes[0].name));
  const total=[...rows.values()].reduce((n,r)=>n+r.count,0),title=S.data.simulado.title,link=inviteLink(location.href.split('#')[0],token);
- const data={name:inv.name,title,total,done:!todo.length,reminder:Boolean(inv.sent_at),dues:list.map(c=>c.request.due),cards:[{title,note:list.length>1&&todo.length?'Uma mesma questão pode servir para mais de uma turma. O link mostra em quais.':'',rows:[...rows.values()].map(r=>({...r,label:r.count?'':'em ajuste',detail:r.at.join(', ')}))}]};
+ const data={name:inv.name,title,total,done:!todo.length,reminder:Boolean(inv.sent_at),dues:list.map(c=>c.request.due),cards:[{title,note:list.length>1&&todo.length?'Uma mesma questão pode servir para mais de uma turma. O link mostra em quais.':'',rows:[...rows.values()]}]};
  const body=lines.join('\n'),subject=title+' – questões',enc=encodeURIComponent;
  showInviteCard({title:(inv.sent_at?'Lembrete':'Convite')+' para '+inv.name,view:'sim-mail',to:inv.email,link,token,data,m:{subject,body,mailto:'mailto:'+enc(inv.email)+'?subject='+enc(subject)+'&body='+enc(body)}});
 }
