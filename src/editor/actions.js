@@ -26,7 +26,7 @@ import {canInline,finishInline,startInline} from './inline-edit.js';
 import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js';
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
-import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
+import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
 import {sendAll,startCentralSend} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
@@ -354,14 +354,14 @@ export function initActions(){
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
-  if(action==='request-edit'){const r=reqCache.requests.find(x=>x.id===control.dataset.id);if(r)showRequestForm(r);}
+  if(action==='request-edit')editRequest(control.dataset.id);
   if(action==='request-due'){const box=control.closest('[data-req]').querySelector('.req-due');box.hidden=!box.hidden;}
   if(action==='request-due-save')saveDue(control.dataset.id,control.closest('.req-due').querySelector('input').value);
   if(action==='invite-sent')markInviteSent(control.dataset.token);
   if(action==='invite-gmail'||action==='copy-card'){if(copyCard(action==='invite-gmail'))markInviteSent(control.dataset.token);else e.preventDefault();}
   if(action==='invite-revoke')inviteRevoke(control.dataset.token);
   if(action==='invite-renew')inviteRenew(control.dataset.token);
-  if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1)control.closest('.req-item-row').remove();}
+  if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1||control.closest('[data-more]'))control.closest('.req-item-row').remove();}
   if(action==='copy-invite'){copyToClipboard(get('#invite-body')?.value||'','Mensagem copiada.');if(control.dataset.token)markInviteSent(control.dataset.token);}
   if(action==='copy-link'){copyToClipboard(control.dataset.link,'Link copiado.');markInviteSent(control.dataset.token);}
   if(action==='go-item'){dialog.close();goToItem(control.dataset.id);ui.backToReview=Boolean(control.dataset.review);paintStatus();}

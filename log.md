@@ -259,6 +259,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:34:09 | Editar e Excluir em cada turma do cadastro | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Cada turma num cartão com curso, ano e turno; Editar abre os campos, Excluir pergunta antes; faixa verde (matutino), azul (vespertino) ou laranja (falta algum campo) [Prompt 261](#prompt-261). |
 | 26/12/2026 | 21:37:10 | Painel desconta a questão importada que foi excluída da prova | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Elaboradas, recebidas, aprovadas e importadas diminuem; aparecem "excluída da prova" e "Falta questão"; restaurar ou desfazer devolve a conta; em Ver questões há Importar de novo [Prompt 262](#prompt-262). |
 | 26/12/2026 | 21:42:01 | Importar de novo no lugar de Importada; barras principais azuis | `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/styles.css` | Na questão excluída da prova, o botão fica no lugar da etiqueta; no Painel do simulado, a barra do total é azul (recebidas) e azul-clara (em elaboração) e só as das disciplinas têm verde e amarelo [Prompt 263](#prompt-263). |
+| 26/12/2026 | 21:47:32 | Editar pedidos já finalizados e avisar das questões adicionais | `src/extra-requests.js`, `src/requests.js`, `src/invite-card.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Editar no pedido entregue pede questões a mais num pedido adicional ligado ao original, no mesmo link; o e-mail e a página da pessoa dizem que são questões adicionais; repõe as rejeitadas ou excluídas, ou diminui o pedido [Prompt 264](#prompt-264). |
 
 ## Prompts usados
 
@@ -1874,3 +1875,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 263
 
 > coloque o botão importar de novo no lugar de importada. A barra de progresso principal de painel do simulado da prova regular e recuperação devem ser azuis. Deixe apenas as barras de progresso por disciplina com cor
+
+### Prompt 264
+
+> quero poder editar pedidos que já foram finalizados. Caso eu peça mais questões, a pessoa que respondeu ao pedido deve ser avisado que foram pedidas questões adicionais

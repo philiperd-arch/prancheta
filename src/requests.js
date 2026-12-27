@@ -4,6 +4,7 @@
 //   Item: { id, discipline, course, year, classes:[{name,shift}], modality:'recovery' (ausente = prova regular), count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
+import {isExtra} from './extra-requests.js';
 import {dayOf} from './clock.js';
 import {byClassName,byName} from './class-order.js';
 import {esc,safeImage} from './util.js';
@@ -111,7 +112,7 @@ const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
 export function groupItems(items){
  const by=new Map();
  for(const it of items||[]){
-  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count,it.modality].map(x=>String(x??'')));
+  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count,it.modality,isExtra(it)].map(x=>String(x??'')));
   if(!by.has(k))by.set(k,{...it,items:[],total:0});
   const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
  }
@@ -141,34 +142,38 @@ export function repeatedIn(request,submission=request.submission){
 }
 // Pontos não fazem parte do pedido: são definidos na prova, no editor.
 export function itemLabel(it){
- const what=plural(Number(it.count)||1,'questão','questões')+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
+ const what=(isExtra(it)?plural(Number(it.count)||1,'questão adicional','questões adicionais'):plural(Number(it.count)||1,'questão','questões'))+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
  const where=[[it.course,it.year].filter(Boolean).join(' · '),classNames(it).join(', ')||(isRecovery(it)?'recuperação':'')].filter(Boolean).join(' – ');
  return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'');
 }
 export const dateBR=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 
+// O que ainda falta fazer; sem nada em aberto, o que já foi enviado.
+const mailRequests=requests=>{const open=requests.filter(r=>r.status==='open');return open.length?open:requests.filter(r=>r.status==='submitted');};
+const allExtra=list=>list.length>0&&list.every(r=>(r.items||[]).some(isExtra));
 // Texto do e-mail com todos os pedidos em aberto da pessoa (de todas as provas).
 export function inviteMail({name,email},requests,link,from=''){
- const open=requests.filter(r=>r.status==='open'||r.status==='submitted');
+ const open=mailRequests(requests),extra=allExtra(open);
  const first=String(name||'').trim().split(/\s+/)[0]||'';
- const lines=['Olá'+(first?', '+first:'')+'!','','Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
+ const lines=['Olá'+(first?', '+first:'')+'!','',extra?'Além das questões que você já enviou, foram pedidas questões adicionais para as avaliações abaixo:':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
  for(const r of open){
   lines.push('• '+(r.docTitle||'Avaliação')+(r.due?' (até '+dateBR(r.due)+')':''));
   for(const it of groupItems(r.items))lines.push('   – '+groupLabel(it)+(it.notes?'. '+it.notes:''));
   if(r.message)lines.push('   '+r.message);
  }
  const total=open.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
- if(total)lines.push('','Total: '+plural(total,'questão','questões')+'.');
+ if(total)lines.push('','Total: '+(extra?plural(total,'questão adicional','questões adicionais'):plural(total,'questão','questões'))+'.');
+ if(extra)lines.push('As questões que você já enviou continuam guardadas: faça só as novas.');
  lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. O link é individual e não exige cadastro nem senha:','',link,'','Por favor, não repasse o link.','','Obrigado!'+(from?'\n'+from:''));
- const subject='Pedido de questões'+(open.length===1?' – '+(open[0].docTitle||''):'');
+ const subject=(extra?'Questões adicionais':'Pedido de questões')+(open.length===1?' – '+(open[0].docTitle||''):'');
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
 
 // Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
 export function inviteData({name},requests){
- const open=requests.filter(r=>r.status==='open'||r.status==='submitted'),items=r=>r.items||[];
- return {name,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
-  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:groupItems(items(r)).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:it.total,
+ const open=mailRequests(requests),extra=allExtra(open),items=r=>r.items||[];
+ return {name,extra,title:open.length===1?open[0].docTitle||'Avaliação':'',total:open.reduce((a,r)=>a+items(r).reduce((b,it)=>b+(Number(it.count)||0),0),0),dues:open.map(r=>r.due),
+  cards:open.map(r=>({title:r.docTitle||'Avaliação',note:r.message||'',rows:groupItems(items(r)).map(it=>({year:it.year||'',discipline:it.discipline||'Disciplina a combinar',count:it.total,...(isExtra(it)?{label:plural(it.total,'questão adicional','questões adicionais')}:{}),
    detail:[it.course,classText(it),it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:'',it.notes].filter(Boolean).join(' · ')}))}))};
 }
 

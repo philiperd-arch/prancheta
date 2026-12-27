@@ -16,6 +16,7 @@ export function inviteCard(d,link,base){
  const what=(/^simulado/i.test(d.title)?'o':'a avaliação')+' <b>'+esc(d.title)+'</b>';
  const intro=d.done?'Recebemos as suas questões para '+what+'. Obrigado pela colaboração!':
   d.reminder?'Passando para lembrar: ainda há questões pendentes para '+what+'.':
+  d.extra?'Além das questões que você já enviou, foram pedidas <b>questões adicionais</b> para '+(d.cards.length>1?'<b>'+d.cards.length+' avaliações</b>':what)+'. As que você já enviou continuam guardadas: faça só as novas.':
   'Queremos convidar você a colaborar com a elaboração de questões para '+(d.cards.length>1?'<b>'+d.cards.length+' avaliações</b>.':what+'.');
  const cell=(ic,text,width,last)=>'<td width="'+width+'" align="center" valign="middle" style="'+FONT+'padding:12px 6px;font-size:16px;line-height:20px;font-weight:700;color:'+INK+';'+(last?'':'border-right:1px solid '+LINE+';')+'">'+pic(ic,26,'margin-right:8px;')+'<span style="vertical-align:middle;'+(String(text).length<13?'white-space:nowrap;':'')+'">'+esc(text)+'</span></td>';
  const row=(r,i)=>'<tr><td style="'+(i?'border-top:1px solid '+LINE+';':'')+'padding:4px 8px;">'+table('<tr>'+(r.year?cell('ano',r.year,'27%'):'')+cell(/matem|c[áa]lculo/i.test(r.discipline)?'calculo':'disciplina',r.discipline,r.year?'41%':'62%')+cell('quantidade',r.label||plural(r.count,'questão','questões'),r.year?'32%':'38%',true)+'</tr>')+

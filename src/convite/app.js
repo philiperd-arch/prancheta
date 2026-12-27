@@ -1,6 +1,7 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
+import {isExtra} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
@@ -340,7 +341,7 @@ function homeHtml(){
  const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
  const live=invite.requests.some(r=>!isClosed(r));
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
-  '<p>'+(open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
+  '<p>'+(open.some(r=>(r.items||[]).some(isExtra))?'<b>Foram pedidas questões adicionais a você.</b> As que você já enviou continuam com o professor: faça só as que aparecem abaixo.':open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   pairsOf(groups).map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
@@ -348,7 +349,7 @@ function homeHtml(){
 }
 // A prova regular e a recuperação da mesma disciplina, curso e ano ficam num quadro só, lado a lado.
 function pairsOf(groups){
- const same=(a,b)=>['discipline','course','year'].every(k=>(a.g[k]||'')===(b.g[k]||'')),left=groups.filter(x=>isRecovery(x.g)),out=[];
+ const same=(a,b)=>['discipline','course','year'].every(k=>(a.g[k]||'')===(b.g[k]||''))&&isExtra(a.g)===isExtra(b.g),left=groups.filter(x=>isRecovery(x.g)),out=[];
  for(const x of groups.filter(x=>!isRecovery(x.g))){
   const fit=left.filter(y=>same(x,y)),rec=fit.find(y=>y.r===x.r)||fit[0];
   if(rec)left.splice(left.indexOf(rec),1);
@@ -368,7 +369,7 @@ function groupHtml({x,rec},exams){
  const name=it=>className({...it,modality:''}),rows=rec?[...new Set([...g.items,...rec.g.items].map(name))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})):[];
  const cards=rec?[x,rec].flatMap(y=>y.g.items.map(item=>({r:y.r,item,list:questionsOf(y.r.id,item.id)}))):[],sets=rec&&questionSets(cards),span=sets?6:5;
  const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+y.g.items.map(it=>classCard(y.r,it,'grid-area:'+(rows.indexOf(name(it))*span+2)+'/'+n+'/span '+span,sets&&{...sets.of(cards.find(c=>c.item===it))})).join('');
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec">Recuperação</span>':'')+(isExtra(g)?' <span class="rec extra">Questões adicionais</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
   (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+g.items.map(it=>classCard(r,it)).join('')+'</div>')+'</div></section>';
 }

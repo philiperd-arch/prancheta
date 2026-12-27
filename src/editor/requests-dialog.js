@@ -1,6 +1,7 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
 import {ZONE} from '../clock.js';
-import {disciplinesNamed} from '../simulado.js';
+import {disciplinesNamed,itemCounters} from '../simulado.js';
+import {deliveredState,extraItem,keepExtra} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {SHIFTS} from '../linking.js';
 import {freshItem} from '../models.js';
@@ -191,23 +192,80 @@ export function showRequestForm(edit=null){
  dialog.querySelectorAll('.req-item-row').forEach(paintSum);
  if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
 }
-export async function createRequestFrom(form){
- const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
+// Linhas preenchidas do formulário. null: falta marcar turma.
+function readRows(form){
  const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
   const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim()};
   const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,year:b.dataset.year}));
   return {docId:v('docId'),item,missing:boxes.length>0&&!on.length&&!!item.course,items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
  }).filter(x=>x.item.discipline);
- if(rows.some(x=>x.missing)){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
+ return rows.some(x=>x.missing)?null:rows;
+}
+const shortId=()=>crypto.randomUUID().slice(0,8);
+// ---- Pedido já entregue: pedir questões a mais (extra-requests.js) ----
+const DELIVERED=['submitted','reviewed','correction','imported'];
+export const isDelivered=r=>DELIVERED.includes(r?.status);
+export const stateOfItem=(r,it)=>deliveredState(reqCache.requests,r,it,itemCounters(r,it,k=>r.doc_id!==doc().id||stillInDoc(r,k)));
+export function editRequest(rid){const r=reqCache.requests.find(x=>x.id===rid);if(isDelivered(r))showMoreForm(r);else if(r)showRequestForm(r);}
+function showMoreForm(r){
+ const name=inviteOf(r.invite_token)?.name||'a pessoa',n=(k,one,many)=>k+' '+(k===1?one:many);
+ show('Editar pedido','<form id="request-form" class="request-form" data-more="'+esc(r.id)+'" data-doc-id="'+esc(r.doc_id)+'">'+
+  '<p class="hint"><b>'+esc(name)+'</b> já entregou as questões deste pedido para “'+esc(r.doc_title)+'”. O que foi entregue não muda. As questões a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p>'+
+  '<fieldset><legend>Pedir mais questões</legend>'+orderedItems(r.items).map(it=>{
+   const s=stateOfItem(r,it);
+   return '<div class="more-row" data-item="'+esc(it.id)+'"><div><b>'+esc([it.discipline||'Disciplina',classNames({...it,modality:''}).join(', ')].filter(Boolean).join(' · '))+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b><small>'+
+    [n(Number(it.count)||1,'pedida','pedidas'),s.gone?n(s.gone,'excluída da prova','excluídas da prova'):'',s.rejected?n(s.rejected,'rejeitada','rejeitadas'):'',s.extra?'mais '+n(s.extra,'adicional já pedida','adicionais já pedidas'):''].filter(Boolean).join(' · ')+'</small></div>'+
+    '<label>Pedir mais<input name="more" type="number" min="0" max="30" value="0" aria-label="Pedir mais questões de '+esc(it.discipline||'Disciplina')+'"></label>'+
+    (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+'</div>';
+  }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+'</fieldset>'+
+  '<label>Mensagem sobre as questões adicionais (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
+  '<label class="narrow-field">Prazo das adicionais (opcional)<input name="due" type="date"></label>'+
+  '<p class="warning" role="status"></p><div class="account-actions"><button class="primary">Salvar</button>'+button('requests',null,'Voltar')+'</div></form>');
+ dialog.dataset.view='request-new';
+}
+async function saveMore(form){
+ const warn=form.querySelector('.warning'),btn=form.querySelector('button.primary'),data=new FormData(form);
+ const r=reqCache.requests.find(x=>x.id===form.dataset.more),rows=readRows(form);if(!r)return;
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
+ const extras=[],items=(r.items||[]).map(it=>{
+  const row=form.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),s=stateOfItem(r,it),less=row.querySelector('[name="less"]')?.checked;
+  const more=Math.min(30,Math.max(0,Math.floor(Number(row.querySelector('[name="more"]').value)||0)));
+  if(more)extras.push(extraItem(r,it,more,less?0:s.missing,shortId));
+  return less?{...it,count:Number(it.count)-s.missing}:it;
+ });
+ const less=items.some((it,i)=>it!==r.items[i]);
+ extras.push(...rows.flatMap(x=>x.items).map(x=>({...x,extraOf:r.id})));
+ if(!extras.length&&!less){warn.textContent='Diga quantas questões a mais você quer ou acrescente uma disciplina.';return;}
+ btn.disabled=true;warn.textContent='Salvando…';
+ try{
+  // Primeiro o pedido adicional: se falhar, nada mudou no que já foi entregue.
+  if(extras.length){
+   const made=await client.createRequest({invite_token:r.invite_token,doc_id:r.doc_id,doc_title:r.doc_title||'',items:extras,message:String(data.get('message')||'').trim(),due:data.get('due')||null});
+   reqCache.requests.unshift(made);
+   form.querySelectorAll('[name="more"]').forEach(i=>{i.value=0;});form.querySelector('#req-rows').innerHTML='';
+  }
+  if(less){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
+  const inv=inviteOf(r.invite_token);
+  if(!extras.length){ui.notice='Pedido atualizado.';paintStatus();showRequests();return;}
+  if(!inv||inv.active===false){ui.centralMsg='Questões adicionais pedidas.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');ui.reqTab='list';showRequests();return;}
+  ui.centralOff?.delete(inv.token);
+  showInviteMail(inv.token,'Questões adicionais pedidas. Agora avise '+inv.name.split(/\s+/)[0]+':');
+ }catch(e){warn.textContent=e.message;btn.disabled=false;}
+}
+export async function createRequestFrom(form){
+ if(form.dataset.more)return saveMore(form);
+ const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
+ const rows=readRows(form);
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
  btn.disabled=true;warn.textContent='Salvando…';
  try{
   if(form.dataset.edit){
    const rid=form.dataset.edit,r=reqCache.requests.find(x=>x.id===rid);
-   if(r?.status!=='open'){warn.textContent='A pessoa já enviou as questões: o pedido não pode mais mudar (só o prazo).';btn.disabled=false;return;}
-   const u=await client.updateRequest(rid,{items:rows.flatMap(x=>x.items),message,due});
+   if(r?.status!=='open'){warn.textContent='A pessoa acabou de enviar as questões. Volte e clique em Editar de novo para pedir mais.';btn.disabled=false;return;}
+   const u=await client.updateRequest(rid,{items:keepExtra(rows.flatMap(x=>x.items),r.items),message,due});
    if(u)reqCache.requests=reqCache.requests.map(x=>x.id===rid?{...x,...u}:x);
    ui.notice='Pedido atualizado. A pessoa vê a mudança no mesmo link.';paintStatus();showRequests();return;
   }

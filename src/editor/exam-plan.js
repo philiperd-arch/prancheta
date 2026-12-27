@@ -1,4 +1,5 @@
 // Simulado colaborativo: cadastros, montagem, painel e importação em lote.
+import {extrasOf,isExtra} from '../extra-requests.js';
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
@@ -13,7 +14,7 @@ import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stateOfItem,stillInDoc,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
@@ -46,11 +47,18 @@ function panelRows(d){
   const teacher=byId(cat.teachers,p.teacherId);
   rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
- for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · '),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
+ for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · ')+(isExtra(it)?' (adicionais)':''),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
+ // As adicionais ficam logo abaixo da linha de origem.
+ for(const x of rows.filter(x=>isExtra(x.item))){
+  const from=rows.find(y=>y.request&&y.request.id+'/'+y.item.id===x.item.extraOf);if(!from)continue;
+  rows.splice(rows.indexOf(x),1);rows.splice(rows.indexOf(from)+1,0,x);
+ }
  return rows.map(x=>{
   const c=x.request?itemCounters(x.request,x.item,k=>stillInDoc(x.request,k)):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0,gone:0};
   const st=partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token));
-  return {...x,c,st:st==='imported'&&c.gone?'missing':st};
+  // As que foram repostas por um pedido adicional contam só nele.
+  if(x.request&&c.received){const s=stateOfItem(x.request,x.item),r=extrasOf(reqCache.requests,x.request,x.item).replaces;c.requested=Math.max(s.valid,c.requested-r);if(r)c.received=c.drafted=Math.min(c.received,c.requested);}
+  return {...x,c,st:st==='imported'&&c.gone&&c.received<c.requested?'missing':st};
  });
 }
 // main: a barra do total da prova, em azul; as das disciplinas são verdes e amarelas.
@@ -70,7 +78,7 @@ function panelRow(x){
  return '<div class="sim-row"><div class="sim-row-head"><div><b>'+esc(x.name)+'</b><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
   twoBar(x.c.received,Math.max(0,x.c.drafted-x.c.received),x.c.requested)+
   '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+(x.c.gone?' · '+plural(x.c.gone,'excluída da prova','excluídas da prova'):'')+'</small>'+
-  (ready?button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"'):'')+'</div></div>';
+  (ready?'<span class="sim-row-acts">'+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(x.request.id)+'" title="Pedir mais questões"')+button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"')+'</span>':'')+'</div></div>';
 }
 export function showPanel(){
  if(needLogin())return;

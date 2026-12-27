@@ -14,6 +14,7 @@ import {paintStatus} from './account.js';
 import {needLogin,pendingTeachers,plural,reqTabs} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
+import {isExtra} from '../extra-requests.js';
 import {inviteMessage,inviteOf,loadRequests,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>dayOf();
@@ -30,13 +31,13 @@ function requestBlock(r,told){
  const here=r.doc_id===doc().id,id=' data-id="'+esc(r.id)+'"',warn=requestWarning(r);
  const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
-  return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+'</b>'+
+  return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="ic-extra">Adicionais</em>':'')+'</b>'+
    (x.classes.length?'<span class="ic-classes">'+x.classes.map(c=>'<i class="'+(SHIFTS[c.shift]?esc(c.shift):'')+'"'+(SHIFTS[c.shift]?' title="'+SHIFTS[c.shift]+'"':'')+'>'+esc(c.name)+'</i>').join('')+'</span>':'')+
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':'')+'</p><ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-  '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(r.status==='open'?button('request-edit','pencil','Editar','class="mini"'+id):'')+
+  '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(['open','correction'].includes(r.status)?button('request-edit','pencil','Editar','class="mini"'+id):'')+
   (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
   (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'')+'</div>';
 }
@@ -44,7 +45,7 @@ function pendingCard(g,open){
  const {invite:i}=g,again=!!i.sent_at;
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
-  '<span class="ic-tags">'+(again?pill('info','Pedido novo'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
+  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info','Questões adicionais'):again?pill('info','Pedido novo'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
   fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r,false)).join(''),open)+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
@@ -66,7 +67,7 @@ function waitingRow(x){
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
  return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small></div>'+
-  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+'</article>';
+  button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+button('request-edit','pencil','Editar','class="mini" data-id="'+esc(r.id)+'" title="Pedir mais questões"')+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
 function linksBox(listed){
