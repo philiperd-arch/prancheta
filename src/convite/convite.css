@@ -174,7 +174,7 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .for-line{display:block}.for{color:#0f5fd0}.req-head .shift{margin-left:6px;vertical-align:2px}
 .class-tabs{display:flex;flex-wrap:wrap;gap:8px}.class-tabs:empty{display:none}
 .class-tabs button{border:1px solid #c6daf5;background:#fff;border-radius:10px;font:inherit;font-weight:700;color:#24435f;padding:8px 12px;min-height:42px;cursor:pointer}.class-tabs button.on{border-color:#0f5fd0;box-shadow:0 0 0 2px rgba(15,95,208,.18);color:#0f4fae}
-.reuse{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border:1px dashed #6f9fdf;background:#f3f8ff;color:#0f4fae;border-radius:10px;font:inherit;font-weight:650;font-size:14px;padding:9px 14px;cursor:pointer}
+.reuse{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border:1px dashed #6f9fdf;background:#f3f8ff;color:#0f4fae;border-radius:10px;font:inherit;font-weight:650;font-size:14px;padding:9px 14px;cursor:pointer;text-align:left}.reuse svg,.reuse .shift{flex:none}.reuse .shift{padding:3px 9px;font-size:12px}
 .next-step{display:none}.next-step.on{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e6f4ea;color:#1c6b3b;font-weight:700;border-radius:12px;padding:10px 14px}.next-step .primary{margin-left:auto;font-size:15px}
 /* Computador: progresso em uma faixa (título, números e total em uma linha, barra embaixo). */
 @media(min-width:861px){.overall{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;gap:10px 18px}.overall-top{display:contents}.overall .big{font-size:26px}.overall p{grid-area:1/4;text-align:right}.overall .bar{grid-column:1/-1}}

@@ -437,7 +437,7 @@ function others(rid,it){
 const reusable=(from,rid,it)=>from.list.filter(q=>!questionsOf(rid,it.id).some(x=>sameSent(x,q)));
 function reuseHtml(r,it){
  const free=(Number(it.count)||1)-questionsOf(r.id,it.id).length;if(free<=0)return '';
- return others(r.id,it).filter(o=>canShare(o.it,it)).map(o=>{const n=Math.min(free,reusable(o,r.id,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.it.id)+'" data-from-req="'+esc(o.r.id)+'">'+icon('copy')+'Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o.it)+(isRecovery(it)&&!isRecovery(o.it)?' (prova regular)':''))+'</button>':'';}).join('');
+ return others(r.id,it).filter(o=>canShare(o.it,it)).map(o=>{const n=Math.min(free,reusable(o,r.id,it).length);return n?'<button type="button" class="reuse" data-act="reuse" data-from="'+esc(o.it.id)+'" data-from-req="'+esc(o.r.id)+'">'+icon('copy')+'<span>Usar '+(n===1?'a questão':'as '+n+' questões')+' da '+esc(className(o.it)+(isRecovery(it)&&!isRecovery(o.it)?' (prova regular)':''))+'</span>'+shiftChip(o.it)+'</button>':'';}).join('');
 }
 function editorHtml(){
  if(!current)return '';
