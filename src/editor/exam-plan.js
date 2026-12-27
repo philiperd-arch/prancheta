@@ -13,7 +13,7 @@ import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
-import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,toInvitee} from './requests-dialog.js';
+import {markRepeated,splitRepeated,importedInDoc,inviteOf,loadRequests,paintReceived,reqCache,reqForDoc,reqReceived,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
 
 import {fillLink,fitClasses,linkClasses,linkOptions,markedClasses,setLinkClass,settleLink,unusedDisciplines} from '../request-classes.js';
 // ---- Simulado colaborativo: cadastros, montagem, painel e importação em lote ----
@@ -47,7 +47,11 @@ function panelRows(d){
   rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
  }
  for(const r of reqForDoc())for(const it of orderedItems(r.items))if(!linked.has(r.id+'/'+it.id))rows.push({request:r,item:it,name:[it.discipline||'Disciplina',...classNames(it).map(n=>n.replace(' (recuperação)',''))].join(' · '),who:inviteOf(r.invite_token)?.name||'Pessoa removida'});
- return rows.map(x=>({...x,c:x.request?itemCounters(x.request,x.item):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0},st:partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token))}));
+ return rows.map(x=>{
+  const c=x.request?itemCounters(x.request,x.item,k=>stillInDoc(x.request,k)):{requested:Number(x.item.count)||0,drafted:0,received:0,approved:0,imported:0,gone:0};
+  const st=partStatus(x.request,x.item,x.request&&inviteOf(x.request.invite_token));
+  return {...x,c,st:st==='imported'&&c.gone?'missing':st};
+ });
 }
 const twoBar=(received,drafted,want)=>{
  const pct=n=>want?Math.min(100,Math.round(n/want*100)):0;
@@ -56,7 +60,7 @@ const twoBar=(received,drafted,want)=>{
 // Total, barra e contadores de um grupo de linhas (a prova regular ou a recuperação), com as linhas embaixo.
 function panelGroup(rows){
  const sum=sumCounters(rows.map(x=>x.c)),drafting=Math.max(0,sum.drafted-sum.received);
- return '<div class="sim-total"><b>'+(sum.received+drafting)+'/'+sum.requested+'</b> <span>questões</span><small>'+sum.received+' recebidas'+(drafting?' · '+drafting+' em elaboração (rascunho até o envio)':'')+'</small></div>'+twoBar(sum.received,drafting,sum.requested)+
+ return '<div class="sim-total"><b>'+(sum.received+drafting)+'/'+sum.requested+'</b> <span>questões</span><small>'+sum.received+' recebidas'+(drafting?' · '+drafting+' em elaboração (rascunho até o envio)':'')+(sum.gone?' · '+plural(sum.gone,'excluída da prova','excluídas da prova'):'')+'</small></div>'+twoBar(sum.received,drafting,sum.requested)+
   '<dl class="sim-counters">'+[['Solicitadas',sum.requested],['Elaboradas',sum.drafted],['Recebidas',sum.received],['Aprovadas',sum.approved],['Importadas',sum.imported]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
   rows.map(panelRow).join('');
 }
@@ -64,7 +68,7 @@ function panelRow(x){
  const ready=x.request&&['submitted','reviewed','correction','imported'].includes(x.request.status);
  return '<div class="sim-row"><div class="sim-row-head"><div><b>'+esc(x.name)+'</b><small>'+esc(x.who)+'</small></div><span class="sim-chip '+esc(x.st)+'">'+esc(PART_STATUS[x.st])+'</span></div>'+
   twoBar(x.c.received,Math.max(0,x.c.drafted-x.c.received),x.c.requested)+
-  '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+'</small>'+
+  '<div class="sim-row-foot"><small>'+(x.c.received||x.c.drafted?(x.c.received+Math.max(0,x.c.drafted-x.c.received))+'/'+x.c.requested:'0/'+x.c.requested)+(x.c.approved?' · '+x.c.approved+' aprovadas':'')+(x.c.imported?' · '+x.c.imported+' importadas':'')+(x.c.gone?' · '+plural(x.c.gone,'excluída da prova','excluídas da prova'):'')+'</small>'+
   (ready?button('request-review','check',x.request.status==='submitted'?'Revisar':'Ver questões','class="mini'+(x.request.status==='submitted'?' primary':'')+'" data-id="'+esc(x.request.id)+'"'):'')+'</div></div>';
 }
 export function showPanel(){

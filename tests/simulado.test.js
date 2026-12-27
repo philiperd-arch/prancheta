@@ -123,13 +123,13 @@ test('central: pedidos agrupados por professor, de provas, cursos e anos diferen
 test('contadores: solicitadas, elaboradas, recebidas, aprovadas e importadas; situação da linha',()=>{
  const it={id:'i1',count:5};
  const open={status:'open',items:[it],progress:{i1:3},review:{}};
- assert.deepEqual(itemCounters(open,it),{requested:5,drafted:3,received:0,approved:0,imported:0});
+ assert.deepEqual(itemCounters(open,it),{requested:5,drafted:3,received:0,approved:0,imported:0,gone:0});
  assert.equal(partStatus(open,it,{}),'editing');
  assert.equal(partStatus({...open,progress:{}},it,{}),'pending');
  const got={status:'reviewed',items:[it],received:{i1:5},review:{a:{status:'approved',itemId:'i1'},b:{status:'imported',itemId:'i1'},c:{status:'rejected',itemId:'i1'},d:{status:'approved',itemId:'i2'}}};
- assert.deepEqual(itemCounters(got,it),{requested:5,drafted:5,received:5,approved:2,imported:1});
+ assert.deepEqual(itemCounters(got,it),{requested:5,drafted:5,received:5,approved:2,imported:1,gone:0});
  assert.equal(partStatus(got,it),'received');
- assert.deepEqual(sumCounters([itemCounters(open,it),itemCounters(got,it)]),{requested:10,drafted:8,received:5,approved:2,imported:1});
+ assert.deepEqual(sumCounters([itemCounters(open,it),itemCounters(got,it)]),{requested:10,drafted:8,received:5,approved:2,imported:1,gone:0});
 });
 
 test('importação: agrupar por disciplina, intercalar e manual',()=>{
@@ -172,4 +172,9 @@ test('disciplinas por curso e ano: nova, repetida e sem lugar',()=>{
  assert.deepEqual(disciplinesAt(cat,'c2','y1').map(d=>d.id),['d1']);
  assert.deepEqual(looseDisciplines(cat).map(d=>d.id),['d2']);
  assert.equal(addDiscipline(cat,' ','c1','y1','z'),null);assert.equal(addDiscipline(cat,'A','c9','y1','z'),null);
+});
+test('questão importada e excluída da prova sai das contas do painel',()=>{
+ const it={id:'i',count:3},r={status:'imported',submission:{items:[{itemId:'i',questions:[{id:'a'},{id:'b'},{id:'c'}]}]},review:{a:{status:'imported'},b:{status:'imported'},c:{status:'rejected'}}};
+ assert.deepEqual(itemCounters(r,it),{requested:3,drafted:3,received:3,approved:2,imported:2,gone:0});
+ assert.deepEqual(itemCounters(r,it,k=>k!=='a'),{requested:3,drafted:2,received:2,approved:1,imported:1,gone:1});
 });

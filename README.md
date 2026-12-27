@@ -129,7 +129,7 @@ O menu tem o **Início**, os **cinco passos** numerados, o que é só para **con
 
 ## Solicitar questões a outros professores
 
-Na aba **Colaboração → Solicitar questões** (com a conta online ligada). A janela tem duas abas: **Painel do simulado** (com recuperação, mostra o progresso da prova regular e o da recuperação separados) e **Pedidos**. Os cadastros ficam na aba **Cadastros** da faixa. Na aba **Pedidos** fica tudo o que foi pedido, na ordem do que há para fazer: **Questões que chegaram** (verde), **Falta avisar** (laranja) e **Aguardando as questões** (azul); no fim, os **Finalizados nesta prova** e os **Links de acesso**.
+Na aba **Colaboração → Solicitar questões** (com a conta online ligada). A janela tem duas abas: **Painel do simulado** (com recuperação, mostra o progresso da prova regular e o da recuperação separados; uma questão importada que for excluída da prova sai das contas e volta se for restaurada) e **Pedidos**. Os cadastros ficam na aba **Cadastros** da faixa. Na aba **Pedidos** fica tudo o que foi pedido, na ordem do que há para fazer: **Questões que chegaram** (verde), **Falta avisar** (laranja) e **Aguardando as questões** (azul); no fim, os **Finalizados nesta prova** e os **Links de acesso**.
 
 ### Simulado colaborativo
 

@@ -257,6 +257,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:19:23 | Cadastros fora da janela Pedidos de questões | `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/editor/requests-dialog.js`, `src/editor/sim-area.js`, `README.md` | Ficam só Painel do simulado e Pedidos; os cadastros abrem pela aba Cadastros da faixa; Abrir cadastros, em Montar simulado, ganhou Voltar ao simulado, sem perder as escolhas [Prompt 259](#prompt-259). |
 | 26/12/2026 | 21:33:04 | Disciplinas organizadas por curso e ano | `src/editor/disciplines-tab.js` (novo), `src/editor/exam-plan.js`, `src/simulado.js`, `src/main.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Em Cadastros → Disciplinas, escolhe-se o curso e o ano e adicionam-se as disciplinas dali; nome repetido usa a mesma disciplina; o X tira só daquele lugar; as sem curso e ano ficam à parte [Prompt 260](#prompt-260). |
 | 26/12/2026 | 21:34:09 | Editar e Excluir em cada turma do cadastro | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Cada turma num cartão com curso, ano e turno; Editar abre os campos, Excluir pergunta antes; faixa verde (matutino), azul (vespertino) ou laranja (falta algum campo) [Prompt 261](#prompt-261). |
+| 26/12/2026 | 21:37:10 | Painel desconta a questão importada que foi excluída da prova | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Elaboradas, recebidas, aprovadas e importadas diminuem; aparecem "excluída da prova" e "Falta questão"; restaurar ou desfazer devolve a conta; em Ver questões há Importar de novo [Prompt 262](#prompt-262). |
 
 ## Prompts usados
 
@@ -1864,3 +1865,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 261
 
 > na aba de turmas, também adicionar os botões de editar e excluir
+
+### Prompt 262
+
+> ao deletar uma questão que foi importada, quero que ela seja subtraída no painel do simulado também

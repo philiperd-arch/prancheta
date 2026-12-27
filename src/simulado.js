@@ -178,19 +178,20 @@ export function dueNote(due,today){
 
 // ---------- Contadores ----------
 // Por linha de pedido: solicitadas, elaboradas (prontas no portal, ainda não enviadas), recebidas, aprovadas, importadas.
-export function itemCounters(request,item){
+// inExam(key): diz se a questão importada continua na prova. As excluídas da prova (gone) saem das contas.
+export function itemCounters(request,item,inExam=()=>true){
  const want=Math.max(0,Number(item.count)||0);
  const sent=(request.submission?.items||[]).find(s=>s.itemId===item.id)?.questions;
  const keys=sent?sent.map((q,i)=>q?.id||item.id+':'+i):Object.keys(request.review||{}).filter(k=>(request.review[k]?.itemId||'')===item.id);
- const received=['submitted','reviewed','correction','imported'].includes(request.status)?(sent?sent.length:Number(request.received?.[item.id]??want)):0;
- const st=k=>request.review?.[k]?.status||'pending';
- const approved=keys.filter(k=>['approved','imported'].includes(st(k))).length;
- const imported=keys.filter(k=>st(k)==='imported').length;
+ const st=k=>request.review?.[k]?.status||'pending',gone=keys.filter(k=>st(k)==='imported'&&!inExam(k)).length;
+ const received=['submitted','reviewed','correction','imported'].includes(request.status)?(sent?sent.length:Number(request.received?.[item.id]??want))-gone:0;
+ const approved=keys.filter(k=>['approved','imported'].includes(st(k))).length-gone;
+ const imported=keys.filter(k=>st(k)==='imported').length-gone;
  const drafted=request.status==='open'?Math.min(want,Number(request.progress?.[item.id])||0):received;
- return {requested:want,drafted,received,approved,imported};
+ return {requested:want,drafted,received,approved,imported,gone};
 }
 export function sumCounters(list){
- const z={requested:0,drafted:0,received:0,approved:0,imported:0};
+ const z={requested:0,drafted:0,received:0,approved:0,imported:0,gone:0};
  for(const c of list)for(const k in z)z[k]+=c[k]||0;
  return z;
 }
@@ -204,7 +205,7 @@ export function partStatus(request,item,invite){
  }
  return request.status==='correction'?'correction':request.status==='imported'?'imported':'received';
 }
-export const PART_STATUS={unrequested:'Sem pedido',pending:'Pendente',editing:'Em elaboração',received:'Recebido',correction:'Correção pedida',imported:'Importado',cancelled:'Cancelado'};
+export const PART_STATUS={unrequested:'Sem pedido',pending:'Pendente',editing:'Em elaboração',received:'Recebido',correction:'Correção pedida',imported:'Importado',missing:'Falta questão',cancelled:'Cancelado'};
 
 // ---------- Importação em lote ----------
 // Junta as questões novas à lista da prova.

@@ -338,6 +338,7 @@ export function initActions(){
   if(action==='request-mail')showInviteMail(control.dataset.token);
   if(action==='request-review')showRequestReview(control.dataset.id);
   if(action==='rq-import')importKeys([control.dataset.key]);
+  if(action==='rq-import-again')importKeys([control.dataset.key],true);
   if(action==='rq-import-selected'){const keys=[...dialog.querySelectorAll('.rq-pick:checked')].map(c=>c.value);if(!keys.length){alert('Marque as questões que quer importar.');}else importKeys(keys);}
   if(action==='rq-approve')saveReview(rv=>{rv[control.dataset.key]={...(rv[control.dataset.key]||{}),status:'approved',at:new Date().toISOString()};});
   if(action==='rq-reject')saveReview(rv=>{rv[control.dataset.key]={...(rv[control.dataset.key]||{}),status:'rejected',at:new Date().toISOString()};});

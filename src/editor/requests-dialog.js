@@ -292,6 +292,12 @@ export async function showRequestReview(rid){
 }
 // Questão já importada para esta prova (mesmo pedido e mesma questão): não importa de novo.
 export const importedInDoc=(rid,key)=>doc().items.find(i=>i.requestInfo?.requestId===rid&&i.requestInfo?.key===key);
+// A questão importada continua na prova? A repetida de outra turma vale pela que entrou no lugar dela.
+export function stillInDoc(r,key){
+ const v=r.review?.[key]||{};
+ return Boolean(importedInDoc(r.id,key)||v.sameAs&&importedInDoc(r.id,v.sameAs)||v.questionId&&doc().items.some(i=>i.id===v.questionId));
+}
+const removed=(r,key)=>reviewOf(r,key)==='imported'&&r.doc_id===doc().id&&!stillInDoc(r,key);
 // Separa as questões iguais pedidas em mais de uma turma: na prova a questão entra uma vez só.
 // same: {chave repetida: chave da que entra (ou já entrou)}.
 export function splitRepeated(r,keys){
@@ -326,7 +332,7 @@ export function paintReview(){
    body(q,assets)+
    (info.note&&(st==='correction'||st==='resubmitted')?'<p class="rq-note"><b>Sua observação:</b> '+esc(info.note)+'</p>':'')+old+
    '<div class="rq-actions">'+
-    (st==='imported'||inDoc?(inDoc?button('go-item',null,'Ir para a questão na prova','class="mini" data-id="'+esc(inDoc.id)+'"'):'<small class="hint">Importada em '+reqWhen(info.at)+'</small>'):
+    (st==='imported'||inDoc?(inDoc?button('go-item',null,'Ir para a questão na prova','class="mini" data-id="'+esc(inDoc.id)+'"'):removed(r,key)?'<small class="hint">Excluída da prova. Dá para restaurar pela Lixeira ou importar de novo.</small>'+btn('rq-import-again','Importar de novo'):'<small class="hint">Importada em '+reqWhen(info.at)+'</small>'):
      (canImport(r,key)?btn('rq-import','Importar','primary'):'')+
      (st!=='approved'&&st!=='correction'?btn('rq-approve','Aprovar'):'')+
      (st!=='rejected'&&st!=='correction'?btn('rq-reject','Rejeitar','danger'):'')+
@@ -369,9 +375,10 @@ export async function saveReview(change,message){
  }catch(e){r.review=before;alert('Não foi possível salvar a revisão: '+e.message);}
  paintNav();paintReceived();paintReview();
 }
-export function importKeys(keys){
+// again: volta com uma questão importada que foi excluída da prova.
+export function importKeys(keys,again=false){
  const {r,inv}=reviewCache;
- keys=keys.filter(k=>canImport(r,k));
+ keys=keys.filter(k=>canImport(r,k)||again&&removed(r,k));
  if(!keys.length)return;
  const {keep,same}=splitRepeated(r,keys),nSame=Object.keys(same).length;
  if(!keep.length){saveReview(rv=>markRepeated(r,rv,same,new Date().toISOString()),'Esta questão já está na prova: veio igual de outra turma e não entrou de novo.');return;}
