@@ -7,10 +7,10 @@ import {classTags} from './class-tags.js';
 import {plural,twoBar} from './exam-plan.js';
 import {inExam,reqCache,stateOfItem} from './requests-dialog.js';
 
-// Contagem de uma linha. As que foram repostas por um pedido adicional contam só nele.
+// Contagem de uma linha. Questão rejeitada não conta como recebida. As que foram repostas por um pedido adicional contam só nele.
 export function countersOf(r,it){
  const c=itemCounters(r,it,k=>inExam(r,k));
- if(c.received){const s=stateOfItem(r,it),n=extrasOf(reqCache.requests,r,it).replaces;c.requested=it.waived?s.valid:Math.max(s.valid,c.requested-n);if(n||c.received>c.requested)c.received=c.drafted=Math.min(c.received,c.requested);}
+ if(c.received){const s=stateOfItem(r,it),n=extrasOf(reqCache.requests,r,it).replaces;c.requested=it.waived?s.valid:Math.max(s.valid,c.requested-n);c.received=c.drafted=Math.min(s.valid,c.requested);c.rejected=s.rejected;}
  return c;
 }
 const plain=v=>String(v||'').trim().toLowerCase(),names=it=>(it.classes||[]).map(c=>c.name).sort().join(', ');
@@ -26,7 +26,7 @@ function classRows(mine){
  return [...by.values()].map(x=>({...x,c:sumCounters(x.list)})).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')||plain(a.it.discipline).localeCompare(plain(b.it.discipline),'pt-BR')||isRecovery(a.it)-isRecovery(b.it)||names(a.it).localeCompare(names(b.it),'pt-BR',{numeric:true}));
 }
 const draftOf=c=>Math.max(0,c.drafted-c.received),lackOf=c=>Math.max(0,c.requested-c.received-draftOf(c));
-export const progressText=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa',c.gone&&plural(c.gone,'excluída da prova','excluídas da prova')].filter(Boolean).join(' · ');};
+export const progressText=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa',c.rejected&&plural(c.rejected,'rejeitada','rejeitadas'),c.gone&&plural(c.gone,'excluída da prova','excluídas da prova')].filter(Boolean).join(' · ');};
 // {total: barra do conjunto; list: uma linha por turma}. Tocar na linha mostra os botões dos pedidos dela: acts(pedidos, linha).
 // fold(chave, título, html): parte que se abre e continua aberta quando a janela se atualiza.
 export function progressHtml(mine,acts,fold){

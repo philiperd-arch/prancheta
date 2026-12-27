@@ -258,3 +258,5 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .class-card:not([style]) .see-sent{margin-top:2px}#sent .before{margin-top:4px;padding-top:4px}#sent .before-q[open] summary>span{color:inherit;visibility:hidden}
 @media(max-width:700px){.pair .see-sent{min-height:44px}.pair .see-sent svg{display:none}}
 .qchip.gone{background:#fdecea;color:#a3271b}.gone-t{display:block;color:#a3271b;font-weight:600}
+.news{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #f0d9ae;border-radius:12px;background:#fffaf0;color:#3b2a08}.news p{flex:1;margin:0;line-height:1.45}.news button{flex:none;min-height:40px;padding:8px 16px;border:1px solid #d9b56a;border-radius:20px;background:#fff;color:#5c3a00;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.not-yet{display:block;margin-top:2px}.asked-kind{margin-left:4px;padding:1px 8px;border-radius:20px;background:#dfebfa;color:#1d4f87;font-size:12.5px;font-weight:700}.asked-kind.lack{background:#ffeccd;color:#7a4300}

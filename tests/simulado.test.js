@@ -129,7 +129,7 @@ test('contadores: solicitadas, elaboradas, recebidas, aprovadas e importadas; si
  const got={status:'reviewed',items:[it],received:{i1:5},review:{a:{status:'approved',itemId:'i1'},b:{status:'imported',itemId:'i1'},c:{status:'rejected',itemId:'i1'},d:{status:'approved',itemId:'i2'}}};
  assert.deepEqual(itemCounters(got,it),{requested:5,drafted:5,received:5,approved:2,imported:1,gone:0});
  assert.equal(partStatus(got,it),'received');
- assert.deepEqual(sumCounters([itemCounters(open,it),itemCounters(got,it)]),{requested:10,drafted:8,received:5,approved:2,imported:1,gone:0});
+ assert.deepEqual(sumCounters([itemCounters(open,it),itemCounters(got,it)]),{requested:10,drafted:8,received:5,approved:2,imported:1,gone:0,rejected:0});
 });
 
 test('importação: agrupar por disciplina, intercalar e manual',()=>{

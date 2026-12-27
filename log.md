@@ -284,6 +284,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 11:58:36 | Questões que faltam separadas das adicionais | `src/extra-requests.js`, `src/requests.js`, `src/invite-card.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | No e-mail, na página do professor e em Pedidos, as que repõem ou completam o pedido anterior aparecem à parte das questões a mais [Prompt 286](#prompt-286). |
 | 27/12/2026 | 13:30:06 | Dispensar as questões que faltam sem mexer nas adicionais | `src/extra-requests.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Ao editar o pedido, um campo para as que faltam e outro para as adicionais; as dispensadas saem do aviso e deixam de contar como falta no pedido original [Prompt 287](#prompt-287). |
 | 27/12/2026 | 14:00:54 | Pedidos não atendidos à mostra, para pedir de novo ou dispensar | `src/editor/unmet.js`, `src/extra-requests.js`, `src/requests.js`, `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/editor/class-progress.js`, `src/editor/actions.js`, `src/main.js`, `src/convite/app.js`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Antes do aviso, o editor lista por turma o que não chegou, com **Pedir de novo** e **Não preciso mais**; o mesmo nas questões rejeitadas ou excluídas da prova [Prompt 288](#prompt-288). |
+| 27/12/2026 | 14:08:04 | Página do professor acompanha o que foi dispensado, rejeitado ou pedido de novo | `src/convite/app.js`, `src/convite/convite.css`, `src/extra-requests.js`, `src/simulado.js`, `src/editor/class-progress.js`, `tests/extra-requests.test.js`, `tests/simulado.test.js`, `README.md` | A tela de escrever separa as que faltam das adicionais; rejeitada não conta como entregue; com a página aberta, aparece o aviso O pedido mudou [Prompt 289](#prompt-289). |
 
 ## Prompts usados
 
@@ -2003,3 +2004,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 288
 
 > Não seria interessante me mostrar quais pedidos não foram atendidos pra eu decidir se quero pedir elas novamente ou não?
+
+### Prompt 289
+
+> E como ficam essas situações na tela de edição de questões?

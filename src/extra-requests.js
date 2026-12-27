@@ -89,3 +89,14 @@ export function goneReview(request,inExam){
  }));
  return changed?out:null;
 }
+// O que mudou nos pedidos em aberto com a página da pessoa aberta: [{kind:'off'|'count'|'new', it, was, n}].
+// Pedido que ela mesma enviou por outro aparelho não é mudança.
+export function requestChanges(before,now){
+ const lines=l=>(l||[]).filter(r=>r.status==='open').flatMap(r=>(r.items||[]).map(it=>({r,it,key:r.id+'/'+it.id}))),old=lines(before),cur=lines(now),out=[];
+ for(const x of old){
+  const y=cur.find(c=>c.key===x.key),r=(now||[]).find(r=>r.id===x.r.id);
+  if(!y){if(!r||r.status==='open')out.push({kind:'off',it:x.it,was:num(x.it.count),n:0});}
+  else if(num(y.it.count)!==num(x.it.count))out.push({kind:'count',it:y.it,was:num(x.it.count),n:num(y.it.count)});
+ }
+ return [...out,...cur.filter(c=>!old.some(x=>x.key===c.key)).map(c=>({kind:'new',it:c.it,was:0,n:num(c.it.count)}))];
+}

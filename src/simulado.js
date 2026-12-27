@@ -191,7 +191,7 @@ export function itemCounters(request,item,inExam=()=>true){
  return {requested:want,drafted,received,approved,imported,gone};
 }
 export function sumCounters(list){
- const z={requested:0,drafted:0,received:0,approved:0,imported:0,gone:0};
+ const z={requested:0,drafted:0,received:0,approved:0,imported:0,gone:0,rejected:0};
  for(const c of list)for(const k in z)z[k]+=c[k]||0;
  return z;
 }

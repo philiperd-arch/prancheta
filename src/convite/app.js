@@ -1,7 +1,7 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
-import {extraText,extraTitle,isExtra,splitExtra,joinExtras,sentBefore} from '../extra-requests.js';
+import {requestChanges,extraText,extraTitle,isExtra,splitExtra,joinExtras,sentBefore} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
@@ -176,10 +176,32 @@ function repaint(before){
  scrollTo(0,y);
 }
 // De volta à página (ou de tempos em tempos com ela à vista): busca o que foi feito no outro aparelho.
-const look=()=>{if(!document.hidden&&Date.now()-lastCheck>2000){lastCheck=Date.now();if(!occupied())queueSync(0);}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(invite&&!sync.off)syncNow();}else look();});
+const look=e=>{
+ if(document.hidden||Date.now()-lastCheck<=2000)return;
+ lastCheck=Date.now();if(occupied())return;
+ queueSync(0);
+ // Sem ninguém mexendo, não consulta os pedidos: a consulta conta como acesso, e o editor entenderia que a pessoa os viu.
+ if(Date.now()-lastLoad>(e?4000:45000)&&(e||Date.now()-lastChange<180000))checkRequests();
+};
+// O pedido pode mudar com a página aberta (questão dispensada, quantidade nova): mostra o que mudou, sem perder o que foi escrito.
+let lastLoad=Date.now(),known='',news='';
+async function checkRequests(){
+ if(!invite)return;lastLoad=Date.now();
+ const now=await publicRpc(cloudConfig,'invite_get',{p_token:token}).catch(()=>null);
+ if(!now?.requests||JSON.stringify(now.requests)===known)return;
+ if(occupied()){lastLoad=0;return;}
+ const before=screenState(),had=current&&itemKey(current.rid,current.iid),text=requestChanges(invite.requests,now.requests).map(x=>{
+  const what=(x.it.discipline||'Disciplina')+(className(x.it)?' – '+className(x.it):''),many=n=>plural(n,'questão','questões');
+  return x.kind==='off'?'Não precisa mais fazer: '+what+' ('+many(x.was)+').':x.kind==='new'?'Pedido novo: '+what+' ('+many(x.n)+').':what+': agora são '+many(x.n)+' (eram '+x.was+').';
+ });
+ if(text.length)news=text.join('\n');
+ adopt(now);repaint(text.length?'':before);
+ if(had&&!current)scrollTo(0,0);
+}
+const newsHtml=()=>news?'<div class="news" role="status"><p><b>O pedido mudou.</b><br>'+esc(news).replace(/\n/g,'<br>')+'</p><button type="button" data-act="news-ok">Entendi</button></div>':'';
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(invite&&!sync.off)syncNow();}else look(true);});
 addEventListener('focus',look);addEventListener('online',()=>queueSync(0));
-setInterval(look,12000);
+setInterval(()=>look(),12000);
 
 // O professor que pediu acompanha quantas questões já estão prontas (sem ver o conteúdo antes do envio).
 let progTimer=null,lastProg='';
@@ -348,7 +370,7 @@ function homeHtml(){
  const open=openRequests(),groups=groupsOf(open.filter(r=>!examPick||(r.docTitle||'Avaliação')===examPick));
  const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
  const live=invite.requests.some(r=>!isClosed(r));
- return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
+ return newsHtml()+'<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
   '<p>'+(extraTitle(open.flatMap(r=>r.items||[]))?'<b>'+extraTitle(open.flatMap(r=>r.items||[]))+': há um pedido para você.</b> As que você já enviou continuam com o professor: faça só as que aparecem abaixo.':open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   pairsOf(groups).map(x=>groupHtml(x,open.length>1)).join('')+
@@ -426,11 +448,12 @@ function showSent(keys){
 const cardHead=(it,x,chip)=>'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+chip+'</div>';
 // Turma sem questões a mais: o cartão mostra o que ela já tem, sem botão de escrever.
 function lockedCard(c,place,set,band){
- // As excluídas da prova não contam; as repostas por um pedido adicional contam só nele.
- const all=sentCount(c.sent),gone=c.sent.reduce((a,b)=>a+b.questions.filter((q,i)=>isGone(b.request,b.item,q,i)).length,0),n=all-gone;
+ // As excluídas da prova e as rejeitadas não contam; as repostas por um pedido adicional contam só nele.
+ const all=sentCount(c.sent),gone=c.sent.reduce((a,b)=>a+b.questions.filter((q,i)=>isGone(b.request,b.item,q,i)).length,0);
+ const bad=c.sent.reduce((a,b)=>a+b.questions.filter((q,i)=>reviewOf(b.request,questionKey(q,b.item.id,i))==='rejected').length,0),n=all-gone-bad;
  const want=Math.max(n,c.sent.reduce((a,b)=>a+(b.item.waived?0:(Number(b.item.count)||1)-(Number(b.item.replaces)||0)),0)),full=pct(n,want),lack=want-n;
  return '<article class="class-card locked"'+(place?' style="'+place+'"':'')+'>'+band+cardHead(c.item,shiftOf(c.item),lack?'<span class="chip pending">'+icon('circleAlert')+(lack===1?'Falta 1':'Faltam '+lack)+'</span>':'<span class="chip sent">'+icon('lock')+'Enviada</span>')+
-  '<p class="cc-exam">'+(isRecovery(c.item)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+(set&&set.role!=='own'?esc(setText(set)):gone?'':'Nada a fazer aqui')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p>'+(want?'<div class="cc-count"><span><b>'+n+' / '+want+'</b> '+(want===1?'questão':'questões')+'</span><small>'+full+'% concluído</small></div><div class="bar"><i style="width:'+full+'%"></i></div>':'')+sentButton(c.sent)+'</article>';
+  '<p class="cc-exam">'+(isRecovery(c.item)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+(set&&set.role!=='own'?esc(setText(set)):gone||bad?'':'Nada a fazer aqui')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+(bad?'<b class="gone-t">'+plural(bad,'rejeitada','rejeitadas')+'</b>':'')+(lack?'<span class="not-yet">'+(lack===1?'Outra ainda não foi pedida.':'Outras ainda não foram pedidas.')+'</span>':'')+'</p>'+(want?'<div class="cc-count"><span><b>'+n+' / '+want+'</b> '+(want===1?'questão':'questões')+'</span><small>'+full+'% concluído</small></div><div class="bar"><i style="width:'+full+'%"></i></div>':'')+sentButton(c.sent)+'</article>';
 }
 // Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
@@ -506,9 +529,9 @@ function editorHtml(){
  if(!it)return '';
  const check=checkItem(it,questionsOf(r.id,it.id),barred),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null,preview:false};
- return syncNote()+
+ return newsHtml()+syncNote()+
   '<button type="button" class="back" data-act="home">← Voltar</button><section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
-  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+classHtml(it)+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>',it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
+  '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+classHtml(it)+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>'+(isExtra(it)?' <span class="asked-kind'+(splitExtra(it).lack?' lack':'')+'">'+extraText([it])+'</span>':''),it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+
   (it.notes?'<p class="notes">'+esc(it.notes)+'</p>':'')+
@@ -848,6 +871,7 @@ app.addEventListener('click',async e=>{
   touch();render();scrollTo(0,y);
  }else if(act==='pick'){
   openItem({rid:b.dataset.rid,iid:b.dataset.iid});
+ }else if(act==='news-ok'){news='';render();
  }else if(act==='home'){
   goHome();
  }else if(act==='help'||act==='matrix')app.querySelector('#'+act)?.showModal();
@@ -958,6 +982,7 @@ async function sendFix(rid){
  busy[rid]=false;render();
 }
 function adopt(data){
+ known=JSON.stringify(data.requests||[]);
  invite={name:data.name||'',expiresAt:data.expiresAt||null,requests:data.requests||[]};
  for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};r.late=r.status==='open'&&overdue(r.due);
   // Correção já reenviada (talvez em outro aparelho): o rascunho dela não serve para a próxima.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,forgetMissing,waivePatches,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,forgetMissing,waivePatches,requestChanges,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,leftOut,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -40,6 +40,12 @@ test('pedidos não atendidos: só vai no aviso o que foi marcado, e dá para dis
  assert.deepEqual(waivePatches([old],old,a,3),[{id:'v',items:[b]}]);assert.deepEqual(waivePatches([old],{...old,items:[a]},a,3),[{id:'v',status:'cancelled'}]);
  const x={id:'n',status:'open',items:[more(1,1)]},p=waivePatches([r,x],x,x.items[0],1);assert.deepEqual([p[0],p[1].id,p[1].items[0].count],[{id:'n',status:'cancelled'},'r',2]);
  const one={...r,items:[{...it,count:1}]},w=waivePatches([one],one,one.items[0],1)[0].items[0];assert.equal(deliveredState([],one,w,{received:0}).missing,0);
+});
+test('o que mudou no pedido com a página do professor aberta',()=>{
+ const q=(id,items,status='open')=>({id,status,items}),a={id:'a',count:3},b={id:'b',count:2},k=l=>l.map(x=>[x.kind,x.it.id,x.was,x.n].join());
+ assert.deepEqual(k(requestChanges([q('1',[a,b])],[q('1',[{...a,count:2}])])),['count,a,3,2','off,b,2,0']);
+ assert.deepEqual(k(requestChanges([q('1',[a])],[])),['off,a,3,0']);assert.deepEqual(requestChanges([q('1',[a])],[q('1',[a],'submitted')]),[]);
+ assert.deepEqual(k(requestChanges([q('1',[a])],[q('1',[a]),q('2',[b])])),['new,b,0,2']);
 });
 test('o aviso diz que são questões adicionais e não repete o que já foi enviado',()=>{
  const l=[{...r,status:'submitted'},{id:'s',docTitle:'P',status:'open',items:[more(2,0)]}],m=inviteMail({name:'Ana'},l,'http://x'),d=inviteData({name:'Ana'},l);
