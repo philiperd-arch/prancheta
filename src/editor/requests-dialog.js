@@ -1,4 +1,5 @@
 // Pedidos de questões a outros professores: convites, revisão e importação.
+import {ZONE} from '../clock.js';
 import {disciplinesNamed} from '../simulado.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {SHIFTS} from '../linking.js';
@@ -27,7 +28,7 @@ export const reqForDoc=()=>{const d=doc();return d?reqCache.requests.filter(r=>r
 export const reqReceived=()=>reqForDoc().filter(r=>r.status==='submitted');
 export const inviteOf=t=>reqCache.invites.find(i=>i.token===t);
 export const toInvitee=r=>({id:r.id,docTitle:r.doc_title,items:r.items||[],message:r.message,due:r.due,status:r.status});
-export const reqWhen=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+export const reqWhen=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}):'';
 export const receivedPill=()=>{const n=reqReceived().length;return n?button('requests','mail',n===1?'Questões recebidas':n+' pedidos com questões recebidas','class="received-pill" title="Revisar e importar as questões enviadas"'):'';};
 export function paintReceived(){const slot=get('#received-slot');if(slot)slot.innerHTML=receivedPill();}
 // Pedidos avulsos em aberto feitos antes de existirem turmas: passam a valer para todas as turmas do curso.

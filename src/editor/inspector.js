@@ -1,4 +1,5 @@
 // Painel da direita: propriedades da questão, do bloco e da avaliação.
+import {ZONE} from '../clock.js';
 import {button,doc,get,item,store,ui} from './core.js';
 import {questionCount,questionNumber} from '../util.js';
 import {blockTypes,format,option,question,score,types} from '../models.js';
@@ -99,7 +100,7 @@ function questionSummary(q,d){
  if(!text||text==='Digite o enunciado aqui.')checks.push(['warn','Enunciado ainda não preenchido']);
  return '<div class="q-summary"><div class="q-summary-head"><b>Questão '+questionNumber(number,questionCount(d.items))+'</b></div>'+
   (q.requestInfo?.classes?.length?'<p class="q-author">Pedida para: <b>'+esc(q.requestInfo.classes.join(', '))+'</b></p>':'')+
-  (q.author?.name?'<p class="q-author">Autoria: <b>'+esc(q.author.name)+'</b>'+(q.author.email?' <small>'+esc(q.author.email)+'</small>':'')+(q.author.at?' <small>· enviada em '+esc(new Date(q.author.at).toLocaleDateString('pt-BR'))+'</small>':'')+'</p>':'')+
+  (q.author?.name?'<p class="q-author">Autoria: <b>'+esc(q.author.name)+'</b>'+(q.author.email?' <small>'+esc(q.author.email)+'</small>':'')+(q.author.at?' <small>· enviada em '+esc(new Date(q.author.at).toLocaleDateString('pt-BR',{timeZone:ZONE}))+'</small>':'')+'</p>':'')+
   (extras.length?'<p class="q-summary-extra">Também tem: '+esc(extras.join(', '))+'</p>':'')+
   summaryForm(q,d)+
   (checks.length?'<ul class="q-summary-checks">'+checks.map(([kind,msg])=>'<li class="'+kind+'">'+msg+'</li>').join('')+'</ul>':'')+

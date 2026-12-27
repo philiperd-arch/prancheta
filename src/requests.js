@@ -4,6 +4,7 @@
 //   Item: { id, discipline, course, year, classes:[{name,shift}], modality:'recovery' (ausente = prova regular), count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
+import {dayOf} from './clock.js';
 import {byClassName,byName} from './class-order.js';
 import {esc,safeImage} from './util.js';
 import {parseQuestions} from './paste.js';
@@ -275,7 +276,7 @@ export function submissionToEditor(request,submission,{only=null}={}){
 
 // Situação do convite de uma pessoa (para o editor).
 export const INVITE_STATUS={created:'Criado',sent:'Enviado',accessed:'Acessado',editing:'Em elaboração',done:'Concluído',expired:'Expirado',revoked:'Revogado'};
-export function inviteStatus(inv,requests,today=new Date().toISOString().slice(0,10)){
+export function inviteStatus(inv,requests,today=dayOf()){
  if(!inv)return 'created';
  if(inv.active===false)return 'revoked';
  if(inv.expires_at&&String(inv.expires_at).slice(0,10)<today)return 'expired';

@@ -1252,6 +1252,14 @@ begin
   end loop;
 end $$;
 
+-- Horário de Brasília (GMT-3): um link "vale até" o fim do dia daqui, e não do dia de Londres.
+alter function public.invite_get(text) set timezone = 'America/Sao_Paulo';
+alter function public.invite_touch(text) set timezone = 'America/Sao_Paulo';
+alter function public.invite_progress(text, jsonb) set timezone = 'America/Sao_Paulo';
+alter function public.invite_submit(text, uuid, jsonb) set timezone = 'America/Sao_Paulo';
+alter function public.invite__valid(text) set timezone = 'America/Sao_Paulo';
+alter function public.sim__invite(text) set timezone = 'America/Sao_Paulo';
+
 -- ▼▼▼ TROQUE PELOS E-MAILS DE VOCÊS (os mesmos usados para entrar no editor) ▼▼▼
 insert into public.editors (email) values
   ('philiperd@gmail.com'),

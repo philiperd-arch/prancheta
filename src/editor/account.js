@@ -1,4 +1,5 @@
 // Conta online: tela de entrada, situação da sincronização e janela da conta.
+import {ZONE} from '../clock.js';
 import {app,button,client,dialog,doc,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
@@ -47,7 +48,7 @@ function otherEditor(){
  try{m=doc()&&ui.sync?.meta.get('doc:'+doc().id);}catch{}
  if(!m?.updated_by||!client.user||m.updated_by.toLowerCase()===client.user.toLowerCase())return '';
  const when=new Date(m.updated_at),recent=Date.now()-when<120000,name=esc(m.updated_by.split('@')[0]);
- return '<span class="cloud-other'+(recent?' recent':'')+'" title="'+esc(m.updated_by)+'">'+(recent?name+' está editando agora':'Última alteração: '+name+', '+when.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</span>';
+ return '<span class="cloud-other'+(recent?' recent':'')+'" title="'+esc(m.updated_by)+'">'+(recent?name+' está editando agora':'Última alteração: '+name+', '+when.toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}))+'</span>';
 }
 export function paintAccount(){
  const b=get('#account-button');
@@ -63,7 +64,7 @@ export function afterRemote(){
 }
 export function showAccount(){
  if(!client)return;
- const when=ui.sync?.lastSync?ui.sync.lastSync.toLocaleTimeString('pt-BR',{timeStyle:'short'}):'';
+ const when=ui.sync?.lastSync?ui.sync.lastSync.toLocaleTimeString('pt-BR',{timeZone:ZONE,timeStyle:'short'}):'';
  const body=client.user
   ?'<div class="account-view"><p>Conectado como <b>'+esc(client.user)+'</b>.</p><p class="hint">As avaliações ficam guardadas online e neste navegador. Quem estiver na lista de editores vê e altera as mesmas avaliações.</p>'+
    (ui.cloudState==='error'?'<p class="warning" role="status">'+esc(ui.cloudError)+'</p>':'<p class="hint">'+(ui.cloudState==='syncing'?'Sincronizando…':when?'Última sincronização às '+esc(when)+'.':'')+'</p>')+

@@ -1,4 +1,5 @@
 // Histórico de versões neste navegador.
+import {ZONE} from '../clock.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id} from '../models.js';
 import {esc} from '../render.js';
@@ -36,7 +37,7 @@ export async function showHistory(){
   catch(e){note=e.status===404||e.code==='PGRST205'?'O histórico online ainda não foi ativado: rode de novo o arquivo supabase.sql no Supabase.':e.message;}
  }
  const all=[...online,...local].sort((a,b)=>new Date(b.at)-new Date(a.at));
- const when=iso=>new Date(iso).toLocaleString('pt-BR',{dateStyle:'medium',timeStyle:'short'});
+ const when=iso=>new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'medium',timeStyle:'short'});
  const box=get('#history');
  if(!box)return;
  box.innerHTML='<p class="hint">Versões anteriores de “'+esc(d.title)+'”. Restaurar substitui a avaliação atual (dá para desfazer com Ctrl+Z); “Como cópia” cria uma avaliação nova.</p>'+

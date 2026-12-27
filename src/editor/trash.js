@@ -1,4 +1,5 @@
 // Lixeira.
+import {ZONE} from '../clock.js';
 import {button,dialog,doc,store,ui} from './core.js';
 import {blockTypes,clone,format,id,score,types} from '../models.js';
 import {esc,itemElement} from '../render.js';
@@ -86,7 +87,7 @@ export function showTrash(){
 function trashView(){
  const list=store.data.trash||[];
  if(!list.length)return '<div class="trash-empty">'+icon('trash')+'<p>A lixeira está vazia.</p><p class="hint">Questões e blocos excluídos ficam aqui até você restaurá-los ou excluí-los definitivamente.</p></div>';
- const when=iso=>new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+ const when=iso=>new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'});
  return '<div class="trash-list">'+list.map(entry=>{
   const it=entry.item,exists=store.data.docs.some(d=>d.id===entry.docId);
   const meta=[it.kind==='question'?(types[it.type]||'Questão')+' · '+format(score(it),1)+' pts':blockTypes[it.type]||it.type,'de “'+(exists?store.data.docs.find(d=>d.id===entry.docId).title:entry.docTitle)+'”'+(exists?'':' (excluída)'),when(entry.deletedAt)];

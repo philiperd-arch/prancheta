@@ -1,4 +1,5 @@
 // Banco de questões.
+import {ZONE} from '../clock.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {format,id,score,types,freshItem} from '../models.js';
 import {esc} from '../render.js';
@@ -60,7 +61,7 @@ export function paintBank(){
   const all=norm(bankText(q)+' '+(q.options||[]).map(o=>plain(o.content.map(b=>b.content).join(' '))).join(' '));
   return words.every(w=>all.includes(w));
  });
- const when=iso=>iso?new Date(iso).toLocaleDateString('pt-BR'):'';
+ const when=iso=>iso?new Date(iso).toLocaleDateString('pt-BR',{timeZone:ZONE}):'';
  box.innerHTML=bank.length?bank.map(q=>{
   const cat=q.bankMeta?.category;
   const right=(q.options||[]).flatMap((o,i)=>q.answer?.correctOptionIds?.includes(o.id)?['ABCDEFGH'[i]]:[]).join(', ');

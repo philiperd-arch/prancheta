@@ -252,6 +252,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:10:58 | Botão repetido fora da aba Colaboração | `src/editor/ribbon.js`, `README.md` | Conta e sincronização sai da aba Colaboração: o botão da conta, no canto superior direito, abre a mesma janela [Prompt 254](#prompt-254). |
 | 26/12/2026 | 21:15:41 | Cadastros com as cores da aba Pedidos | `src/editor/exam-plan.js`, `src/styles.css` | Aba escolhida e contagens em azul, texto de ajuda com faixa azul, turmas e turnos em verde (matutino) e azul (vespertino), listas em cartões [Prompt 255](#prompt-255). |
 | 26/12/2026 | 21:15:41 | Editar e Excluir em cada professor do cadastro | `src/editor/exam-plan.js`, `src/styles.css`, `src/editor/phone.css`, `README.md` | Cartão no estilo das questões do convite: faixa colorida, nome, e-mail, resumo dos vínculos, Editar/Concluir e Excluir; os professores começam recolhidos; laranja quando falta o e-mail ou o vínculo [Prompt 256](#prompt-256). |
+| 26/12/2026 | 21:17:57 | Prazos no horário de Brasília | `src/clock.js` (novo), `supabase.sql`, `src/requests.js`, `src/linking.js`, `src/convite/app.js`, `src/colaborador/app.js`, `src/corretor/app.js`, `src/editor/*.js` (datas), `tests/clock.test.js` (novo), `README.md` | O banco virava o dia às 21:00 (horário de Londres) e os links venciam três horas antes; agora o dia vira à 0:00 de Brasília no banco e na tela. Precisa rodar os comandos novos do `supabase.sql` [Prompt 257](#prompt-257). |
 
 ## Prompts usados
 
@@ -1839,3 +1840,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 256
 
 > nos cadastros de professores, adicioce a opção de editar e excluir no estilo desse card
+
+### Prompt 257
+
+> acerte o relógio da aplicação para usar o fuso horário gmt -3. O link que deveria valer até 23:59 de hoje já está espirado. Acerte também o prazo desse link pra expirar 0:00 do dia 27/12/26

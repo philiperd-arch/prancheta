@@ -164,6 +164,8 @@ Para ativar o painel com as questões em elaboração, rode o `supabase.sql` de 
 
 **Links de acesso** (no fim da aba **Pedidos**): todas as pessoas já convidadas, com o último acesso. Dá para definir **Vale até** (depois dessa data o link só mostra o aviso de vencido), **Cancelar acesso** (o link para na hora; o que já foi enviado continua), **Trocar link** (o antigo deixa de funcionar e os pedidos continuam os mesmos) e, para quem não está nas listas de cima, **Enviar link**.
 
+**Horário:** datas, prazos e validades seguem o horário de Brasília (GMT-3), em `src/clock.js` e no fim do `supabase.sql`: um link que "vale até" um dia abre até 23:59 daqui. Quem já usava o banco precisa rodar o `supabase.sql` de novo (ou só os comandos `set timezone` dele).
+
 Segurança: quem tem o link só consegue ler os próprios pedidos e enviar questões para eles (funções `invite_get` e `invite_submit` do banco, que conferem a chave de 43 caracteres). As tabelas `question_invites` e `question_requests` só abrem para os editores. Para ativar, rode o `supabase.sql` de novo no Supabase. O link usa o endereço de onde o editor está aberto: crie os pedidos pelo site publicado (GitHub Pages), não pelo `localhost`.
 
 ## Backup, impressão e ferramentas

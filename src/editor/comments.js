@@ -1,4 +1,5 @@
 // Comentários nas questões (não saem na impressão).
+import {ZONE} from '../clock.js';
 import {app,button,client,get,pages,ui} from './core.js';
 import {id} from '../models.js';
 import {esc} from '../render.js';
@@ -12,7 +13,7 @@ export const shortName=email=>String(email||'').split('@')[0];
 export function commentsSection(q){
  const list=q.comments||[];
  const open=list.filter(c=>!c.resolved).length;
- const when=iso=>new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+ const when=iso=>new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'});
  return '<section class="comments" id="comments"><h3>Comentários'+(open?' <span class="count">'+open+'</span>':'')+'</h3>'+
   (list.length?'<ul>'+list.map(c=>'<li class="'+(c.resolved?'resolved':'')+'"><div class="c-head"><b>'+esc(shortName(c.author))+'</b><time>'+esc(when(c.at))+'</time></div><p>'+esc(c.text).replace(/\n/g,'<br>')+'</p><div class="c-actions">'+
    button('comment-resolve',null,c.resolved?'Reabrir':'Resolver','data-id="'+esc(c.id)+'" class="mini"')+(c.author===me()||!client?button('comment-delete',null,'Apagar','data-id="'+esc(c.id)+'" class="mini danger"'):'')+'</div></li>').join('')+'</ul>':'<p class="hint">Deixe um recado para quem for revisar esta questão. Os comentários não aparecem na prova impressa.</p>')+

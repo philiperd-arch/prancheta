@@ -1,5 +1,6 @@
 // Portal do professor para simulados com várias turmas: escreve a questão, vê a prévia e vincula às turmas.
 // Aberto pelo mesmo link pessoal dos pedidos (convite.html#chave), quando há solicitações deste tipo.
+import {dayOf} from '../clock.js';
 import '@fontsource-variable/inter';
 import 'katex/dist/katex.min.css';
 import '../styles.css';
@@ -252,7 +253,7 @@ function bankRows(){
  const list=bankList();
  if(!list.length)return '<p class="hint">Nenhuma questão encontrada.</p>';
  return '<ul class="co-bank-list">'+list.map(q=>'<li class="'+(bankPick===q.id?'on':'')+'"><button type="button" class="co-bank-item" data-act="bank-pick" data-id="'+q.id+'" aria-expanded="'+(bankPick===q.id)+'"><b>'+esc(shortText(q.content,110))+'</b><small>'+esc([KINDS[q.content.type],q.content.topic,levelName(q.content),q.mine?'sua':q.author].filter(Boolean).join(' · '))+' · '+(q.usage.length?'usada '+q.usage.length+'×, a última em '+esc(q.usage[0].simulado):'nunca usada')+'</small></button>'+
-  (bankPick===q.id?'<div class="co-bank-open"><div class="co-bank-paper" data-paper="'+q.id+'"></div>'+(q.usage.length?'<details><summary>Histórico de utilização</summary><ul>'+q.usage.slice(0,12).map(u=>'<li>'+esc(u.simulado)+' · '+esc(u.exam)+' · '+dateBR(u.at)+'</li>').join('')+'</ul></details>':'')+requestGroups({...q})+act('bank-copy','copy','Duplicar para modificar','data-id="'+q.id+'"')+'</div>':'')+'</li>').join('')+'</ul>';
+  (bankPick===q.id?'<div class="co-bank-open"><div class="co-bank-paper" data-paper="'+q.id+'"></div>'+(q.usage.length?'<details><summary>Histórico de utilização</summary><ul>'+q.usage.slice(0,12).map(u=>'<li>'+esc(u.simulado)+' · '+esc(u.exam)+' · '+dateBR(dayOf(u.at))+'</li>').join('')+'</ul></details>':'')+requestGroups({...q})+act('bank-copy','copy','Duplicar para modificar','data-id="'+q.id+'"')+'</div>':'')+'</li>').join('')+'</ul>';
 }
 function paintBank(){const box=get('#co-bank-list');if(!box)return;box.innerHTML=bankRows();drawBankPaper();}
 function drawBankPaper(){const p=app.querySelector('[data-paper]'),q=p&&bank?.list?.find(x=>x.id===p.dataset.paper);if(q)paintPreview(p,q.content,{zoom:60,answer:true});}

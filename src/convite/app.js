@@ -1,6 +1,7 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
+import {ZONE} from '../clock.js';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
@@ -582,7 +583,7 @@ function closedHtml(){
  if(!list.length)return '';
  return '<section class="card closed"><h2>'+icon('clipboardCheck')+'Solicitações encerradas</h2>'+list.map(r=>{
   const p=r.late?requestProgress(r):null,what=groupItems(r.items||[]).map(g=>[g.discipline||'Disciplina',g.course,g.year,g.items.flatMap(classNames).join(', ')].filter(Boolean).join(' · '));
-  const day=x=>new Date(x).toLocaleDateString('pt-BR'),when=[r.createdAt&&'Recebida em '+day(r.createdAt),r.late?'Não entregue · prazo até '+dateBR(r.due):r.submittedAt&&'Entregue em '+day(r.submittedAt)].filter(Boolean);
+  const day=x=>new Date(x).toLocaleDateString('pt-BR',{timeZone:ZONE}),when=[r.createdAt&&'Recebida em '+day(r.createdAt),r.late?'Não entregue · prazo até '+dateBR(r.due):r.submittedAt&&'Entregue em '+day(r.submittedAt)].filter(Boolean);
   return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+when.map(x=>'<small class="closed-when">'+esc(x)+'</small>').join('')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
    (r.requestedBy?'<p class="muted asked-by">Pedido por '+esc(r.requestedBy)+'</p>':'')+
    (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu':'')+'.</p>'
@@ -616,7 +617,7 @@ function sentCard(r){
   foot='<div class="send">'+(sentMsg[r.id]?'<p class="saved">'+esc(sentMsg[r.id])+'</p>':'')+'<p class="muted">'+(fixes.length===1?'Só a questão devolvida pode ser alterada.':'Só as questões devolvidas podem ser alteradas.')+' As outras já estão com o professor.</p>'+
    '<button class="primary" data-act="send-fix" '+(ok&&!busy[r.id]?'':'disabled')+'>'+(busy[r.id]?'Enviando…':'Reenviar '+(fixes.length===1?'a questão corrigida':'as questões corrigidas'))+'</button></div>';
  }else{
-  foot=(sentMsg[r.id]?'<p class="saved">'+esc(sentMsg[r.id])+'</p>':'')+'<p class="muted">Enviado em '+(r.submittedAt?new Date(r.submittedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'')+'. As questões estão com o professor para revisão; se alguma precisar de ajuste, ela volta a abrir aqui e você recebe um aviso.</p>';
+  foot=(sentMsg[r.id]?'<p class="saved">'+esc(sentMsg[r.id])+'</p>':'')+'<p class="muted">Enviado em '+(r.submittedAt?new Date(r.submittedAt).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}):'')+'. As questões estão com o professor para revisão; se alguma precisar de ajuste, ela volta a abrir aqui e você recebe um aviso.</p>';
  }
  return '<section class="card request" data-request="'+esc(r.id)+'">'+head+(r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+items+foot+'</section>';
 }

@@ -1,5 +1,6 @@
 // Área de simulados com várias turmas (Matriz de Cobertura): dados, filtros e ajudantes que as telas dividem.
 // Tudo vem do servidor (sim_load) e toda conta sai de linking.js, então as telas mostram sempre os mesmos números.
+import {ZONE,dayOf} from '../clock.js';
 import {client,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
@@ -20,7 +21,7 @@ export const opt=(v,text,cur)=>'<option value="'+esc(v)+'"'+(String(v)===String(
 export const ICONS={none:'minus',pending:'close',draft:'pencil',sent:'history',changes:'undo',approved:'circleCheck',conflict:'warning'};
 export const chip=s=>'<span class="st '+s+'">'+icon(ICONS[s])+(CELL_STATUS[s]||QUESTION_STATUS[s])+'</span>';
 export const meter=(value,text=percent(value))=>'<span class="sa-meter"><i><b style="width:'+Math.min(100,value)+'%"></b></i><em>'+text+'</em></span>';
-export const when=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+export const when=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'short',timeStyle:'short'}):'';
 export {dateBR};
 export function say(text,kind='ok'){S.notice={text,kind};paint.notice();}
 
@@ -51,7 +52,7 @@ export const ready=examId=>S.m.ix.exams.get(examId)?.status==='final'||examReady
 export function visible(){
  const f=S.filters,ix=S.m.ix;
  const examOk=e=>(!f.course||e.course===f.course)&&(!f.year||e.year===f.year)&&(!f.shift||e.shift===f.shift)&&(!f.className||e.className===f.className)&&(!f.modality||e.modality===f.modality);
- const week=new Date(Date.now()+7*864e5).toLocaleDateString('sv-SE');
+ const week=dayOf(Date.now()+7*864e5);
  const byCell=Boolean(f.status||f.teacher||f.due||f.quick!=='all');
  const cellOk=c=>(!f.discipline||c.request.disciplineId===f.discipline)&&(!f.status||c.status===f.status)&&(!f.teacher||(c.request.invite||'none')===f.teacher)&&
   (!f.due||(f.due==='late'?overdue(c.request.due)&&c.assigned<c.wanted:f.due==='week'?c.request.due&&!overdue(c.request.due)&&c.request.due<=week:!c.request.due))&&(QUICK[f.quick]||QUICK.all)(c);

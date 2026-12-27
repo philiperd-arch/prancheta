@@ -1,5 +1,6 @@
 // Corretor de cartões-resposta (celular): fotografa o cartão, lê as respostas, mostra o que foi lido,
 // deixa conferir/corrigir, e guarda a nota do aluno escolhido na lista da turma. Exporta planilha (CSV).
+import {ZONE,dayOf} from '../clock.js';
 import {byClassName} from '../class-order.js';
 import './corretor.css';
 import {grayFrom,readCard,grade,summary} from './omr.js';
@@ -38,7 +39,7 @@ const sync=client?createCorretorSync({
 const syncLine=()=>'<p class="muted" data-sync-status>'+(
  syncState==='syncing'?'Sincronizando…':
  syncState==='error'?'<span class="sync-err">Não sincronizou: '+esc(syncError)+'</span>':
- sync?.lastSync?'Sincronizado às '+sync.lastSync.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'</p>';
+ sync?.lastSync?'Sincronizado às '+sync.lastSync.toLocaleTimeString('pt-BR',{timeZone:ZONE,hour:'2-digit',minute:'2-digit'}):'')+'</p>';
 function syncNow(){if(client?.user)sync.run();}
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -291,7 +292,7 @@ function exportCsv(){
  const dec=n=>n==null||n===''?'':String(Math.round(n*100)/100).replace('.',',');
  const lines=[head.join(';')].concat(c.students.map((s,i)=>{
   const g=e.results[s.id];
-  return [i+1,s.name,g?g.hits:'',g?dec(g.points):'',g&&g.extra?dec(g.extra):'',g?dec(g.grade):'',g?new Date(g.date).toLocaleDateString('pt-BR'):'',...nums.map((_,k)=>g?.answers?.[k]??'')].map(cell).join(';');
+  return [i+1,s.name,g?g.hits:'',g?dec(g.points):'',g&&g.extra?dec(g.extra):'',g?dec(g.grade):'',g?new Date(g.date).toLocaleDateString('pt-BR',{timeZone:ZONE}):'',...nums.map((_,k)=>g?.answers?.[k]??'')].map(cell).join(';');
  }));
  const name=(e.title+' - '+c.name).replace(/[\\/:*?"<>|]+/g,' ').trim()+'.csv';
  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -351,7 +352,7 @@ app.addEventListener('click',e=>{
    .catch(err=>{syncState='error';syncError=err.message;render();});
  }
  else if(act==='sign-out'){if(confirm('Sair da conta? Turmas e notas continuam neste aparelho, mas deixam de sincronizar.')){client.signOut();sync.reset();syncState='';render();}}
- else if(act==='backup')download(new Blob([JSON.stringify(db)],{type:'application/json'}),'corretor-copia-'+new Date().toISOString().slice(0,10)+'.json');
+ else if(act==='backup')download(new Blob([JSON.stringify(db)],{type:'application/json'}),'corretor-copia-'+dayOf()+'.json');
  else if(act==='grade-del'){const e=db.exams[examView];if(confirm('Apagar a nota deste aluno?')){delete e.results[t.dataset.id];save();render();}}
  else if(act==='exam-delete'){if(confirm('Apagar todas as notas desta prova?')){delete db.exams[examView];examView=null;save();render();}}
 });

@@ -9,6 +9,7 @@
 //   questions:[{id,code,disciplineId,status,hash,content,…}]                        a questão, uma vez só
 //   links:[{id,simuladoId,questionId,requestId,examId}]                             onde ela é usada
 
+import {dayOf} from './clock.js';
 import {KINDS} from './question-text.js';
 // Turnos da escola: só estes dois aparecem para escolher. N e I ficam só como nome, para algum registro antigo não sair sem turno.
 export const SHIFTS=Object.assign(Object.create({N:'Noturno',I:'Integral'}),{M:'Matutino',V:'Vespertino'});
@@ -132,4 +133,4 @@ export function byTeacher(cells){
   return {...t,...coverage(t.cells),unique:qs.size,sent:[...qs.values()].filter(q=>q.status==='sent').length,changes:[...qs.values()].filter(q=>q.status==='changes').length,due:t.cells.filter(c=>c.assigned<c.wanted).map(c=>c.request.due).filter(Boolean).sort()[0]||''};
  }).sort((a,b)=>a.coverage-b.coverage||a.name.localeCompare(b.name,'pt-BR'));
 }
-export const overdue=(due,today=new Date().toLocaleDateString('sv-SE'))=>Boolean(due)&&String(due).slice(0,10)<today;
+export const overdue=(due,today=dayOf())=>Boolean(due)&&String(due).slice(0,10)<today;

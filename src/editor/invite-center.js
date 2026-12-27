@@ -2,6 +2,7 @@
 // acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
+import {dayOf} from '../clock.js';
 import {SHIFTS} from '../linking.js';
 import {button,client,dialog,doc,get,ui} from './core.js';
 import {esc} from '../render.js';
@@ -15,7 +16,7 @@ import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
 import {inviteMessage,inviteOf,loadRequests,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
-const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');};
+const today=()=>dayOf();
 const STATUS={sent:'Ainda não abriu o convite',accessed:'Abriu, não começou',editing:'Está escrevendo',expired:'Link vencido',revoked:'Acesso cancelado'};
 const dueOf=r=>String(r.due||'').slice(0,10);
 const isOn=g=>!ui.centralOff.has(g.invite.token);
@@ -56,7 +57,7 @@ function waitingList(groups){
 }
 function waitingRow(x){
  const n=dueNote(x.due,today());
- return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at):''].filter(Boolean).join(' · ')+'</small></div>'+
+ return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at&&dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
   (x.busy||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+
   fold('w'+x.i.token,'O que foi pedido',x.mine.map(r=>requestBlock(r,true)).join(''))+'</article>';
@@ -64,7 +65,7 @@ function waitingRow(x){
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
  const i=inviteOf(r.invite_token),name=i?.name||'Pessoa removida',fresh=r.status==='submitted';
- return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at):'')+esc(reviewSummary(r))+'</small></div>'+
+ return '<article class="ic-row">'+face(name,'ok')+'<div class="ic-name"><b>'+esc(name)+'</b><small>'+esc([...new Set((r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', '))+(r.submitted_at?' · chegou em '+dateBR(r.submitted_at&&dayOf(r.submitted_at)):'')+esc(reviewSummary(r))+'</small></div>'+
   button('request-review','check',fresh?'Revisar e importar':r.status==='reviewed'?'Continuar revisão':'Ver questões','class="mini'+(r.status==='imported'?'':' primary')+'" data-id="'+esc(r.id)+'"')+'</article>';
 };
 // Todas as pessoas já convidadas: validade do link, link novo e cancelar o acesso. Quem não está nas listas de cima pode receber o link de novo.
@@ -72,7 +73,7 @@ function linksBox(listed){
  const l=[...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));if(!l.length)return '';
  return fold('links','Links de acesso ('+l.length+')','<p>Cada professor entra por um link só dele. Aqui você muda até quando o link vale, troca o link ou cancela o acesso.</p><div class="ic-list">'+l.map(i=>{
   const st=inviteStatus(i,reqCache.requests,today()),t=' data-token="'+esc(i.token)+'"';
-  return '<div class="ic-link"><div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+(i.last_access_at?' · último acesso em '+dateBR(i.last_access_at):'')+'</small></div>'+
+  return '<div class="ic-link"><div class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+(i.last_access_at?' · último acesso em '+dateBR(i.last_access_at&&dayOf(i.last_access_at)):'')+'</small></div>'+
    (st==='revoked'?pill('late','Acesso cancelado')+button('invite-renew',null,'Reativar com link novo','class="mini primary"'+t):
     (st==='expired'?pill('late','Link vencido'):'')+'<label>Vale até<input type="date" value="'+esc(String(i.expires_at||'').slice(0,10))+'" data-exp="'+esc(i.token)+'"></label>'+
     (listed.has(i.token)?'':button('request-mail','mail','Enviar link','class="mini"'+t))+button('invite-renew',null,'Trocar link','class="mini" title="Gera um link novo; o antigo para de funcionar"'+t)+button('invite-revoke',null,'Cancelar acesso','class="mini danger"'+t))+'</div>';
