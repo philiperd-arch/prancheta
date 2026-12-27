@@ -263,6 +263,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:52:14 | Disciplinas com uma coluna por ano | `src/editor/disciplines-tab.js`, `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Os cursos ficam fixos no alto; cada ano é uma coluna com as disciplinas, o campo para adicionar e a lista das já cadastradas [Prompt 265](#prompt-265). |
 | 26/12/2026 | 21:52:14 | Editar e Excluir em Cursos e Anos | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Cada curso e cada ano num cartão, como os professores e as turmas; excluir sempre pergunta antes [Prompt 266](#prompt-266). |
 | 26/12/2026 | 21:52:14 | Turmas em colunas por turno | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Uma coluna para o Matutino e outra para o Vespertino; a turma nova fica em Para completar até ter todos os campos [Prompt 267](#prompt-267). |
+| 26/12/2026 | 21:53:39 | Botão Voltar embaixo na página da pessoa | `src/convite/app.js`, `src/convite/convite.css` | Sai o "Todas as turmas" do topo; "Voltar" fica embaixo do quadro da turma e dá lugar a "Voltar para enviar" quando tudo está pronto [Prompt 268](#prompt-268). |
 
 ## Prompts usados
 
@@ -1894,3 +1895,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 267
 
 > em turmas, coloque uma coluna pra matutino e uma pro vespertino
+
+### Prompt 268
+
+> troque o botão todas as turmas do topo por um botão voltar na parte de baixo
