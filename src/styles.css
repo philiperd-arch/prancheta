@@ -1219,12 +1219,23 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 @media (min-width:761px){dialog:has(#catalog-view){margin-top:6vh}}
 .cat-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .cat-tabs button{padding:.4rem .7rem;font-size:13px}
-.cat-tabs small{color:#647b8e}
-.teacher-card{border:1px solid #e1e9ef;border-radius:6px;padding:0 12px;background:#fff}
-.teacher-card.editing{border-color:#33506b;box-shadow:0 0 0 1px #33506b}
-.teacher-card summary{cursor:pointer;padding:9px 0;font-size:13.5px}.teacher-card summary small{margin-left:10px;color:#647b8e;font-size:12px}.teacher-card[open] summary small{display:none}
-.teacher-body{display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
-.teacher-top{display:grid;grid-template-columns:1fr 1fr 32px;gap:8px;align-items:end}
+.cat-tabs small{min-width:20px;box-sizing:border-box;padding:1px 6px;border-radius:99px;background:#e8eef3;color:#3f5567;font-size:12px;font-weight:700;text-align:center}
+.cat-tabs button[aria-pressed=true]{border-color:#7fa9d6;background:#eaf3fc;color:#1d4f87;font-weight:700}.cat-tabs [aria-pressed=true] small{background:#2563a6;color:#fff}
+/* Cadastros usa as cores da aba Pedidos: azul para o que está aberto, verde e azul para os turnos. */
+.cat-intro{margin:2px 0;border-left:4px solid #2563a6;padding-left:11px;font-size:13px;line-height:1.45;color:#4b6274}
+.link-row.classes [data-cat-field=shift]:has([value=M]:checked){background-color:#d9f3e2;color:#14693a;font-weight:700}.link-row.classes [data-cat-field=shift]:has([value=V]:checked){background-color:#d9e8fc;color:#0f4fae;font-weight:700}
+.link-row.classes [data-cat-field=shift] option{background:#fff;color:#1d2f3d;font-weight:400}
+.teacher-card{border:1px solid #d5e0e9;border-left:4px solid #6bb38a;border-radius:10px;background:#fff;overflow:hidden}.teacher-card:has(summary .todo){border-left-color:#e08a00}
+.teacher-card.editing{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
+.teacher-card summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 13px;cursor:pointer;list-style:none}.teacher-card summary::-webkit-details-marker{display:none}
+.teacher-card summary::before{content:"";flex:none;border:solid transparent;border-width:4px 0 4px 6px;border-left-color:#1d4f87;transition:transform .15s}.teacher-card[open] summary::before{transform:rotate(90deg)}
+.teacher-card summary b{font-size:15px;color:#1f3345;overflow-wrap:anywhere}.teacher-card summary small{font-size:12.5px;color:#5a7083;overflow-wrap:anywhere}
+.t-tools{display:flex;gap:4px;margin-left:auto}.t-tools button{border:0;background:none;padding:5px 7px;font-size:14px;color:#1d5fae}.t-tools button:hover{background:#e3eefa}.t-tools .t-del{color:#a12a20}.t-tools .t-del:hover{background:#fde2df}
+.t-tools i{font-style:normal}.teacher-card:not([open]) .t-tools i+i,.teacher-card[open] .t-tools i:first-child{display:none}
+.t-links{flex-basis:100%;font-size:13.5px;line-height:1.45;color:#4b6274}
+.teacher-card[open] summary{background:#f1f7fd;border-bottom:1px solid #d5e0e9}.teacher-card[open] :is(summary small,.t-links){display:none}
+.teacher-body{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.teacher-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 .teacher-card h4{margin:4px 0 0;font-size:13px;color:#243447}
 .link-head,.link-row{display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1.2fr) 32px;gap:6px;align-items:center}
 .link-head{font-size:11.5px;font-weight:700;color:#4b6274;padding:0 2px}
@@ -1232,22 +1243,23 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .link-row[data-link]{grid-template-columns:minmax(0,1.4fr) 100px minmax(0,1.2fr) auto 32px;align-items:end}
 .link-row.chosen{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 32px!important}
 .link-chosen{display:grid;gap:4px;font-size:12px;color:#4b6274}.link-chosen>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:32px}
-.link-chosen b{border:1px solid #7fa9d6;border-radius:8px;background:#eaf3fc;color:#1f3a52;font-size:13px;padding:5px 9px}
+.link-chosen b{border-radius:6px;background:#e8eef3;color:#3f5567;font-size:13px;padding:5px 9px}.link-chosen b.M{background:#d9f3e2;color:#14693a}.link-chosen b.V{background:#d9e8fc;color:#0f4fae}
 .req-sum:has(button){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .link-row.classes,.link-head.classes{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 90px 110px 32px}
 .link-row.simple{grid-template-columns:minmax(0,1fr) 90px 32px}
 .link-row.simple.with-color{grid-template-columns:44px minmax(0,1fr) 90px 32px}
-.link-row.simple small{color:#647b8e;font-size:12px}
+.link-row.simple small{justify-self:start}
 .offers{grid-column:1/-1;margin:0 0 6px 50px;font-size:13px}
-.offers summary{cursor:pointer;color:#33505f;padding:2px 0;width:fit-content}
+.offers summary{cursor:pointer;color:#1d4f87;padding:2px 0;width:fit-content}
 .offers summary em{font-style:normal;font-weight:700;color:#8a4b08}
-.offers-grid{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:8px 10px;border:1px solid #e1e9ef;border-radius:6px;background:#f8fbfd}
+.offers-grid{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:8px 10px;border:1px solid #bcd4ee;border-radius:10px;background:#f1f7fd}
 .offers-grid>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
 .offers-grid span{flex:0 0 210px;font-weight:600}
 .offers-grid label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;font-weight:400;cursor:pointer;padding:4px 0}
 .offers-grid input{width:auto;margin:0}
 .link-row input[type=color]{padding:2px;height:32px}
-.cat-simple{display:flex;flex-direction:column;gap:6px}
+.cat-simple{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #d5e0e9;border-radius:10px;background:#fff}
+.catalog input[type=checkbox]{accent-color:#2563a6}
 .link-add{align-self:flex-start}
 .batch{display:flex;flex-direction:column;gap:8px}
 .batch-row{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;border:1px solid #e1e9ef;border-radius:6px;padding:9px 12px;background:#fff;cursor:pointer}

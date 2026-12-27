@@ -250,6 +250,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 20:37:42 | Envio automático dos convites pelo Gmail | `src/mail-script.js` (novo), `src/editor/auto-mail.js` (novo), `src/cloud.js`, `src/editor/invite-center.js`, `src/editor/invite-view.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css`, `tests/mail-script.test.js` (novo), `README.md` | Script do Google Apps Script com passo a passo no editor; Enviar e-mails manda os convites marcados, um por um, e quem falhar continua em Falta avisar; o script só aceita a conta dona e só escreve para e-mails do cadastro de convites [Prompt 252](#prompt-252). |
 | 26/12/2026 | 21:09:39 | Avisos no passo a passo do envio automático | `src/editor/auto-mail.js`, `src/cloud.js`, `src/styles.css`, `README.md` | Destaque para "Qualquer pessoa" (sem "com Conta do Google"), para as duas caixas da autorização e para conferir a conta; a mensagem de erro cita os mesmos pontos [Prompt 253](#prompt-253). |
 | 26/12/2026 | 21:10:58 | Botão repetido fora da aba Colaboração | `src/editor/ribbon.js`, `README.md` | Conta e sincronização sai da aba Colaboração: o botão da conta, no canto superior direito, abre a mesma janela [Prompt 254](#prompt-254). |
+| 26/12/2026 | 21:15:41 | Cadastros com as cores da aba Pedidos | `src/editor/exam-plan.js`, `src/styles.css` | Aba escolhida e contagens em azul, texto de ajuda com faixa azul, turmas e turnos em verde (matutino) e azul (vespertino), listas em cartões [Prompt 255](#prompt-255). |
+| 26/12/2026 | 21:15:41 | Editar e Excluir em cada professor do cadastro | `src/editor/exam-plan.js`, `src/styles.css`, `src/editor/phone.css`, `README.md` | Cartão no estilo das questões do convite: faixa colorida, nome, e-mail, resumo dos vínculos, Editar/Concluir e Excluir; os professores começam recolhidos; laranja quando falta o e-mail ou o vínculo [Prompt 256](#prompt-256). |
 
 ## Prompts usados
 
@@ -1829,3 +1831,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 254
 
 > o botão de conta e sincronização pode ser excluído de dentro de colaboração pois já existe um botão no canto superior direito da tela  pra isso
+
+### Prompt 255
+
+> em cadastros, mude a cor da interface para o que estamos usando em Pedido de questões
+
+### Prompt 256
+
+> nos cadastros de professores, adicioce a opção de editar e excluir no estilo desse card
