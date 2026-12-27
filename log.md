@@ -294,6 +294,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 16:49:49 | Botão Imagem no quadro de escrever questão | `src/convite/app.js`, `src/convite/draft-merge.js`, `src/convite/convite.css`, `tests/draft-merge.test.js` | Antes a imagem só entrava depois de adicionar a questão; agora entra enquanto se escreve, edita ou corrige [Prompt 296](#prompt-296). |
 | 27/12/2026 | 20:24:26 | Botão Editor | Corretor no cabeçalho | `src/app-switch.js` e `src/app-switch.css` (novos), `src/editor/core.js`, `src/main.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `README.md` | Alterna entre o editor e o corretor na mesma aba, guardando antes o texto que está sendo escrito; no celular, o editor mostra só o ícone do corretor. [Prompt 297](#prompt-297). |
 | 27/12/2026 | 20:39:46 | Simulados no botão do cabeçalho; atalhos repetidos retirados | `src/app-switch.js`, `src/app-switch.css`, `src/main.js`, `src/editor/sim-area.js`, `src/editor/phone.css`, `src/editor/outline.js`, `src/editor/ribbon.js`, `src/editor/sim-results.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `README.md` | O botão alterna entre editor, Central de simulados e corretor nas três telas (em tela estreita, abre uma lista). Saíram os atalhos da Central na barra da esquerda e na aba Colaboração, o Voltar ao editor da Central e o Abrir corretor dos resultados. [Prompt 298](#prompt-298). |
+| 27/12/2026 | 20:50:59 | Corrigir pelo celular fora da aba Revisão | `src/editor/ribbon.js`, `README.md` | O corretor já está no botão do cabeçalho; a explicação continua na busca de comandos e na Central. [Prompt 299](#prompt-299). |
 
 ## Prompts usados
 
@@ -2053,3 +2054,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 298
 
 > Crie um botão pra central de simulados também / Remova esses atalhos de outros lugares
+
+### Prompt 299
+
+> Remova também o Corrigir pelo celular da aba Revisão
