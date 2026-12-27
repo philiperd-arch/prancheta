@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraItem,extraItems,extrasOf,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraItem,extraItems,extrasOf,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -49,4 +49,9 @@ test('pedido adicional mostra as já enviadas da mesma disciplina',()=>{
  const all=[{...r,submission:sub('i')},{id:'o',docTitle:'P',status:'submitted',items:[{id:'z',discipline:'Outra'},{id:'w',discipline:'comandos',course:'ELT'},{id:'v',discipline:'Comandos',course:'SER'}],submission:{items:['z','w','v'].map(k=>sub(k).items[0])}},{id:'k',docTitle:'Outra prova',status:'imported',items:[it],submission:sub('i')},now];
  assert.deepEqual(sentBefore(all,now,x).map(y=>y.request.id+'/'+y.item.id),['r/i','o/w']);
  assert.deepEqual(sentBefore(all,now,it),[]);
+});
+test('adicionais do mesmo curso e ano ficam num quadro só',()=>{
+ const x=(id,name,o={})=>({...more(1,0),id,course:'ELT',year:'3º ano',classes:[{name,shift:'M'}],...o}),R=(id,items,docTitle='P')=>({id,docTitle,items}),G=l=>joinExtras(l.flatMap(r=>groupItems(r.items).map(g=>({r,g})))).map(y=>y.list.map(m=>m.r.id+m.it.id).join(' '));
+ assert.deepEqual(G([R('1',[x('b','3M2'),x('r','3M1',{modality:'recovery'})]),R('2',[x('a','3M1',{count:3,notes:'n'}),x('q','3M1',{modality:'recovery'})])]),['2a 1b','1r 2q']);
+ assert.deepEqual(G([R('1',[x('a','3M1')]),R('2',[x('a','3M1')],'Outra'),R('3',[x('a','3M1',{course:'SER'})]),R('4',[x('a','3M1',{year:'2º ano'})]),R('5',[x('a','3M1',{extraOf:''})]),R('6',[x('a','3M1',{extraOf:''})])]),['1a','2a','3a','4a','5a','6a']);
 });

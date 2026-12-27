@@ -42,3 +42,16 @@ export function sentBefore(requests,request,item){
   .filter(x=>plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
   .map(x=>({request:r,item:x,questions:(r.submission?.items||[]).find(s=>s.itemId===x.id)?.questions||[]})).filter(x=>x.questions.length));
 }
+// Quadros da página da pessoa ([{r, g}], um por pedido e disciplina): os adicionais da mesma prova, disciplina, curso, ano e
+// avaliação viram um só, mesmo vindo de pedidos diferentes. list: as linhas do quadro, cada uma com o seu pedido e grupo.
+export function joinExtras(groups){
+ const key=({r,g})=>JSON.stringify([r.docTitle,g.discipline,g.course,g.year,g.modality].map(v=>String(v||'').trim().toLowerCase())),by=new Map(),out=[];
+ for(const x of groups){
+  const list=x.g.items.map(it=>({r:x.r,g:x.g,it})),old=isExtra(x.g)&&by.get(key(x));
+  if(old){old.list.push(...list);continue;}
+  const y={...x,list};out.push(y);if(isExtra(x.g))by.set(key(x),y);
+ }
+ const name=x=>x.it.classes?.[0]?.name||'';
+ for(const y of by.values())y.list.sort((a,b)=>name(a).localeCompare(name(b),'pt-BR',{numeric:true}));
+ return out;
+}
