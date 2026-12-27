@@ -289,6 +289,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 14:49:59 | Central de simulados arrumada para o celular | `src/editor/phone.css`, `src/editor/sim-area.js`, `src/editor/sim-area.css` | No celular, as tabelas viram cartões com todos os botões à vista; os detalhes do quadro geral abrem por cima, sem espremer o quadro nem esconder a célula tocada; o Banco de questões cabe na tela; botões e campos maiores; o menu mostra sempre a etapa atual [Prompt 291](#prompt-291). |
 | 27/12/2026 | 14:56:19 | PDF gerado pelo celular não sai mais em branco nem fora do formato | `src/editor/batch-print.js`, `src/editor/print-wait.js`, `src/editor/actions.js`, `src/editor/view.js` | No celular, as folhas preparadas ficam prontas até a pessoa voltar a tocar na tela, porque o navegador pode pedi-las de novo ao mudar papel ou páginas [Prompt 292](#prompt-292). |
 | 27/12/2026 | 15:33:46 | Pedidos de questões mais enxutos: ícones com descrição e detalhes recolhidos | `src/editor/tips.js`, `src/editor/invite-center.js`, `src/editor/unmet.js`, `src/editor/exam-plan.js`, `src/icons.js`, `src/main.js`, `src/styles.css` | Só a ação principal tem texto; as outras são ícones com descrição ao passar o mouse, pelo teclado ou segurando o dedo; os detalhes de cada professor ficam atrás de uma seta [Prompt 293](#prompt-293). |
+| 27/12/2026 | 15:38:36 | Pedidos de questões em abas: Chegaram, Falta questão, Falta avisar e Aguardando | `src/editor/invite-center.js`, `src/editor/actions.js`, `src/editor/requests-dialog.js`, `src/styles.css` | Uma aba por tarefa, com a quantidade; a janela abre na primeira com algo a fazer, aba vazia não aparece e o número fica vermelho quando há atraso [Prompt 294](#prompt-294). |
 
 ## Prompts usados
 
@@ -2028,3 +2029,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 293
 
 > Analize a central de pedidos. Veja se não está confuso e se é possível simplificar a interface, substituindo texto por ícones por exemplo. Os ícones precisam mostrar a descrição da função com mouse hover. Verifique a possibilidade de colapsar em partes a interface que está muito carregada
+
+### Prompt 294
+
+> Que tal criar uma aba para questões que chegaram, uma pra falta questão é uma pra falta avisar? Acha que fica melhor ou vai aumentar a complexidade?

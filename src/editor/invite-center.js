@@ -1,5 +1,5 @@
-// Janela Pedidos de questões: no topo, o resumo da prova aberta; embaixo, tudo o que foi pedido, na ordem do que há para fazer: revisar o que chegou, avisar quem falta,
-// acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
+// Janela Pedidos de questões: no topo, o resumo da prova aberta; embaixo, uma aba para cada coisa a fazer: revisar o que chegou, repor o que falta, avisar os professores
+// e acompanhar quem está escrevendo; no fim, os pedidos finalizados e os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
 import {classTags} from './class-tags.js';
@@ -27,13 +27,8 @@ const dueOf=r=>String(r.due||'').slice(0,10);
 const isOn=g=>!ui.centralOff.has(g.invite.token);
 const face=(name,tone)=>'<span class="ic-face '+tone+'" aria-hidden="true">'+esc(initials(name))+'</span>';
 const pill=(tone,text)=>'<span class="ic-pill '+tone+'">'+esc(text)+'</span>';
-// Partes que se abrem: continuam como a pessoa deixou. As grandes (part-…) ficam guardadas neste computador.
-const KEY='prancheta-pedidos-partes';
-const opened=new Map((()=>{try{return Object.entries(JSON.parse(localStorage.getItem(KEY))||{});}catch{return [];}})());
-function keepOpen(key,open){
- opened.set(key,open);
- if(key.startsWith('part-'))try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries([...opened].filter(([k])=>k.startsWith('part-')))));}catch{/* sem espaço ou bloqueado: vale só até fechar */}
-}
+// Detalhes que se abrem: continuam como a pessoa deixou quando a janela se atualiza.
+const opened=new Map();
 const fold=(key,title,html,open=false,cls='ic-more')=>'<details class="'+cls+'" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>';
 // Detalhes de um professor: a seta fica no canto da linha dele, sem ocupar outra linha.
 const corner=(key,tip,html,open=false)=>'<details class="ic-corner" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'"></summary>'+html+'</details>';
@@ -126,8 +121,24 @@ function linksBox(listed){
     (listed.has(i.token)?'':iconButton('request-mail','mail','Enviar link',t))+iconButton('invite-renew','refresh','Trocar link',t,'Trocar link: gera um novo e o antigo para de funcionar')+iconButton('invite-revoke','ban','Cancelar acesso',t,'Cancelar acesso','danger'))+'</div>';
  }).join('')+'</div>',false,'ic-links');
 }
-// Parte da tela com título; tocar no título recolhe ou abre. note: o que não pode passar despercebido com ela fechada.
-const part=(tone,title,n,text,html,open=true,note='')=>{const key='part-'+tone;return '<details class="ic-part" data-fold="'+key+'"'+(opened.get(key)??open?' open':'')+'><summary class="ic-head '+tone+'"><h3>'+title+' <span>'+n+'</span></h3>'+infoTip(text)+note+'</summary><div class="ic-body">'+html+'</div></details>';};
+// As abas da janela, na ordem do que há para fazer. Só aparecem as que têm alguma coisa, com a quantidade.
+// A descrição de cada uma aparece ao passar o mouse. late: quantos estão atrasados.
+const TABS={came:['Chegaram','ok','Questões que chegaram: revise e importe para esta prova.'],lack:['Falta questão','todo','Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.'],
+ warn:['Falta avisar','todo','Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.'],wait:['Aguardando','wait','Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.']};
+let tab='';
+function tabsHtml(list){
+ const all=list.filter(x=>x.n);if(!all.length)return '';
+ if(ui.centralGo){tab=ui.centralGo;ui.centralGo='';}
+ if(!all.some(x=>x.key===tab))tab=all[0].key;
+ return '<div class="ic-tabs" role="tablist" aria-label="Pedidos por situação">'+all.map(({key,n,late})=>{const [name,tone,tip]=TABS[key],on=key===tab;
+  return button('central-tab',null,name,'role="tab" id="ic-tab-'+key+'" aria-controls="ic-panel-'+key+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+key+'" data-tip="'+esc(tip+(late?' '+plural(late,'atrasado','atrasados')+'.':''))+'"').replace('</button>','<b class="'+(late?'late':tone)+'">'+n+'</b></button>');}).join('')+'</div>'+
+  all.map(({key,html})=>'<section class="ic-panel" role="tabpanel" id="ic-panel-'+key+'" aria-labelledby="ic-tab-'+key+'"'+(key===tab?'':' hidden')+'>'+html+'</section>').join('');
+}
+export function pickTab(key){
+ tab=key;
+ for(const b of dialog.querySelectorAll('.ic-tabs [role=tab]')){const on=b.dataset.tab===key;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;dialog.querySelector('#ic-panel-'+b.dataset.tab).hidden=!on;}
+}
+const list=rows=>'<div class="ic-list">'+rows.join('')+'</div>';
 const autoButton=()=>iconButton('am-setup','gear','Envio automático','',(mailerOn()?'Envio automático pelo Gmail ligado: configurar':'Enviar automaticamente pelo meu Gmail'),mailerOn()?'is-on':'');
 let shown='',sending=false;
 const snapshot=()=>JSON.stringify([reqCache.loaded,reqCache.error,reqCache.invites,reqCache.requests]);
@@ -148,18 +159,15 @@ export function showCentral(){
  show('Pedidos de questões','<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   top.html+
-  (came.length?part('ok','Questões que chegaram',came.length,'Revise e importe para esta prova.','<div class="ic-list">'+came.map(arrivedRow).join('')+'</div>'):'')+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
-  (lack.length?part('todo lack','Falta questão',lack.length,'Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.','<div class="ic-list">'+lack.map(arrivedRow).join('')+'</div>'):'')+
-  (groups.length?part('todo','Falta avisar',groups.length,'Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.',
-   (groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+
-   groups.map(g=>pendingCard(g)).join('')+
-   '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
+  tabsHtml([{key:'came',n:came.length,html:list(came.map(arrivedRow))},{key:'lack',n:lack.length,html:list(lack.map(arrivedRow))},
+   {key:'warn',n:groups.length,html:(groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+groups.map(pendingCard).join('')+
+    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
-    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'):'')+
-  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))).join('')+'</div>',!(came.length||lack.length||groups.length),(n=>n?pill('late',plural(n,'atrasado','atrasados')):'')(wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length)):'')+
+    '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'},
+   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))))}])+
   (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
-  (over.length?fold('done','Finalizados nesta prova ('+over.length+')','<div class="ic-list">'+over.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed))+
+  (over.length?fold('done','Finalizados nesta prova ('+over.length+')',list(over.map(arrivedRow)),false,'ic-links'):'')+linksBox(listed))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
@@ -217,8 +225,13 @@ export async function sendAll(){
  else{ui.notice=[ui.centralMsg,ui.centralBad].filter(Boolean).join(' ');ui.centralMsg=ui.centralBad='';if(ui.notice)paintStatus();}
 }
 export function initInviteCenter(){
- // Só o que a pessoa abre ou fecha fica guardado, e não o que já veio aberto.
- get('#dialog').addEventListener('click',e=>{const d=e.target.closest('summary')?.parentElement;if(d?.dataset.fold)setTimeout(()=>keepOpen(d.dataset.fold,d.open));});
+ const dlg=get('#dialog');
+ dlg.addEventListener('toggle',e=>{if(e.target.dataset?.fold)opened.set(e.target.dataset.fold,e.target.open);},true);
+ dlg.addEventListener('close',()=>{tab='';});// ao abrir de novo, começa pela primeira aba com o que fazer
+ dlg.addEventListener('keydown',e=>{
+  const now=e.target.closest?.('.ic-tabs [role=tab]'),step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!now||!step)return;
+  const all=[...now.parentElement.children],to=all[(all.indexOf(now)+step+all.length)%all.length];e.preventDefault();pickTab(to.dataset.tab);to.focus();
+ });
  get('#dialog').addEventListener('change',e=>{
   const t=e.target,off=ui.centralOff;if(!off||!t.closest?.('.central'))return;
   if(t.dataset.central){if(t.checked)off.delete(t.dataset.central);else off.add(t.dataset.central);}

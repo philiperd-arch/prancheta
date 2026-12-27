@@ -30,7 +30,7 @@ import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {askAgain,dropUnmet} from './unmet.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
-import {sendAll,startCentralSend,extendLink} from './invite-center.js';
+import {sendAll,startCentralSend,extendLink,pickTab} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
@@ -352,6 +352,7 @@ export function initActions(){
   }
   if(action==='rq-mail')showCorrectionMail();
   if(action==='rq-back')paintReview();
+  if(action==='central-tab')pickTab(control.dataset.tab);
   if(action==='request-cancel')cancelRequest(control.dataset.id);
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));dialog.querySelectorAll('.req-item-row').forEach(paintSum);}
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));

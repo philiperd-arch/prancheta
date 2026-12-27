@@ -341,7 +341,7 @@ export async function createRequestFrom(form){
   // O pedido novo já aparece em "Falta avisar".
   const inv=inviteOf(token);
   ui.centralMsg=(byDoc.size>1?'Pedidos criados para '+byDoc.size+' provas.':'Pedido criado.')+(inv?.active===false?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':' Agora é só avisar '+(inv?.name||'o professor')+'.');
-  ui.centralOff?.delete(token);showRequests();
+  ui.centralOff?.delete(token);ui.centralGo='warn';showRequests();
  }catch(e){warn.textContent=e.status===409?'Já existe uma pessoa com este e-mail. Escolha-a na lista.':e.message;btn.disabled=false;}
 }
 // Mensagem do convite: só o que a pessoa ainda não sabe (ou, no lembrete, tudo o que falta entregar).
