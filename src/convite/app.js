@@ -1,6 +1,8 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
+import {symbolTitle} from '../symbol-names.js';
+import '../hover-name.js';
 import {requestChanges,extraText,extraTitle,isExtra,splitExtra,joinExtras,sentBefore} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
 import './convite.css';
@@ -35,7 +37,7 @@ const WRAP={b:['**','texto'],i:['_','texto'],u:['__','texto'],sup:['^','2'],sub:
 const BLOCKS={table:'| Grandeza | Valor |\n| Tensão | 220 V |\n| Corrente | 10 A |',support:'> Escreva aqui o texto de apoio.\n> Fonte: autor, obra, ano.',list:'- primeiro item\n- segundo item'};
 const SYMBOLS=['Ω','µ','Δ','π','α','β','θ','λ','ω','τ','φ','°','±','×','·','÷','≤','≥','≠','≈','→','⇒','∞','½','²','³'];
 const TOOLS=[['undo','↶','Desfazer'],['redo','↷','Refazer'],['b','<b>N</b>','Negrito'],['i','<i>I</i>','Itálico'],['u','<u>S</u>','Sublinhado'],['sup','x²','Sobrescrito'],['sub','x₂','Subscrito'],['clear','A<small>✕</small>','Limpar a formatação do trecho selecionado'],['symbols','Ω','Símbolos'],['eq','∑ Equação','Equação: monte com botões. Com o cursor numa equação do texto, abre essa equação'],['list','• Lista','Lista'],['table','▦ Tabela','Tabela'],['img',icon('image')+' Imagem','Imagem no enunciado ou numa alternativa'],['support','❝ Texto de apoio','Texto de apoio']];
-const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'">'+x+'</button>').join('')+'</div><div class="fmt img-to" hidden></div>';
+const toolbar=()=>'<div class="fmt" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,label,title])=>'<button type="button" data-act="fmt" data-fmt="'+k+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>').join('')+'</div><div class="fmt symbols" hidden>'+SYMBOLS.map(x=>'<button type="button" data-act="symbol" data-v="'+x+'" title="'+symbolTitle(x)+'">'+x+'</button>').join('')+'</div><div class="fmt img-to" hidden></div>';
 // insertText mantém o Desfazer do navegador.
 function put(ta,text,from=ta.selectionStart,to=ta.selectionEnd){
  ta.focus({preventScroll:true});ta.setSelectionRange(from,to);

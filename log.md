@@ -295,6 +295,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 20:24:26 | Botão Editor | Corretor no cabeçalho | `src/app-switch.js` e `src/app-switch.css` (novos), `src/editor/core.js`, `src/main.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `README.md` | Alterna entre o editor e o corretor na mesma aba, guardando antes o texto que está sendo escrito; no celular, o editor mostra só o ícone do corretor. [Prompt 297](#prompt-297). |
 | 27/12/2026 | 20:39:46 | Simulados no botão do cabeçalho; atalhos repetidos retirados | `src/app-switch.js`, `src/app-switch.css`, `src/main.js`, `src/editor/sim-area.js`, `src/editor/phone.css`, `src/editor/outline.js`, `src/editor/ribbon.js`, `src/editor/sim-results.js`, `src/corretor/app.js`, `src/corretor/corretor.css`, `README.md` | O botão alterna entre editor, Central de simulados e corretor nas três telas (em tela estreita, abre uma lista). Saíram os atalhos da Central na barra da esquerda e na aba Colaboração, o Voltar ao editor da Central e o Abrir corretor dos resultados. [Prompt 298](#prompt-298). |
 | 27/12/2026 | 20:50:59 | Corrigir pelo celular fora da aba Revisão | `src/editor/ribbon.js`, `README.md` | O corretor já está no botão do cabeçalho; a explicação continua na busca de comandos e na Central. [Prompt 299](#prompt-299). |
+| 27/12/2026 | 20:58:46 | Descrição ao passar o mouse em todos os botões sem texto | `src/hover-name.js` e `src/symbol-names.js` (novos), `src/equation-visual.js`, `src/editor/insert-image.js`, `src/editor/ribbon.js`, `src/question-editor.js`, `src/convite/app.js`, `src/colaborador/app.js`, `src/corretor/app.js`, `src/main.js`, `tests/hover-name.test.js`, `README.md` | Todo botão só com ícone, × ou símbolo mostra o que faz ao passar o mouse, em todas as páginas; símbolos e equações com nome em português. [Prompt 300](#prompt-300). |
 
 ## Prompts usados
 
@@ -2058,3 +2059,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 299
 
 > Remova também o Corrigir pelo celular da aba Revisão
+
+### Prompt 300
+
+> Todos os botões que não tem texto, coloque a descrição para mouse hover

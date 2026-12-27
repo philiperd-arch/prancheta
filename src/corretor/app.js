@@ -1,5 +1,6 @@
 // Corretor de cartões-resposta (celular): fotografa o cartão, lê as respostas, mostra o que foi lido,
 // deixa conferir/corrigir, e guarda a nota do aluno escolhido na lista da turma. Exporta planilha (CSV).
+import '../hover-name.js';
 import {ZONE,dayOf} from '../clock.js';
 import {byClassName} from '../class-order.js';
 import './corretor.css';

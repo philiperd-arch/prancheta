@@ -1,0 +1,3 @@
+// Nome de cada símbolo dos teclados (descrição ao passar o mouse e leitores de tela).
+const NAMES={'Ω':'ômega maiúsculo (ohm)','µ':'micro','Δ':'delta maiúsculo (variação)','π':'pi','α':'alfa','β':'beta','θ':'teta','λ':'lambda','ω':'ômega','τ':'tau','φ':'fi','°':'grau','±':'mais ou menos','×':'vezes','·':'ponto de multiplicação','÷':'dividido','≤':'menor ou igual','≥':'maior ou igual','≠':'diferente','≈':'aproximadamente igual','→':'seta para a direita','⇒':'implica','∞':'infinito','√':'raiz quadrada','½':'um meio','²':'ao quadrado','³':'ao cubo'};
+export const symbolTitle=s=>'Inserir '+(NAMES[s]?NAMES[s]+' ('+s+')':s);

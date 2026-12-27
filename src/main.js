@@ -1,4 +1,5 @@
 // Começo do editor: liga cada parte (pasta editor/) e desenha a primeira tela.
+import './hover-name.js';
 import '@fontsource-variable/inter';
 import 'katex/dist/katex.min.css';
 import './styles.css';

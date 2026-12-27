@@ -1,5 +1,6 @@
 // Editor de uma questão em texto, com prévia ao vivo. Usado no portal do professor e na Matriz de Cobertura.
 // A prévia passa pelo mesmo desenho da folha do editor de provas (render.js), por isso sai como na prova.
+import {symbolTitle} from './symbol-names.js';
 import {esc,itemElement} from './render.js';
 import {icon} from './icons.js';
 import {templates} from './models.js';
@@ -39,7 +40,7 @@ export function createQuestionEditor(host,{onChange=()=>{},onMany=null,onError=m
  host.innerHTML='<div class="qe-tabs" role="tablist"><button type="button" role="tab" data-qe-tab="text" aria-selected="true">'+icon('pencil')+'<span>Editor <small>(colar ou editar o texto)</small></span></button><button type="button" role="tab" data-qe-tab="elements" aria-selected="false">'+icon('logo')+'<span>Elementos</span></button></div>'+
   '<div class="qe-box"><div class="qe-tools" role="toolbar" aria-label="Formatação">'+TOOLS.map(([k,ic,label,title])=>'<button type="button" data-qe="'+k+'" title="'+title+'" aria-label="'+title+'">'+(ic?icon(ic):'')+(label?'<span>'+label+'</span>':'')+'</button>').join('')+'</div>'+
   '<div class="qe-elements" hidden><div class="qe-grid">'+ELEMENTS.map(([k,ic,name,hint])=>'<button type="button" data-qe="'+k+'">'+icon(ic)+'<span><b>'+name+'</b><small>'+hint+'</small></span></button>').join('')+'</div>'+
-  '<h4>Símbolos</h4><div class="qe-symbols">'+SYMBOLS.map(s=>'<button type="button" data-qe-insert="'+s+'">'+s+'</button>').join('')+'</div>'+
+  '<h4>Símbolos</h4><div class="qe-symbols">'+SYMBOLS.map(s=>'<button type="button" data-qe-insert="'+s+'" title="'+symbolTitle(s)+'">'+s+'</button>').join('')+'</div>'+
   '<h4>Equações (LaTeX)</h4><div class="qe-symbols wide">'+FORMULAS.map(([n,f])=>'<button type="button" data-qe-insert="$'+esc(f)+'$" title="'+esc(f)+'">'+n+'</button>').join('')+'</div></div>'+
   '<textarea class="qe-text" spellcheck="true" maxlength="'+LIMIT+'" aria-label="Texto da questão" placeholder="Escreva ou cole a questão completa:&#10;&#10;Qual dispositivo protege o motor contra sobrecarga?&#10;&#10;A) Contator&#10;B) Relé térmico&#10;C) Botoeira&#10;Gabarito: B"></textarea>'+
   '<div class="qe-foot"><span class="qe-images"></span><output class="qe-count"></output></div></div><input type="file" accept="image/png,image/jpeg,image/webp" hidden>';

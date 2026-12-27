@@ -1,4 +1,5 @@
 // Editor ampliado: blocos do enunciado e entrada de imagens (arquivo, colar ou arrastar).
+import {symbolTitle} from '../symbol-names.js';
 import {app,doc,item,pages,store,ui} from './core.js';
 import {block,id} from '../models.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -20,7 +21,7 @@ export function formatBar(){
   tool('b','<b>B</b>','Negrito (Ctrl+B)')+tool('i','<i>I</i>','Itálico (Ctrl+I)')+tool('u','<u>U</u>','Sublinhado (Ctrl+U)')+
   '<span class="fmt-sep"></span>'+tool('sub','x<sub>2</sub>','Subscrito')+tool('sup','x<sup>2</sup>','Sobrescrito')+
   '<span class="fmt-sep"></span>'+tool('math','<i>ƒ</i>x','Equação',' fmt-wide')+
-  '<span class="fmt-sep"></span><details class="fmt-more"><summary class="fmt-btn" title="Símbolos">Ω <span aria-hidden="true">▾</span></summary><div class="fmt-symbols">'+symbols.map(s=>'<button type="button" class="fmt-btn fmt-sym" data-insert="'+s+'" title="Inserir '+s+'">'+s+'</button>').join('')+'</div></details>'+
+  '<span class="fmt-sep"></span><details class="fmt-more"><summary class="fmt-btn" title="Símbolos">Ω <span aria-hidden="true">▾</span></summary><div class="fmt-symbols">'+symbols.map(s=>'<button type="button" class="fmt-btn fmt-sym" data-insert="'+s+'" title="'+symbolTitle(s)+'">'+s+'</button>').join('')+'</div></details>'+
   '</div>';
 }
 export const statementDefaults={text:'',table:'Grandeza | Valor\nTensão | 220 V',math:'P = V \\cdot I'};

@@ -1,5 +1,6 @@
 // Portal do professor para simulados com várias turmas: escreve a questão, vê a prévia e vincula às turmas.
 // Aberto pelo mesmo link pessoal dos pedidos (convite.html#chave), quando há solicitações deste tipo.
+import '../hover-name.js';
 import {dayOf} from '../clock.js';
 import '@fontsource-variable/inter';
 import 'katex/dist/katex.min.css';

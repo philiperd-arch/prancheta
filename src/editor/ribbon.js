@@ -1,4 +1,5 @@
 // Faixa de ferramentas com abas (como no Word).
+import {symbolTitle} from '../symbol-names.js';
 import {doc,get,item,pages,store,ui} from './core.js';
 import {block} from '../models.js';
 import {esc,renderBlock} from '../render.js';
@@ -129,7 +130,7 @@ export function paintRibbon(){
   tool('b','<b>N</b>','Negrito (Ctrl+B)')+tool('i','<i>I</i>','Itálico (Ctrl+I)')+tool('u','<u>S</u>','Sublinhado (Ctrl+U)')+
   tool('sub','x<sub>2</sub>','Subscrito')+tool('sup','x<sup>2</sup>','Sobrescrito')+
   tool('math','<i>ƒ</i>x','Equação: no meio do texto ou numa linha abaixo')+
-  '<details class="fmt-more"><summary class="fmt-btn rb-btn" title="Símbolos">Ω <span aria-hidden="true">▾</span></summary><div class="fmt-symbols">'+symbols.map(sym=>'<button type="button" class="fmt-btn fmt-sym" data-insert="'+sym+'" title="Inserir '+sym+'">'+sym+'</button>').join('')+'</div></details>'+
+  '<details class="fmt-more"><summary class="fmt-btn rb-btn" title="Símbolos">Ω <span aria-hidden="true">▾</span></summary><div class="fmt-symbols">'+symbols.map(sym=>'<button type="button" class="fmt-btn fmt-sym" data-insert="'+sym+'" title="'+symbolTitle(sym)+'">'+sym+'</button>').join('')+'</div></details>'+
   tool('clear','<span class="rb-clear">A<s>×</s></span>','Limpar formatação')+
   '</div>';
  const size=it?.layout?.size?String(it.layout.size):'';
