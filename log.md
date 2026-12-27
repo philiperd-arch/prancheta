@@ -260,6 +260,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 21:37:10 | Painel desconta a questão importada que foi excluída da prova | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/styles.css`, `tests/simulado.test.js`, `README.md` | Elaboradas, recebidas, aprovadas e importadas diminuem; aparecem "excluída da prova" e "Falta questão"; restaurar ou desfazer devolve a conta; em Ver questões há Importar de novo [Prompt 262](#prompt-262). |
 | 26/12/2026 | 21:42:01 | Importar de novo no lugar de Importada; barras principais azuis | `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/styles.css` | Na questão excluída da prova, o botão fica no lugar da etiqueta; no Painel do simulado, a barra do total é azul (recebidas) e azul-clara (em elaboração) e só as das disciplinas têm verde e amarelo [Prompt 263](#prompt-263). |
 | 26/12/2026 | 21:47:32 | Editar pedidos já finalizados e avisar das questões adicionais | `src/extra-requests.js`, `src/requests.js`, `src/invite-card.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/styles.css`, `tests/extra-requests.test.js`, `README.md` | Editar no pedido entregue pede questões a mais num pedido adicional ligado ao original, no mesmo link; o e-mail e a página da pessoa dizem que são questões adicionais; repõe as rejeitadas ou excluídas, ou diminui o pedido [Prompt 264](#prompt-264). |
+| 26/12/2026 | 21:52:14 | Disciplinas com uma coluna por ano | `src/editor/disciplines-tab.js`, `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Os cursos ficam fixos no alto; cada ano é uma coluna com as disciplinas, o campo para adicionar e a lista das já cadastradas [Prompt 265](#prompt-265). |
+| 26/12/2026 | 21:52:14 | Editar e Excluir em Cursos e Anos | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Cada curso e cada ano num cartão, como os professores e as turmas; excluir sempre pergunta antes [Prompt 266](#prompt-266). |
+| 26/12/2026 | 21:52:14 | Turmas em colunas por turno | `src/editor/exam-plan.js`, `src/styles.css`, `README.md` | Uma coluna para o Matutino e outra para o Vespertino; a turma nova fica em Para completar até ter todos os campos [Prompt 267](#prompt-267). |
 
 ## Prompts usados
 
@@ -1879,3 +1882,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 264
 
 > quero poder editar pedidos que já foram finalizados. Caso eu peça mais questões, a pessoa que respondeu ao pedido deve ser avisado que foram pedidas questões adicionais
+
+### Prompt 265
+
+> na tela de disciplinas, deixe fixo os cursos e use uma coluna pra cada um dos anos. Dentro de cada coluna eu posso adicionar as disciplinas
+
+### Prompt 266
+
+> cursos e anos também deve utilizar os botões de editar e excluir
+
+### Prompt 267
+
+> em turmas, coloque uma coluna pra matutino e uma pro vespertino
