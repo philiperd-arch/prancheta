@@ -32,3 +32,9 @@ test('conjuntos: sem turno, sem par ou com tipos diferentes não há o que mostr
  assert.equal(questionSets([card('3M1',''),card('3V1','V',1)]),null);
  const x=card('3V1','V',1);x.item.type='multiple_choice';assert.equal(questionSets([card('3M1','M'),x]),null);
 });
+test('conjuntos: turma que já enviou tem letra, mas não conta no que falta',()=>{
+ const sent={...card('3V1','V',0,['a','b','c']),locked:true},c=[card('3M1','M'),sent,card('3M1','M',1),card('3V1','V',1)];let s=questionSets(c);
+ assert.equal(letters(s,c),'A:main B:main B:same A:same');assert.deepEqual([s.asked,s.make,s.made],[9,3,0]);
+ c[2]=card('3M1','M',1,['a','b','c']);s=questionSets(c);assert.deepEqual([letters(s,c),s.make,s.made],['A:main B:main B:same A:same',3,0]);
+ c[2]=card('3M1','M',1,[],5);assert.equal(questionSets(c).make,5);
+});

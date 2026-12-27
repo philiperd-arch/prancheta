@@ -271,6 +271,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 23:33:26 | Questões já enviadas junto do pedido adicional | `src/extra-requests.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/extra-requests.test.js`, `README.md` | Na página da pessoa, o pedido adicional lista as questões já enviadas da mesma disciplina, por turma, com a situação; aparecem também na tela de escrever [Prompt 273](#prompt-273). |
 | 26/12/2026 | 23:36:45 | Adicionais do mesmo curso e ano num quadro só | `src/extra-requests.js`, `src/convite/app.js`, `tests/extra-requests.test.js`, `README.md` | Na página da pessoa, pedidos adicionais da mesma prova, disciplina, curso e ano aparecem juntos; a prova repetida conta uma vez no topo e no envio [Prompt 274](#prompt-274). |
 | 26/12/2026 | 23:46:43 | Questões já enviadas dentro do cartão da turma | `src/convite/app.js`, `src/convite/convite.css`, `src/icons.js`, `README.md` | No pedido adicional, a turma que já tem questões enviadas aparece com elas bloqueadas; sem nada a mais, num cartão só de consulta [Prompt 275](#prompt-275). |
+| 26/12/2026 | 23:51:33 | Enviadas entram nas letras (A, B…) e cartões alinhados | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `tests/question-sets.test.js`, `README.md` | A turma que já enviou fica com a letra do conjunto e as questões dela servem para a recuperação do outro turno; todo cartão do quadro tem a faixa de cima, sem deformar [Prompt 276](#prompt-276). |
+| 26/12/2026 | 23:52:49 | Progresso da turma já atendida e textos alinhados | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O cartão bloqueado mostra a contagem, a porcentagem e a barra completa em verde, com contagem, barra e botão na mesma altura do cartão ao lado [Prompt 277](#prompt-277). |
 
 ## Prompts usados
 
@@ -1934,3 +1936,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 275
 
 > E se eu já tenho questões enviadas de uma turma e peço adicionais? Ela não deveria aparecer no card, mesmo que bloqueada para edição?
+
+### Prompt 276
+
+> O card das questões a da 3v1elt estão deformados. As questões já enviadas da prova regular da 3v1elt deveria ser questões b, não?
+
+### Prompt 277
+
+> Coloque a barra de progresso da solicitação já atendida e os textos alinhas corretamente
