@@ -3,6 +3,12 @@
 // e replaces = quantas repõem questões rejeitadas ou excluídas da prova (o total pedido não aumenta por causa delas).
 export const isExtra=it=>Boolean(it?.extraOf);
 const num=v=>Math.max(0,Math.floor(Number(v)||0));
+// Das questões de uma linha: quantas repõem as que faltam do pedido anterior (lack) e quantas são mesmo a mais (more).
+export function splitExtra(it){const n=Math.max(1,num(it.count)),lack=isExtra(it)?Math.min(num(it.replaces),n):0;return {lack,more:n-lack};}
+const sumExtra=items=>(items||[]).filter(isExtra).map(splitExtra).reduce((a,x)=>({lack:a.lack+x.lack,more:a.more+x.more}),{lack:0,more:0});
+// "1 que falta + 2 adicionais" e "Questões que faltam e adicionais", para as linhas dadas; sem linha adicional, ''.
+export function extraText(items){const {lack,more}=sumExtra(items);return [lack&&lack+(lack===1?' que falta':' que faltam'),more&&more+(more===1?' adicional':' adicionais')].filter(Boolean).join(' + ');}
+export function extraTitle(items){const {lack,more}=sumExtra(items);return lack||more?'Questões '+[lack&&'que faltam',more&&'adicionais'].filter(Boolean).join(' e '):'';}
 // Pedidos adicionais de uma linha: quantas questões já foram pedidas a mais e quantas repõem as que faltam.
 export function extrasOf(requests,request,item){
  const l=(requests||[]).filter(r=>r.status!=='cancelled').flatMap(r=>r.items||[]).filter(x=>x.extraOf===request.id+'/'+item.id);

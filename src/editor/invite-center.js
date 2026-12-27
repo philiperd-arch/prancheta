@@ -16,7 +16,7 @@ import {paintStatus} from './account.js';
 import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
-import {isExtra} from '../extra-requests.js';
+import {extraText,extraTitle,isExtra,splitExtra} from '../extra-requests.js';
 import {inviteMessage,inviteOf,loadRequests,missingButton,missingOf,reqCache,reqForDoc,markInviteSent,requestWarning,reviewSummary,showInviteMail} from './requests-dialog.js';
 
 const today=()=>dayOf();
@@ -43,7 +43,7 @@ function rowActs(requests,it){
  return list.map(r=>{
   const own=(r.items||[]).filter(x=>x.discipline===it.discipline&&isRecovery(x)===isRecovery(it)&&(x.classes||[]).some(c=>(it.classes||[]).some(d=>d.name===c.name))),rest=(r.items||[]).filter(x=>!own.includes(x)&&own.length),warn=open.length?requestWarning(r):'';
   const more=[...new Set(rest.map(x=>[x.discipline===it.discipline?'':x.discipline,(x.classes||[]).map(c=>c.name).join(', ')||'sem turma'].filter(Boolean).join(' ')+(isRecovery(x)?' (recuperação)':'')))];
-  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?(r.items||[]).some(isExtra)?'Questões adicionais':'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
+  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?extraTitle(r.items)||'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
    (open.length&&more.length?'<p class="cp-also">O mesmo pedido inclui '+esc(more.join('; '))+'. Os botões valem para todas.</p>':'')+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
    (open.length?actsOf(r,true):'<div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+sent+'</div>')+'</div>';
  }).join('')+(open.length&&sent?'<div class="ic-acts">'+sent+'</div>':'');
@@ -53,7 +53,7 @@ function requestBlock(r){
  const warn=requestWarning(r);
  const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
-  return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="ic-extra">Adicionais</em>':'')+'</b>'+
+  return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="'+(splitExtra(x.items[0]).lack?'ic-lack':'ic-extra')+'">'+(x.items.some(y=>splitExtra(y).lack)?extraText(x.items):'Adicionais')+'</em>':'')+'</b>'+
    classTags(x.classes)+
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
@@ -77,7 +77,7 @@ function pendingCard(g,open){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
-  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info','Questões adicionais'):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
+  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
   fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r)).join(''),open)+'</article>';
 }

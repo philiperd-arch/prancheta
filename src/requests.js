@@ -4,7 +4,7 @@
 //   Item: { id, discipline, course, year, classes:[{name,shift}], modality:'recovery' (ausente = prova regular), count, type:'multiple_choice'|'essay' ('any' só em pedidos antigos), categoryId, notes }
 // Envio (submission): { version:1, items:[{ itemId, questions:[Q] }], images:{ ref:{url,width,height,name} } }
 //   Q: { type, statement, images:[ref], options:[{text, correct, image}], expected, rich }
-import {isExtra} from './extra-requests.js';
+import {extraText,isExtra,splitExtra} from './extra-requests.js';
 import {dayOf} from './clock.js';
 import {byClassName,byName} from './class-order.js';
 import {esc,safeImage} from './util.js';
@@ -117,9 +117,9 @@ export function regularFirst(list,itemOf=x=>x,extra=()=>''){
 export function groupItems(items){
  const by=new Map();
  for(const it of items||[]){
-  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count,it.modality,isExtra(it)].map(x=>String(x??'')));
+  const several=(it.classes||[]).length!==1,k=several?'#'+it.id:JSON.stringify([it.discipline,it.course,it.year,it.type,it.notes,it.categoryId,it.count,it.modality,isExtra(it),splitExtra(it).lack].map(x=>String(x??'')));
   if(!by.has(k))by.set(k,{...it,items:[],total:0});
-  const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;
+  const g=by.get(k);g.items.push(it);g.total+=Number(it.count)||1;if(isExtra(it))g.replaces=g.items.reduce((n,x)=>n+splitExtra(x).lack,0);
  }
  return regularFirst([...by.values()]).map(g=>({...g,items:g.items.sort((a,b)=>byName(a.classes?.[0]?.name,b.classes?.[0]?.name)),classes:g.items.flatMap(it=>it.classes||[]).sort(byClassName)}));
 }
@@ -147,7 +147,7 @@ export function repeatedIn(request,submission=request.submission){
 }
 // Pontos não fazem parte do pedido: são definidos na prova, no editor.
 export function itemLabel(it){
- const what=(isExtra(it)?plural(Number(it.count)||1,'questão adicional','questões adicionais'):plural(Number(it.count)||1,'questão','questões'))+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
+ const what=(isExtra(it)?splitExtra(it).lack?'questões: '+extraText([it]):plural(Number(it.count)||1,'questão adicional','questões adicionais'):plural(Number(it.count)||1,'questão','questões'))+(it.type&&it.type!=='any'?' ('+(REQUEST_TYPES[it.type]||it.type).toLowerCase()+')':'');
  const where=[[it.course,it.year].filter(Boolean).join(' · '),classNames(it).join(', ')||(isRecovery(it)?'recuperação':'')].filter(Boolean).join(' – ');
  return what+' de '+(it.discipline||'disciplina a combinar')+(where?' – '+where:'');
 }
@@ -165,47 +165,54 @@ function mailRequests(requests,inv){
  const seen=r=>Boolean(inv?.last_access_at&&r.created_at&&String(r.created_at)<=String(inv.last_access_at));
  return {list:fresh.some(hasExtra)?fresh.filter(r=>hasExtra(r)||!seen(r)):fresh,reminder:false};
 }
-const allExtra=list=>list.length>0&&list.every(hasExtra);
 const sumCount=list=>list.reduce((a,r)=>a+(r.items||[]).reduce((b,it)=>b+(Number(it.count)||0),0),0);
+// As questões vão separadas: as que faltam do pedido anterior ('lack'), as de um pedido novo ('new') e as adicionais ('extra').
+// Uma linha adicional pode ter das duas; no lembrete, o pedido comum que ela não entregou também é o que falta.
+const KIND_ORDER=['lack','new','extra'];
+export const KIND_TITLE={lack:'Faltam do pedido anterior',new:'Pedido novo',extra:'Questões adicionais'};
+const kindsOf=(it,reminder)=>{if(!isExtra(it))return [[reminder?'lack':'new',Number(it.count)||1]];const {lack,more}=splitExtra(it);return [['lack',lack],['extra',more]].filter(x=>x[1]);};
+const countKinds=cards=>{const n={lack:0,new:0,extra:0};for(const c of cards)for(const r of c.rows)n[r.kind]+=r.count;return n;};
 // Um quadro por avaliação, mesmo com vários pedidos dela: em cada disciplina (curso, ano e tipo), uma linha por turma.
-function mailCards(list){
+function mailCards(list,reminder){
  const cards=new Map();
  for(const r of list){
   const title=r.docTitle||'Avaliação';if(!cards.has(title))cards.set(title,{title,notes:[],rows:new Map(),dues:new Set()});
   const c=cards.get(title),due=r.due||'';c.dues.add(due);if(r.message&&!c.notes.includes(r.message))c.notes.push(r.message);
-  for(const it of r.items||[]){
-   const extra=isExtra(it),k=JSON.stringify([it.discipline,it.course,it.year,it.type,extra].map(v=>String(v??'').trim().toLowerCase()));
-   if(!c.rows.has(k))c.rows.set(k,{discipline:it.discipline||'Disciplina a combinar',extra,where:[it.course,it.year,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:''].filter(Boolean).join(' · '),count:0,lines:[]});
-   const row=c.rows.get(k),n=Number(it.count)||1,classes=[...(it.classes||[])].sort(byClassName),recovery=isRecovery(it),notes=it.notes||'',same=x=>JSON.stringify([x.classes.map(y=>y.name),x.recovery,x.notes,x.due]);
+  for(const it of r.items||[])for(const [kind,n] of kindsOf(it,reminder)){
+   const k=JSON.stringify([kind,...[it.discipline,it.course,it.year,it.type].map(v=>String(v??'').trim().toLowerCase())]);
+   if(!c.rows.has(k))c.rows.set(k,{kind,discipline:it.discipline||'Disciplina a combinar',where:[it.course,it.year,it.type&&it.type!=='any'?REQUEST_TYPES[it.type]||it.type:''].filter(Boolean).join(' · '),count:0,lines:[]});
+   const row=c.rows.get(k),classes=[...(it.classes||[])].sort(byClassName),recovery=isRecovery(it),notes=it.notes||'',same=x=>JSON.stringify([x.classes.map(y=>y.name),x.recovery,x.notes,x.due]);
    const line={classes,recovery,notes,due,count:n},old=row.lines.find(x=>same(x)===same(line));
    row.count+=n;if(old)old.count+=n;else row.lines.push(line);
   }
  }
- return [...cards.values()].map(c=>({title:c.title,note:c.notes.join('\n'),due:c.dues.size===1?[...c.dues][0]:'',rows:[...c.rows.values()].map(r=>({...r,
+ return [...cards.values()].map(c=>({title:c.title,note:c.notes.join('\n'),due:c.dues.size===1?[...c.dues][0]:'',rows:[...c.rows.values()].sort((a,b)=>KIND_ORDER.indexOf(a.kind)-KIND_ORDER.indexOf(b.kind)).map(r=>({...r,
   lines:r.lines.sort((a,b)=>a.recovery-b.recovery||byName(a.classes[0]?.name,b.classes[0]?.name)).map(x=>({...x,due:c.dues.size>1?x.due:''}))}))}));
 }
 // Texto do e-mail, com as mesmas informações do cartão. inv: convite da pessoa (nome, e-mail, último aviso e último acesso).
 export function inviteMail(inv,requests,link,from=''){
- const {name,email}=inv,{list,reminder}=mailRequests(requests,inv),extra=allExtra(list),cards=mailCards(list),total=sumCount(list);
+ const {name,email}=inv,{list,reminder}=mailRequests(requests,inv),cards=mailCards(list,reminder),total=sumCount(list),kinds=countKinds(cards),mixed=Object.values(kinds).filter(Boolean).length>1,again=!reminder&&!kinds.new&&total>0,extra=again&&!kinds.lack;
  const first=String(name||'').trim().split(/\s+/)[0]||'',many=n=>plural(n,'questão','questões');
- const lines=['Olá'+(first?', '+first:'')+'!','',reminder?'Passando para lembrar: ainda faltam questões para as avaliações abaixo:':extra?'Preciso de questões adicionais, além das que já tinham sido pedidas, para as avaliações abaixo:':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
+ const lines=['Olá'+(first?', '+first:'')+'!','',reminder?'Passando para lembrar: ainda faltam questões para as avaliações abaixo:':extra?'Preciso de questões adicionais, além das que já tinham sido pedidas, para as avaliações abaixo:':again?(kinds.lack===1?'Falta 1 questão':'Faltam '+kinds.lack+' questões')+' do pedido anterior'+(kinds.extra?', e preciso de mais '+plural(kinds.extra,'questão adicional','questões adicionais'):'')+':':'Gostaria da sua ajuda com questões para as avaliações abaixo:',''];
  for(const c of cards){
   lines.push('• '+c.title+(c.due?' (até '+dateBR(c.due)+')':''));
+  let kind='';
   for(const r of c.rows){
-   lines.push('   '+r.discipline+(r.where?' – '+r.where:'')+(r.extra&&!extra?' – questões adicionais':''));
+   if(mixed&&r.kind!==kind)lines.push('   '+KIND_TITLE[kind=r.kind].toUpperCase());
+   lines.push('   '+r.discipline+(r.where?' – '+r.where:''));
    for(const x of r.lines)lines.push('   – '+[x.classes.map(y=>y.name).join(', '),x.recovery?'recuperação':''].filter(Boolean).join(', ').replace(/(.)$/,'$1: ')+many(x.count)+(x.due?' (até '+dateBR(x.due)+')':'')+(x.notes?'. '+x.notes:''));
   }
   if(c.note)lines.push('   '+c.note);
  }
  if(total)lines.push('','Total: '+(extra?plural(total,'questão adicional','questões adicionais'):many(total))+'.');
  lines.push('','Pelo link abaixo você vê os pedidos, escreve ou cola as questões (com imagens, se precisar) e envia quando terminar. O link é individual e não exige cadastro nem senha:','',link,'','Por favor, não repasse o link.','','Obrigado!'+(from?'\n'+from:''));
- const subject=(reminder?'Lembrete: questões pendentes':extra?'Questões adicionais':'Pedido de questões')+(cards.length===1?' – '+cards[0].title:'');
+ const subject=(reminder?'Lembrete: questões pendentes':extra?'Questões adicionais':again?'Questões que faltam'+(kinds.extra?' e adicionais':''):'Pedido de questões')+(cards.length===1?' – '+cards[0].title:'');
  return {subject,body:lines.join('\n'),mailto:'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'))};
 }
 // Os mesmos pedidos, para o convite em formato de cartão (invite-card.js).
 export function inviteData(inv,requests){
- const {list,reminder}=mailRequests(requests,inv),cards=mailCards(list);
- return {name:inv.name,extra:allExtra(list),reminder,title:cards.length===1?cards[0].title:'',total:sumCount(list),dues:list.map(r=>r.due),cards};
+ const {list,reminder}=mailRequests(requests,inv),cards=mailCards(list,reminder);
+ return {name:inv.name,kinds:countKinds(cards),reminder,title:cards.length===1?cards[0].title:'',total:sumCount(list),dues:list.map(r=>r.due),cards};
 }
 
 // O tipo é o do pedido, não o do texto: na discursiva, "a) … b) …" são itens do enunciado; na de múltipla escolha, faltam alternativas.

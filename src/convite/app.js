@@ -1,7 +1,7 @@
 // Página do convidado: a pessoa abre o link pessoal (convite.html#chave), vê os pedidos de questões
 // de todas as provas, escreve ou cola as questões, marca o gabarito, põe imagens e envia.
 // Não há conta: o servidor só aceita leitura e envio pelas funções que conferem a chave.
-import {isExtra,joinExtras,sentBefore} from '../extra-requests.js';
+import {extraText,extraTitle,isExtra,splitExtra,joinExtras,sentBefore} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
@@ -349,7 +349,7 @@ function homeHtml(){
  const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
  const live=invite.requests.some(r=>!isClosed(r));
  return '<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
-  '<p>'+(open.some(r=>(r.items||[]).some(isExtra))?'<b>Foram pedidas questões adicionais a você.</b> As que você já enviou continuam com o professor: faça só as que aparecem abaixo.':open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
+  '<p>'+(extraTitle(open.flatMap(r=>r.items||[]))?'<b>'+extraTitle(open.flatMap(r=>r.items||[]))+': há um pedido para você.</b> As que você já enviou continuam com o professor: faça só as que aparecem abaixo.':open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
   (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   pairsOf(groups).map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
@@ -369,6 +369,8 @@ function pairsOf(groups){
 const typeTag=g=>'<span class="due">'+icon('clipboardCheck')+'Tipo: '+typeText(g)+'</span>',dueTag=r=>'<span class="due">'+icon('calendar')+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo definido')+'</span>';
 const byHtml=r=>r.requestedBy?'<p class="muted asked-by" title="'+esc(r.requestedBy)+'">Pedido por '+esc(r.requestedBy)+'</p>':'';
 const messageHtml=r=>r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'',notesHtml=g=>g.notes?'<p class="notes"><b>Observação:</b> '+esc(g.notes)+'</p>':'';
+// Etiquetas do quadro: o que falta do pedido anterior separado do que é a mais.
+const extraTags=l=>{const x=l.filter(isExtra).map(splitExtra);return (x.some(y=>y.lack)?' <span class="rec lack">Faltam do pedido anterior</span>':'')+(x.some(y=>y.more)?' <span class="rec extra">Questões adicionais</span>':'');};
 function groupHtml(pair,exams){
  // Adicionais: o que já foi enviado aparece no cartão da turma, bloqueado; turma sem nada a mais ganha um cartão só de consulta.
  // Se só a outra avaliação (regular ou recuperação) tem enviadas, ela ganha a coluna dela.
@@ -392,9 +394,11 @@ function groupHtml(pair,exams){
  // As letras (questões A, B…) valem para o primeiro pedido de cada turma; no outro, as questões são só dele.
  const more=cards.filter(c=>c.n),sum=f=>more.reduce((n,c)=>n+f(c),0),want=c=>Number(c.item.count)||1;
  const found=rec&&questionSets(cards.filter(c=>!c.n&&(!c.locked||shiftOf(c.item)))),sets=found&&{...found,asked:found.asked+sum(want),make:found.make+sum(c=>Math.max(want(c),c.list.length)),made:found.made+sum(c=>c.list.length)},span=5+(sets?1:0)+(before.length?1:0);
- const cardOf=(c,place,due)=>{const set=sets&&!c.n&&sets.of(c)||null,band=set?setBand(set):sets?'<div class="set-band">'+(c.locked?'Já enviadas':'Outro pedido')+'</div>':'';return c.locked?lockedCard(c,place,set,band):classCard(c.r,c.item,place,set,due,c.sent,band);};
+ // Quadro com os dois tipos: cada cartão diz o que falta do pedido anterior e o que é a mais. Com um tipo só, a etiqueta do alto basta.
+ const asked=cards.filter(c=>isExtra(c.item)&&!c.locked).map(c=>splitExtra(c.item)),kinds=asked.some(y=>y.lack)&&asked.some(y=>y.more);
+ const cardOf=(c,place,due)=>{const set=sets&&!c.n&&sets.of(c)||null,band=set?setBand(set):sets?'<div class="set-band">'+(c.locked?'Já enviadas':'Outro pedido')+'</div>':'';return c.locked?lockedCard(c,place,set,band):classCard(c.r,c.item,place,set,due,c.sent,band,kinds);};
  const column=(y,n,label)=>'<div class="mode-head" style="grid-area:1/'+n+'"><h3'+(n===2?' class="rec-t"':'')+'>'+label+'</h3>'+own(y)+'</div>'+cards.filter(c=>c.col===n-1).map(c=>cardOf(c,'grid-area:'+(rows.indexOf(rowOf(c))*span+2)+'/'+n+'/span '+span+';--rows:'+span,dues(y))).join('');
- return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(!rec&&isRecovery(g)?' <span class="rec">Recuperação</span>':'')+(isExtra(g)?' <span class="rec extra">Questões adicionais</span>':'')+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
+ return '<section class="ask"><header>'+icon('quote')+'<b>Solicitação</b>'+(exams&&(!rec||title(r)===title(rec.r))?'<small>'+esc(title(r))+'</small>':'')+'</header><div class="ask-body"><div class="ask-head"><div><h2>'+esc(g.discipline||'Disciplina')+(!rec&&isRecovery(g)?' <span class="rec">Recuperação</span>':'')+extraTags([...pair.x.list,...(pair.rec?.list||[])].map(m=>m.it))+'</h2><p>'+esc([g.course,g.year].filter(Boolean).join(' • ')||'Curso a combinar')+'</p>'+top(0)+'</div>'+
   '<div class="ask-tags">'+top(1)+top(2)+'</div></div>'+top(3)+top(4)+
   (rec?'<div class="class-cards pair">'+column(x,1,'Prova regular')+column(rec,2,'Recuperação')+'</div>'+(sets?'<div class="set-sum"><div><span>Questões solicitadas</span><b>'+sets.asked+'</b></div><div><span>Questões a elaborar</span><b>'+sets.make+'</b>'+(sets.made?'<small>'+plural(sets.made,'já escrita','já escritas')+'</small>':'')+'</div></div>':''):'<div class="class-cards">'+cards.map(c=>cardOf(c,'',dues(x))).join('')+'</div>')+'</div></section>';
 }
@@ -417,7 +421,7 @@ function beforeHtml(items){
 const sentButton=list=>{const n=sentCount(list);return '<button type="button" class="see-sent" data-act="sent" data-sent="'+esc(list.map(x=>x.request.id+'/'+x.item.id).join(' '))+'">'+icon('lock')+'<span>Ver '+(n===1?'a enviada':'as '+n+' enviadas')+'</span></button>';};
 function showSent(keys){
  const list=invite.requests.flatMap(r=>(r.items||[]).filter(it=>keys.includes(r.id+'/'+it.id)).map(it=>({request:r,item:it,questions:(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[]}))),d=app.querySelector('#sent');if(!d||!list.length)return;
- d.innerHTML='<div class="dlg-head"><h2>'+esc(list[0].item.discipline||'Questões')+'</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões já enviadas: não dá para mudar por aqui.'+(list.some(x=>x.questions.some((q,i)=>isGone(x.request,x.item,q,i)))?' Se for preciso repor a que foi excluída da prova, ela aparece como questão adicional.':'')+'</p><div class="before">'+sentList(list,' open')+'</div>';d.showModal();
+ d.innerHTML='<div class="dlg-head"><h2>'+esc(list[0].item.discipline||'Questões')+'</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões já enviadas: não dá para mudar por aqui.'+(list.some(x=>x.questions.some((q,i)=>isGone(x.request,x.item,q,i)))?' Se for preciso repor a que foi excluída da prova, ela aparece como questão que falta.':'')+'</p><div class="before">'+sentList(list,' open')+'</div>';d.showModal();
 }
 const cardHead=(it,x,chip)=>'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+chip+'</div>';
 // Turma sem questões a mais: o cartão mostra o que ela já tem, sem botão de escrever.
@@ -440,10 +444,10 @@ function goButton(r,it,set){
  }
  return '<button type="button" class="go" data-act="pick" '+ids+'>'+icon('pencil')+'<span>'+(p.done>=p.want?'Ver ou mudar<i> as questões</i>':p.done?'Continuar<i> as questões</i>':'Elaborar<i> questões</i>')+'</span></button>';
 }
-function classCard(r,it,place='',set=null,due=false,sent=null,band=''){
+function classCard(r,it,place='',set=null,due=false,sent=null,band='',kind=false){
  const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want),gone=questionsOf(r.id,it.id).length-keptOf(r.id,it).length;
  return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+band+cardHead(it,x,'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span>')+
-  '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
+  '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+(kind&&isExtra(it)?'<b class="kind-t'+(splitExtra(it).lack?' lack':'')+'">'+extraText([it])+'</b>':'')+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+(sent?sentButton(sent):'')+'</article>';
 }
 function overallHtml(){

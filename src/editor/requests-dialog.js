@@ -2,7 +2,7 @@
 import {classTags} from './class-tags.js';
 import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
-import {deliveredState,extraItems,keepExtra,goneReview} from '../extra-requests.js';
+import {extraTitle,deliveredState,extraItems,keepExtra,goneReview} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
 import {byClassName} from '../class-order.js';
 import {SHIFTS} from '../linking.js';
@@ -287,9 +287,9 @@ async function saveMore(form){
   if(changed){const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);}
   const inv=inviteOf(r.invite_token);
   if(!extras.length){ui.notice='Pedido atualizado.';paintStatus();showRequests();return;}
-  if(!inv||inv.active===false){ui.centralMsg='Questões adicionais pedidas.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');showRequests();return;}
+  if(!inv||inv.active===false){ui.centralMsg=extraTitle(extras)+': pedido feito.'+(inv?' O acesso de '+inv.name+' está cancelado: gere um link novo em “Links de acesso”.':'');showRequests();return;}
   ui.centralOff?.delete(inv.token);
-  showInviteMail(inv.token,'Questões adicionais pedidas. Agora avise '+inv.name.split(/\s+/)[0]+':');
+  showInviteMail(inv.token,extraTitle(extras)+': pedido feito. Agora avise '+inv.name.split(/\s+/)[0]+':');
  }catch(e){warn.textContent=e.message;btn.disabled=false;}
 }
 export async function createRequestFrom(form){

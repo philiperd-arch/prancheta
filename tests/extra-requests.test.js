@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deliveredState,extraItem,extraItems,extrasOf,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
+import {deliveredState,extraText,extraTitle,splitExtra,extraItem,extraItems,extrasOf,goneReview,joinExtras,keepExtra,sentBefore} from '../src/extra-requests.js';
 import {inviteCard} from '../src/invite-card.js';
 import {groupItems,inviteData,inviteMail,itemLabel} from '../src/requests.js';
 import {itemCounters} from '../src/simulado.js';
@@ -26,7 +26,7 @@ test('editar o pedido adicional em aberto mantém a ligação',()=>{
 test('o aviso diz que são questões adicionais e não repete o que já foi enviado',()=>{
  const l=[{...r,status:'submitted'},{id:'s',docTitle:'P',status:'open',items:[more(2,0)]}],m=inviteMail({name:'Ana'},l,'http://x'),d=inviteData({name:'Ana'},l);
  assert.match(m.subject,/^Questões adicionais – P$/);assert.match(m.body,/Total: 2 questões adicionais/);assert.doesNotMatch(m.body,/3 questões/);
- assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows[0].count,2);assert.ok(d.extra&&d.cards[0].rows[0].extra);assert.match(inviteCard(d,'http://x','http://x/'),/<b>2 questões adicionais<\/b> para/);
+ assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows[0].count,2);assert.deepEqual([d.kinds,d.cards[0].rows[0].kind],[{lack:0,new:0,extra:2},'extra']);assert.match(inviteCard(d,'http://x','http://x/'),/<b>2 questões adicionais<\/b> para/);
  assert.match(itemLabel(more(1,0)),/^1 questão adicional/);assert.equal(groupItems([it,more(3,0)]).length,2);
  assert.doesNotMatch(inviteMail({name:'Ana'},[{...l[1],items:[it]}],'http://x').body,/adiciona/);
 });
@@ -62,7 +62,7 @@ test('importada que saiu da prova fica anotada, e volta a contar se retornar',()
 });
 test('e-mail: com questões adicionais, vai só o que é novo; sem nada novo, é um lembrete',()=>{
  const at=h=>'2026-12-27T0'+h+':00:00+00:00',P='Simulado',old={id:'o',docTitle:P,status:'open',created_at:at(1),items:[{...it,id:'o1',count:6}]},add={id:'n',docTitle:P,status:'open',created_at:at(3),items:[more(2,0)]};
- const total=inv=>{const d=inviteData({name:'Ana',...inv},[old,add]);return [d.total,d.extra,d.reminder];};
+ const total=inv=>{const d=inviteData({name:'Ana',...inv},[old,add]);return [d.total,!d.kinds.lack&&!d.kinds.new,d.reminder];};
  assert.deepEqual(total({sent_at:at(2)}),[2,true,false]);// já avisada do antigo
  assert.deepEqual(total({sent_at:null,last_access_at:at(2)}),[2,true,false]);// link trocado, mas ela já viu o antigo
  assert.deepEqual(total({sent_at:null,last_access_at:null}),[8,false,false]);// ainda não sabe de nenhum: vão os dois
@@ -76,4 +76,15 @@ test('e-mail: vários pedidos da mesma prova viram um quadro, com uma linha por 
  assert.equal(d.cards.length,1);assert.equal(d.cards[0].rows.length,1);
  assert.deepEqual(d.cards[0].rows[0].lines.map(x=>[x.classes[0].name,x.recovery,x.count,x.due]),[['3M1ELT',false,2,'2027-01-01'],['3M1ELT',false,1,'2027-01-02'],['3V1ELT',false,1,'2027-01-01'],['3V1ELT',true,1,'2027-01-01']]);
  const h=inviteCard(d,'http://x','http://x/');assert.equal(h.split('alvo.png').length,2);assert.match(h,/#d9f3e2;color:#14693a[^>]*>3M1ELT/);assert.match(h,/#d9e8fc;color:#0f4fae[^>]*>3V1ELT/);
+});
+test('as que faltam do pedido anterior ficam separadas das adicionais',()=>{
+ assert.deepEqual([splitExtra(more(3,1)),splitExtra(more(1,1)),splitExtra(it)],[{lack:1,more:2},{lack:1,more:0},{lack:0,more:Math.max(1,it.count||1)}]);
+ assert.equal(extraText([more(3,1)]),'1 que falta + 2 adicionais');assert.equal(extraText([it]),'');assert.equal(extraTitle([more(1,1),more(2,0)]),'Questões que faltam e adicionais');assert.equal(extraTitle([more(1,1)]),'Questões que faltam');
+ const R=(id,x)=>({id,docTitle:'P',status:'open',items:[x]}),kinds=d=>d.cards[0].rows.map(x=>[x.kind,x.count]),inv={name:'Ana'},html=l=>inviteCard(inviteData(inv,l),'http://x','http://x/');
+ const both=[R('s',more(3,1))],lack=[R('s',more(1,1))];
+ assert.deepEqual(kinds(inviteData(inv,both)),[['lack',1],['extra',2]]);assert.match(html(both),/Faltam do pedido anterior \(1\)[^]*Questões adicionais \(2\)/);assert.match(html(both),/Falta <b>1 questão<\/b> do pedido anterior para .*<b>2 questões adicionais<\/b>/);
+ const m=inviteMail(inv,both,'http://x');assert.match(m.subject,/^Questões que faltam e adicionais/);assert.match(m.body,/FALTAM DO PEDIDO ANTERIOR\n[^]*1 questão\n[^]*QUESTÕES ADICIONAIS\n[^]*2 questões/);
+ assert.match(html(lack),/Elabore a questão que falta\./);assert.doesNotMatch(html(lack),/adiciona/);assert.match(inviteMail(inv,lack,'http://x').subject,/^Questões que faltam – P/);
+ // No lembrete, o pedido comum que não foi entregue é o que falta.
+ const l=[{...R('o',it),created_at:'1'},{...R('n',more(2,0)),created_at:'2'}];assert.deepEqual(kinds(inviteData({...inv,sent_at:'3'},l)).map(x=>x[0]),['lack','extra']);assert.deepEqual(kinds(inviteData(inv,l)).map(x=>x[0]),['new','extra']);
 });
