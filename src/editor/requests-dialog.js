@@ -17,7 +17,7 @@ import {categoriesOf,categoryById} from './categories.js';
 import {render,show} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {refreshCentral,showCentral} from './invite-center.js';
-import {catalog,showCatalog,showPanel} from './exam-plan.js';
+import {catalog,showPanel} from './exam-plan.js';
 
 // ---- Pedidos de questões a outros professores ----
 // O pedido fica no Supabase (question_requests); a pessoa recebe um link pessoal (convite.html#chave)
@@ -86,7 +86,6 @@ function redraw(){
  if(dialog.dataset.view==='requests')showRequests();else if(dialog.dataset.view==='central')refreshCentral();
 }
 export function showRequests(){
- if(ui.reqTab==='catalog')return showCatalog(false);
  if(ui.reqTab==='panel')return showPanel();
  showCentral();
 }

@@ -1130,6 +1130,8 @@ dialog:has(.req-tabs),dialog:has(#catalog-view),dialog:has(.plan-form),dialog:ha
 .sim-head small,.sim-row small{color:#647b8e}
 .sim-new{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#2563a6;background:#e3eefb;border-radius:999px;padding:3px 10px}
 .sim-new svg{width:13px;height:13px}
+.sim-group{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid #d5e0e9;border-left:4px solid #2563a6;border-radius:10px}.sim-group.rec{border-left-color:#c0271c}
+.sim-group h4{margin:0;font-size:15.5px;color:#1d4f87}.sim-group.rec h4{color:#c0271c}
 .sim-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .sim-total b{font-size:24px;color:#1d4f87}.sim-total small{color:#647b8e;flex-basis:100%}
 .sim-bar{position:relative;display:flex;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}

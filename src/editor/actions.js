@@ -27,7 +27,7 @@ import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js'
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
-import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
+import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
 import {sendAll,startCentralSend} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
@@ -300,8 +300,9 @@ export function initActions(){
   if(action==='req-tab'){ui.reqTab=control.dataset.tab;showRequests();}
   if(action.startsWith('cg-'))catalogAction(action,control);
   if(action==='plan-edit')showPlanForm();
-  if(action==='catalog'){ui.reqTab='catalog';if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog(true);}
-  if(action==='plan-catalog'){ui.reqTab='catalog';ui.catTab='teachers';showRequests();}
+  if(action==='catalog'){if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog(false);}
+  if(action==='plan-catalog'){ui.catTab='teachers';showCatalog(true);}
+  if(action==='plan-back')resumePlanForm();
   if(action==='plan-add'&&planDraft){planDraft.parts.push({id:newId('p'),disciplineId:'',count:5,teacherId:'',auto:true});paintPlanForm();}
   if(action==='plan-del'&&planDraft){planDraft.parts.splice(Number(control.dataset.i),1);paintPlanForm();}
   if(action==='plan-linked'&&planDraft){
