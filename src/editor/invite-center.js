@@ -28,9 +28,27 @@ const pill=(tone,text)=>'<span class="ic-pill '+tone+'">'+esc(text)+'</span>';
 // Partes que se abrem: continuam como a pessoa deixou quando a janela se atualiza.
 const opened=new Map();
 const fold=(key,title,html,open=false,cls='ic-more')=>'<details class="'+cls+'" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>';
+// Botões de um pedido. told: já avisado, dá para mudar o prazo.
+function actsOf(r,told){
+ const here=r.doc_id===doc().id,id=' data-id="'+esc(r.id)+'"';
+ return '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(['open','correction'].includes(r.status)?button('request-edit','pencil','Editar','class="mini"'+id):'')+
+  (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
+  (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'');
+}
+// Ao tocar numa turma: os pedidos em aberto dela. Se o que ela tem já foi entregue, dá para pedir mais.
+function rowActs(requests,it){
+ const open=requests.filter(r=>['open','correction'].includes(r.status)),list=open.length?open:requests.slice(-1);
+ return list.map(r=>{
+  const own=(r.items||[]).filter(x=>x.discipline===it.discipline&&isRecovery(x)===isRecovery(it)&&(x.classes||[]).some(c=>(it.classes||[]).some(d=>d.name===c.name))),rest=(r.items||[]).filter(x=>!own.includes(x)&&own.length),warn=open.length?requestWarning(r):'';
+  const more=[...new Set(rest.map(x=>[x.discipline===it.discipline?'':x.discipline,(x.classes||[]).map(c=>c.name).join(', ')||'sem turma'].filter(Boolean).join(' ')+(isRecovery(x)?' (recuperação)':'')))];
+  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+(open.length?(r.items||[]).some(isExtra)?'Questões adicionais':'Pedido':'Questões já entregues')+(open.length?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':'')+'</p>'+
+   (open.length&&more.length?'<p class="cp-also">O mesmo pedido inclui '+esc(more.join('; '))+'. Os botões valem para todas.</p>':'')+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
+   (open.length?actsOf(r,true):'<div class="ic-acts">'+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+'</div>')+'</div>';
+ }).join('');
+}
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
-function requestBlock(r,told){
- const here=r.doc_id===doc().id,id=' data-id="'+esc(r.id)+'"',warn=requestWarning(r);
+function requestBlock(r){
+ const warn=requestWarning(r);
  const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
   return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="ic-extra">Adicionais</em>':'')+'</b>'+
@@ -39,9 +57,7 @@ function requestBlock(r,told){
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
  return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">'+esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':'')+'</p><ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+
-  '<div class="ic-acts">'+(r.status==='correction'&&here?button('request-review','check','Ver questões','class="mini"'+id):'')+(['open','correction'].includes(r.status)?button('request-edit','pencil','Editar','class="mini"'+id):'')+
-  (told?button('request-due','calendar','Mudar prazo','class="mini"'+id):'')+(r.status==='open'?button('request-cancel','close','Cancelar pedido','class="mini danger"'+id):'')+'</div>'+
-  (told?'<div class="req-due" hidden><label>Novo prazo<input type="date" value="'+esc(dueOf(r))+'"></label>'+button('request-due-save',null,'Salvar prazo','class="mini primary"'+id)+'</div>':'')+'</div>';
+  actsOf(r,false)+'</div>';
 }
 // Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
 const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
@@ -60,8 +76,8 @@ function pendingCard(g,open){
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(i.email)+'</small></span>'+
   '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info','Questões adicionais'):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total,'questão','questões'))+'</span></label>'+
-  (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>'+(pr.list?fold('g'+i.token,'Progresso por turma','<div class="cp">'+pr.list+'</div>'):''):'')+
-  fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r,false)).join(''),open)+'</article>';
+  (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
+  fold('p'+i.token,'O que foi pedido',g.requests.map(r=>requestBlock(r)).join(''),open)+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
@@ -71,12 +87,11 @@ function waitingList(groups){
   return {i,mine,busy:busy.has(i.token),total:mine.filter(r=>r.status==='open').flatMap(r=>r.items||[]).reduce((n,x)=>n+(Number(x.count)||0),0),due:mine.map(dueOf).filter(Boolean).sort()[0]||'',fix:mine.some(r=>r.status==='correction'),st:inviteStatus(i,reqCache.requests,now)};
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
-function waitingRow(x){
- const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine);
+function waitingRow(x,alone){
+ const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold),tip='<p class="cp-tip">Toque numa turma para editar, mudar o prazo ou cancelar.</p>';
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[x.total?plural(x.total,'questão pedida','questões pedidas'):'',x.i.sent_at?'avisado em '+dateBR(x.i.sent_at&&dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.total?'<div class="cp in-row">'+pr.total+'</div>'+(pr.list?fold('g'+x.i.token,'Progresso por turma','<div class="cp">'+pr.list+'</div>',pr.any):''):'')+
-  fold('w'+x.i.token,'O que foi pedido',x.mine.map(r=>requestBlock(r,true)).join(''))+'</article>';
+  (x.busy||late||x.st==='revoked'?'':button('request-mail','mail','Avisar de novo','class="mini" data-token="'+esc(x.i.token)+'" title="Abrir a mensagem com o link para '+esc(x.i.name)+'"'))+'</div>'+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.rows>1?'<div class="cp in-row">'+pr.total+'</div>'+fold('w'+x.i.token,'Pedidos por turma','<div class="cp">'+tip+pr.list+'</div>',alone||pr.any):'<div class="cp in-row">'+pr.list+'</div>')+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
@@ -123,7 +138,7 @@ export function showCentral(){
    '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div>'+'<div class="ic-go">'+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p>'+autoLine()+'</div>'):'')+
-  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(waitingRow).join('')+'</div>'):'')+
+  (wait.length?part('wait','Aguardando as questões',wait.length,'Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','<div class="ic-list">'+wait.map(x=>waitingRow(x,wait.length===1)).join('')+'</div>'):'')+
   (came.length||groups.length||wait.length?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b><p>Clique em “Novo pedido” para pedir questões a um professor.</p></section>')+
   (done.length?fold('done','Finalizados nesta prova ('+done.length+')','<div class="ic-list">'+done.map(arrivedRow).join('')+'</div>',false,'ic-links'):'')+linksBox(listed)+(groups.length?'':autoLine()))+
   '</div>');

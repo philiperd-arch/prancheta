@@ -21,21 +21,22 @@ function classRows(mine){
  for(const r of reqCache.requests)if(r.invite_token===token&&r.status!=='cancelled')for(const it of r.items||[]){
   if(!want.has(key(r,it)))continue;
   const k=[key(r,it),isRecovery(it),names(it)].join('|');
-  if(!by.has(k))by.set(k,{title:r.doc_title||'',it,list:[]});
-  by.get(k).list.push(countersOf(r,it));
+  if(!by.has(k))by.set(k,{key:k,title:r.doc_title||'',it,list:[],requests:[]});
+  const x=by.get(k);x.list.push(countersOf(r,it));if(!x.requests.includes(r))x.requests.push(r);
  }
  return [...by.values()].map(x=>({...x,c:sumCounters(x.list)})).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')||plain(a.it.discipline).localeCompare(plain(b.it.discipline),'pt-BR')||isRecovery(a.it)-isRecovery(b.it)||names(a.it).localeCompare(names(b.it),'pt-BR',{numeric:true}));
 }
 const draftOf=c=>Math.max(0,c.drafted-c.received),lackOf=c=>Math.max(0,c.requested-c.received-draftOf(c));
 const detail=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa'].filter(Boolean).join(' · ');};
-// {total: barra do conjunto, sempre à vista; list: uma barra por turma, se houver mais de uma}.
-export function progressHtml(mine){
- const rows=classRows(mine);if(!rows.length)return {total:'',list:'',any:false};
- const sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
+// {total: barra do conjunto; list: uma linha por turma}. Tocar na linha mostra os botões dos pedidos dela: acts(pedidos, linha).
+// fold(chave, título, html): parte que se abre e continua aberta quando a janela se atualiza.
+export function progressHtml(mine,acts,fold){
+ const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
  let last='';
- const list=rows.map(x=>{
-  const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),k=head+isRecovery(x.it),h=k===last?'':'<p class="cp-head"><b>'+esc(head)+'</b>'+(isRecovery(x.it)?' <em class="ic-rec">Recuperação</em>':'')+'</p>';last=k;
-  return h+'<div class="cp-row"><div class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+esc(detail(x.c))+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></div>'+bar(x.c)+'</div>';
- }).join('');
- return {any:sum.received+draftOf(sum)>0,list:rows.length>1?list:'',total:'<div class="cp-total"><div class="cp-line"><small>'+esc(detail(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
+ const list=acts?rows.map(x=>{
+  const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),where=[x.it.course,x.it.year].filter(Boolean).join(' · '),k=head+where+isRecovery(x.it),h=k===last?'':'<p class="cp-head"><b>'+esc(head)+'</b>'+(isRecovery(x.it)?' <em class="ic-rec">Recuperação</em>':'')+(where?'<small>'+esc(where)+'</small>':'')+'</p>';last=k;
+  const line='<span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+esc(detail(x.c))+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c);
+  return h+fold(mine[0].invite_token+x.key,line,acts(x.requests,x.it),false,'cp-row');
+ }).join(''):'';
+ return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(detail(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
 }

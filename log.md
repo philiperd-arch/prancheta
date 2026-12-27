@@ -274,6 +274,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 26/12/2026 | 23:51:33 | Enviadas entram nas letras (A, B…) e cartões alinhados | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `tests/question-sets.test.js`, `README.md` | A turma que já enviou fica com a letra do conjunto e as questões dela servem para a recuperação do outro turno; todo cartão do quadro tem a faixa de cima, sem deformar [Prompt 276](#prompt-276). |
 | 26/12/2026 | 23:52:49 | Progresso da turma já atendida e textos alinhados | `src/convite/app.js`, `src/convite/convite.css`, `README.md` | O cartão bloqueado mostra a contagem, a porcentagem e a barra completa em verde, com contagem, barra e botão na mesma altura do cartão ao lado [Prompt 277](#prompt-277). |
 | 27/12/2026 | 00:45:43 | Barra de progresso em Pedidos e renovação do link vencido | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/editor/actions.js`, `src/styles.css`, `README.md` | Barra do conjunto e por turma, contando as já importadas; link vencido se renova no próprio cartão, com o mesmo endereço [Prompt 278](#prompt-278). |
+| 27/12/2026 | 01:21:29 | Progresso e pedidos numa lista só | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css`, `README.md` | Em Aguardando as questões, "Progresso por turma" e "O que foi pedido" viraram "Pedidos por turma"; os botões aparecem ao tocar na turma [Prompt 279](#prompt-279). |
 
 ## Prompts usados
 
@@ -1949,3 +1950,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 278
 
 > A turma 3V1ELT já tinha 2 questões importadas e só faltava uma. Não seria interessante aparecer a barra de progresso com as questões que já foram importadas? Como eu gero um link depois que o atual venceu?
+
+### Prompt 279
+
+> Essas duas informações não são redundantes?
