@@ -303,6 +303,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:09:23 | Barra lateral de ícones retirada | `src/editor/ribbon.js`, `src/editor/outline.js`, `src/styles.css` | Os botões foram para a barra de menus: Banco de questões e Solicitar questões em Colaboração, Lixeira e Abrir em Arquivo, Configurações em Avaliação. [Prompt 305](#prompt-305). |
 | 27/12/2026 | 22:14:18 | Envio só da prova regular, com a recuperação ainda aberta | `supabase.sql`, `src/convite/app.js`, `src/convite/question-sets.js`, `src/extra-requests.js` | Entregar a prova regular sem esperar a recuperação. [Prompt 306](#prompt-306). |
 | 27/12/2026 | 22:18:31 | Aviso quando a largura Uma coluna não tem efeito | `src/editor/inspector.js`, `src/styles.css` | A folha com uma coluna só ocupa a largura toda. [Prompt 307](#prompt-307). |
+| 27/12/2026 | 22:32:41 | Recuperação liberada mesmo sem a prova regular pronta | `src/convite/app.js`, `src/convite/question-sets.js` | Desfaz a trava do prompt 303. [Prompt 308](#prompt-308). |
 
 ## Prompts usados
 
@@ -2098,3 +2099,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 307
 
 > por que a questão não tá aparecendo em uma coluna?
+
+### Prompt 308
+
+> Permita editar a recuperação mesmo que a prova regular não esteja pronta

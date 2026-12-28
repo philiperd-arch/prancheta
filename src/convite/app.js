@@ -10,7 +10,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {questionSets,readyParts,regularLeft} from './question-sets.js';
+import {questionSets,readyParts} from './question-sets.js';
 import {twinEdits,twinState} from './twins.js';
 import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
@@ -321,7 +321,7 @@ function sendAllCard(){
   '<ul class="summary">'+titlesOf(p.list.map(x=>x.r)).map(e=>'<li><b>'+esc(e.docTitle||'Avaliação')+'</b><ul>'+regularFirst(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items),x=>x.item).map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+(whereOf(it.item)?' – '+esc(whereOf(it.item)):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
   '<li class="total">Total: <b>'+p.done+'/'+p.want+'</b></li></ul>'+
   (part||'<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>')+
-  (p.ok||part?'':'<small class="muted">'+(invite.parts?'O botão libera quando a prova regular de uma disciplina estiver completa em todas as turmas. A recuperação pode ir depois.':'O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.')+'</small>')+'</section>';
+  (p.ok||part?'':'<small class="muted">'+(invite.parts?'O botão libera quando a prova regular ou a recuperação de uma disciplina estiver completa em todas as turmas. O resto pode ir depois.':'O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.')+'</small>')+'</section>';
 }
 function updateProgress(){
  if(!current){const y=scrollY;render();scrollTo(0,y);return;}
@@ -345,7 +345,6 @@ const stateOf=p=>p.done>=p.want?['done','Concluída','circleCheck']:p.done?['edi
 const sentIn=(it,out)=>invite.requests.flatMap(r=>r.status==='open'?[]:(r.items||[]).filter(y=>(y.discipline||'')===(it.discipline||'')).flatMap(y=>((r.submission?.items||[]).find(s=>s.itemId===y.id)?.questions||[]).filter((q,i)=>isGone(r,y,q,i)===out)));
 const isDropped=(q,it)=>!String(it.id).startsWith('fix:')&&sentIn(it,true).some(x=>sameSent(x,q))&&!sentIn(it,false).some(x=>sameSent(x,q));
 const barred=(q,it)=>isDropped(q,it)?'Esta questão foi excluída da prova e não conta. A próxima que você adicionar entra no lugar dela':'';
-const stateFor=(it,p)=>heldBy(it)?['held','Bloqueada','lock']:stateOf(p);// recuperação esperando a prova regular
 const keptOf=(rid,it)=>questionsOf(rid,it.id).filter(q=>!isDropped(q,it));
 const dropDropped=(rid,it)=>{const l=questionsOf(rid,it.id);for(let i=l.length-1;i>=0;i--)if(isDropped(l[i],it))l.splice(i,1);};
 const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id),barred));
@@ -363,7 +362,6 @@ function helpHtml(){
    '<li>Imagens: ao escrever, use o botão <b>Imagem</b> e escolha o enunciado ou a alternativa. Também dá para colar ou arrastar a imagem, ou usar <b>+ Imagem</b> na questão pronta. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira em <b>Pré-visualizar</b>. Na prévia também dá para escrever direto, sem marcas.</li>'+
    '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
-   '<li>A <b>recuperação</b> é liberada quando a prova regular da mesma disciplina estiver completa em todas as turmas.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno. Se você corrigir uma questão usada em mais de uma turma, a mudança vale para todas; para mudar só uma, toque em <b>Mudar só nesta turma</b> no aviso que aparece.</li>'+
    '<li>O rascunho fica guardado enquanto você não envia. Para continuar em outro aparelho, abra nele este mesmo link e veja se aparece <b>Rascunho salvo online</b>.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
@@ -373,7 +371,7 @@ function matrixHtml(){
  const groups=groupsOf(openRequests());
  return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g,list})=>
   '<table class="matrix"><caption>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec-t">(recuperação)</span>':'')+' <small>'+esc([g.course,g.year,titlesOf(openRequests()).length>1?r.docTitle:''].filter(Boolean).join(' · '))+'</small></caption><thead><tr><th>Turma</th><th>Turno</th><th>Questões</th><th>Situação</th></tr></thead><tbody>'+
-  list.map(({r,it})=>{const p=progressOf(r.id,it),st=stateFor(it,p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className({...it,modality:''}))+'</button></th><td>'+(shiftChip(it)||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
+  list.map(({r,it})=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className({...it,modality:''}))+'</button></th><td>'+(shiftChip(it)||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
 }
 function render(){
  const rs=openRequests(),exams=titlesOf(rs),title=exams.length===1?exams[0].docTitle:exams.length?plural(exams.length,'prova','provas'):'';
@@ -388,11 +386,7 @@ function render(){
 }
 // ---------- Tela inicial: o que foi pedido, uma turma por cartão ----------
 const openItems=()=>regularFirst(openRequests().flatMap(r=>orderedItems(r.items).map(it=>({r,it}))),x=>x.it,x=>x.r.docTitle);
-// Questões da prova regular que faltam para liberar esta recuperação.
-const heldBy=it=>isRecovery(it)?regularLeft(openItems().map(x=>({item:x.it,...progressOf(x.r.id,x.it)})),it):0;
 function checkCurrent(){
- const now=current&&openItems().find(x=>x.r.id===current.rid&&x.it.id===current.iid);
- if(now&&heldBy(now.it))current=null;
  if(current&&!openItems().some(x=>x.r.id===current.rid&&x.it.id===current.iid))current=null;
  if(examPick&&!openRequests().some(r=>(r.docTitle||'Avaliação')===examPick))examPick='';
 }
@@ -489,8 +483,6 @@ function lockedCard(c,place,set,band){
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
 const setText=s=>s.role==='own'?'Só para esta turma':s.role==='main'?'Servem também para '+s.mates.map(setName).join(' e '):(s.role==='part'?'Em parte, as mesmas da ':'As mesmas da ')+setName(s.main);
 function goButton(r,it,set){
- const held=heldBy(it);
- if(held)return '<div class="go-box"><p class="go wait held">'+icon('lock')+'<span>'+(held===1?'Falta 1 questão':'Faltam '+held+' questões')+' da prova regular</span></p></div>';
  const p=progressOf(r.id,it),list=keptOf(r.id,it),gone=questionsOf(r.id,it.id).length-list.length,ids='data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"',free=p.want-list.length;
  if(set&&free>0&&['same','part'].includes(set.role)){
   const mates=[set.main,...set.mates],can=others(r.id,it),from=mates.flatMap(c=>[...(c.sent||[]).map(b=>[b.request.id,b.item.id]),[c.r.id,c.item.id]]).map(([a,b])=>can.find(o=>o.r.id===a&&o.it.id===b)).find(o=>o&&reusable(o,r.id,it).length),write='<button type="button" class="link" data-act="pick" '+ids+'>'+(list.length?'Continuar escrevendo':'Escrever outras')+'</button>';
@@ -502,7 +494,7 @@ function goButton(r,it,set){
 // O que falta do pedido anterior leva sempre a etiqueta, igual à do alto do quadro; o que é a mais, só quando há os dois tipos.
 const kindTags=(it,both)=>{if(!isExtra(it))return '';const {lack,more}=splitExtra(it);return (lack?'<span class="kind-line"><span class="rec lack">'+icon('history')+(lack===1?'Falta 1':'Faltam '+lack)+' do pedido anterior</span></span>':'')+(more&&(both||lack)?'<b class="kind-t">'+plural(more,'adicional','adicionais')+'</b>':'');};
 function classCard(r,it,place='',set=null,due=false,sent=null,band='',kind=false){
- const p=progressOf(r.id,it),st=stateFor(it,p),x=shiftOf(it),n=pct(p.done,p.want),gone=questionsOf(r.id,it.id).length-keptOf(r.id,it).length;
+ const p=progressOf(r.id,it),st=stateOf(p),x=shiftOf(it),n=pct(p.done,p.want),gone=questionsOf(r.id,it.id).length-keptOf(r.id,it).length;
  return '<article class="class-card '+st[0]+'"'+(place?' style="'+place+'"':'')+'>'+band+cardHead(it,x,'<span class="chip '+st[0]+'">'+icon(st[2])+st[1]+'</span>')+
   '<p class="cc-exam">'+(set?esc(setText(set)):(isRecovery(it)&&!place?'<b class="rec-t">Recuperação</b> · ':'')+esc(r.docTitle||'Avaliação'))+kindTags(it,kind)+(due?' · <b>'+(r.due?'Prazo: '+dateBR(r.due):'Sem prazo')+'</b>':'')+(gone?'<b class="gone-t">'+plural(gone,'excluída da prova','excluídas da prova')+'</b>':'')+'</p><div class="cc-count"><span><b>'+p.done+' / '+p.want+'</b> '+(p.want===1?'questão':'questões')+'</span><small>'+n+'% concluído</small></div>'+
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+(sent?sentButton(sent):'')+'</article>';
@@ -531,7 +523,7 @@ function nextHtml(){
  const it=itemOf(current.rid,current.iid),p=progressOf(current.rid,it);
  if(p.done<p.want)return '<div class="next-step"></div>';
  const list=openItems(),i=list.findIndex(x=>x.r.id===current.rid&&x.it.id===current.iid);
- const next=[...list.slice(i+1),...list.slice(0,i)].find(x=>{const q=progressOf(x.r.id,x.it);return q.done<q.want&&!heldBy(x.it);});
+ const next=[...list.slice(i+1),...list.slice(0,i)].find(x=>{const q=progressOf(x.r.id,x.it);return q.done<q.want;});
  return '<div class="next-step on">'+icon('circleCheck')+'<span>'+(it.classes?.length===1?'Turma completa.':'Pedido completo.')+'</span>'+(next?'<button type="button" class="primary" data-act="pick" data-rid="'+esc(next.r.id)+'" data-iid="'+esc(next.it.id)+'">Próxima: '+esc([className(next.it),next.it.discipline!==it.discipline?next.it.discipline:''].filter(Boolean).join(' · '))+'</button>':'<button type="button" class="primary" data-act="home">Voltar para enviar</button>')+'</div>';
 }
 // Turmas do mesmo turno, com o mesmo pedido, podem receber a mesma questão; de turnos diferentes, não.
@@ -995,7 +987,6 @@ app.addEventListener('click',async e=>{
 // Cada turma aberta é uma página para o botão Voltar do celular; a turma fica no histórico e volta ao recarregar.
 function goHome(){if(history.state?.rid&&history.state.pushed)history.back();else{history.replaceState(null,'');current=null;render();scrollTo(0,0);}}
 function openItem(to){
- const it=itemOf(to.rid,to.iid);if(it&&heldBy(it))return;
  const inside=Boolean(current);
  history[inside?'replaceState':'pushState']({...to,pushed:inside?Boolean(history.state?.pushed):true},'');
  opened.clear();current=to;render();scrollTo(0,0);

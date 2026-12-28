@@ -7,14 +7,11 @@ const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+
 const has=(list,q)=>list.some(x=>sameSent(x,q));
 const readyOf=c=>c.locked?c.list:c.ready||[],allOf=c=>c.locked?c.list:[...readyOf(c),...c.list];
 const union=(cards,of=allOf)=>cards.reduce((a,c)=>[...a,...of(c).filter(q=>!has(a,q))],[]);
-// A recuperação só abre quando a prova regular da mesma disciplina, curso e ano estiver pronta em todas as turmas pedidas.
-// places: [{item,done,want}] dos pedidos em aberto. Devolve quantas questões da regular faltam (0 = liberada; sem regular no pedido, também 0).
-export const regularLeft=(places,it)=>!isRecovery(it)?0:places.filter(p=>!isRecovery(p.item)&&['discipline','course','year'].every(k=>String(p.item[k]??'')===String(it[k]??''))).reduce((n,p)=>n+Math.max(0,p.want-p.done),0);
 // O que já dá para enviar sem esperar o resto: a prova regular (ou a recuperação) de uma disciplina, quando está
 // completa em todas as turmas pedidas. places: [{item,done,want,…}]. Devolve os que podem ir.
 export function readyParts(places){
  const key=p=>JSON.stringify(['discipline','course','year'].map(k=>p.item[k]??'').concat(isRecovery(p.item))),late=new Set(places.filter(p=>p.done<p.want).map(key));
- return places.filter(p=>!late.has(key(p))&&!regularLeft(places,p.item));
+ return places.filter(p=>!late.has(key(p)));
 }
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
 // locked: turma que já enviou (list = as enviadas): entra nas letras, mas não no que falta escrever.

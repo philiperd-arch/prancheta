@@ -5,7 +5,7 @@ import {requestChanges,sentBefore} from '../src/extra-requests.js';
 const p=(id,d,rec,done,want=2)=>({item:{id,discipline:d,course:'E',year:'3',modality:rec?'recovery':'regular'},done,want}),ids=l=>readyParts(l).map(x=>x.item.id).join();
 test('envio parcial: vai a prova regular completa; a recuperação espera',()=>{
  assert.equal(ids([p('a','CLP',0,2),p('b','CLP',0,2),p('r','CLP',1,1)]),'a,b');
- assert.equal(ids([p('a','CLP',0,2),p('b','CLP',0,1),p('r','CLP',1,2)]),'');// falta uma turma da regular
+ assert.equal(ids([p('a','CLP',0,2),p('b','CLP',0,1),p('r','CLP',1,2)]),'r');// falta uma turma da regular: a recuperação pronta pode ir
  assert.equal(ids([p('a','CLP',0,2),p('x','Redes',0,0),p('s','Eólica',1,2)]),'a,s');
 });
 test('parte enviada em outro aparelho não aparece como pedido dispensado',()=>{

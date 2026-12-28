@@ -152,7 +152,7 @@ svg.lucide,.top svg,.hello svg,.ask svg,.overall svg,.tips svg,.card svg,.cc-hea
 .cc-icon{display:grid;color:#1769d2}.cc-icon svg{width:30px;height:30px}.cc-icon.M,.cc-icon.I{color:#f59b0b}.cc-icon.N{color:#4338a8}
 .shift{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 12px;background:#d9f3e2;color:#14693a}.shift.V{background:#d9e8fc;color:#0f4fae}.shift.N{background:#e6e3fa;color:#4338a8}
 .chip{display:inline-flex;align-items:center;gap:6px}.chip svg,.card .chip svg{width:15px;height:15px}.cc-head .chip{margin-left:auto;font-size:13px;padding:5px 12px}
-.class-card .chip.pending,.overall .chip.pending,.matrix .chip.pending{background:#fdecea;color:#a32016}.chip.pending svg{color:#d92d20}.chip.held{background:#e6ecf2;color:#3b5266}
+.class-card .chip.pending,.overall .chip.pending,.matrix .chip.pending{background:#fdecea;color:#a32016}.chip.pending svg{color:#d92d20}
 .cc-exam{color:#36506b}
 .cc-count{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}.cc-count b{font-size:19px;color:#0c1f4d}.cc-count small{color:#36506b;font-size:13px}
 .class-card .bar,.overall .bar{height:10px;border-radius:99px;background:#d8dfe8;overflow:hidden}.class-card .bar i,.overall .bar i{display:block;height:100%;border-radius:99px;background:#1769d2}.done .bar i{background:#2f8a52}
@@ -268,5 +268,4 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .composer:has(.pv) .compose-pics{display:none}.pv .pics{padding:4px 5px}.pv .opts .thumb{margin:6px 6px 0 0;flex:none}
 .composer .thumb .x{width:28px;height:28px;line-height:28px;top:-10px;right:-10px}.compose-pics .thumb .x{top:8px}
 .composer.drop{outline:2px dashed #7fa9d6;outline-offset:6px;border-radius:8px}
-.go.wait.held{display:flex;align-items:center;justify-content:center;gap:8px}.go.wait.held svg{width:16px;height:16px}
 .news.sent{border-color:#afdcbd;background:#eaf7ee;color:#1c5b34}
