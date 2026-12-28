@@ -313,6 +313,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 14:16:50 | Painel Propriedades com resumos, botões e explicação | `src/editor/prop-fields.js`, `src/editor/props.css`, `src/editor/inspector.js` | Modelo escolhido entre as prévias: seções com resumo, botões com desenho e explicação no rodapé. [Prompt 315](#prompt-315). |
 | 27/12/2026 | 14:44:28 | Aguardando: pedidos à vista | `src/editor/invite-center.js`, `src/styles.css` | Nada tinha sido apagado: os pedidos estavam recolhidos no cartão do professor. Com um só professor o cartão já vem aberto, e fechado mostra quantas questões e turmas guarda. [Prompt 316](#prompt-316). |
 | 27/12/2026 | 14:54:10 | Estender prazo vencido no cartão do professor | `src/editor/invite-center.js`, `src/editor/actions.js`, `src/styles.css` | O prazo só mudava dentro de cada turma, e o link podia vencer antes do novo prazo. [Prompt 317](#prompt-317). |
+| 27/12/2026 | 14:58:56 | Editar pedido em cartões no celular | `src/editor/requests-dialog.js`, `src/editor/request-rows.css`, `src/editor/actions.js` | Cada disciplina ocupava quase uma tela inteira e todas ficavam abertas. [Prompt 318](#prompt-318). |
+| 27/12/2026 | 15:08:33 | Botões do pedido uma vez só em Aguardando | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css` | O aviso e os botões valiam para o pedido inteiro e se repetiam em cada turma. [Prompt 319](#prompt-319). |
 
 ## Prompts usados
 
@@ -2148,3 +2150,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 317
 
 > Quero poder estender o prazo depois que o prazo expirou
+
+### Prompt 318
+
+> Nessa tela tem que organizar melhor pra ficar mais fácil de editar no celular
+
+### Prompt 319
+
+> Precisa repetir essas informações?

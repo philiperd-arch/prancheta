@@ -164,10 +164,29 @@ export function clearRow(row){
  if(d.tagName==='INPUT')d.outerHTML=rowList(row);
  refitRow(row);row.querySelector('[name="course"]').focus();
 }
+// No celular cada linha é um cartão: fechado, mostra o resumo; aberto, os campos. No computador ficam todas abertas (request-rows.css).
+function paintTop(row){
+ const out=row.querySelector('.rq-top');if(!out)return;
+ const dis=val(row,'discipline'),mode=val(row,'modality'),on=ticked(row),n=Number(val(row,'count'))||0,each=n+(n===1?' questão':' questões'),shared=row.dataset.shared||on.length<2&&mode!=='both';
+ const where=[val(row,'course'),val(row,'year')].filter(Boolean).join(' · '),doc=row.querySelector('[name="docId"]')?.selectedOptions[0]?.text;
+ out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where?'<small>'+esc(where)+'</small>':'')+
+  '<span class="rq-line">'+classTags(on)+'<small>'+(!on.length&&val(row,'course')?'Nenhuma turma marcada':each+(shared?'':' por turma'))+'</small></span>';
+}
+// Abre um cartão e fecha os outros. null: fecha todos.
+export function openRow(row,{scroll=true}={}){
+ for(const r of dialog.querySelectorAll('.req-item-row')){r.classList.toggle('closed',r!==row);r.querySelector('.rq-top').setAttribute('aria-expanded',String(r===row));}
+ if(row&&scroll&&row.querySelector('.rq-top').offsetHeight)row.scrollIntoView({block:'start'});
+}
+export function stepRow(control){
+ const i=control.closest('label').querySelector('input'),was=i.value;
+ control.dataset.step==='1'?i.stepUp():i.stepDown();if(i.value!==was)for(const type of ['input','change'])i.dispatchEvent(new Event(type,{bubbles:true}));
+}
+const steps='<button type="button" class="rq-step less" data-action="request-step" data-step="-1" aria-label="Uma questão a menos" title="Uma a menos">−</button><button type="button" class="rq-step" data-action="request-step" data-step="1" aria-label="Uma questão a mais" title="Uma a mais">+</button>';
 export function paintSum(row){
  // Linha com questões que faltam e adicionais: a quantidade é a soma dos dois campos.
  const lack=row.querySelector('[name="lack"]'),count=row.querySelector('[name="count"]');
  if(lack)count.value=whole(lack)+whole(row.querySelector('[name="more"]'));
+ paintTop(row);
  const out=row.querySelector('.req-sum');if(!out)return;
  const n=row.querySelectorAll('[name="cls"]:checked').length,each=lack?Number(count.value):Number(count.value)||1,both=val(row,'modality')==='both';
  out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
@@ -181,19 +200,20 @@ export function requestRow(it={},{withDoc=true}={}){
  const cats=categoriesOf(d),lack=splitExtra(it.items?.[0]||it).lack;
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
  return '<div class="req-item-row'+(withDoc?' with-doc':'')+(lack?' has-lack':'')+'" data-item-id="'+esc(it.id||'')+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
+  '<button type="button" class="rq-top" data-action="request-row-open" aria-expanded="true"><span class="rq-text"></span></button>'+
   (withDoc?'<label class="req-doc">Prova<select name="docId">'+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
   '<label class="req-course">Curso<select name="course">'+choices('courses',it)+'</select></label>'+
   '<label class="req-year">Ano<select name="year">'+choices('years',it)+'</select></label>'+
   '<label class="req-dis">Disciplina'+disciplineSelect(d,{course:it.course,year:it.year,cur:it.discipline||'',keep:true})+'</label>'+
   // Pedido adicional que também repõe questões: um campo para cada, para dispensar só as que faltam ou só as adicionais.
-  (lack?'<label class="narrow">Que faltam<input name="lack" type="number" min="0" max="'+lack+'" value="'+lack+'" required></label><label class="narrow">Adicionais<input name="more" type="number" min="0" max="30" value="'+(Number(it.count)-lack)+'" required></label><input name="count" type="hidden" value="'+esc(it.count)+'">':
-  '<label class="narrow">Questões<input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required></label>')+
+  (lack?'<label class="narrow">Que faltam<span class="rq-num"><input name="lack" type="number" min="0" max="'+lack+'" value="'+lack+'" required>'+steps+'</span></label><label class="narrow">Adicionais<span class="rq-num"><input name="more" type="number" min="0" max="30" value="'+(Number(it.count)-lack)+'" required>'+steps+'</span></label><input name="count" type="hidden" value="'+esc(it.count)+'">':
+  '<label class="narrow">Questões<span class="rq-num"><input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required>'+steps+'</span></label>')+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   classBox(it,it.classes?.length?it.classes:null)+
   '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
-  button('request-del-row','close','','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
+  button('request-del-row','close','Tirar do pedido','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
 }
 export function showRequestForm(edit=null){
  const people=reqCache.invites.filter(i=>i.active!==false);
@@ -205,13 +225,13 @@ export function showRequestForm(edit=null){
   '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?groupItems(edit.items).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
-  (edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p>'+'</fieldset>'+
+  '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
   '<p class="warning" role="status"></p>'+
   '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button>'+button('requests',null,'Voltar')+'</div></form>');
  dialog.dataset.view='request-new';
- dialog.querySelectorAll('.req-item-row').forEach(paintSum);
+ const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);openRow(rows.length===1?rows[0]:null);
  if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
 }
 // Linhas preenchidas do formulário. null: falta marcar turma.
@@ -271,7 +291,7 @@ function showMoreForm(r){
 async function saveMore(form){
  const warn=form.querySelector('.warning'),btn=form.querySelector('button.primary'),data=new FormData(form);
  const r=reqCache.requests.find(x=>x.id===form.dataset.more),rows=readRows(form);if(!r)return;
- if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(r=>val(r,'course')&&!ticked(r).length));return;}
  let noClass=false;
  const extras=[],items=(r.items||[]).map(it=>{
   const row=form.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),s=stateOfItem(r,it),less=row.querySelector('[name="less"]')?.checked;
@@ -306,7 +326,7 @@ export async function createRequestFrom(form){
  if(form.dataset.more)return saveMore(form);
  const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
  const rows=readRows(form);
- if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';return;}
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(r=>val(r,'course')&&!ticked(r).length));return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
  btn.disabled=true;warn.textContent='Salvando…';
@@ -382,13 +402,6 @@ export async function inviteRenew(token){
   reqCache.invites=reqCache.invites.map(i=>i.token===token?u:i);
   reqCache.requests=reqCache.requests.map(r=>r.invite_token===token?{...r,invite_token:fresh}:r);
   showInviteMail(fresh,'Link novo criado: o antigo não funciona mais. Envie o novo:');
- }catch(e){alert(e.message);}
-}
-export async function saveDue(rid,value){
- try{
-  const u=await client.updateRequest(rid,{due:value||null});
-  if(u)reqCache.requests=reqCache.requests.map(x=>x.id===rid?{...x,...u}:x);
-  ui.notice=value?'Prazo prorrogado para '+dateBR(value)+'.':'Prazo removido.';paintStatus();showRequests();
  }catch(e){alert(e.message);}
 }
 export function copyToClipboard(text,ok){
@@ -580,5 +593,7 @@ export function initRequestsDialog(){
   }
  });
  // Desistiu de digitar outra disciplina (campo vazio): a lista volta.
+ // Campo com erro dentro de um cartão fechado: abre o cartão, senão o aviso não teria onde aparecer.
+ get('#dialog').addEventListener('invalid',e=>{const row=e.target.closest('.req-item-row.closed');if(row&&!dialog.querySelector('.req-item-row:not(.closed) :invalid'))openRow(row);},true);
  get('#dialog').addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('#request-form input[name="discipline"]')&&!t.value.trim()&&t.isConnected)setTimeout(()=>{if(t.isConnected&&document.activeElement!==t){const row=t.closest('.req-item-row');t.outerHTML=rowList(row);refitRow(row);}});});
 }

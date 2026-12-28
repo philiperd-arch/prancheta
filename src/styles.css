@@ -1067,10 +1067,6 @@ dialog:has(.invite-dest){width:min(480px,calc(100vw - 24px))}.invite-dest{margin
 .req-item-row>.req-mode:has(+.req-cat:not([hidden])),.req-item-row>label.req-cat{grid-column:span 3}
 .req-item-row>.req-cat:not([hidden])+label.wide{grid-column:span 5}
 .request-form label[hidden]{display:none}
-.req-due{display:flex;margin-top:8px;align-items:end;gap:8px;background:#f4f8fb;border-radius:6px;padding:6px 8px}
-.req-due[hidden]{display:none}
-.req-due label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}
-.req-due input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid #cbd7e1;border-radius:6px}
 @media (max-width:760px){.req-item-row{grid-template-columns:1fr 1fr}.req-item-row>label,.req-item-row>label.wide{grid-column:span 2}.req-item-row>label.narrow,.req-item-row>label.req-course,.req-item-row:not(.with-doc)>label.req-course,.req-item-row>label.req-year,.req-item-row>label.req-type{grid-column:span 1}.req-item-row>.req-cat:not([hidden])+label.wide,.req-item-row>.req-mode:has(+.req-cat:not([hidden])),.req-item-row>label.req-cat,.req-item-row>label.req-dis{grid-column:span 2}}
 @media (max-width:760px){.req-item-row.has-lack>label.req-type{grid-column:span 2}}
 
@@ -1735,10 +1731,7 @@ dialog:has(.review){width:min(620px,calc(100vw - 24px))}
 .cp-head{margin:3px 0 -3px;font-size:13px;color:#22394c}.cp-none{font-size:12px;color:#5a7083}
 .ic-extend{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:0 12px 10px 61px;padding:9px 10px;border-radius:8px;background:#fdf3f2}.ic-extend label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b6274}.ic-extend input{font:inherit;font-size:13px;padding:5px 7px;border:1px solid #cbd7e1;border-radius:6px;background:#fff}.ic-extend small{flex-basis:100%;color:#5a7083;font-size:12px}.ic-card .ic-extend{margin-left:14px}
 @media(max-width:620px){.cp.in-row,.ic-list .ic-more .cp{margin-left:0;padding-left:14px;padding-right:14px}.ic-extend{margin-left:14px}}
-.cp-line{width:100%}.cp-tip,.cp-also{margin:0;font-size:12px;color:#5a7083}.cp-head small{display:block;color:#5a7083;font-size:12px}
-.ic-list .cp .cp-row>summary{display:block;position:relative;padding:3px 22px 3px 0;list-style:none;cursor:pointer;font-weight:400;color:inherit}.cp-row>summary::-webkit-details-marker{display:none}
-.cp-row>summary::after{content:'';position:absolute;right:5px;top:9px;width:7px;height:7px;border:solid #1d4f87;border-width:0 2px 2px 0;transform:rotate(45deg)}.cp-row[open]>summary::after{transform:rotate(-135deg);top:13px}
-.cp-row>summary .sim-bar{margin-top:2px}.cp .cp-row .ic-req{margin:6px 0 2px;padding:8px 10px 10px;border:1px solid #dbe5ec;border-radius:8px;background:#f8fafc}
+.cp-line{width:100%}.cp-tip{margin:0;font-size:12px;color:#5a7083}.cp-head small{display:block;color:#5a7083;font-size:12px}
 /* Resumo da prova aberta, no topo de Pedidos de questões */
 .central .ex-sum{gap:12px;padding:14px 16px;border:1px solid #d5e0e9;border-radius:10px;background:#f8fafc}
 .ex-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}.ex-head h3{margin:0;font-size:16px;color:#1d4f87}.ex-sum small{color:#5a7185}
@@ -1813,3 +1806,7 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 .rb-btn .badge:not(.alert){background:#dce8f6;color:#1d4f87}
 .ic-name .ic-held{display:block;font-weight:650;color:#22394c}
 .ic-due.calm{background:#f1f6fa}
+/* Aguardando: um quadro por pedido, com os botões dele uma vez só. */
+.cp-req{display:flex;flex-direction:column;gap:9px;padding:8px 10px 12px;border:1px solid #dbe5ec;border-radius:8px}.cp .cp-req .ic-req{margin:0;padding:0 0 6px;border:0;border-bottom:1px solid #e6edf3;background:none}
+.cp-row .sim-bar{margin-top:3px}.ic-two{display:flex;flex:none;gap:6px}.ic-two:empty{display:none}
+@media(max-width:620px){.ic-row:has(>.ic-two)>.ic-tags{flex:1 1 0;min-width:0}}

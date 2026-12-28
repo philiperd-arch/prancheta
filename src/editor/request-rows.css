@@ -1,0 +1,39 @@
+/* Linhas do pedido de questões. No computador, os campos lado a lado; no celular, um cartão por disciplina. */
+.rq-top,.rq-step{display:none}
+.rq-num{display:flex}.rq-num input{flex:1;min-width:0;width:100%}
+.req-item-row .req-del span{display:none}
+.rq-help summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#1d4f87}.rq-help .hint{margin:6px 0 0}
+@media(max-width:760px){
+ .request-form{gap:14px}
+ .request-form fieldset:has(#req-rows){padding:0;border:0}.request-form fieldset:has(#req-rows) legend{padding:0;margin-bottom:8px;font-size:15px}
+ #req-rows{display:grid;gap:10px}
+ .req-item-row{grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 10px;padding:0 12px 12px;border:1px solid #9fbfe0;border-radius:10px;background:#fff;scroll-margin-top:8px}
+ .req-item-row.closed{padding-bottom:0;border-color:#d5e0e9}.req-item-row.closed>:not(.rq-top){display:none}
+ .rq-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:auto;margin:0 -12px;padding:11px 14px 11px 12px;border:0;border-radius:9px;background:none;text-align:left;font:inherit;white-space:normal}
+ .req-item-row:not(.closed)>.rq-top{border-radius:9px 9px 0 0;border-bottom:1px solid #dbe6f0;background:#f1f6fb}
+ .rq-top::after{content:'';flex:none;width:9px;height:9px;margin:0 3px 5px 0;border:solid #1d4f87;border-width:0 2px 2px 0;transform:rotate(45deg)}
+ .req-item-row:not(.closed)>.rq-top::after{margin-bottom:-5px;transform:rotate(225deg)}
+ .rq-text{flex:1;min-width:0;display:grid;gap:3px}.rq-text>b{font-size:15px;color:#1f3345}.rq-text small{font-size:13px;font-weight:400;color:#4b6274}.rq-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+ .request-form .req-item-row>label:not([hidden]){grid-column:1/-1;gap:5px;font-size:13px}
+ .req-item-row :is(input:not([type=checkbox]),select){width:100%;height:44px;font-size:15px}
+ .req-item-row>.req-doc{order:1}.req-item-row>.req-course{order:2}.req-item-row>.req-dis{order:3}.req-item-row>.req-year{order:4}.req-item-row>.req-type{order:5}.req-item-row>.req-classes{order:6}
+ .req-item-row>.narrow{order:7}.req-item-row>.req-mode{order:8}.req-item-row>.req-cat{order:9}.req-item-row>.wide{order:10}.req-item-row>.req-del{order:11}
+ .request-form .req-item-row:not(.closed)>:is(.req-year,.narrow){grid-column:span 5}.request-form .req-item-row:not(.closed)>:is(.req-type,.req-mode){grid-column:span 7}
+ .request-form .req-item-row.has-lack:not(.closed)>.narrow{grid-column:span 6}.request-form .req-item-row.has-lack:not(.closed)>.req-mode{grid-column:1/-1}
+ .rq-num input{order:1;padding-inline:2px;text-align:center;border-inline:0;border-radius:0;appearance:textfield}.rq-num input::-webkit-inner-spin-button{display:none}
+ .rq-step{display:block;order:2;flex:none;width:38px;height:44px;padding:0;border:1px solid #cbd7e1;border-radius:0 8px 8px 0;background:#f1f6fb;color:#1d4f87;font-size:21px;line-height:1}.rq-step.less{order:0;border-radius:8px 0 0 8px}
+ .req-item-row .req-classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .req-item-row .req-classes>span:first-child{grid-row:1;grid-column:1;align-self:center;color:#4b6274}.req-item-row .req-classes>.hint:first-child{grid-column:1/-1}
+ .req-item-row .req-clear{grid-row:1;grid-column:2;justify-self:end;margin:0;border:0;background:none;color:#1d4f87}.req-item-row .req-classes>.hint:first-child~.req-clear{grid-row:2}
+ .request-form .req-item-row .req-classes>label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 8px;padding:8px;font-size:14px}.req-item-row .req-classes>label input{grid-row:1/3;width:20px;height:20px}
+ .req-item-row .req-classes>label:not(:has(small)) input{grid-row:1}.req-item-row .req-classes>label small{grid-column:2;justify-self:start}
+ .req-item-row .req-classes:not(:has(.req-clear))>span:first-child{grid-column:1/-1}
+ .req-item-row .req-sum{grid-column:1/-1}
+ .req-item-row .req-del{grid-column:1/-1;justify-self:center;margin:0;min-height:40px;border:0;background:none;color:#b42318}.req-item-row .req-del span{display:inline}
+ #req-rows:not(:has(.req-item-row+.req-item-row)) .req-del{display:none}[data-more] #req-rows .req-item-row:not(.closed) .req-del{display:flex}
+ .request-form>.narrow-field{max-width:none}
+ /* Salvar fica sempre à mão, embaixo. */
+ .request-form>.warning:empty{display:none}
+ .request-form>.account-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:0 -14px;padding:10px 14px;border-top:1px solid #dbe6ef;background:#fff}.request-form>.account-actions .primary{flex:1;min-height:44px}
+}
+@media(max-width:350px){.request-form .req-item-row .req-classes>label{gap:1px 6px;padding:8px 6px}.req-item-row .req-classes label small:is(.M,.V){padding:1px 4px;font-size:11px}.rq-step{width:32px}}
