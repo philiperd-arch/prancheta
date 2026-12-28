@@ -156,7 +156,7 @@ async function onAct(el){
  else if(a==='refresh'){S.bank=S.res=null;if(client?.user)await refreshPeople();reload();}
  else if(a==='go')go(el.dataset.v,el);
  else if(a==='phone')editorAction('phone-grader');
- else if(a==='catalog'){ui.catTab=el.dataset.tab||'classes';showCatalog(false);}
+ else if(a==='catalog'){ui.catTab=el.dataset.tab||'classes';showCatalog();}
  // matriz
  else if(a==='quick'){S.filters.quick=el.dataset.k;main();}
  else if(a==='more-filters'){S.more=!S.more;main();}

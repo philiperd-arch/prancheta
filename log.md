@@ -317,6 +317,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 15:08:33 | Botões do pedido uma vez só em Aguardando | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css` | O aviso e os botões valiam para o pedido inteiro e se repetiam em cada turma. [Prompt 319](#prompt-319). |
 | 27/12/2026 | 15:16:00 | Aguardando: um quadro por disciplina | `src/editor/class-progress.js`, `src/editor/invite-center.js`, `src/styles.css` | Com um pedido por turma, cada um virava um quadro repetindo disciplina, curso e prazo. [Prompt 320](#prompt-320). |
 | 27/12/2026 | 15:27:07 | Editar pedido quebrado só no site publicado | `css-order.js`, `vite.config.js`, `src/colaborador/base.js`, `src/convite/boot.js`, `src/styles.css`, `tests/css-order.test.js` | No site pronto, os estilos gerais eram ligados depois dos do editor e anulavam os do celular; na versão de teste a ordem era outra. [Prompt 321](#prompt-321). |
+| 27/12/2026 | 16:10:06 | Seta de voltar no alto das janelas | `src/editor/sheet.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/auto-mail.js`, `src/editor/invite-view.js`, `src/icons.js`, `src/styles.css` | O Voltar ficava só no fim, e várias janelas abertas a partir de outra não tinham como voltar. [Prompt 322](#prompt-322). |
 
 ## Prompts usados
 
@@ -2168,3 +2169,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 321
 
 > O layout tá quebrando
+
+### Prompt 322
+
+> Coloque uma seta de voltar, à esquerda do botão de fechar. Veja se em outro lugares isso também é necessário

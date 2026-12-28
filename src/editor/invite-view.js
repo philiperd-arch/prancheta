@@ -21,10 +21,10 @@ export async function sendCurrent(control){
  try{await autoMail(x.token,x.m,x.html);say('E-mail enviado para '+x.to+'.');if(x.mark)await markInviteSent(x.token);}
  catch(e){control.disabled=false;say(e.message,true);}
 }
-export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,tail=''}){
+export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,tail='',back}){
  card=cardFor(data,link);plain=m.body;setMail({token,m,to,html:card,mark:true});
  const b=(action,text,extra='')=>'<button type="button" data-action="'+action+'" data-token="'+esc(token)+'" '+extra+'>'+text+'</button>';
- if(mailerOn()){show(title,'<div class="invite-mail">'+lead+'<p class="invite-dest">Para <b>'+esc(to)+'</b></p>'+autoButton()+(tail?'<div class="account-actions">'+tail+'</div>':'')+'</div>');dialog.dataset.view=view;return;}
+ if(mailerOn()){show(title,'<div class="invite-mail">'+lead+'<p class="invite-dest">Para <b>'+esc(to)+'</b></p>'+autoButton()+(tail?'<div class="account-actions">'+tail+'</div>':'')+'</div>',back);dialog.dataset.view=view;return;}
  show(title,'<div class="invite-mail">'+lead+(hint?'<p class="hint">'+hint+'</p>':'')+
   '<div class="invite-to"><label>Para<input readonly value="'+esc(to)+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label></div>'+
   '<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
@@ -32,7 +32,7 @@ export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,
    b('copy-card','Copiar convite')+b('copy-link','Copiar link','data-link="'+esc(link)+'"')+tail+'</div>'+
   '<p class="invite-status" role="status"></p>'+
   '<iframe class="invite-preview" title="Prévia do convite" tabindex="-1" sandbox="allow-same-origin"></iframe>'+
-  '<details><summary>Versão só em texto (WhatsApp e outros programas)</summary><textarea readonly rows="11" id="invite-body" aria-label="Mensagem em texto">'+esc(m.body)+'</textarea><div class="account-actions">'+b('copy-invite','Copiar só o texto')+'<a class="button" href="'+esc(m.mailto)+'" data-action="invite-sent" data-token="'+esc(token)+'">Outro programa de e-mail</a></div></details></div>');
+  '<details><summary>Versão só em texto (WhatsApp e outros programas)</summary><textarea readonly rows="11" id="invite-body" aria-label="Mensagem em texto">'+esc(m.body)+'</textarea><div class="account-actions">'+b('copy-invite','Copiar só o texto')+'<a class="button" href="'+esc(m.mailto)+'" data-action="invite-sent" data-token="'+esc(token)+'">Outro programa de e-mail</a></div></details></div>',back);
  dialog.dataset.view=view;
  const frame=dialog.querySelector('.invite-preview'),fit=()=>{const h=frame.contentDocument?.body?.scrollHeight;if(h)frame.style.height=h+'px';};
  frame.addEventListener('load',fit);

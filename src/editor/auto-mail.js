@@ -3,7 +3,7 @@
 import cloudConfig from '../cloud-config.js';
 import {button,client,dialog} from './core.js';
 import {esc} from '../render.js';
-import {show} from './sheet.js';
+import {show,TO_REQUESTS} from './sheet.js';
 import {cleanMailerUrl,mailScript} from '../mail-script.js';
 
 let state={user:'',url:'',ready:false},loading=null;
@@ -25,8 +25,8 @@ const STEPS=(email)=>[
 export function showMailSetup(msg=''){
  const on=mailerOn();
  show('Envio automático pelo Gmail','<div class="am">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+
-  (on?'<p>O envio automático está <b>ligado</b>. Os convites saem do seu Gmail quando você clica em enviar.</p><p class="hint">Só a sua conta usa este envio. Em conta Gmail comum, o Google permite 100 destinatários por dia.</p><p class="am-msg" role="status"></p><div class="account-actions">'+button('am-test','mail','Mandar um teste para mim')+button('am-off',null,'Desligar','class="danger"')+button('requests',null,'Voltar aos pedidos','class="primary"')+'</div>':
-  '<p>Faça isto <b>uma vez só</b>, de preferência no computador. Depois, os convites saem com um clique, do seu próprio Gmail.</p><ol>'+STEPS(client.user).map(([t,h])=>'<li><b>'+t+'</b><div>'+h+'</div></li>').join('')+'</ol><div class="account-actions">'+button('requests',null,'Voltar aos pedidos')+'</div>')+'</div>');
+  (on?'<p>O envio automático está <b>ligado</b>. Os convites saem do seu Gmail quando você clica em enviar.</p><p class="hint">Só a sua conta usa este envio. Em conta Gmail comum, o Google permite 100 destinatários por dia.</p><p class="am-msg" role="status"></p><div class="account-actions">'+button('am-test','mail','Mandar um teste para mim')+button('am-off',null,'Desligar','class="danger"')+'</div>':
+  '<p>Faça isto <b>uma vez só</b>, de preferência no computador. Depois, os convites saem com um clique, do seu próprio Gmail.</p><ol>'+STEPS(client.user).map(([t,h])=>'<li><b>'+t+'</b><div>'+h+'</div></li>').join('')+'</ol>')+'</div>',TO_REQUESTS);
  dialog.dataset.view='auto-mail';
  const code=dialog.querySelector('#am-code');if(code)code.value=mailScript({...cloudConfig,url:new URL(cloudConfig.url).origin,email:client.user});
 }

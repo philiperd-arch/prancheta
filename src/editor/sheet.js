@@ -182,9 +182,17 @@ async function queuePages(){
  }catch(error){ui.pageStatus='Falha ao compor as páginas: '+error.message;paintStatus();}
  finally{ui.running=false;for(const done of pagesWaiters.splice(0))done();}
 }
-export function show(title,body){
+// Telas que levam a outras: título, ação que as abre de novo e o nome do botão.
+export const TO_REQUESTS=['requests','Voltar aos pedidos'];
+const HOME={'Pedidos de questões':TO_REQUESTS,'Montar simulado':['plan-back','Voltar ao simulado'],'Minhas avaliações':['open','Voltar às avaliações'],'Revisão da avaliação':['check-doc','Voltar à revisão']};
+let backTo=null;
+// back: [ação, nome] da seta de voltar, no alto, à esquerda do X. Sem dizer nada, a seta leva à tela de onde a pessoa veio,
+// se for uma das de cima; null tira a seta (telas de começo). Quem redesenha a mesma tela mantém a seta que ela tinha.
+export function show(title,body,back){
+ const from=dialog.open?dialog.querySelector('.modal-header h2')?.textContent:'';
+ backTo=back!==undefined?back:from===title?backTo:HOME[from]||null;
  delete dialog.dataset.view;
- dialog.innerHTML='<div class="modal-header"><h2>'+esc(title)+'</h2>'+button('close','close','','aria-label="Fechar"')+'</div><div class="modal-body">'+body+'</div>';
+ dialog.innerHTML='<div class="modal-header"><h2>'+esc(title)+'</h2>'+(backTo?button(backTo[0],'arrowLeft','','class="modal-back" aria-label="'+esc(backTo[1])+'" title="'+esc(backTo[1])+'"'):'')+button('close','close','','aria-label="Fechar"')+'</div><div class="modal-body">'+body+'</div>';
  if(!dialog.open)dialog.showModal();
 }
 export function move(from,to){

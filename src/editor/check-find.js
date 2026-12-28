@@ -59,7 +59,7 @@ export async function showCheck(beforePrint=false){
   '<p class="rv-summary">'+(found?'Há '+found+'. Clique numa pendência para ir até a questão.':'Avaliação pronta para exportar.')+'</p>'+
   '<div class="rv-stats"><div><small>Questões</small><b>'+r.questions+'</b></div><div><small>Pontuação</small><b>'+r.sum+(r.target&&r.target!==r.sum?' <span>/ '+r.target+'</span>':'')+'</b></div><div><small>Folhas</small><b>'+r.pages+'</b></div></div>'+
   '<ul class="rv-list">'+r.checks.map(check).join('')+'</ul>'+keyChart(r.key)+
-  (beforePrint?'<div class="account-actions">'+button('close',null,'Voltar e corrigir','class="primary"')+button('print','file','Imprimir mesmo assim','data-force="1"')+'</div>':'')+'</div>');
+  (beforePrint?'<div class="account-actions">'+button('close',null,'Voltar e corrigir','class="primary"')+button('print','file','Imprimir mesmo assim','data-force="1"')+'</div>':'')+'</div>',null);
 }
 // ---- Localizar e substituir ----
 let findState={query:'',replacement:'',caseSensitive:false,wholeWord:false};

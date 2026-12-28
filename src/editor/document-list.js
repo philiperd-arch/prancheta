@@ -17,7 +17,7 @@ function commitRename(field,save){
   store.change(s=>{const d=s.docs.find(d=>d.id===target.id);if(value===d.title)delete d.fileName;else d.fileName=value;});
   render();
  }
- show('Minhas avaliações',docList());
+ show('Minhas avaliações',docList(),null);
 }
 // Nova avaliação: em branco, a partir de um tipo pronto ou de um modelo salvo. O simulado para várias turmas abre a Central.
 export const MANY='central';

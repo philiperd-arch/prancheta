@@ -189,7 +189,7 @@ export function showCentral(){
    {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id),wait.length===1)))},
    {key:'done',n:over.length,html:list(over.map(arrivedRow))},
    {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}]))+
-  '</div>');
+  '</div>',null);
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
  paintSend();if(same)dialog.scrollTop=scroll;

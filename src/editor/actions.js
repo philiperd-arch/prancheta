@@ -249,9 +249,9 @@ export function initActions(){
   if(action==='model-use')show('Nova avaliação',newDocumentForm('model:'+control.dataset.id));
   if(action==='model-delete'){
    const m=modelsOf(store.data).find(t=>t.id===control.dataset.id);
-   if(m&&confirm('Excluir o modelo “'+m.name+'”?\n\nAs avaliações criadas com ele não mudam. Dá para desfazer com Ctrl+Z.')){store.change(s=>{s.templates=s.templates.filter(t=>t.id!==m.id);});render();show('Minhas avaliações',docList());}
+   if(m&&confirm('Excluir o modelo “'+m.name+'”?\n\nAs avaliações criadas com ele não mudam. Dá para desfazer com Ctrl+Z.')){store.change(s=>{s.templates=s.templates.filter(t=>t.id!==m.id);});render();show('Minhas avaliações',docList(),null);}
   }
-  if(action==='open')show('Minhas avaliações',docList());
+  if(action==='open')show('Minhas avaliações',docList(),null);
   if(action==='save-details')toggleSaveDetails();
   if(action==='score-details')openProp('doc','Pontuação','target');
   if(action==='edit-title')openProp('doc','Identificação','title');
@@ -303,8 +303,8 @@ export function initActions(){
   if(action==='requests'){ui.sendQueue=null;showRequests();}
   if(action.startsWith('cg-'))catalogAction(action,control);
   if(action==='plan-edit')showPlanForm();
-  if(action==='catalog'){if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog(false);}
-  if(action==='plan-catalog'){ui.catTab='teachers';showCatalog(true);}
+  if(action==='catalog'){if(control.dataset.tab)ui.catTab=control.dataset.tab;showCatalog();}
+  if(action==='plan-catalog'){ui.catTab='teachers';showCatalog();}
   if(action==='plan-back')resumePlanForm();
   if(action==='plan-add'&&planDraft){planDraft.parts.push({id:newId('p'),disciplineId:'',count:5,teacherId:'',auto:true});paintPlanForm();}
   if(action==='plan-del'&&planDraft){planDraft.parts.splice(Number(control.dataset.i),1);paintPlanForm();}
@@ -442,7 +442,7 @@ export function initActions(){
      s.docs=s.docs.filter(d=>d.id!==target.id);
      if(s.active===target.id)s.active=s.docs[0].id;
     });
-    show('Minhas avaliações',docList());
+    show('Minhas avaliações',docList(),null);
    }
   }
   if(action==='open-doc'){

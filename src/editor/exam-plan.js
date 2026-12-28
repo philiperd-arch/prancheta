@@ -13,7 +13,7 @@ import {paintStatus} from './account.js';
 import {disciplinesAction,disciplinesBody} from './disciplines-tab.js';
 import {paintNav} from './outline.js';
 import {categoryById,nextCategoryColor} from './categories.js';
-import {render,show} from './sheet.js';
+import {render,show,TO_REQUESTS} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {markRepeated,splitRepeated,importedInDoc,inviteOf,paintReceived,reqCache,reqForDoc,reqWhen,showInviteMail,showRequests,stillInDoc,toInvitee} from './requests-dialog.js';
 
@@ -29,7 +29,7 @@ const optionTag=(v,label,cur,extra='')=>'<option value="'+esc(v)+'"'+(String(cur
 export const pendingTeachers=()=>groupByTeacher(reqCache.requests,reqCache.invites);
 export function needLogin(){
  if(client?.user)return false;
- show('Pedidos de questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase. A aba <b>Cadastros</b>, no alto do editor, funciona mesmo sem entrar.</p>');
+ show('Pedidos de questões','<p class="hint">Para pedir questões a outros professores, entre na conta online. Os pedidos e as questões enviadas ficam guardados no Supabase. A aba <b>Cadastros</b>, no alto do editor, funciona mesmo sem entrar.</p>',null);
  dialog.dataset.view='requests-login';
  return true;
 }
@@ -118,7 +118,7 @@ export function paintPlanForm(){
   '<div class="plan-tools">'+button('plan-add','plus','Disciplina','class="mini"')+button('plan-linked',null,'Usar as disciplinas deste curso e ano','class="mini"')+button('plan-catalog',null,'Abrir cadastros','class="mini"')+'</div></fieldset>'+
   '<p class="plan-total">Total: <b id="plan-total">'+total+'</b> '+(total===1?'questão':'questões')+'</p>'+
   '<p class="warning" role="status"></p>'+
-  '<div class="account-actions">'+button('plan-request','mail','Salvar e criar pedidos','class="primary"')+button('plan-save',null,'Só salvar')+button('requests',null,'Voltar')+'</div></form>');
+  '<div class="account-actions">'+button('plan-request','mail','Salvar e criar pedidos','class="primary"')+button('plan-save',null,'Só salvar')+'</div></form>',TO_REQUESTS);
  dialog.dataset.view='plan';
 }
 export async function savePlan(withRequests){
@@ -263,11 +263,8 @@ function teacherSummary(cat,t){
   cardTools('teachers',t,who)+
   (links.length?'<span class="t-links">'+esc(links.map(l=>nameOf(cat.disciplines,l.disciplineId)+(markedClasses(cat,l).length?' ('+markedClasses(cat,l).map(c=>c.name).join(', ')+')':l.yearId?' '+shortYear(nameOf(cat.years,l.yearId)):'')).join(' · '))+'</span>':'');
 }
-// back: aberto a partir de Montar simulado, com o botão para voltar; sem dizer nada, continua como estava.
-let catBack=false;
-export function showCatalog(back=catBack){
+export function showCatalog(){
  if(!dialog.open){pickLink('');opened.clear();editing='';}// abriu de novo: tudo recolhido
- catBack=back;
  const cat=catalog();
  const sel=(field,list,cur,data)=>'<select data-cat-field="'+field+'" '+data+'>'+optionTag('','—',cur)+list.map(x=>optionTag(x.id,x.name,cur)).join('')+'</select>';
  let body='';
@@ -292,7 +289,7 @@ export function showCatalog(back=catBack){
   body=(list.length?'<div class="item-list">'+list.map(x=>'<details class="teacher-card item-card'+(x.id===editing&&opened.has(x.id)?' editing':'')+'" data-kind="'+ui.catTab+'" data-id="'+esc(x.id)+'"'+(opened.has(x.id)?' open':'')+'><summary>'+itemSummary(cat,ui.catTab,x)+'</summary><div class="item-body"><label>Nome<input data-cat-field="name" value="'+esc(x.name)+'" placeholder="'+'Ex.: Eletrotécnica'+'"></label></div></details>').join('')+'</div>':'<p class="hint">Lista vazia.</p>')+
    '<div class="plan-tools">'+button('cg-add','plus','Novo curso','class="mini primary" data-kind="'+ui.catTab+'"')+'</div>';
  }
- show('Cadastros','<div class="catalog" id="catalog-view">'+(back?'<div>'+button('plan-back','undo','Voltar ao simulado','title="Voltar a Montar simulado, com o que você já escolheu"')+'</div>':'')+
+ show('Cadastros','<div class="catalog" id="catalog-view">'+
   '<nav class="cat-tabs" aria-label="Cadastros">'+CAT_TABS.map(([k,l])=>'<button type="button" data-action="cg-tab" data-tab="'+k+'" aria-pressed="'+(ui.catTab===k)+'">'+l+' <small>'+cat[k].length+'</small></button>').join('')+'</nav>'+
   '<p class="cat-intro">'+{teachers:'Cadastre cada professor uma vez, com as disciplinas, anos, cursos e turmas em que dá aula. Ao montar um simulado, o professor de cada disciplina já vem sugerido.',courses:'Cursos oferecidos pela escola.',classes:'Turmas de cada curso e ano. Aparecem no campo Turma dos dados da avaliação. Cada turno tem a sua coluna, em ordem alfabética; a turma nova fica embaixo até ter todos os campos preenchidos. O turno vale para as regras dos simulados com várias turmas.',disciplines:'Escolha o curso e adicione as disciplinas na coluna de cada ano: ao planejar um simulado, só aparecem as daquele curso e ano. A cor é usada na categoria da prova.'}[ui.catTab]+' O cadastro é compartilhado entre os editores.</p>'+
   body+'</div>');
@@ -343,14 +340,14 @@ export function catalogAction(action,control){
 }
 // ---------- Importação em lote ----------
 export async function showImportBatch(){
- show('Importar contribuições','<p class="hint">Carregando as questões aprovadas…</p>');dialog.dataset.view='import-batch';
+ show('Importar contribuições','<p class="hint">Carregando as questões aprovadas…</p>',TO_REQUESTS);dialog.dataset.view='import-batch';
  const d=doc();
  try{
   const ids=reqForDoc().filter(r=>['submitted','reviewed','correction','imported'].includes(r.status)).map(r=>r.id);
   const full=(await Promise.all(ids.map(rid=>client.getRequest(rid)))).filter(Boolean);
   batchCache={docId:d.id,requests:full};
   paintImportBatch();
- }catch(e){show('Importar contribuições','<p class="warning">'+esc(e.message)+'</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');}
+ }catch(e){show('Importar contribuições','<p class="warning">'+esc(e.message)+'</p>',TO_REQUESTS);}
 }
 function batchGroups(){
  const out=[];
@@ -381,7 +378,7 @@ function paintImportBatch(){
   [['group','Agrupar por disciplina','cada questão entra depois das outras da mesma disciplina'],['interleave','Intercalar disciplinas','no fim da prova, alternando as disciplinas'],['manual','Organizar manualmente','no fim da prova, na ordem em que chegaram; depois é só arrastar']].map(([v,l,h])=>'<label><input type="radio" name="mode" value="'+v+'"'+(mode===v?' checked':'')+'> '+l+' <small>('+h+')</small></label>').join('')+'</fieldset>'+
   '<label class="req-bank"><input type="checkbox" name="bank"> Guardar também no banco de questões</label>'+
   '<p class="batch-sum">Questões selecionadas <b id="batch-count">'+(ready+doneAll)+'/'+want+'</b></p>'+
-  '<div class="account-actions"><button class="primary"'+(ready?'':' disabled')+'>'+icon('download')+'<span>Importar para o simulado</span></button>'+button('requests',null,'Voltar')+'</div></form>');
+  '<div class="account-actions"><button class="primary"'+(ready?'':' disabled')+'>'+icon('download')+'<span>Importar para o simulado</span></button></div></form>',TO_REQUESTS);
  dialog.dataset.view='import-batch';
 }
 export async function importBatch(form){

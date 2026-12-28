@@ -18,7 +18,7 @@ import {autoButton,setMail,showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
 import {paintNav} from './outline.js';
 import {categoriesOf,categoryById} from './categories.js';
-import {render,show} from './sheet.js';
+import {render,show,TO_REQUESTS} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {refreshCentral,showCentral} from './invite-center.js';
 import {catalog} from './exam-plan.js';
@@ -229,7 +229,7 @@ export function showRequestForm(edit=null){
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
   '<p class="warning" role="status"></p>'+
-  '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button>'+button('requests',null,'Voltar')+'</div></form>');
+  '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button></div></form>',TO_REQUESTS);
  dialog.dataset.view='request-new';
  const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);openRow(rows.length===1?rows[0]:null);
  if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
@@ -285,7 +285,7 @@ function showMoreForm(r){
   }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+'</fieldset>'+
   '<label>Mensagem sobre as questões adicionais (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
   '<label class="narrow-field">Prazo das adicionais (opcional)<input name="due" type="date"></label>'+
-  '<p class="warning" role="status"></p><div class="account-actions"><button class="primary">Salvar</button>'+button('requests',null,'Voltar')+'</div></form>');
+  '<p class="warning" role="status"></p><div class="account-actions"><button class="primary">Salvar</button></div></form>',TO_REQUESTS);
  dialog.dataset.view='request-new';
 }
 async function saveMore(form){
@@ -378,7 +378,7 @@ export function showInviteMail(token,lead){
  showInviteCard({title:'Convite para '+inv.name,view:'invite',to:inv.email,m,link,token,data,
   lead:(ui.sendQueue?'<p class="queue-step">Convite '+(ui.sendQueue.i+1)+' de '+ui.sendQueue.tokens.length+'</p>':'')+(lead?'<p class="req-ok">'+esc(lead)+'</p>':'')+unmetBox(token),
   hint:'O link é pessoal: mostra a '+esc(inv.name.split(/\s+/)[0])+' todos os pedidos em aberto, de todas as provas. Um pedido novo para a mesma pessoa usa o mesmo link, então basta avisá-la.'+(inv.expires_at?' Vale até '+dateBR(String(inv.expires_at).slice(0,10))+'.':''),
-  tail:ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):button('requests',null,'Voltar')});
+  tail:ui.sendQueue?button('send-next',null,ui.sendQueue.i+1<ui.sendQueue.tokens.length?'Próximo convite ('+(ui.sendQueue.i+2)+' de '+ui.sendQueue.tokens.length+')':'Concluir','class="primary"'):'',back:TO_REQUESTS});
 }
 // O editor abriu o e-mail ou copiou o link: o convite passa a "Enviado".
 export async function markInviteSent(token){
@@ -408,14 +408,14 @@ export function copyToClipboard(text,ok){
  navigator.clipboard?.writeText(text).then(()=>{ui.notice=ok;paintStatus();},()=>{prompt('Copie o texto:',text);});
 }
 export async function showRequestReview(rid){
- show('Questões recebidas','<p class="hint">Carregando as questões…</p>');dialog.dataset.view='request-review';
+ show('Questões recebidas','<p class="hint">Carregando as questões…</p>',TO_REQUESTS);dialog.dataset.view='request-review';
  try{
   const r=await client.getRequest(rid);
-  if(!r?.submission){show('Questões recebidas','<p class="hint">Este pedido ainda não tem questões enviadas.</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');return;}
+  if(!r?.submission){show('Questões recebidas','<p class="hint">Este pedido ainda não tem questões enviadas.</p>',TO_REQUESTS);return;}
   r.review??={};
   reviewCache={r,inv:inviteOf(r.invite_token)||{},mail:false};
   paintReview();
- }catch(e){show('Questões recebidas','<p class="warning">'+esc(e.message)+'</p><div class="account-actions">'+button('requests',null,'Voltar')+'</div>');}
+ }catch(e){show('Questões recebidas','<p class="warning">'+esc(e.message)+'</p>',TO_REQUESTS);}
 }
 // Questão já importada para esta prova (mesmo pedido e mesma questão): não importa de novo.
 export const importedInDoc=(rid,key)=>doc().items.find(i=>i.requestInfo?.requestId===rid&&i.requestInfo?.key===key);
@@ -484,7 +484,7 @@ export function paintReview(){
   (r.doc_id!==doc().id?'<p class="warning">Este pedido é da avaliação “'+esc(r.doc_title)+'”. Abra essa avaliação para importar.</p>':'')+
   '</div>'+
   '<div class="rq-footer"><label class="req-bank"><input type="checkbox" id="req-bank"'+(reviewCache.bank?' checked':'')+'> Guardar também no banco de questões</label>'+
-  '<div class="account-actions">'+(importable?button('rq-import-selected','download','Importar selecionadas','class="primary"'):'')+button('requests',null,'Voltar')+'</div></div>');
+  (importable?'<div class="account-actions">'+button('rq-import-selected','download','Importar selecionadas','class="primary"')+'</div>':'')+'</div>',TO_REQUESTS);
  dialog.dataset.view='request-review';
  const box=dialog.querySelector('.req-review');if(box)box.scrollTop=keep;
 }
@@ -543,7 +543,7 @@ export function showCorrectionMail(){
  const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(inv.email||'')+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
  setMail({token:r.invite_token,m,to:inv.email||'',html:'',mark:false});
  show('Avisar sobre a correção','<div class="invite-mail">'+autoButton()+'<label>Para<input readonly value="'+esc(inv.email||'')+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label><label>Mensagem<textarea readonly rows="11" id="invite-body">'+esc(m.body)+'</textarea></label>'+
-  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+button('copy-invite',null,'Copiar mensagem')+button('rq-back',null,'Voltar')+'</div></div>');
+  '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+button('copy-invite',null,'Copiar mensagem')+'</div></div>',['rq-back','Voltar às questões recebidas']);
  dialog.dataset.view='invite';
 }
 export async function cancelRequest(rid){
