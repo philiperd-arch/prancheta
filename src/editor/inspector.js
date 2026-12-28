@@ -25,6 +25,7 @@ import {catalog} from './exam-plan.js';
 import {commentsSection} from './comments.js';
 import {cardFields,coverFields} from './answer-card.js';
 import {EMBED} from '../embed.js';
+import {helpBox,initPropFields,paintProps,prop,seg,segIcons as si,yesNo} from './prop-fields.js';
 
 // Alinhamento e hifenização dos blocos de texto.
 const alignIcons={
@@ -40,45 +41,39 @@ function paragraphFields(q,fallback='left'){
   Object.keys(alignIcons).map(a=>'<label class="align-chip" title="'+names[a]+'"><input type="radio" name="textAlign" value="'+a+'" '+(current===a?'checked':'')+' aria-label="'+names[a]+'"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+alignIcons[a]+'</svg></span></label>').join('')+
   '</div><label class="check-field" title="Separa as palavras em sílabas no fim da linha, segundo as regras do português. Combina com o texto justificado."><input type="checkbox" name="hyphenate" '+(q.hyphenate!==false?'checked':'')+'><span>Hifenização automática</span></label></fieldset>';
 }
-const spanSelect=q=>select('blockSpan',[['auto','Automática'],['column','Uma coluna'],['full','Largura inteira']],q.layout?.span==null?'auto':q.layout.span?'full':'column');
-const columnsSelect=q=>select('optionColumns',[['1','Uma coluna'],['2','2 colunas'],['4','4 colunas'],['auto','Automática']],q.layout?.columns==null?'1':String(q.layout.columns));
+const spanSeg=q=>seg('blockSpan',[['auto','Automática','Auto'],['column','Uma coluna',si.one],['full','Largura inteira',si.full]],q.layout?.span==null?'auto':q.layout.span?'full':'column');
+const columnsSeg=q=>seg('optionColumns',[['1','Uma coluna',si.list],['2','2 colunas',si.two],['4','4 colunas',si.four],['auto','Automática','Auto']],q.layout?.columns==null?'1':String(q.layout.columns));
+const sheetColumns=d=>Number(d.columns??templateOf(d).columns??1);
 // Grupos de propriedades que abrem e fecham (o estado fica guardado neste navegador).
 const openGroups=(()=>{try{return JSON.parse(localStorage.getItem(EMBED?'prancheta.sections.questao':'prancheta.sections')||'{}');}catch{return {};}})();
 // open: como a seção começa, enquanto a pessoa não abrir nem fechar.
-const propGroup=(name,html,open=true)=>html?'<details class="prop-group" data-group="'+esc(name)+'"'+(openGroups[name]??open?' open':'')+'><summary>'+esc(name)+'</summary><div class="prop-group-body">'+html+'</div></details>':'';
+const propGroup=(name,html,open=true)=>html?'<details class="prop-group" data-group="'+esc(name)+'"'+(openGroups[name]??open?' open':'')+'><summary><span class="pg-name"><b>'+esc(name)+'</b><small data-sum="'+esc(name)+'"></small></span></summary><div class="prop-group-body">'+html+'</div></details>':'';
 const wideLabel=(name,control)=>'<label class="field field-wide"><span>'+esc(name)+'</span>'+control+'</label>';
 const propRow=(name,control,title='')=>'<label class="prop-row"'+(title?' title="'+esc(title)+'"':'')+'><span class="prop-name">'+esc(name)+'</span><span class="prop-value">'+control+'</span></label>';
 function pointRows(q){
- const rows=[];
- if(evenPoints(doc())){
-  const why='Prova de múltipla escolha sem os pontos ao lado das questões: todas valem o mesmo, conforme o valor da avaliação. Para escolher o valor de cada uma, ative “Pontos ao lado das questões” em Avaliação → Pontuação.';
-  return propRow('Pontuação','<input name="pointsEven" type="text" value="'+esc(format(score(q),2))+'" disabled class="points-even">',why);
- }
- rows.push(q.subitems.length
-  ?propRow('Pontuação',input('pointsTotal',format(score(q),2),'text','disabled title="Soma dos subitens"'))
-  :propRow('Pontuação',input('points',q.points,'number','min="0" step="0.01" required')));
- if(!q.subitems.length)rows.push(propRow('Fixar pontuação',select('pointsLocked',[['0','Desativado'],['1','Ativado']],q.pointsLocked?'1':'0'),'Usado pela ferramenta Distribuir pontos (aba Avaliação): esta questão mantém o valor atual e o restante da nota é repartido entre as outras questões.'));
- return rows.join('');
+ if(evenPoints(doc()))return prop('Pontuação','pointsEven','<input name="pointsEven" type="text" value="'+esc(format(score(q),2))+'" disabled class="points-even">');
+ if(q.subitems.length)return prop('Pontuação','pointsTotal',input('pointsTotal',format(score(q),2),'text','disabled'));
+ return prop('Pontuação','points',input('points',q.points,'number','min="0" step="0.01" required'))+prop('Fixar pontuação','pointsLocked',yesNo('pointsLocked',q.pointsLocked),'0');
 }
 function layoutRows(q){
- const rows=[propRow('Largura',spanSelect(q))],d=doc();
+ const d=doc(),columns=sheetColumns(d),keep=q.layout?.keepTogether?q.layout.splitColumns?'columns':'1':'0',rows=[prop('Largura','blockSpan',spanSeg(q),'auto')];
  // Folha de uma coluna: a escolha não muda nada na tela, e é preciso dizer onde se divide a folha.
- if(Number(d.columns??templateOf(d).columns??1)===1)rows.push('<p class="hint one-col">A folha está com uma coluna só, então a questão ocupa a largura toda. Para dividir a folha: aba <b>Página</b>, <b>Colunas da folha</b>, <b>Duas colunas</b>.</p>');
+ if(columns===1)rows.push('<p class="hint one-col">A folha está com uma coluna só, então a questão ocupa a largura toda. Para dividir a folha: aba <b>Página</b>, <b>Colunas da folha</b>, <b>Duas colunas</b>.</p>');
  if(objective(q)&&q.type!=='true_false'){
-  rows.push(propRow('Alternativas',columnsSelect(q)));
-  if(q.layout?.columns&&q.layout.columns!==1)rows.push(propRow('Ordem das alternativas',select('optionOrder',[['column','De cima para baixo (A, B, C na 1ª coluna)'],['row','Da esquerda para a direita (A, B na 1ª linha)']],q.layout?.order==='row'?'row':'column')));
+  rows.push(prop('Alternativas','optionColumns',columnsSeg(q),'1'));
+  if(q.layout?.columns&&q.layout.columns!==1)rows.push(prop('Ordem das letras','optionOrder',seg('optionOrder',[['column','De cima para baixo (A, B, C na 1ª coluna)',si.down],['row','Da esquerda para a direita (A, B na 1ª linha)',si.right]],q.layout?.order==='row'?'row':'column'),'column'));
  }
- if(!objective(q)&&!q.subitems.length)rows.push(propRow('Linhas de resposta',input('responseLines',q.responseLines??3,'number','min="0" max="35" required')));
- rows.push(propRow('Inteira na mesma página',select('keepTogether',[['0','Desativado'],['1','Ativado'],['columns','Ativado, mas pode dividir entre colunas']],q.layout?.keepTogether?q.layout.splitColumns?'columns':'1':'0'),'Se ativado, a questão nunca é dividida entre duas páginas: se não couber, passa inteira para a página seguinte.'));
+ if(!objective(q)&&!q.subitems.length)rows.push(prop('Linhas de resposta','responseLines',input('responseLines',q.responseLines??3,'number','min="0" max="35" required'),'3'));
+ rows.push(prop('Inteira na mesma página','keepTogether',seg('keepTogether',[['1','Sim'],['0','Não'],...(columns>1||keep==='columns'?[['columns','Sim, mas pode dividir entre colunas',si.split]]:[])],keep),'1'));
  return rows.join('');
 }
 function summaryForm(q,d){
  const cats=categoriesOf(d),cat=categoryById(d,q.categoryId);
- const category=propRow('Disciplina ou categoria','<span class="category-select">'+(cat?categoryDot(cat):'<span class="cat-dot cat-none"></span>')+select('categoryId',[['','Sem categoria'],...cats.map(c=>[c.id,c.name]),['__new','+ Nova categoria…']],q.categoryId||'')+'</span>');
+ const category=prop('Disciplina ou categoria','categoryId','<span class="category-select">'+(cat?categoryDot(cat):'<span class="cat-dot cat-none"></span>')+select('categoryId',[['','Sem categoria'],...cats.map(c=>[c.id,c.name]),['__new','+ Nova categoria…']],q.categoryId||'')+'</span>');
  let key;
  if(objective(q)){
   const type=q.type==='multiple_response'?'checkbox':'radio';
-  key='<div class="q-key">'+(['multiple_choice','multiple_response'].includes(q.type)?'<div class="prop-table key-count">'+propRow('Nº de alternativas',select('optionCount',[2,3,4,5,6,7,8].map(n=>[String(n),String(n)]),String(q.options.length)),'Quantidade fixa de alternativas desta questão')+'</div>':'')+'<p class="hint">'+(type==='checkbox'?'Marque todas as corretas.':'Clique na letra correta.')+'</p><div class="key-letters">'+
+  key='<div class="q-key">'+(['multiple_choice','multiple_response'].includes(q.type)?'<div class="prop-table key-count">'+prop('Nº de alternativas','optionCount',select('optionCount',[2,3,4,5,6,7,8].map(n=>[String(n),String(n)]),String(q.options.length)))+'</div>':'')+'<p class="hint">'+(type==='checkbox'?'Marque todas as corretas.':'Clique na letra correta.')+'</p><div class="key-letters">'+
    q.options.map((o,i)=>{
     const on=q.answer.correctOptionIds.includes(o.id),text=plain(o.content.map(b=>b.content).join(' '));
     return '<label class="key-chip'+(on?' on':'')+'" title="'+esc(text||'(em branco)')+'"><input type="'+type+'" name="correct" value="'+esc(o.id)+'" '+(on?'checked':'')+' aria-label="Alternativa '+letters(i)+'"><span>'+letters(i)+'</span></label>';
@@ -88,7 +83,7 @@ function summaryForm(q,d){
   key='<div class="q-key"><p class="hint">Resposta esperada (sai só no gabarito).</p>'+richField('explanation',q.answer.explanation,{label:'Resposta esperada',placeholder:'Escreva a resposta esperada'})+'</div>';
  }
   return '<form id="properties" data-scope="item" class="q-summary-form">'+
-   (EMBED?'':propGroup('Questão','<div class="prop-table">'+propRow('Tipo',select('type',Object.entries(types).filter(([v])=>baseTypes.includes(v)||v===q.type),q.type),'Tipo da questão')+propRow('Título curto',input('navTitle',q.navTitle||'','text','placeholder="Opcional" maxlength="60"'),'Aparece só na lista da esquerda, para achar a questão. Não sai na folha.')+category+pointRows(q)+'</div>'))+
+   (EMBED?'':propGroup('Questão','<div class="prop-table">'+prop('Tipo','type',select('type',Object.entries(types).filter(([v])=>baseTypes.includes(v)||v===q.type),q.type))+prop('Título curto','navTitle',input('navTitle',q.navTitle||'','text','placeholder="Opcional" maxlength="60"'))+category+pointRows(q)+'</div>'))+
    propGroup('Diagramação','<div class="prop-table">'+layoutRows(q)+'</div>')+propGroup('Gabarito',key)+'<span class="danger" role="status" hidden></span></form>'+(EMBED?'':commentsSection(q));
 }
 function questionSummary(q,d){
@@ -109,43 +104,35 @@ function questionSummary(q,d){
   '</div>';
 }
 export {docTypeOf};
-const onOff=(name,on)=>select(name,[['1','Ativado'],['0','Desativado']],on?'1':'0');
 // Aba Avaliação: dados do cabeçalho, turma, pontuação, cartão-resposta e aparência.
 function documentForm(d){
  const cat=catalog(),has=type=>d.items.some(i=>i.type===type);
  const classes=cat.classes.filter(c=>(!d.courseId||!c.courseId||c.courseId===d.courseId)&&(!d.yearId||!c.yearId||c.yearId===d.yearId));
+ const preset=documentTypes.find(t=>t[0]===docTypeOf(d))?.[2]||{},onOff=(label,name)=>prop(label,name,yesNo(name,d[name]!==false),preset[name]===false?'0':'1'),table=(...rows)=>'<div class="prop-table">'+rows.join('')+'</div>';
  return '<form id="properties" data-scope="doc">'+
   propGroup('Identificação',
    wideLabel('Tipo de avaliação',select('docType',documentTypes.map(([v,n])=>[v,n]),docTypeOf(d)))+
-   '<p class="hint">Mudar o tipo ajusta disciplina, professor, campo Valor e pontos das questões.</p>'+
    wideLabel('Título',input('title',d.title,'text','required'))+
    wideLabel('Instituição',input('institution',d.institution))+
    wideLabel('Subtítulo',input('subtitle',d.subtitle,'text','placeholder="Opcional"')))+
   propGroup('Cabeçalho e rodapé',
-   label('Disciplina',input('discipline',d.discipline,'text',d.showDiscipline===false?'disabled':''))+
-   label('Mostrar disciplina (cabeçalho e rodapé)',onOff('showDiscipline',d.showDiscipline!==false))+
-   label('Professor(a)',input('teacher',d.teacher,'text',d.showTeacher===false?'disabled':''))+
-   label('Mostrar professor(a)',onOff('showTeacher',d.showTeacher!==false))+
-   label('Data',input('date',d.date,'date'))+
-   label('Campo Valor (pts) no cabeçalho',onOff('showScore',d.showScore!==false))+
-   label('Rótulo "Nota:" (o espaço continua)',onOff('showGradeLabel',d.showGradeLabel!==false))+
-   label('Largura do brasão (mm)',input('headerImageWidthMm',d.headerImageWidthMm??19,'number','min="5" max="32" step="1" required')),false)+
+   table(prop('Disciplina','discipline',input('discipline',d.discipline,'text',d.showDiscipline===false?'disabled':'')),onOff('Mostrar disciplina','showDiscipline'),
+    prop('Professor(a)','teacher',input('teacher',d.teacher,'text',d.showTeacher===false?'disabled':'')),onOff('Mostrar professor(a)','showTeacher'),
+    prop('Data','date',input('date',d.date,'date')),onOff('Mostrar campo Valor','showScore'),onOff('Mostrar “Nota:”','showGradeLabel'),
+    prop('Largura do brasão (mm)','headerImageWidthMm',input('headerImageWidthMm',d.headerImageWidthMm??19,'number','min="5" max="32" step="1" required'),'19')),false)+
   propGroup('Curso e turmas',
-   label('Curso',select('courseId',[['','—'],...cat.courses.map(c=>[c.id,c.name])],d.courseId||''))+
-   label('Ano',select('yearId',[['','—'],...cat.years.map(y=>[y.id,y.name])],d.yearId||''))+
-   label('Turma',input('className',d.className,'text','list="class-list"'))+'<datalist id="class-list">'+classes.map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>',false)+
+   table(prop('Curso','courseId',select('courseId',[['','—'],...cat.courses.map(c=>[c.id,c.name])],d.courseId||'')),prop('Ano','yearId',select('yearId',[['','—'],...cat.years.map(y=>[y.id,y.name])],d.yearId||'')),
+    prop('Turma','className',input('className',d.className,'text','list="class-list"')))+'<datalist id="class-list">'+classes.map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>',false)+
   propGroup('Pontuação',
    '<div id="score-card">'+scoreCard(d)+'</div>'+
-   label('Pontuação da avaliação (pts)',input('target',d.target,'number','min="0" step="0.01" aria-describedby="value-hint"'))+
-   '<p class="hint" id="value-hint">É a meta da soma das questões e aparece no campo Valor do cabeçalho.</p>'+
-   label('Pontos ao lado das questões',onOff('showQuestionPoints',d.showQuestionPoints!==false))+
+   table(prop('Valor da avaliação (pts)','target',input('target',d.target,'number','min="0" step="0.01"')),onOff('Pontos ao lado das questões','showQuestionPoints'))+
    button('distribute','wand','Distribuir pontos','class="wide"'))+
   propGroup('Capa e cartão-resposta',
    button('cover','book',has('cover')?'Configurar a capa':'Adicionar capa','class="wide"')+
    button('answer-card','listChecks',has('answer-card')?'Configurar o cartão-resposta':'Adicionar cartão-resposta','class="wide"')+
    '<p class="hint">A capa e o cartão são independentes: use um, outro ou os dois.</p>',false)+
   propGroup('Aparência',
-   label('Legenda das disciplinas',onOff('categoryLegend',d.categoryLegend!==false))+
+   table(onOff('Legenda das disciplinas','categoryLegend'))+
    button('categories','tags','Disciplinas e categorias'+(categoriesOf(d).length?' ('+categoriesOf(d).length+')':''),'class="wide"')+
    '<p class="hint">Para provas multidisciplinares: cada disciplina ganha uma cor.</p>',false)+
   '<span class="danger" role="status" hidden></span></form>';
@@ -155,9 +142,8 @@ function pageForm(d){
  const m=resolveMargins(d,templateOf(d)),side=(name,v)=>propRow(name,'<span class="prop-static">'+cm(v)+'</span>');
  return '<form id="properties" data-scope="doc">'+
   propGroup('Papel',
-   label('Colunas da folha',select('columns',[[1,'Uma coluna'],[2,'Duas colunas'],[3,'Três colunas']],d.columns??templateOf(d).columns))+
-   label('Orientação',select('orientation',[['portrait','Retrato'],['landscape','Paisagem']],d.orientation))+
-   '<p class="hint">Folha A4. Vale para todas as páginas da avaliação.</p>')+
+   '<div class="prop-table">'+prop('Colunas da folha','columns',seg('columns',[['1','Uma coluna',si.page1],['2','Duas colunas',si.page2],['3','Três colunas',si.page3]],sheetColumns(d)),String(templateOf(d).columns??1))+
+   prop('Orientação','orientation',seg('orientation',[['portrait','Retrato (em pé)',si.portrait],['landscape','Paisagem (deitada)',si.landscape]],d.orientation||'portrait'),'portrait')+'</div>')+
   propGroup('Margens',
    '<div class="prop-table">'+side('Superior',m.top)+side('Inferior',m.bottom)+side(m.mirror?'Interna':'Esquerda',m.left)+side(m.mirror?'Externa':'Direita',m.right)+'</div>'+
    button('custom-margins','ruler','Mudar as margens…','class="wide"')+
@@ -174,7 +160,7 @@ function blockForm(q,d){
  else if(['text','callout','title','subtitle'].includes(q.type))body=formatBar()+label(name,richField('content',q.content,{single:['title','subtitle'].includes(q.type),label:name,placeholder:q.type==='callout'?'Texto em destaque':'Digite o texto'}))+(['text','callout'].includes(q.type)?paragraphFields(q):'');
  else body=label(q.type==='draft'?'Título do rascunho':name,area('content',q.content,q.type==='draft'?'rows="1" placeholder="Rascunho"':'rows="7"'));
  if(q.type==='draft')body+='<p class="hint">Em <b>Largura do bloco</b>, escolha <b>Uma coluna</b> para o rascunho ocupar só o resto da coluna (em folhas com 2 ou 3 colunas, definidas na aba Página). Nas demais opções, ele ocupa a largura toda até o fim da página.'+((d.columns??templateOf(d).columns??1)<2?' Esta avaliação está com uma coluna só.':'')+'</p>';
- return '<h3>'+esc(name)+'</h3><form id="properties" data-scope="item">'+(['break','cover','answer-card'].includes(q.type)?'':label('Largura do bloco',spanSelect(q)))+body+'<span class="danger" role="status" hidden></span></form>';
+ return '<h3>'+esc(name)+'</h3><form id="properties" data-scope="item">'+(['break','cover','answer-card'].includes(q.type)?'':'<div class="prop-group"><div class="prop-table">'+prop('Largura do bloco','blockSpan',spanSeg(q),'auto')+'</div></div>')+body+'<span class="danger" role="status" hidden></span></form>';
 }
 // Painel da direita. A aba acompanha o que está selecionado: questão ou bloco, página, ou a própria avaliação.
 export function inspector(){
@@ -190,15 +176,15 @@ export function inspector(){
    '<div class="item-actions">'+button('up','chevronUp','Subir',index===0?'disabled':'')+button('down','chevron','Descer',index===d.items.length-1?'disabled':'')+button('remove','trash','Lixeira','class="danger" title="Mover para a lixeira"')+'</div>');
  }
  get('#inspector').innerHTML='<div class="inspector-title"><div class="nav-title"><h2>'+(EMBED?'Opções da questão':'Propriedades')+'</h2>'+button('view-right','panel','','aria-label="Esconder este painel" title="Esconder este painel"')+'</div>'+
-  (EMBED?'':'<div class="prop-tabs" role="tablist" aria-label="Propriedades">'+tabs.map(([k,name])=>'<button type="button" role="tab" data-action="prop-tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+name+'</button>').join('')+'</div>')+'</div><div class="inspector-body">'+body+'</div>';
- paintBlockProps(true);
+  (EMBED?'':'<div class="prop-tabs" role="tablist" aria-label="Propriedades">'+tabs.map(([k,name])=>'<button type="button" role="tab" data-action="prop-tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+name+'</button>').join('')+'</div>')+'</div><div class="inspector-body">'+body+'</div>'+(body.includes('data-prop=')?helpBox():'');
+ paintProps();paintBlockProps(true);
 }
 // Abre o painel numa aba e seção, com o cursor no campo pedido.
 export function openProp(tab,group,field){
  ui.propTab=tab;openGroups[group]=true;
  if(phone()||!view.right||view.focus)toggleView('right',true);
  inspector();
- const el=get('#properties')?.elements.namedItem(field),input=el?.length&&!el.tagName?el[0]:el;
+ const el=get('#properties')?.elements.namedItem(field),input=el?.length&&!el.tagName?[...el].find(x=>x.checked)||el[0]:el;
  const target=input||get('#inspector .prop-group[data-group="'+CSS.escape(group)+'"]');
  target?.scrollIntoView({block:'center'});
  input?.focus({preventScroll:true});
@@ -250,6 +236,7 @@ export function tableDialog(index){
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initInspector(){
+ initPropFields();
  document.addEventListener('toggle',e=>{
   const g=e.target.closest?.('.prop-group');
   if(!g)return;

@@ -3,6 +3,7 @@ import './hover-name.js';
 import '@fontsource-variable/inter';
 import 'katex/dist/katex.min.css';
 import './styles.css';
+import './editor/props.css';
 import './editor/phone.css';
 import {client,dialog,onStore,store,ui} from './editor/core.js';
 import {createSync} from './sync.js';

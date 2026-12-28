@@ -310,6 +310,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 13:23:58 | Prévia já aberta ao escrever a questão | `src/convite/app.js`, `src/convite/convite.css`, `src/convite/draft-merge.js` | A pessoa vê desde o início como a questão está ficando; dá para ocultar. [Prompt 312](#prompt-312). |
 | 27/12/2026 | 13:28:16 | Texto e prévia lado a lado no computador | `src/convite/convite.css` | Aproveita a largura da tela; no celular continuam um embaixo do outro. [Prompt 313](#prompt-313). |
 | 27/12/2026 | 13:36:27 | Anos fixos: 1º, 2º e 3º | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/ribbon.js`, `src/editor/sim-area.js` | Os anos nunca mudam; o cadastro deles era uma tela a mais. [Prompt 314](#prompt-314). |
+| 27/12/2026 | 14:16:50 | Painel Propriedades com resumos, botões e explicação | `src/editor/prop-fields.js`, `src/editor/props.css`, `src/editor/inspector.js` | Modelo escolhido entre as prévias: seções com resumo, botões com desenho e explicação no rodapé. [Prompt 315](#prompt-315). |
 
 ## Prompts usados
 
@@ -2133,3 +2134,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 314
 
 > Em cadastros, vamos remover a opção de editar os anos. Sempre será 1°, 2° e 3° ano
+
+### Prompt 315
+
+> 3+1+2

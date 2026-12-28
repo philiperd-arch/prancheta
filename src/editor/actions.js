@@ -129,7 +129,7 @@ export function initActions(){
    q.updatedAt=new Date().toISOString();
   });
   render({preserveInspector:!['showDiscipline','showTeacher','showScore','showGradeLabel','showQuestionPoints','docType'].includes(name)&&name!=='optionCount'&&name!=='optionColumns'&&name!=='type'&&name!=='categoryId'&&name!=='cardColumns'&&name!=='correct'});
-  if(name==='type'||name==='categoryId')get('#properties select[name="'+name+'"]')?.focus();
+  if(!rich&&!field.isConnected)get('#properties [name="'+name+'"]'+(field.type==='radio'||field.type==='checkbox'?'[value="'+CSS.escape(field.value)+'"]':''))?.focus({preventScroll:true});
  });
  app.addEventListener('submit',e=>{
   e.preventDefault();

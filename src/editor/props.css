@@ -1,0 +1,36 @@
+/* Painel Propriedades: seções com resumo, botões com desenho, marca do que mudou e explicação no rodapé. */
+.prop-group>summary{gap:10px;padding:10px 0}
+.pg-name{min-width:0;flex:1}.pg-name b{display:block;font-weight:650;color:#102d43}
+.pg-name small{display:block;font-size:12px;font-weight:400;color:#516879;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-name small:empty{display:none}
+.prop-group>summary:focus-visible{outline:2px solid #1c7ed6;outline-offset:1px;border-radius:6px}
+.prop-group .prop-table{border:0;border-radius:0;gap:2px;margin-inline:-8px;overflow:visible}
+.prop-group .prop-row{display:flex;flex-wrap:wrap;gap:2px 6px;min-height:38px;padding:3px 8px;border:0;border-radius:7px}
+.prop-group .prop-row:hover,.prop-group .prop-row:focus-within{background:#e9f1fb}
+.prop-group .prop-name{flex:1 1 84px;min-width:0;align-self:center;display:block;padding:0;border:0;background:none;font-weight:550}
+.prop-group .prop-value{flex:0 1 auto;padding:0;max-width:100%}
+.prop-group .prop-row:not(:has(.seg)) .prop-value{flex:0 0 54%}
+.prop-group .prop-row:has(.prop-reset):not(:has(.seg)) .prop-value{flex-basis:46%}
+.prop-group .prop-value :is(select,input:not([type=checkbox]):not([type=radio])){border-color:#cbd8e3;background:#fff}
+.prop-group .prop-static{margin-left:auto}
+.prop-reset{visibility:hidden;flex:none;display:grid;place-items:center;width:24px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:#2563a6}
+.prop-reset:hover{background:#d5e5f8}.prop-reset svg,.seg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.prop-row.changed .prop-reset{visibility:visible}
+.prop-group .prop-row.changed .prop-name{font-weight:700;color:#16324a}
+.prop-row.changed .prop-name::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#2563a6}
+.seg{display:inline-flex;gap:3px}.seg-one{position:relative;cursor:pointer}.seg-one input{position:absolute;opacity:0;width:0;height:0;min-height:0!important}
+.seg-one>span{display:grid;place-items:center;min-width:32px;height:30px;padding:0 6px;border:1px solid #c0cfdc;border-radius:6px;background:#fff;color:#2b4458;font-size:12.5px;font-weight:550}
+.seg-one:hover>span{border-color:#2563a6;color:#1d4f87}.seg-one input:checked+span{background:#2563a6;border-color:#2563a6;color:#fff}
+.seg-one input:focus-visible+span{outline:2px solid #1c7ed6;outline-offset:2px}
+.one-col{display:none}.prop-row:has(input[name=blockSpan][value=column]:checked)+.one-col{display:block}
+/* Presa embaixo do painel: a explicação fica à vista em qualquer ponto da rolagem. */
+.prop-help{position:sticky;bottom:0;z-index:3;box-sizing:border-box;min-height:74px;padding:9px 14px;border-top:1px solid #d3dfe9;background:#eef3f8;color:#3f5566;font-size:12.5px;line-height:1.4}
+.prop-help b{display:block;color:#16324a}.prop-help b[hidden]{display:none}
+.inspector:has(.prop-help){display:flex;flex-direction:column}.inspector:has(.prop-help) .inspector-body{flex:1 0 auto}
+@media(max-width:760px){.seg-one>span{min-width:42px;height:42px;font-size:14px}.prop-reset{width:36px;height:42px}.prop-group .prop-row{min-height:48px}.pg-name small,.prop-help{font-size:13.5px}}
+/* Resumo comprido termina em reticências: não alarga o painel. */
+#inspector :is(form,.q-summary,.inspector-body,.prop-group,.prop-group-body,.prop-table){min-width:0}
+#inspector form,.prop-group-body,.prop-group .prop-table{grid-template-columns:minmax(0,1fr)}
+.prop-help{flex:none}
+.prop-group .q-key{padding:0}.prop-group .q-key .key-count{margin-block:0 4px;background:none}
+/* No celular a explicação só aparece depois de tocar numa opção. */
+@media(max-width:760px){.prop-help{min-height:0}.prop-help:has(b[hidden]){display:none}}

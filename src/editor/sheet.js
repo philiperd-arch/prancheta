@@ -8,6 +8,7 @@ import {paintStatus} from './account.js';
 import {paintCardCodes,stretchCards} from './answer-card.js';
 import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
 import {docTypeOf,inspector} from './inspector.js';
+import {paintProps} from './prop-fields.js';
 import {applyView,mode,modes,phone,view,zoomNow} from './view.js';
 import {paintItemTools} from './item-tools.js';
 import {paintTable} from './table-view.js';
@@ -45,7 +46,7 @@ export function render({preserveInspector=false}={}){
  // Barra de baixo: página atual e quantidade de folhas. O zoom fica no meio da barra de cima.
  get('#status-nav').innerHTML='<span class="db-center">'+button('pv-prev','chevronLeft','','aria-label="Página anterior" title="Página anterior"')+'<output id="page-now"></output>'+button('pv-next','chevronRight','','aria-label="Próxima página" title="Próxima página"')+'</span><output id="sheet-count"></output>';
  paintOutline();
- if(!preserveInspector)inspector();
+ if(!preserveInspector)inspector();else paintProps();
  paintRibbon();
  paintStatus();queuePages();
  applyView();paintPageNow();paintTable();
