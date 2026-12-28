@@ -58,12 +58,13 @@ export function forgetMissing(requests,before,after){
  return (requests||[]).map(r=>({r,items:(r.items||[]).map(it=>cut(r,it))})).filter(({r,items})=>items.some((it,i)=>it!==r.items[i])).map(({r,items})=>({id:r.id,items}));
 }
 // O que a pessoa já enviou para a mesma disciplina de um pedido adicional: o pedido de origem e os outros da mesma prova.
+// Recuperação comum: a prova regular da mesma prova, enviada antes dela.
 // Curso ou ano em branco não separa. Devolve [{request, item, questions}], do mais antigo para o mais novo.
 export function sentBefore(requests,request,item){
- if(!isExtra(item))return [];
- const plain=v=>String(v||'').trim().toLowerCase(),fits=(a,b)=>!plain(a)||!plain(b)||plain(a)===plain(b),from=String(item.extraOf).split('/')[0];
+ const extra=isExtra(item);if(!extra&&item?.modality!=='recovery')return [];
+ const plain=v=>String(v||'').trim().toLowerCase(),fits=(a,b)=>!plain(a)||!plain(b)||plain(a)===plain(b),from=extra?String(item.extraOf).split('/')[0]:'';
  return (requests||[]).filter(r=>r.id!==request.id&&r.status!=='open'&&(r.id===from||r.docTitle===request.docTitle)).flatMap(r=>(r.items||[])
-  .filter(x=>plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
+  .filter(x=>(extra||x.modality!=='recovery')&&plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
   .map(x=>({request:r,item:x,questions:(r.submission?.items||[]).find(s=>s.itemId===x.id)?.questions||[]})).filter(x=>x.questions.length));
 }
 // Quadros da página da pessoa ([{r, g}], um por pedido e disciplina): os adicionais da mesma prova, disciplina, curso, ano e
@@ -95,7 +96,9 @@ export function requestChanges(before,now){
  const lines=l=>(l||[]).filter(r=>r.status==='open').flatMap(r=>(r.items||[]).map(it=>({r,it,key:r.id+'/'+it.id}))),old=lines(before),cur=lines(now),out=[];
  for(const x of old){
   const y=cur.find(c=>c.key===x.key),r=(now||[]).find(r=>r.id===x.r.id);
-  if(!y){if(!r||r.status==='open')out.push({kind:'off',it:x.it,was:num(x.it.count),n:0});}
+  // Só uma parte do pedido foi enviada (em outro aparelho): a linha está num pedido novo, já entregue.
+  const sent=!y&&(now||[]).some(q=>q.status!=='open'&&(q.items||[]).some(i=>i.id===x.it.id)&&!(before||[]).some(b=>b.id===q.id));
+  if(!y){if(!sent&&(!r||r.status==='open'))out.push({kind:'off',it:x.it,was:num(x.it.count),n:0});}
   else if(num(y.it.count)!==num(x.it.count))out.push({kind:'count',it:y.it,was:num(x.it.count),n:num(y.it.count)});
  }
  return [...out,...cur.filter(c=>!old.some(x=>x.key===c.key)).map(c=>({kind:'new',it:c.it,was:0,n:num(c.it.count)}))];

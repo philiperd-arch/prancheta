@@ -269,3 +269,4 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .composer .thumb .x{width:28px;height:28px;line-height:28px;top:-10px;right:-10px}.compose-pics .thumb .x{top:8px}
 .composer.drop{outline:2px dashed #7fa9d6;outline-offset:6px;border-radius:8px}
 .go.wait.held{display:flex;align-items:center;justify-content:center;gap:8px}.go.wait.held svg{width:16px;height:16px}
+.news.sent{border-color:#afdcbd;background:#eaf7ee;color:#1c5b34}

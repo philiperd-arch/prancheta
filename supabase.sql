@@ -231,6 +231,7 @@ begin
   return jsonb_build_object(
     'name', i.name,
     'expiresAt', i.expires_at,
+    'parts', true,-- aceita o envio de uma parte (invite_submit_parts)
     'requests', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', r.id, 'docTitle', r.doc_title, 'items', r.items, 'message', r.message, 'due', r.due,
@@ -349,6 +350,40 @@ begin
   end loop;
   return jsonb_build_object('submittedAt', now(), 'count', n);
 end $$;
+-- Página do convidado: envia só uma parte (a prova regular, por exemplo) e deixa o resto do pedido em aberto.
+-- p_all: {"id do pedido": envio}, com as linhas (itemId) que vão agora. Quando faltam linhas, as enviadas viram
+-- um pedido à parte, já entregue, e as outras continuam no pedido de antes, com o mesmo rascunho.
+create or replace function public.invite_submit_parts(p_token text, p_all jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare e record; r public.question_requests; sent jsonb; kept jsonb; ids text[]; part uuid; n integer := 0;
+begin
+  if p_all is null or jsonb_typeof(p_all) <> 'object' then raise exception 'Envio vazio.'; end if;
+  if pg_column_size(p_all) > 30000000 then raise exception 'O envio ficou grande demais. Use imagens menores.'; end if;
+  for e in select key, value from jsonb_each(p_all) loop
+    if jsonb_typeof(e.value->'items') is distinct from 'array' then raise exception 'Envio vazio.'; end if;
+    select q.* into r from public.question_requests q
+      where q.id = e.key::uuid and q.invite_token = p_token and length(p_token) >= 32 for update;
+    if not found then raise exception 'Pedido não encontrado.'; end if;
+    if r.status <> 'open' then raise exception 'Estas questões já foram enviadas.'; end if;
+    select coalesce(array_agg(x->>'itemId'), '{}') into ids from jsonb_array_elements(e.value->'items') x;
+    select coalesce(jsonb_agg(x order by o) filter (where x->>'id' = any(ids)), '[]'::jsonb),
+           coalesce(jsonb_agg(x order by o) filter (where not coalesce(x->>'id' = any(ids), false)), '[]'::jsonb)
+      into sent, kept from jsonb_array_elements(r.items) with ordinality t(x, o);
+    if jsonb_array_length(sent) = 0 or jsonb_array_length(sent) <> jsonb_array_length(e.value->'items') then
+      raise exception 'O pedido mudou. Abra o link de novo e confira.';
+    end if;
+    part := r.id;
+    if jsonb_array_length(kept) > 0 then
+      insert into public.question_requests (invite_token, doc_id, doc_title, items, message, due, created_at)
+        values (r.invite_token, r.doc_id, r.doc_title, sent, r.message, r.due, r.created_at) returning id into part;
+      update public.question_requests set created_by = r.created_by where id = part;-- o gatilho põe quem está na conta
+      update public.question_requests set items = kept, progress = r.progress - ids where id = r.id;
+    end if;
+    perform public.invite_submit(p_token, part, e.value);
+    n := n + 1;
+  end loop;
+  return jsonb_build_object('submittedAt', now(), 'count', n);
+end $$;
 -- Rascunho da pessoa, para continuar em outro aparelho com o mesmo link (celular e computador).
 -- As imagens ficam à parte: cada uma sobe uma vez só. Ninguém lê estas tabelas direto, nem os editores.
 create table if not exists public.invite_drafts (
@@ -432,11 +467,13 @@ revoke all on function public.invite_touch(text) from public;
 revoke all on function public.invite_progress(text, jsonb) from public;
 revoke all on function public.invite_submit(text, uuid, jsonb) from public;
 revoke all on function public.invite_submit_many(text, jsonb) from public;
+revoke all on function public.invite_submit_parts(text, jsonb) from public;
 grant execute on function public.invite_get(text) to anon, authenticated;
 grant execute on function public.invite_touch(text) to anon, authenticated;
 grant execute on function public.invite_progress(text, jsonb) to anon, authenticated;
 grant execute on function public.invite_submit(text, uuid, jsonb) to anon, authenticated;
 grant execute on function public.invite_submit_many(text, jsonb) to anon, authenticated;
+grant execute on function public.invite_submit_parts(text, jsonb) to anon, authenticated;
 
 -- ============================================================================================
 -- Simulados com várias turmas: uma questão só, usada em várias avaliações, e a Matriz de Cobertura.
@@ -1257,6 +1294,7 @@ alter function public.invite_get(text) set timezone = 'America/Sao_Paulo';
 alter function public.invite_touch(text) set timezone = 'America/Sao_Paulo';
 alter function public.invite_progress(text, jsonb) set timezone = 'America/Sao_Paulo';
 alter function public.invite_submit(text, uuid, jsonb) set timezone = 'America/Sao_Paulo';
+alter function public.invite_submit_parts(text, jsonb) set timezone = 'America/Sao_Paulo';
 alter function public.invite__valid(text) set timezone = 'America/Sao_Paulo';
 alter function public.sim__invite(text) set timezone = 'America/Sao_Paulo';
 

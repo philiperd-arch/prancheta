@@ -61,7 +61,9 @@ function pointRows(q){
  return rows.join('');
 }
 function layoutRows(q){
- const rows=[propRow('Largura',spanSelect(q))];
+ const rows=[propRow('Largura',spanSelect(q))],d=doc();
+ // Folha de uma coluna: a escolha não muda nada na tela, e é preciso dizer onde se divide a folha.
+ if(Number(d.columns??templateOf(d).columns??1)===1)rows.push('<p class="hint one-col">A folha está com uma coluna só, então a questão ocupa a largura toda. Para dividir a folha: aba <b>Página</b>, <b>Colunas da folha</b>, <b>Duas colunas</b>.</p>');
  if(objective(q)&&q.type!=='true_false'){
   rows.push(propRow('Alternativas',columnsSelect(q)));
   if(q.layout?.columns&&q.layout.columns!==1)rows.push(propRow('Ordem das alternativas',select('optionOrder',[['column','De cima para baixo (A, B, C na 1ª coluna)'],['row','Da esquerda para a direita (A, B na 1ª linha)']],q.layout?.order==='row'?'row':'column')));
