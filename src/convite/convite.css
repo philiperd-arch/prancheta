@@ -272,3 +272,12 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .composer .thumb .x{width:28px;height:28px;line-height:28px;top:-10px;right:-10px}.compose-pics .thumb .x{top:8px}
 .composer.drop{outline:2px dashed #7fa9d6;outline-offset:6px;border-radius:8px}
 .news.sent{border-color:#afdcbd;background:#eaf7ee;color:#1c5b34}
+/* Computador: texto à esquerda e prévia à direita, com a mesma altura; a página usa mais da tela. */
+@media(min-width:960px){
+ main:has(.composer){max-width:1400px}
+ .composer:has(.compose-preview:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
+ .composer:has(.compose-preview:not([hidden]))>*{grid-column:1/-1}
+ .composer>textarea:has(~.compose-preview:not([hidden])){grid-column:1;min-height:320px;height:100%;resize:none}
+ .composer>.compose-preview:not([hidden]){grid-column:2;display:flex;flex-direction:column}.compose-preview>.pv:only-child{flex:1}
+}
+@media(min-width:561px){.composer:has(.compose-preview:not([hidden])) .tools{top:70px}}/* abaixo do cabeçalho, que fica preso no alto */
