@@ -31,7 +31,7 @@ import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {askAgain,dropUnmet} from './unmet.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
-import {sendAll,startCentralSend,extendLink,pickTab} from './invite-center.js';
+import {sendAll,startCentralSend,extendLink,saveWaitingDue,pickTab} from './invite-center.js';
 import {addPastedQuestions,showPaste} from './paste-dialog.js';
 import {addComment,mutateComments} from './comments.js';
 import {restoreVersion,showHistory} from './history.js';
@@ -368,6 +368,8 @@ export function initActions(){
   if(action==='invite-sent')markInviteSent(control.dataset.token);
   if(action==='invite-gmail'||action==='copy-card'){if(copyCard(action==='invite-gmail'))markInviteSent(control.dataset.token);else e.preventDefault();}
   if(action==='invite-revoke')inviteRevoke(control.dataset.token);
+  if(action==='waiting-due'){const box=control.closest('article').querySelector('.ic-due');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('input').focus();}
+  if(action==='waiting-due-save')saveWaitingDue(control);
   if(action==='link-extend'||action==='link-forever')extendLink(control,action==='link-forever');
   if(action==='invite-renew')inviteRenew(control.dataset.token);
   if(action==='request-del-row'){const rows=dialog.querySelectorAll('.req-item-row');if(rows.length>1||control.closest('[data-more]'))control.closest('.req-item-row').remove();}

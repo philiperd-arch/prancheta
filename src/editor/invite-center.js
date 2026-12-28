@@ -78,6 +78,26 @@ export async function extendLink(control,forever){
   ui.centralMsg='Link de '+(u?.name||'professor')+' renovado'+(v?': vale até '+dateBR(v):', sem data de validade')+'. É o mesmo endereço de antes.';showCentral();}
  catch(e){control.disabled=false;alert(e.message);}
 }
+// Prazo de um professor, no próprio cartão. Vencido, o campo já vem aberto. Muda só os pedidos vencidos; sem nenhum
+// vencido, todos os que ele tem. Link que venceria antes do novo prazo é prorrogado junto.
+const isLate=r=>Boolean(dueOf(r))&&dueOf(r)<today();
+const dueTargets=t=>{const fresh=new Set(pendingTeachers().flatMap(g=>g.requests).map(r=>r.id)),l=reqCache.requests.filter(r=>r.invite_token===t&&['open','correction'].includes(r.status)&&!fresh.has(r.id)),late=l.filter(isLate);return late.length?late:l;};
+function dueBox(x){
+ const late=x.mine.some(isLate),t=' data-token="'+esc(x.i.token)+'"';
+ return '<div class="ic-extend ic-due'+(late?'':' calm')+'"'+(late?'':' hidden')+'><label>Novo prazo<input type="date" min="'+today()+'" value="'+esc(late||!x.due?plusDays(7):x.due)+'"></label>'+button('waiting-due-save',null,late?'Estender prazo':'Salvar prazo','class="mini primary"'+t)+
+  infoTip('Vale para '+(late?'todos os pedidos vencidos':'todos os pedidos em aberto')+' deste professor. Se o link vencer antes, ele passa a valer até a mesma data. Para mudar uma turma só, abra a turma na lista.')+'</div>';
+}
+export async function saveWaitingDue(control){
+ const t=control.dataset.token,v=control.closest('.ic-extend').querySelector('input').value,i=inviteOf(t),name=i?.name||'professor';
+ if(!v||v<today()){alert('Escolha uma data de hoje em diante.');return;}
+ control.disabled=true;
+ try{
+  const exp=String(i?.expires_at||'').slice(0,10),link=Boolean(exp)&&exp<v;
+  if(link){const u=await client.updateInvite(t,{expires_at:v});if(u)reqCache.invites=reqCache.invites.map(y=>y.token===t?u:y);}
+  for(const r of dueTargets(t))if(dueOf(r)!==v){const u=await client.updateRequest(r.id,{due:v});if(u)reqCache.requests=reqCache.requests.map(y=>y.id===r.id?{...y,...u}:y);}
+  ui.centralMsg='Prazo de '+name+': até '+dateBR(v)+'.'+(link?' O link também passou a valer até essa data.':'')+' Para avisar, use o botão do envelope.';showCentral();
+ }catch(e){control.disabled=false;alert('Não foi possível salvar o prazo: '+e.message);}
+}
 function pendingCard(g){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
@@ -101,7 +121,7 @@ function waitingRow(x,same,alone){
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold);
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  (x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+'</div>'+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
+  (x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
   corner('w'+x.i.token,'Pedidos por turma: editar, mudar o prazo ou cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
@@ -179,7 +199,7 @@ export function showCentral(){
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){
- if(sending||snapshot()===shown||dialog.querySelector('.req-due:not([hidden]),.ic-link .ic-extend:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
+ if(sending||snapshot()===shown||dialog.querySelector('.req-due:not([hidden]),.ic-link .ic-extend:not([hidden]),.ic-due.calm:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
  showCentral();
 }
 // Marcou um professor ou mudou o prazo: só o resumo do envio muda, sem redesenhar a lista.
