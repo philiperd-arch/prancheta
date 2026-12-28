@@ -24,6 +24,16 @@ test('cadastro inicial: cursos, anos e disciplinas com códigos fixos; completa 
  assert.equal(n.courses.length,1);assert.equal(n.years.length,3);assert.deepEqual(n.teachers[0].links,[]);
 });
 
+test('anos sempre 1º, 2º e 3º: cadastro antigo mantém os vínculos',()=>{
+ const old={courses:[{id:'c',name:'C'}],years:[{id:'t',name:'3ª série'},{id:'a',name:'1º ano'},{id:'b',name:'1 ano'},{id:'q',name:'4º ano'},{id:'z',name:'5º ano'}],classes:[{id:'k',name:'1M1',courseId:'c',yearId:'b'},{id:'m',name:'4M1',courseId:'c',yearId:'q'}],
+  disciplines:[{id:'d',name:'D',offers:[{courseId:'c',yearId:'a'},{courseId:'c',yearId:'b'},{courseId:'c',yearId:'t'}]}],teachers:[{id:'p',name:'P',links:[{id:'l',courseId:'c',yearId:'b',disciplineId:'d'}]}]};
+ const copy=structuredClone(old),n=normalizeCatalog(old);
+ assert.deepEqual(n.years,[{id:'a',name:'1º ano'},{id:'y-2-ano',name:'2º ano'},{id:'t',name:'3º ano'},{id:'q',name:'4º ano'}]);// 4º ainda em uso; 5º sai
+ assert.equal(n.classes.find(k=>k.id==='k').yearId,'a');assert.equal(n.teachers[0].links[0].yearId,'a');assert.deepEqual(n.disciplines[0].offers.map(o=>o.yearId),['a','t']);
+ assert.deepEqual(old,copy);assert.deepEqual(normalizeCatalog(n),n);
+ assert.deepEqual(normalizeCatalog({years:[]}).years.map(y=>y.id),['y-1-ano','y-2-ano','y-3-ano']);
+});
+
 test('sugestão de professor: vínculo exato primeiro, depois mesmo curso, depois só a disciplina',()=>{
  const {c,ele,aut,y3,cmd,pot}=cat();
  const s=suggestTeachers(c,{courseId:ele.id,yearId:y3.id,disciplineId:cmd.id});
@@ -61,7 +71,7 @@ test('disciplina com curso e ano: só entra onde é dada; sem definição, conti
  // bas não tem professor em Eletrotécnica 3º, mas é dada ali; em Automação 2º tem professor, mas não é dada
  assert.ok(disciplinesFor(c,ele.id,y3.id).includes(bas));assert.ok(!disciplinesFor(c,aut.id,y2.id).includes(bas));
  assert.ok(disciplinesFor(c,ele.id,y3.id).includes(cmd));
- assert.equal(usage(c,'years',y2.id),2);
+ assert.equal(usage(c,'courses',aut.id),2);
  setOffer(pot,ele.id,y2.id,false);assert.equal(isOffered(c,pot,ele.id,y2.id),false);
  // curso apagado: a disciplina volta a "não definida"
  c.courses=c.courses.filter(x=>x!==ele);assert.equal(isOffered(c,pot,aut.id,y3.id),true);

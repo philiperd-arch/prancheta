@@ -17,7 +17,7 @@ function column(cat,c,y,loose){
   (rest.length?'<select class="dc-known" aria-label="Pôr no '+esc(y.name)+' uma disciplina já cadastrada"><option value="">Escolher já cadastrada…</option>'+rest.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join('')+'</select>':'')+'</div></section>';
 }
 export function disciplinesBody(cat){
- if(!cat.courses.length||!cat.years.length)return '<p class="hint">Cadastre primeiro os cursos e os anos, nas abas ao lado.</p>';
+ if(!cat.courses.length)return '<p class="hint">Cadastre primeiro os cursos, na aba ao lado.</p>';
  const c=courseOf(cat),loose=looseDisciplines(cat),count=x=>cat.disciplines.filter(d=>offersOf(cat,d).some(o=>o.courseId===x.id)).length;
  return '<div class="dc-courses" role="group" aria-label="Curso"><div class="cat-tabs">'+cat.courses.map(x=>'<button type="button" data-action="cg-place" data-id="'+esc(x.id)+'" aria-pressed="'+(x===c)+'">'+(esc(x.name)||'Curso sem nome')+' <small>'+count(x)+'</small></button>').join('')+'</div></div>'+
   '<div class="dc-cols">'+cat.years.map(y=>column(cat,c,y,loose)).join('')+'</div>'+

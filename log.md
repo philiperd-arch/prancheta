@@ -309,6 +309,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 23:04:30 | Recuperação não conta como outra turma | `src/requests.js`, `src/convite/app.js` | O total de turmas e o de questões por turma contavam a recuperação à parte. [Prompt 311](#prompt-311). |
 | 27/12/2026 | 13:23:58 | Prévia já aberta ao escrever a questão | `src/convite/app.js`, `src/convite/convite.css`, `src/convite/draft-merge.js` | A pessoa vê desde o início como a questão está ficando; dá para ocultar. [Prompt 312](#prompt-312). |
 | 27/12/2026 | 13:28:16 | Texto e prévia lado a lado no computador | `src/convite/convite.css` | Aproveita a largura da tela; no celular continuam um embaixo do outro. [Prompt 313](#prompt-313). |
+| 27/12/2026 | 13:36:27 | Anos fixos: 1º, 2º e 3º | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/ribbon.js`, `src/editor/sim-area.js` | Os anos nunca mudam; o cadastro deles era uma tela a mais. [Prompt 314](#prompt-314). |
 
 ## Prompts usados
 
@@ -2128,3 +2129,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 313
 
 > No computador, faça a prévia lado a lado para aproveitar o espaço
+
+### Prompt 314
+
+> Em cadastros, vamos remover a opção de editar os anos. Sempre será 1°, 2° e 3° ano

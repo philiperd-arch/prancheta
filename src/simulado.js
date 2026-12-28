@@ -30,6 +30,20 @@ export function defaultCatalog(disciplineNames=[]){
   teachers:[]
  };
 }
+// Os anos são sempre 1º, 2º e 3º, sem edição. Cadastros antigos: o ano de mesmo número mantém o código
+// (turmas, disciplinas e vínculos continuam ligados), repetidos viram um só, e outro ano só fica se ainda estiver em uso.
+function fixYears(c){
+ const num=y=>String(y.name||'').match(/\d+/)?.[0]||'',to=new Map(),years=DEFAULT_YEARS.map(name=>{
+  const same=c.years.filter(y=>num(y)===num({name})),keep=same.find(y=>y.name===name)||same[0]||{id:'y-'+slug(name)};
+  for(const y of same)if(y!==keep)to.set(y.id,keep.id);
+  return {...keep,name};
+ });
+ const move=x=>to.has(x.yearId)?{...x,yearId:to.get(x.yearId)}:x;
+ c.classes=c.classes.map(move);c.teachers=c.teachers.map(t=>({...t,links:t.links.map(move)}));
+ c.disciplines=c.disciplines.map(d=>d.offers?{...d,offers:d.offers.map(move).filter((o,i,l)=>l.findIndex(x=>x.courseId===o.courseId&&x.yearId===o.yearId)===i)}:d);
+ const used=new Set([...c.classes,...c.teachers.flatMap(t=>t.links),...c.disciplines.flatMap(d=>d.offers||[])].map(x=>x.yearId));
+ c.years=[...years,...c.years.filter(y=>!['1','2','3'].includes(num(y))&&used.has(y.id))];
+}
 // Completa um cadastro antigo ou parcial (listas que faltam).
 export function normalizeCatalog(c,disciplineNames=[]){
  const base=defaultCatalog(disciplineNames);
@@ -37,6 +51,7 @@ export function normalizeCatalog(c,disciplineNames=[]){
  const out={...c};
  for(const k of Object.keys(base))if(!Array.isArray(out[k]))out[k]=base[k];
  out.teachers=out.teachers.map(t=>({...t,links:Array.isArray(t.links)?t.links:[]}));
+ fixYears(out);
  out.classes=[...out.classes].sort(byClassName);delete out.classesManual;// ordem à mão: não existe mais
  return out;
 }
@@ -50,9 +65,8 @@ export const nextColor=used=>PALETTE.find(c=>!used.includes(c))||PALETTE[used.le
 // Item cadastrado que ainda é usado em algum lugar (para não apagar sem querer).
 export function usage(catalog,kind,id){
  const t=catalog.teachers||[];
- const d=(catalog.disciplines||[]).filter(x=>(x.offers||[]).some(o=>o[kind==='courses'?'courseId':'yearId']===id)).length;
+ const d=(catalog.disciplines||[]).filter(x=>(x.offers||[]).some(o=>o.courseId===id)).length;
  if(kind==='courses')return d+t.filter(x=>x.links.some(l=>l.courseId===id)).length+(catalog.classes||[]).filter(c=>c.courseId===id).length;
- if(kind==='years')return d+t.filter(x=>x.links.some(l=>l.yearId===id)).length+(catalog.classes||[]).filter(c=>c.yearId===id).length;
  if(kind==='disciplines')return t.filter(x=>x.links.some(l=>l.disciplineId===id)).length;
  return 0;
 }
