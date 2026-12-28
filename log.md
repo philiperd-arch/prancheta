@@ -320,6 +320,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 16:10:06 | Seta de voltar no alto das janelas | `src/editor/sheet.js`, `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/auto-mail.js`, `src/editor/invite-view.js`, `src/icons.js`, `src/styles.css` | O Voltar ficava só no fim, e várias janelas abertas a partir de outra não tinham como voltar. [Prompt 322](#prompt-322). |
 | 27/12/2026 | 16:32:41 | Aguardando: uma linha por turma, com os botões nela | `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/styles.css` | O lápis abria uma segunda lista com as mesmas turmas. [Prompt 323](#prompt-323). |
 | 27/12/2026 | 16:32:41 | Editar pedido mais compacto no celular | `src/editor/request-rows.css`, `src/editor/requests-dialog.js` | O cartão aberto passava de uma tela; o nome do campo foi para dentro da caixa e o resumo repetido saiu. [Prompt 324](#prompt-324). |
+| 27/12/2026 | 16:39:29 | Pedir mais questões compacta no celular | `src/editor/request-rows.css`, `src/editor/requests-dialog.js` | A tela mostrava turma e avaliação mesmo sem questão a pedir, e o texto do começo era longo. [Prompt 325](#prompt-325). |
+| 27/12/2026 | 16:41:00 | Voltar no mesmo ponto da tela anterior | `src/editor/sheet.js`, `src/editor/request-rows.css` | Trocar de tela dentro da janela perdia a posição da rolagem. [Prompt 326](#prompt-326). |
 
 ## Prompts usados
 
@@ -2183,3 +2185,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 324
 
 > Consegue deixar isso mais compacto?
+
+### Prompt 325
+
+> Deixe a tela de pedir mais questões compacta também
+
+### Prompt 326
+
+> Ao voltar dessa tela, não role para o todo a tela anterior

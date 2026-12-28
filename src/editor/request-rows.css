@@ -20,7 +20,7 @@
  .request-form :is(.req-item-row,form)>label:not([hidden]),.request-form>label{position:relative;grid-column:1/-1;gap:0;height:46px;padding:5px 0 0;border:1px solid #cbd7e1;border-radius:8px;background:#fff;font-size:11px;line-height:14px;text-indent:10px}
  .request-form>label:has(textarea){height:auto}
  .request-form :is(.req-item-row>label,.req-item-row~label,.rq-num) :is(input,select),.request-form>label :is(input,textarea){width:100%;min-height:0;height:25px;padding:0 9px;border:0;background:none;font-size:14px;line-height:22px;outline:0;text-indent:0}
- .request-form>label textarea{height:46px;resize:vertical}.request-form .req-item-row>label select{padding-left:6px}
+ .request-form>label textarea{height:46px;resize:vertical}.request-form .req-item-row>label select{padding:0 1px 0 6px}
  .request-form :is(.req-item-row>label,label):focus-within{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
  .req-item-row>.req-doc{order:1}.req-item-row>.req-course{order:2}.req-item-row>.req-dis{order:3}.req-item-row>.req-year{order:4}.req-item-row>.req-type{order:5}.req-item-row>.req-mode{order:6}.req-item-row>.req-classes{order:7}
  .req-item-row>.narrow{order:8}.req-item-row>.wide{order:9}.req-item-row>.req-cat{order:10}.req-item-row>.req-del{order:11}
@@ -33,12 +33,17 @@
  /* Turmas: o total e Limpar na linha do título; cada turma, uma etiqueta na cor do turno. */
  .req-item-row .req-classes{gap:6px}.req-item-row .req-classes::after{content:'';order:3;flex-basis:100%;margin-top:-6px}
  .req-item-row .req-classes>span:first-child{font-size:12.5px;color:#4b6274}.req-item-row .req-classes>.req-sum{order:1;flex:0 1 auto;width:auto}.req-item-row .req-clear{order:2;margin:0 0 0 auto;padding:4px 0;border:0;background:none;color:#1d4f87}
- .request-form .req-item-row .req-classes>label{order:4;flex:1 1 30%;max-width:calc(50% - 3px);gap:7px;min-height:38px;padding:4px 9px;font-size:14px;font-weight:700}.req-item-row .req-classes>label input{width:19px;height:19px}
- .req-item-row .req-classes>label:has(small.M){color:#14693a}.req-item-row .req-classes>label:has(small.V){color:#0f4fae}.req-item-row .req-classes>label:has(small.M):has(:checked){border-color:#7cc79a;background:#e6f7ec}
- .req-item-row .req-classes>label small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .request-form :is(.req-item-row,.more-row) .req-classes>label{order:4;flex:1 1 30%;flex-direction:row;align-items:center;max-width:calc(50% - 3px);gap:7px;min-height:38px;padding:4px 9px;font-size:14px;font-weight:700}:is(.req-item-row,.more-row) .req-classes>label input{width:19px;height:19px}
+ :is(.req-item-row,.more-row) .req-classes>label:has(small.M){color:#14693a}:is(.req-item-row,.more-row) .req-classes>label:has(small.V){color:#0f4fae}:is(.req-item-row,.more-row) .req-classes>label:has(small.M):has(:checked){border-color:#7cc79a;background:#e6f7ec}
+ :is(.req-item-row,.more-row) .req-classes>label small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .req-item-row .req-del{grid-column:1/-1;justify-self:center;margin:-4px 0;min-height:36px;border:0;background:none;color:#b42318}.req-item-row .req-del span{display:inline}
  #req-rows:not(:has(.req-item-row+.req-item-row)) .req-del{display:none}[data-more] #req-rows .req-item-row:not(.closed) .req-del{display:flex}
  .request-form>.narrow-field{max-width:none}
+ /* Pedir mais: um cartão por disciplina, com − e + ao lado do nome. Turma e avaliação só aparecem quando há questão a pedir. */
+ .request-form .more-row{grid-template-columns:minmax(0,1fr) 124px;gap:8px 10px;margin-bottom:8px;padding:9px 12px;border:1px solid #d5e0e9;border-radius:10px}.request-form .more-row.on{border-color:#9fbfe0}
+ .more-row:not(.on)>.more-new{display:none}.more-row>.more-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}.more-new>.req-classes{gap:6px}.more-new>.req-sum{text-align:center}
+ .request-form :is(.more-row>.narrow,.more-row>.more-own,.more-new>label){position:relative;gap:0;max-width:none;height:46px;padding:5px 0 0;border:1px solid #cbd7e1;border-radius:8px;background:#fff;font-size:11px;line-height:14px;text-indent:10px}.request-form .more-row>.narrow{text-align:center;text-indent:0}
+ .request-form :is(.more-own,.more-new>label) select{width:100%;min-height:0;height:25px;padding:0 9px 0 6px;border:0;background:none;font-size:14px;outline:0;text-indent:0}
  /* Salvar fica sempre à mão, embaixo. */
  .request-form>.warning:empty{display:none}
  .request-form>.account-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:0 -14px;padding:10px 14px;border-top:1px solid #dbe6ef;background:#fff}.request-form>.account-actions .primary{flex:1;min-height:44px}

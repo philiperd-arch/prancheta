@@ -267,24 +267,26 @@ function moreClasses(r,it){
 }
 function paintMore(row){
  const each=Number(row.querySelector('[name="more"]').value)||0,n=row.querySelectorAll('[name="mcls"]:checked').length,any=row.querySelector('[name="mcls"]'),both=row.querySelector('[name="mmode"]').value==='both',lines=(row.dataset.shared||!any?1:n)*(both?2:1);
+ row.classList.toggle('on',each>0);
  row.querySelector('.req-sum').textContent=!each?'':any&&!n?'Marque ao menos uma turma.':row.dataset.shared||lines===1?each+' no total'+(both?' em cada prova':''):each+' por turma'+(both?' em cada prova':'')+' · '+each*lines+' no total';
 }
 function showMoreForm(r){
  const name=inviteOf(r.invite_token)?.name||'a pessoa',n=(k,one,many)=>k+' '+(k===1?one:many);
  show('Editar pedido','<form id="request-form" class="request-form" data-more="'+esc(r.id)+'" data-doc-id="'+esc(r.doc_id)+'">'+
-  '<p class="hint"><b>'+esc(name)+'</b> já entregou as questões deste pedido para “'+esc(r.doc_title)+'”. As questões entregues não mudam. As que você pedir a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p>'+
+  '<p class="hint"><b>'+esc(name)+'</b> já entregou · '+esc(r.doc_title)+'</p>'+
   '<fieldset><legend>Pedir mais questões</legend>'+orderedItems(r.items).map(it=>{
    const s=stateOfItem(r,it),{list,exam}=moreClasses(r,it),own=(it.classes||[]).map(c=>c.name),on=own.length?own:exam?[exam]:[],mode=it.modality==='recovery'?'recovery':'regular';
    return '<div class="more-row" data-item="'+esc(it.id)+'"'+(own.length>1?' data-shared="1"':'')+'><div><span class="sim-name"><b>'+esc(it.discipline||'Disciplina')+(it.modality==='recovery'?' <em class="ic-rec">Recuperação</em>':'')+'</b>'+classTags(it.classes)+'</span><small>'+
     [n(Number(it.count)||1,'pedida','pedidas'),s.gone?n(s.gone,'excluída da prova','excluídas da prova'):'',s.rejected?n(s.rejected,'rejeitada','rejeitadas'):'',s.extra?'mais '+n(s.extra,'adicional já pedida','adicionais já pedidas'):''].filter(Boolean).join(' · ')+'</small></div>'+
-    '<label>Pedir mais<input name="more" type="number" min="0" max="30" value="0" aria-label="Pedir mais questões de '+esc(it.discipline||'Disciplina')+'"></label>'+
+    '<label class="narrow">Pedir mais<span class="rq-num"><input name="more" type="number" min="0" max="30" value="0" aria-label="Pedir mais questões de '+esc(it.discipline||'Disciplina')+'">'+steps+'</span></label>'+
     (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+
     (!own.length&&list.length?'<label class="more-own">Turma das questões já entregues<select name="own"><option value="">— sem turma —</option>'+list.map(c=>'<option value="'+esc(c.name)+'"'+(on.includes(c.name)?' selected':'')+'>'+esc(c.name)+(SHIFTS[c.shift]?' · '+SHIFTS[c.shift]:'')+'</option>').join('')+'</select></label>':'')+
     '<div class="more-new">'+(list.length?'<div class="req-classes" role="group" aria-label="Turmas das questões a mais"><span>As questões a mais são para</span>'+list.map(c=>'<label><input type="checkbox" name="mcls" value="'+esc(c.name)+'"'+(on.includes(c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'</div>':'')+
      '<label>Avaliação<select name="mmode">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>'<option value="'+k+'"'+(k===mode?' selected':'')+'>'+v+'</option>').join('')+'</select></label><small class="req-sum" role="status"></small></div></div>';
-  }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+'</fieldset>'+
-  '<label>Mensagem sobre as questões adicionais (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
-  '<label class="narrow-field">Prazo das adicionais (opcional)<input name="due" type="date"></label>'+
+  }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+
+  '<details class="rq-help"><summary>Como funciona</summary><p class="hint">As questões já entregues não mudam. As que você pedir a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p></details></fieldset>'+
+  '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
+  '<label class="narrow-field">Prazo (opcional)<input name="due" type="date"></label>'+
   '<p class="warning" role="status"></p><div class="account-actions"><button class="primary">Salvar</button></div></form>',TO_REQUESTS);
  dialog.dataset.view='request-new';
 }
