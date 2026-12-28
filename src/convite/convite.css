@@ -105,7 +105,6 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 .compose-actions :is(.clear,.unclear){margin-right:auto}.compose-actions .clear{color:#b42318}
 .composer:has(#compose-ta:placeholder-shown) .clear,.composer:has(#compose-ta:not(:placeholder-shown)) .unclear{display:none}
 .compose-actions button.primary{background:#0f5fd0;border-color:#0f5fd0;color:#fff;font-weight:700}
-.compose-actions button[aria-pressed="true"]{background:#e3eefb;border-color:#9fb8cc}
 .muted.small{font-size:12.5px;margin:0}
 .back-portal{display:block;width:100%;border:0;background:#0f2333;color:#d9e6f1;padding:8px;font:inherit;cursor:pointer}
 /* Questão pronta com o mesmo desenho da prova */
@@ -222,8 +221,8 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 @media(max-width:560px){.q[data-q]:not(.folded) .q-head small{display:none}}
 /* Prévia editável */
 .composer .tools{display:flex;flex-direction:column;gap:6px}
-.composer:has(.pv) .tools{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0}
-@media(max-width:640px){.composer:has(.pv) .symbols{max-height:104px;overflow-y:auto}}
+.composer:has(.compose-preview:not([hidden])) .tools{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0}
+@media(max-width:640px){.composer:has(.compose-preview:not([hidden])) .symbols{max-height:104px;overflow-y:auto}}
 .pv+.pv{margin-top:10px}
 /* A prévia ocupa a mesma largura do quadro, com o texto alinhado ao dele */
 .q.pv{padding:10px 4px 8px;gap:6px}.pv .q-head,.pv .problem{padding:0 5px}.pv-add{margin-left:4px}
@@ -269,7 +268,7 @@ dialog{border:0;border-radius:14px;padding:18px;width:min(680px,calc(100vw - 24p
 .fmt button svg{width:15px;height:15px;vertical-align:-3px}
 .fmt.img-to{align-items:center;background:#f4f8fb;border-radius:10px;padding:6px}.fmt.img-to[hidden],.compose-pics:empty{display:none}.img-to span{font-size:13px;color:#4b6274;margin:0 4px}
 .compose-pics{display:flex;flex-wrap:wrap;gap:14px;padding:6px 8px 0 0}.compose-pics .thumb small{display:block;font-size:12px;color:#4b6274;margin-bottom:3px}.compose-pics .thumb img{max-width:130px;max-height:90px}
-.composer:has(.pv) .compose-pics{display:none}.pv .pics{padding:4px 5px}.pv .opts .thumb{margin:6px 6px 0 0;flex:none}
+.composer:has(.compose-preview:not([hidden])) .compose-pics{display:none}.pv .pics{padding:4px 5px}.pv .opts .thumb{margin:6px 6px 0 0;flex:none}
 .composer .thumb .x{width:28px;height:28px;line-height:28px;top:-10px;right:-10px}.compose-pics .thumb .x{top:8px}
 .composer.drop{outline:2px dashed #7fa9d6;outline-offset:6px;border-radius:8px}
 .news.sent{border-color:#afdcbd;background:#eaf7ee;color:#1c5b34}

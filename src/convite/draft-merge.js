@@ -26,7 +26,7 @@ export function unpackDraft(pack,drafts,compose,active){
  for(const [key,d] of Object.entries(pack.items)){const [rid,iid]=split(key);if(active(rid))(drafts[rid]??={})[iid]=structuredClone(d);}
  for(const key of new Set([...Object.keys(compose),...Object.keys(pack.boxes)])){
   const [rid,iid]=split(key);if(!active(rid))continue;
-  const b=pack.boxes[key],c=compose[key]??={text:'',editing:null,preview:false},at=b?.editing?(drafts[rid]?.[iid]?.list||[]).findIndex(q=>q.id===b.editing):-1;
+  const b=pack.boxes[key],c=compose[key]??={text:'',editing:null},at=b?.editing?(drafts[rid]?.[iid]?.list||[]).findIndex(q=>q.id===b.editing):-1;
   Object.assign(c,{text:b?.text||'',editing:at<0?null:at,base:b?.base||null});
  }
 }

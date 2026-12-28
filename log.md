@@ -307,6 +307,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:44:26 | Quadro Enviar com uma informação por linha | `src/convite/app.js`, `src/convite/convite.css` | Leitura no celular: disciplina, curso e turma separados, sem o ano. [Prompt 309](#prompt-309). |
 | 27/12/2026 | 22:53:51 | Etiquetas alinhadas no quadro Enviar | `src/convite/app.js`, `src/convite/convite.css` | Turno e recuperação em colunas, do mesmo tamanho. [Prompt 310](#prompt-310). |
 | 27/12/2026 | 23:04:30 | Recuperação não conta como outra turma | `src/requests.js`, `src/convite/app.js` | O total de turmas e o de questões por turma contavam a recuperação à parte. [Prompt 311](#prompt-311). |
+| 27/12/2026 | 13:23:58 | Prévia já aberta ao escrever a questão | `src/convite/app.js`, `src/convite/convite.css`, `src/convite/draft-merge.js` | A pessoa vê desde o início como a questão está ficando; dá para ocultar. [Prompt 312](#prompt-312). |
 
 ## Prompts usados
 
@@ -2118,3 +2119,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 311
 
 > Você não deve contar a recuperação como uma turma nova. Considere somente o número de turmas independente de ter recuperação ou não
+
+### Prompt 312
+
+> Será que não é melhor já deixar ativada a pré visualização na hora de editar a questão?
