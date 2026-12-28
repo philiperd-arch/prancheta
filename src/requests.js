@@ -108,6 +108,12 @@ const plural=(n,one,many)=>n+' '+(n===1?one:many);
 export const isRecovery=it=>it?.modality==='recovery';
 const plainNames=it=>(it?.classes||[]).map(c=>c.name).sort(byName);
 export const classNames=it=>plainNames(it).map(n=>n+(isRecovery(it)?' (recuperação)':''));
+// Questões de cada turma, somando disciplinas, prova regular e recuperação: {turma: quantas}. O tamanho é o número de turmas.
+export function classTotals(items){
+ const by=new Map();
+ for(const it of items)for(const c of it.classes||[]){const k=[c.name,c.shift||''].join('|');by.set(k,(by.get(k)||0)+(Number(it.count)||1));}
+ return by;
+}
 const listText=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
 // Em cada disciplina (curso e ano), a prova regular vem antes da recuperação. As disciplinas ficam na ordem em que aparecem.
 export function regularFirst(list,itemOf=x=>x,extra=()=>''){

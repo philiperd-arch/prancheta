@@ -12,7 +12,7 @@ import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
 import {questionSets,readyParts} from './question-sets.js';
 import {twinEdits,twinState} from './twins.js';
-import {STATUS,asType,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
+import {STATUS,asType,classTotals,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
 import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
@@ -397,11 +397,11 @@ function checkCurrent(){
 }
 function homeHtml(){
  const open=openRequests(),groups=groupsOf(open.filter(r=>!examPick||(r.docTitle||'Avaliação')===examPick));
- const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length===1);
+ const waiting=openItems().filter(({r,it})=>{const p=progressOf(r.id,it);return p.done<p.want;}),classes=waiting.every(x=>x.it.classes?.length)&&classTotals(waiting.map(x=>x.it)).size;// a recuperação não é outra turma
  const live=invite.requests.some(r=>!isClosed(r));
  return newsHtml()+'<section class="hello"><span class="avatar">'+icon('user')+'</span><div><h1>Olá'+(invite.name?', '+esc(invite.name.split(/\s+/)[0]):'')+'!</h1>'+
   '<p>'+(extraTitle(open.flatMap(r=>r.items||[]))?'<b>'+extraTitle(open.flatMap(r=>r.items||[]))+': há um pedido para você.</b> As que você já enviou continuam com o professor: faça só as que aparecem abaixo.':open.length?'Abaixo estão as questões pedidas a você. Toque em uma turma para elaborar as questões dela.':live?'Suas questões já foram enviadas. Veja a situação abaixo.':'Não há pedidos em aberto para você agora.')+'</p>'+(invite.expiresAt?'<p class="muted">Este link vale até '+dateBR(invite.expiresAt)+'.</p>':'')+(open.length||invite.requests.some(r=>r.status==='correction')?syncNote():'')+'</div>'+
-  (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(waiting.length,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
+  (open.length?'<span class="waiting'+(waiting.length?'':' ok')+'">'+icon(waiting.length?'users':'circleCheck')+'<span>'+(waiting.length?'<b>'+(classes?plural(classes,'turma','turmas'):plural(waiting.length,'pedido','pedidos'))+'</b> aguardando questões':'<b>Tudo pronto</b> para enviar')+'</span></span>':'')+'</section>'+
   pairsOf(groups).map(x=>groupHtml(x,open.length>1)).join('')+
   (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
@@ -505,10 +505,10 @@ function classCard(r,it,place='',set=null,due=false,sent=null,band='',kind=false
   '<div class="bar"><i style="width:'+n+'%"></i></div>'+goButton(r,it,set)+(sent?sentButton(sent):'')+'</article>';
 }
 function overallHtml(){
- const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),each=new Set(items.map(it=>Number(it.count)||1));
+ const p=allProgress(),n=pct(p.done,p.want),items=openItems().map(x=>x.it),by=classTotals(items),each=new Set(by.values());
  const st=p.ok?'done':p.done?'editing':'pending';
  return '<section class="overall"><h2>'+icon('chart')+'Progresso geral</h2><div class="overall-top"><b class="big" data-total>'+p.done+' / '+p.want+'</b><span class="chip '+st+'">'+(p.ok?'Pronto para enviar':n+'% concluído')+'</span></div><div class="bar"><i style="width:'+n+'%"></i></div>'+
-  '<p>'+(each.size===1&&items.length>1&&items.every(it=>it.classes?.length===1)?plural([...each][0],'questão','questões')+' para cada turma · '+p.want+' no total.':plural(p.want,'questão','questões')+' no total.')+'</p></section>';
+  '<p>'+(each.size===1&&by.size>1&&items.every(it=>it.classes?.length===1)?plural([...each][0],'questão','questões')+' para cada turma · '+p.want+' no total.':plural(p.want,'questão','questões')+' no total.')+'</p></section>';
 }
 function tipsHtml(){
  const li=t=>'<li>'+icon('circleCheck')+'<span>'+t+'</span></li>';

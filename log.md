@@ -306,6 +306,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:32:41 | Recuperação liberada mesmo sem a prova regular pronta | `src/convite/app.js`, `src/convite/question-sets.js` | Desfaz a trava do prompt 303. [Prompt 308](#prompt-308). |
 | 27/12/2026 | 22:44:26 | Quadro Enviar com uma informação por linha | `src/convite/app.js`, `src/convite/convite.css` | Leitura no celular: disciplina, curso e turma separados, sem o ano. [Prompt 309](#prompt-309). |
 | 27/12/2026 | 22:53:51 | Etiquetas alinhadas no quadro Enviar | `src/convite/app.js`, `src/convite/convite.css` | Turno e recuperação em colunas, do mesmo tamanho. [Prompt 310](#prompt-310). |
+| 27/12/2026 | 23:04:30 | Recuperação não conta como outra turma | `src/requests.js`, `src/convite/app.js` | O total de turmas e o de questões por turma contavam a recuperação à parte. [Prompt 311](#prompt-311). |
 
 ## Prompts usados
 
@@ -2113,3 +2114,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 310
 
 > dê um jeito de alinhar a esquerda dos botões matutino e vespertino. Faça recuperação também ficar alinhada depois disso, mesmo que tenha que aumentar o tamanho do botão do matutino
+
+### Prompt 311
+
+> Você não deve contar a recuperação como uma turma nova. Considere somente o número de turmas independente de ter recuperação ou não
