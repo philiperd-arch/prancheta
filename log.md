@@ -305,6 +305,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:18:31 | Aviso quando a largura Uma coluna não tem efeito | `src/editor/inspector.js`, `src/styles.css` | A folha com uma coluna só ocupa a largura toda. [Prompt 307](#prompt-307). |
 | 27/12/2026 | 22:32:41 | Recuperação liberada mesmo sem a prova regular pronta | `src/convite/app.js`, `src/convite/question-sets.js` | Desfaz a trava do prompt 303. [Prompt 308](#prompt-308). |
 | 27/12/2026 | 22:44:26 | Quadro Enviar com uma informação por linha | `src/convite/app.js`, `src/convite/convite.css` | Leitura no celular: disciplina, curso e turma separados, sem o ano. [Prompt 309](#prompt-309). |
+| 27/12/2026 | 22:53:51 | Etiquetas alinhadas no quadro Enviar | `src/convite/app.js`, `src/convite/convite.css` | Turno e recuperação em colunas, do mesmo tamanho. [Prompt 310](#prompt-310). |
 
 ## Prompts usados
 
@@ -2108,3 +2109,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 309
 
 > Aqui, organize uma informação por linha: nome da disciplina, nome do curso, turma. O ano não é necessário porque a turma já indica o ano
+
+### Prompt 310
+
+> dê um jeito de alinhar a esquerda dos botões matutino e vespertino. Faça recuperação também ficar alinhada depois disso, mesmo que tenha que aumentar o tamanho do botão do matutino

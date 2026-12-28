@@ -318,7 +318,7 @@ function partButton(p){
 function summaryHtml(items){
  const by=new Map();
  for(const x of regularFirst(items,x=>x.item)){const it=x.item,course=[it.course,it.classes?.length?'':it.year].filter(Boolean).join(' · '),k=JSON.stringify([it.discipline,course]);if(!by.has(k))by.set(k,{it,course,rows:[]});by.get(k).rows.push(x);}
- return [...by.values()].map(({it,course,rows})=>'<div class="sum-group"><b>'+esc(it.discipline||'Disciplina')+'</b>'+(course?'<span>'+esc(course)+'</span>':'')+'<ul>'+rows.map(x=>'<li class="'+(x.done>=x.want?'ok':'')+'"><span class="sum-class">'+esc(classNames({...x.item,modality:''}).join(', ')||'Todas as turmas')+'</span>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'<b>'+x.done+'/'+x.want+'</b></li>').join('')+'</ul></div>').join('');
+ return '<div class="sum-grid">'+[...by.values()].map(({it,course,rows})=>'<div class="sum-group"><b>'+esc(it.discipline||'Disciplina')+'</b>'+(course?'<span>'+esc(course)+'</span>':'')+'<ul>'+rows.map(x=>'<li class="'+(x.done>=x.want?'ok':'')+'"><span class="sum-class">'+esc(classNames({...x.item,modality:''}).join(', ')||'Todas as turmas')+'</span>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'<b>'+x.done+'/'+x.want+'</b></li>').join('')+'</ul></div>').join('')+'</div>';
 }
 function sendAllCard(){
  const p=allProgress(),part=partButton(p);

@@ -80,9 +80,13 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 .eq{margin:6px 0;overflow-x:auto}
 .send-all{border:2px solid #0f5fd0}
 .sum-exam{margin:0 0 4px;font-size:16px}.sum-total{display:flex;justify-content:space-between;margin:10px 0 12px;padding-top:10px;border-top:1px solid #cfdce8;font-size:16px}
-.sum-group{display:grid;gap:2px;padding:10px 0}.sum-group+.sum-group{border-top:1px solid #e1e9f0}.sum-group>span{color:#566c7f;font-size:14px}
-.sum-group ul{display:grid;gap:7px;margin:6px 0 0;padding:0;list-style:none}.sum-group li{display:flex;align-items:center;gap:7px;font-size:14.5px}.sum-group li>b{margin-left:auto;white-space:nowrap}.sum-group li.ok>b{color:#1c6b3b}
-.sum-group .shift,.sum-group .rec{padding:2px 8px;font-size:12px;vertical-align:0}
+/* Turma, turno, recuperação e contagem em colunas, iguais em todas as disciplinas. */
+.sum-grid{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:8px}
+.sum-group,.sum-group ul,.sum-group li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.sum-group{row-gap:2px;padding:10px 0}.sum-group+.sum-group{border-top:1px solid #e1e9f0}.sum-group>:is(b,span){grid-column:1/-1}.sum-group>span{color:#566c7f;font-size:14px}
+.sum-group ul{row-gap:7px;margin:6px 0 0;padding:0;list-style:none}.sum-group li{align-items:center;font-size:14.5px}.sum-class{grid-column:1;overflow-wrap:anywhere}.sum-group li>b{grid-column:4;white-space:nowrap}.sum-group li.ok>b{color:#1c6b3b}
+.sum-group :is(.shift,.rec){padding:2px 8px;font-size:12px;vertical-align:0;text-align:center}.sum-group .shift{grid-column:2}.sum-group .rec{grid-column:3;justify-self:start}
+.sum-class:nth-last-child(2){grid-column:1/4}
 /* Progresso geral grande (7/15) e situação */
 .chip.pending{background:#e8eef3;color:#4b6274}.chip.editing{background:#fff1df;color:#8a5200}.chip.done{background:#e6f4ea;color:#1c6b3b}
 .count.zero{background:#e8eef3;color:#4b6274}.count.part{background:#fff1df;color:#8a5200}
