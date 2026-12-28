@@ -47,6 +47,7 @@ function mirrorOf(ta){
  if(m.firstChild?.data!==ta.value+'\n')m.textContent=ta.value+'\n';
  // A posição calculada pode não bater (janela rolada, por exemplo): acerta pela diferença medida.
  const p=ta.getBoundingClientRect(),q=m.getBoundingClientRect(),dx=p.left-q.left,dy=p.top-q.top;
+ m.style.maxWidth='calc(100vw - '+Math.max(0,Math.ceil(p.left))+'px)';// a tela estreitou: não empurra a página
  if(Math.abs(dx)>.5)m.style.left=parseFloat(m.style.left)+dx+'px';
  if(Math.abs(dy)>.5)m.style.top=parseFloat(m.style.top)+dy+'px';
  m.scrollTop=ta.scrollTop;

@@ -300,6 +300,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:04:01 | Abas dos pedidos sempre à vista e aba Finalizados | `src/editor/invite-center.js`, `src/styles.css` | As abas vazias sumiam e os finalizados ficavam fora delas. [Prompt 302](#prompt-302). |
 | 27/12/2026 | 22:04:01 | Recuperação liberada só com a prova regular pronta | `src/convite/app.js`, `src/convite/question-sets.js` | Ordem de elaboração na página do professor. [Prompt 303](#prompt-303). |
 | 27/12/2026 | 22:04:01 | Etiquetas Pendente e Falta do pedido anterior | `src/convite/app.js`, `src/convite/convite.css` | Cores que se confundiam. [Prompt 304](#prompt-304). |
+| 27/12/2026 | 22:09:23 | Barra lateral de ícones retirada | `src/editor/ribbon.js`, `src/editor/outline.js`, `src/styles.css` | Os botões foram para a barra de menus: Banco de questões e Solicitar questões em Colaboração, Lixeira e Abrir em Arquivo, Configurações em Avaliação. [Prompt 305](#prompt-305). |
 
 ## Prompts usados
 
@@ -2083,3 +2084,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 304
 
 > Pendente precisa ficar com o ícone vermelho. A tag Falta do pedido anterior deve ter outra cor. Questões que faltam devem tem o ícone Faltam do pedido anterior
+
+### Prompt 305
+
+> retire essa barra lateral e coloque o que estiver nela na barra de menus. Banco de questões deve ir para a aba Colaboração

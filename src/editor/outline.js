@@ -148,7 +148,8 @@ export function paintOutline(){
  if(search){const i=get('#nav-search');i?.focus();i?.setSelectionRange(...search);}
 }
 const CARD_GROUP='Capa e cartão-resposta';
-// Barra de ícones: biblioteca (avaliações, banco, colaboração, lixeira) e configurações da avaliação.
+// Menu Mais do celular: biblioteca (avaliações, banco, colaboração, lixeira) e configurações da avaliação.
+// No computador, essas opções estão na faixa (Arquivo, Avaliação e Colaboração).
 function paintRail(){
  const entry=(action,ic,name,count=0,attrs='')=>button(action,ic,name,'title="'+name+'" aria-label="'+name+(count?' ('+count+')':'')+'" '+attrs).replace('</button>',count?'<em class="badge">'+count+'</em></button>':'</button>');
  get('#rail').innerHTML=entry('open','folder','Minhas avaliações')+entry('bank','library','Banco de questões',(store.data.bank||[]).length)+entry('requests','users','Solicitar questões',reqReceived().length)+entry('trash','trash','Lixeira',(store.data.trash||[]).length)+

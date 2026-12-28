@@ -161,20 +161,20 @@ export function paintRibbon(){
  const big=(action,ic,label,title,extra='')=>'<button type="button" class="rb-btn rb-big" data-action="'+action+'" title="'+esc(title)+'" '+extra+'>'+icon(ic)+'<span>'+label+'</span></button>';
  const toggle=(action,ic,label,title,on)=>big(action,ic,label,title,'aria-pressed="'+Boolean(on)+'"');
  const reg=(tab,ic,label,title)=>big('catalog',ic,label,title,'data-tab="'+tab+'"');
- const fresh=reqReceived().length;
+ const fresh=reqReceived().length,count=l=>l?.length?'<em class="badge">'+l.length+'</em>':'';
  const panels={
   file:rbGroup('Documento',big('new','plus','Novo','Nova avaliação')+big('open','folder','Abrir','Abrir uma das suas avaliações')+big('save','save','Salvar','Salvar agora')+big('save-model','bookmark','Salvar como modelo','Guardar esta avaliação como ponto de partida para outras'))+
    rbGroup('Arquivo .json',big('import','upload','Importar','Abrir uma avaliação salva em arquivo .json')+big('export','download','Exportar','Salvar esta avaliação em arquivo .json (backup)'))+
    rbGroup('Saída',big('print','printer','Gerar PDF','Imprimir ou salvar como PDF'))+
-   rbGroup('Versões',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')),
+   rbGroup('Recuperar',big('history','history','Histórico de versões','Voltar a uma versão anterior desta avaliação')+big('trash','trash','Lixeira'+count(store.data.trash),'Questões e blocos excluídos: restaurar ou apagar de vez')),
   home:rbGroup('Fonte',font)+rbGroup('Parágrafo',para)+(EMBED?'':rbGroup('Edição',edit+ribbonButton('find',icon('search')+'<span>Localizar</span>','Localizar e substituir (Ctrl+H)'))),
   insert:EMBED?rbGroup('Blocos da questão',insertGroup(isQuestion)):
    (isQuestion?rbGroup('Dentro da questão',insertGroup(true),' rb-two rb-inside'):'')+elementGroups()+
-   rbGroup('Questões prontas',small('paste-questions','upload','Importar','colar várias de uma vez, com a), b), c)…')+small('bank','library','Banco','inserir questões guardadas no banco'),' rb-two'),
-  exam:rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
+   rbGroup('Questões prontas',small('paste-questions','upload','Importar','colar várias de uma vez, com a), b), c)…'),' rb-two'),
+  exam:rbGroup('Avaliação',big('document','gear','Configurações','Configurações da avaliação: título, curso e turmas, cabeçalho e pontuação'))+rbGroup('Capa e cartão-resposta',big('cover','book','Capa','Capa com as instruções da avaliação')+big('answer-card','listChecks','Cartão-resposta','Cartão para o aluno marcar, lido pelo celular na correção'))+
    rbGroup('Montagem',big('organize','layout','Otimizar páginas','Reorganizar as questões para usar menos folhas')+big('versions','shuffle','Gerar versões','Gerar versões com ordem diferente e um gabarito único')+big('categories','tags','Disciplinas','Disciplinas e categorias das questões, cada uma com uma cor'))+
    rbGroup('Pontuação',big('distribute','wand','Distribuir pontos','Repartir a pontuação entre as questões')+(SHOW.stats?big('stats','chart','Análise da avaliação','Números da avaliação: questões, pontos e disciplinas'):'')),
-  collab:rbGroup('Questões de outros professores',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores: criar, avisar, acompanhar e importar')),
+  collab:rbGroup('Biblioteca',big('bank','library','Banco de questões'+count(store.data.bank),'Questões guardadas para usar em outras avaliações'))+rbGroup('Questões de outros professores',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores: criar, avisar, acompanhar e importar')),
   catalog:rbGroup('Pessoas',reg('teachers','user','Professores','Professores, com as disciplinas, anos e cursos em que dão aula'))+
    rbGroup('Escola',reg('courses','graduation','Cursos','Cursos da escola')+reg('years','calendar','Anos','Anos (séries) dos cursos')+reg('classes','users','Turmas','Turmas de cada curso e ano')+reg('disciplines','book','Disciplinas','Disciplinas, com os cursos e anos em que são dadas')),
   review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
