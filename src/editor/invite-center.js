@@ -38,15 +38,18 @@ function actsOf(r,title){
  return '<div class="ic-reqhead"><p class="ic-doc">'+title+'</p><div class="ic-acts">'+(r.status==='correction'&&here?iconButton('request-review','eye','Ver questões',id):'')+(['open','correction'].includes(r.status)?iconButton('request-edit','pencil','Editar',id,'Editar pedido'):'')+
   (r.status==='open'?iconButton('request-cancel','ban','Cancelar pedido',id,'Cancelar pedido','danger'):'')+'</div></div>';
 }
-// Alto de um grupo de turmas em "Aguardando": o nome e os botões aparecem uma vez por pedido. at: número do grupo, quando há
-// mais de um. O prazo só aparece aqui se os pedidos têm prazos diferentes; o comum já está no cartão. Nada em aberto: dá para pedir mais.
-function groupActs(requests,at,dues){
- const open=requests.filter(r=>['open','correction'].includes(r.status)),name='Pedido'+(at?' '+at:'');
- const sent=requests.filter(r=>r.doc_id===doc().id&&['submitted','reviewed','imported'].includes(r.status)).map((r,i,l)=>button('request-review','check',(r.status==='submitted'?'Revisar questões':'Ver questões')+(l.length>1?' ('+(i+1)+'ª entrega)':''),'class="mini" data-id="'+esc(r.id)+'"')).join('');
- if(!open.length){const r=requests.at(-1);return '<div class="ic-req" data-req="'+esc(r.id)+'"><p class="ic-doc">Já entregue</p><div class="ic-acts">'+missingButton(r,'mini primary')+button('request-edit','plus','Pedir mais questões','class="mini" data-id="'+esc(r.id)+'"')+sent+'</div></div>';}
- return open.map(r=>{const warn=requestWarning(r);
-  return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,(extraTitle(r.items)||name)+(dues>1?r.due?' · prazo '+dateBR(r.due):' · sem prazo':'')+(r.status==='correction'?' · correção pedida':''))+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
- }).join('')+(sent?'<div class="ic-acts">'+sent+'</div>':'');
+// Botões de um quadro de "Aguardando". Um pedido só: ficam à vista. Vários (um por turma, por exemplo): um lápis abre a lista deles.
+function groupActs(requests,due){
+ const open=requests.filter(r=>['open','correction'].includes(r.status)),warn=[...new Set(open.map(requestWarning).filter(Boolean))].map(w=>'<p class="warning">'+esc(w)+'</p>').join('');
+ if(requests.length===1&&open.length)return '<div class="cp-acts">'+actsOf(open[0],'')+'</div>'+warn;
+ const line=r=>{
+  const id='data-id="'+esc(r.id)+'"',on=open.includes(r),rec=r.items.every(isRecovery)?' <em class="ic-rec">Recuperação</em>':r.items.some(isRecovery)?' <em class="ic-rec">Regular e recuperação</em>':'',said=on?[extraTitle(r.items),dueOf(r)===due?'':r.due?'prazo '+dateBR(r.due):'sem prazo',r.status==='correction'?'correção pedida':''].filter(Boolean).join(' · '):'Já entregue';
+  const seen=!on&&r.doc_id===doc().id;
+  return '<div class="ic-req" data-req="'+esc(r.id)+'">'+(on?actsOf(r,classTags(r.items.flatMap(x=>x.classes||[]))+rec+(said?'<small>'+esc(said)+'</small>':'')):
+   '<div class="ic-reqhead"><p class="ic-doc">'+classTags(r.items.flatMap(x=>x.classes||[]))+rec+'<small>'+said+'</small></p><div class="ic-acts">'+(seen?iconButton('request-review','eye',r.status==='submitted'?'Revisar questões':'Ver questões',id):'')+iconButton('request-edit','plus','Pedir mais questões',id)+'</div></div>'+(missingOf(r)?'<div class="ic-acts">'+missingButton(r,'mini primary')+'</div>':''))+'</div>';
+ };
+ const key='b'+requests[0].invite_token+requests.map(r=>r.id).join();
+ return '<details class="cp-more" data-fold="'+esc(key)+'"'+(opened.get(key)?' open':'')+'><summary data-tip="Editar ou cancelar os pedidos desta disciplina" aria-label="Editar ou cancelar os pedidos desta disciplina">'+icon('pencil')+'</summary>'+requests.map(line).join('')+'</details>'+warn;
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
 function requestBlock(r){
@@ -112,7 +115,7 @@ function waitingList(groups){
 // alone: só há uma pessoa na aba, então as turmas já vêm abertas. Fechado, o cartão diz quantas questões e turmas guarda.
 function waitingRow(x,same,alone){
  const classes=classTotals(x.mine.filter(r=>r.status==='open').flatMap(r=>r.items||[])).size,held=x.total?plural(x.total,'questão pedida','questões pedidas')+(classes?' · '+plural(classes,'turma','turmas'):''):'';
- const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,groupActs);
+ const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,groupActs,x.due);
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
   '<span class="ic-two">'+(x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</span></div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
