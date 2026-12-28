@@ -50,10 +50,12 @@ export function progressHtml(mine,acts,due=''){
  const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
  const dues=x=>[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);
  const said=x=>esc([rowText(x.c),x.requests.some(r=>r.status==='correction')&&'correção pedida',...dues(x).filter(Boolean).map(d=>'prazo '+dateBR(d).slice(0,5))].filter(Boolean).join(' · '))+(dues(x).includes('')?'<span class="cp-when"> · sem prazo</span>':'');
- const lines=(list,btns)=>{let last='',mode=false;return list.map(x=>{
+ const lines=(list,btns)=>{let last='',mode=false;
+  // A turma já diz o curso e o ano; eles só aparecem se alguma linha estiver sem turma.
+  const told=list.every(x=>x.it.classes?.length);return list.map(x=>{
   const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),where=[x.it.course,x.it.year].filter(Boolean).join(' · '),rec=isRecovery(x.it),k=head+'|'+where,em='<em class="ic-rec">Recuperação</em>';
   // A mesma disciplina não repete o nome: só marca onde começa a recuperação.
-  const h=k!==last?'<p class="cp-head"><b>'+esc(head)+'</b>'+(rec?' '+em:'')+(where?'<small>'+esc(where)+'</small>':'')+'</p>':rec&&!mode?'<p class="cp-head cp-sub">'+em+'</p>':'';last=k;mode=rec;
+  const h=k!==last?'<p class="cp-head"><b>'+esc(head)+'</b>'+(rec?' '+em:'')+(where&&!told?'<small>'+esc(where)+'</small>':'')+'</p>':rec&&!mode?'<p class="cp-head cp-sub">'+em+'</p>':'';last=k;mode=rec;
   return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+btns(x)+'</div>';
  }).join('');};
  const list=(acts?boxes(rows):[]).map(g=>{const a=acts(g.requests);return '<section class="cp-req">'+a.top+lines(g.rows,a.row)+'</section>';}).join('');

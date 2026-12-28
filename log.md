@@ -323,6 +323,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 16:39:29 | Pedir mais questões compacta no celular | `src/editor/request-rows.css`, `src/editor/requests-dialog.js` | A tela mostrava turma e avaliação mesmo sem questão a pedir, e o texto do começo era longo. [Prompt 325](#prompt-325). |
 | 27/12/2026 | 16:41:00 | Voltar no mesmo ponto da tela anterior | `src/editor/sheet.js`, `src/editor/request-rows.css` | Trocar de tela dentro da janela perdia a posição da rolagem. [Prompt 326](#prompt-326). |
 | 27/12/2026 | 17:34:48 | Curso e Ano somem quando a turma já diz | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | A turma cadastrada já tem curso e ano; repetir ocupava uma linha e meia. [Prompt 327](#prompt-327). |
+| 27/12/2026 | 17:46:02 | Aguardando sem curso e ano quando a turma já diz | `src/editor/class-progress.js`, `src/styles.css` | A turma já identifica o curso e o ano. [Prompt 328](#prompt-328). |
 
 ## Prompts usados
 
@@ -2198,3 +2199,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 327
 
 > A turma 3M1SER já quer dizer que é o terceiro ano de Sistemas de energia renovável. Dá pra diminuir baseado nisso quando a turma específica já estiver selecionada?
+
+### Prompt 328
+
+> Faça o mesmo na tela de Aguardando
