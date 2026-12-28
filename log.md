@@ -304,6 +304,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:14:18 | Envio só da prova regular, com a recuperação ainda aberta | `supabase.sql`, `src/convite/app.js`, `src/convite/question-sets.js`, `src/extra-requests.js` | Entregar a prova regular sem esperar a recuperação. [Prompt 306](#prompt-306). |
 | 27/12/2026 | 22:18:31 | Aviso quando a largura Uma coluna não tem efeito | `src/editor/inspector.js`, `src/styles.css` | A folha com uma coluna só ocupa a largura toda. [Prompt 307](#prompt-307). |
 | 27/12/2026 | 22:32:41 | Recuperação liberada mesmo sem a prova regular pronta | `src/convite/app.js`, `src/convite/question-sets.js` | Desfaz a trava do prompt 303. [Prompt 308](#prompt-308). |
+| 27/12/2026 | 22:44:26 | Quadro Enviar com uma informação por linha | `src/convite/app.js`, `src/convite/convite.css` | Leitura no celular: disciplina, curso e turma separados, sem o ano. [Prompt 309](#prompt-309). |
 
 ## Prompts usados
 
@@ -2103,3 +2104,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 308
 
 > Permita editar a recuperação mesmo que a prova regular não esteja pronta
+
+### Prompt 309
+
+> Aqui, organize uma informação por linha: nome da disciplina, nome do curso, turma. O ano não é necessário porque a turma já indica o ano

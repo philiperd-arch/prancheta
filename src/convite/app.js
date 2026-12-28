@@ -314,12 +314,18 @@ function partButton(p){
  return '<button class="primary" data-act="send-part" '+(sendingAll?'disabled':'')+'>'+(sendingAll?'Enviando…':x.regular?'Enviar a prova regular ('+plural(x.n,'questão','questões')+')':x.n===1?'Enviar a questão pronta':'Enviar as '+x.n+' questões prontas')+'</button>'+
   '<small class="muted">'+(x.regular?'A recuperação continua aberta aqui para você terminar e enviar depois.':'O resto continua aberto aqui para você terminar e enviar depois.')+'</small>';
 }
+// Uma informação por linha: disciplina, curso e, embaixo, cada turma. O ano só aparece em pedido sem turma.
+function summaryHtml(items){
+ const by=new Map();
+ for(const x of regularFirst(items,x=>x.item)){const it=x.item,course=[it.course,it.classes?.length?'':it.year].filter(Boolean).join(' · '),k=JSON.stringify([it.discipline,course]);if(!by.has(k))by.set(k,{it,course,rows:[]});by.get(k).rows.push(x);}
+ return [...by.values()].map(({it,course,rows})=>'<div class="sum-group"><b>'+esc(it.discipline||'Disciplina')+'</b>'+(course?'<span>'+esc(course)+'</span>':'')+'<ul>'+rows.map(x=>'<li class="'+(x.done>=x.want?'ok':'')+'"><span class="sum-class">'+esc(classNames({...x.item,modality:''}).join(', ')||'Todas as turmas')+'</span>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'<b>'+x.done+'/'+x.want+'</b></li>').join('')+'</ul></div>').join('');
+}
 function sendAllCard(){
  const p=allProgress(),part=partButton(p);
  if(!p.list.length)return allMsg?'<section class="card"><p class="saved">'+esc(allMsg)+'</p></section>':'';
  return '<section class="card send-all" id="send-all"><h2>'+icon('clipboardCheck')+'Enviar</h2>'+
-  '<ul class="summary">'+titlesOf(p.list.map(x=>x.r)).map(e=>'<li><b>'+esc(e.docTitle||'Avaliação')+'</b><ul>'+regularFirst(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items),x=>x.item).map(it=>'<li class="'+(it.done>=it.want?'ok':'')+'">'+esc(it.item.discipline||'Disciplina')+(whereOf(it.item)?' – '+esc(whereOf(it.item)):'')+': <b>'+it.done+'/'+it.want+'</b></li>').join('')+'</ul></li>').join('')+
-  '<li class="total">Total: <b>'+p.done+'/'+p.want+'</b></li></ul>'+
+  titlesOf(p.list.map(x=>x.r)).map(e=>'<h3 class="sum-exam">'+esc(e.docTitle||'Avaliação')+'</h3>'+summaryHtml(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items))).join('')+
+  '<p class="sum-total">Total <b>'+p.done+'/'+p.want+'</b></p>'+
   (part||'<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>')+
   (p.ok||part?'':'<small class="muted">'+(invite.parts?'O botão libera quando a prova regular ou a recuperação de uma disciplina estiver completa em todas as turmas. O resto pode ir depois.':'O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.')+'</small>')+'</section>';
 }
@@ -331,7 +337,6 @@ function updateProgress(){
 
 // ---------- Tela ----------
 const logo='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
-const whereOf=it=>[it.course,it.year,classNames(it).join(', ')].filter(Boolean).join(' · ');
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 const pct=(done,want)=>want?Math.round(done/want*100):0;
 const typeText=it=>it.type==='essay'?'Discursiva':it.type&&it.type!=='any'?'Múltipla escolha':'Livre';
