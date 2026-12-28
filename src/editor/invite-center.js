@@ -9,7 +9,7 @@ import {SHIFTS} from '../linking.js';
 import {button,client,dialog,doc,get,ui} from './core.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
-import {dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
+import {classTotals,dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
 import {show} from './sheet.js';
 import {paintStatus} from './account.js';
@@ -95,12 +95,14 @@ function waitingList(groups){
  }).filter(x=>x.mine.length).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.i.name.localeCompare(b.i.name,'pt-BR'));
 }
 // same: a pessoa é a única da prova aberta e só tem pedidos dela; o total já está no resumo do topo.
-function waitingRow(x,same){
+// alone: só há uma pessoa na aba, então as turmas já vêm abertas. Fechado, o cartão diz quantas questões e turmas guarda.
+function waitingRow(x,same,alone){
+ const classes=classTotals(x.mine.filter(r=>r.status==='open').flatMap(r=>r.items||[])).size,held=x.total?plural(x.total,'questão pedida','questões pedidas')+(classes?' · '+plural(classes,'turma','turmas'):''):'';
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,rowActs,fold);
- return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small></div>'+
+ return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
   (x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+'</div>'+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
-  corner('w'+x.i.token,'Pedidos por turma: editar, mudar o prazo ou cancelar','<div class="cp">'+pr.list+'</div>')+'</article>';
+  corner('w'+x.i.token,'Pedidos por turma: editar, mudar o prazo ou cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{
@@ -167,7 +169,7 @@ export function showCentral(){
     '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'},
-   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))))},
+   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id),wait.length===1)))},
    {key:'done',n:over.length,html:list(over.map(arrivedRow))},
    {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}]))+
   '</div>');

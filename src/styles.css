@@ -1811,3 +1811,4 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 @media(max-width:620px){.sp-tips{order:3;flex-basis:100%;margin-left:0}.sp-head>b{margin-right:auto}.sp-tips button{min-height:38px}}
 @media(min-width:621px) and (max-width:900px){.central .ic-tabs{gap:0}.central .ic-tabs button{gap:5px;padding:9px 7px;font-size:13px}.central .ic-tabs button svg{display:none}}
 .rb-btn .badge:not(.alert){background:#dce8f6;color:#1d4f87}
+.ic-name .ic-held{display:block;font-weight:650;color:#22394c}

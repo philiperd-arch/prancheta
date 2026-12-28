@@ -311,6 +311,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 13:28:16 | Texto e prévia lado a lado no computador | `src/convite/convite.css` | Aproveita a largura da tela; no celular continuam um embaixo do outro. [Prompt 313](#prompt-313). |
 | 27/12/2026 | 13:36:27 | Anos fixos: 1º, 2º e 3º | `src/simulado.js`, `src/editor/exam-plan.js`, `src/editor/ribbon.js`, `src/editor/sim-area.js` | Os anos nunca mudam; o cadastro deles era uma tela a mais. [Prompt 314](#prompt-314). |
 | 27/12/2026 | 14:16:50 | Painel Propriedades com resumos, botões e explicação | `src/editor/prop-fields.js`, `src/editor/props.css`, `src/editor/inspector.js` | Modelo escolhido entre as prévias: seções com resumo, botões com desenho e explicação no rodapé. [Prompt 315](#prompt-315). |
+| 27/12/2026 | 14:44:28 | Aguardando: pedidos à vista | `src/editor/invite-center.js`, `src/styles.css` | Nada tinha sido apagado: os pedidos estavam recolhidos no cartão do professor. Com um só professor o cartão já vem aberto, e fechado mostra quantas questões e turmas guarda. [Prompt 316](#prompt-316). |
 
 ## Prompts usados
 
@@ -2138,3 +2139,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 315
 
 > 3+1+2
+
+### Prompt 316
+
+> Parte das minhas solicitações de questões sumiram
