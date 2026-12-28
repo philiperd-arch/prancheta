@@ -7,12 +7,9 @@ const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+
 const has=(list,q)=>list.some(x=>sameSent(x,q));
 const readyOf=c=>c.locked?c.list:c.ready||[],allOf=c=>c.locked?c.list:[...readyOf(c),...c.list];
 const union=(cards,of=allOf)=>cards.reduce((a,c)=>[...a,...of(c).filter(q=>!has(a,q))],[]);
-// O que já dá para enviar sem esperar o resto: a prova regular (ou a recuperação) de uma disciplina, quando está
-// completa em todas as turmas pedidas. places: [{item,done,want,…}]. Devolve os que podem ir.
-export function readyParts(places){
- const key=p=>JSON.stringify(['discipline','course','year'].map(k=>p.item[k]??'').concat(isRecovery(p.item))),late=new Set(places.filter(p=>p.done<p.want).map(key));
- return places.filter(p=>!late.has(key(p)));
-}
+// O que já dá para enviar sem esperar o resto. places: [{want, ready: questões prontas, …}]. some: o banco aceita enviar uma
+// parte da turma (2 de 3); sem isso, só turmas completas. Devolve os que podem ir, com n = quantas vão.
+export const readyParts=(places,some=false)=>places.map(p=>({...p,n:p.ready.length,whole:p.ready.length>=p.want})).filter(p=>p.whole||some&&p.n>0);
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
 // locked: turma que já enviou (list = as enviadas): entra nas letras, mas não no que falta escrever.
 // ready: enviadas antes por uma turma que ainda tem questões a fazer; também já estão prontas.

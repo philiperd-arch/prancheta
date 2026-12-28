@@ -1208,12 +1208,13 @@ dialog:has(.dc-cols),dialog:has(.class-list){width:min(1080px,calc(100vw - 24px)
 .teacher-card.editing{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
 .teacher-card summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 13px;cursor:pointer;list-style:none}.teacher-card summary::-webkit-details-marker{display:none}
 .teacher-card summary::before{content:"";flex:none;border:solid transparent;border-width:4px 0 4px 6px;border-left-color:#1d4f87;transition:transform .15s}.teacher-card[open] summary::before{transform:rotate(90deg)}
-.teacher-card summary b{font-size:15px;color:#1f3345;overflow-wrap:anywhere}.teacher-card summary small{font-size:12.5px;color:#5a7083;overflow-wrap:anywhere}
+.teacher-card summary b{font-size:15px;color:#1f3345;overflow-wrap:anywhere;max-width:calc(100% - 16px)}.teacher-card summary small{font-size:12.5px;color:#5a7083;overflow-wrap:anywhere}
 .class-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.class-col[data-shift=M] h3 span{background:#1c7a45}.class-col[data-shift=""]{grid-column:1/-1;border-color:#f0c98a;background:#fffaf2}.class-col[data-shift=""] h3 span{background:#a35f00}.class-col[data-shift=""]:not(:has(.class-card)),.class-col:has(.class-card)>.hint,.class-col:not([data-shift=""]) summary :is(.M,.V){display:none}.class-card:not(:has(summary .todo)):has(summary .V){border-left-color:#2563a6}
 .class-card summary{padding-block:7px}.class-card summary .M{background:#d9f3e2;color:#14693a}.class-card summary .V{background:#d9e8fc;color:#0f4fae}
 .class-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 12px}
-.t-tools{display:flex;gap:4px;margin-left:auto}.t-tools button{border:0;background:none;padding:5px 7px;font-size:14px;color:#1d5fae}.t-tools button:hover{background:#e3eefa}.t-tools .t-del{color:#a12a20}.t-tools .t-del:hover{background:#fde2df}
-.t-tools i{font-style:normal}.teacher-card:not([open]) .t-tools i+i,.teacher-card[open] .t-tools i:first-child{display:none}
+.teacher-card summary{position:relative;padding-right:92px;min-height:46px}.t-tools{position:absolute;right:9px;top:6px;display:flex;gap:4px}.t-tools button{border:0;background:none;color:#1d5fae}.t-tools button:hover{background:#e3eefa}.t-tools .t-del{color:#a12a20}.t-tools .t-del:hover{background:#fde2df}.t-tools .t-done{color:#1c7a45}.t-tools .t-done:hover{background:#d9f3e2}
+.teacher-card:not([open]) .t-done,.teacher-card[open] .t-edit{display:none!important}
+@media(pointer:coarse){.teacher-card summary{padding-right:102px;min-height:50px}.t-tools{top:5px}}
 .t-links{flex-basis:100%;font-size:13.5px;line-height:1.45;color:#4b6274}
 .teacher-card[open] summary{background:#f1f7fd;border-bottom:1px solid #d5e0e9}.teacher-card[open] :is(summary small,.t-links){display:none}
 .teacher-body{display:flex;flex-direction:column;gap:8px;padding:10px 12px}

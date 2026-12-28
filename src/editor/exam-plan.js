@@ -7,6 +7,7 @@ import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id,freshItem} from '../models.js';
 import {esc} from '../render.js';
 import {icon} from '../icons.js';
+import {iconButton} from './tips.js';
 import {classNames,isRecovery,newToken,reviewOf,sentQuestions,statusAfterReview,submissionToEditor,withEdits,orderedItems} from '../requests.js';
 import {byId,disciplinesFor,groupByTeacher,isOffered,nameOf,newId,normalizeCatalog,offersText,placeImported,planTotal,requestsFromPlan,shortYear,suggestTeachers,sumCounters,usage} from '../simulado.js';
 import {paintStatus} from './account.js';
@@ -37,8 +38,10 @@ export function needLogin(){
 function panelRows(d){
  const cat=catalog(),rows=[],linked=new Set();
  for(const p of d.plan?.parts||[]){
-  const r=p.requestId?reqCache.requests.find(x=>x.id===p.requestId&&x.status!=='cancelled'):null;
-  const it=r?(r.items||[]).find(i=>i.id===p.itemId):null;
+  let r=p.requestId?reqCache.requests.find(x=>x.id===p.requestId&&x.status!=='cancelled'):null;
+  let it=r?(r.items||[]).find(i=>i.id===p.itemId):null;
+  // A linha inteira já foi enviada antes do resto: está num pedido à parte, com o mesmo código.
+  if(r&&!it){r=reqCache.requests.find(x=>x.status!=='cancelled'&&x.invite_token===r.invite_token&&(x.items||[]).some(i=>i.id===p.itemId))||r;it=(r.items||[]).find(i=>i.id===p.itemId);}
   if(r&&it)linked.add(r.id+'/'+it.id);
   const teacher=byId(cat.teachers,p.teacherId);
   rows.push({request:r&&it?r:null,item:it||{id:p.itemId||p.id,count:p.count},name:nameOf(cat.disciplines,p.disciplineId)||'Disciplina',who:(r&&inviteOf(r.invite_token)?.name)||teacher?.name||'Sem professor'});
@@ -146,8 +149,10 @@ export async function savePlan(withRequests){
    const r=reqCache.requests.find(x=>x.id===p.requestId);
    if(r?.status!=='open')continue;
    const it=(r.items||[]).find(x=>x.id===p.itemId);
-   if(it&&Number(it.count)!==Number(p.count)){
-    const items=r.items.map(x=>x.id===p.itemId?{...x,count:Number(p.count)}:x);
+   // As que já foram enviadas antes do resto estão em outro pedido, com o mesmo código: contam no total da disciplina.
+   const sent=reqCache.requests.filter(x=>x.id!==r.id&&x.status!=='cancelled'&&x.invite_token===r.invite_token).flatMap(x=>x.items||[]).filter(x=>x.id===p.itemId).reduce((n,x)=>n+(Number(x.count)||0),0),left=Math.max(1,Number(p.count)-sent);
+   if(it&&Number(it.count)!==left){
+    const items=r.items.map(x=>x.id===p.itemId?{...x,count:left}:x);
     const u=await client.updateRequest(r.id,{items});if(u)reqCache.requests=reqCache.requests.map(x=>x.id===r.id?{...x,...u}:x);
    }
   }
@@ -210,7 +215,7 @@ const CLASS_COLS=[['M','Matutino'],['V','Vespertino'],['','Para completar']];
 // Botões do cartão (professor, turma, curso ou ano).
 // Cabeçalho do cartão de curso ou ano.
 const itemSummary=(cat,kind,x)=>{const n=usage(cat,kind,x.id);return '<b>'+(esc(x.name)||'Novo curso')+'</b>'+(x.name?'':'<span class="ic-pill todo">Falta o nome</span>')+(n?'<span class="ic-pill info">'+n+' em uso</span>':'')+cardTools(kind,x,esc(x.name)||'item novo');};
-const cardTools=(kind,x,who)=>'<span class="t-tools"><button type="button" data-action="cg-card-edit" aria-label="Editar '+who+'"><i>Editar</i><i>Concluir</i></button><button type="button" class="t-del" data-action="cg-remove" data-kind="'+kind+'" data-id="'+esc(x.id)+'" aria-label="Excluir '+who+'">Excluir</button></span>';
+const cardTools=(kind,x,who)=>'<span class="t-tools">'+iconButton('cg-card-edit','pencil','Editar','aria-label="Editar '+who+'"','Editar','t-edit')+iconButton('cg-card-edit','check','Concluir','aria-label="Concluir '+who+'"','Concluir a edição','t-done')+iconButton('cg-remove','trash','Excluir','data-kind="'+kind+'" data-id="'+esc(x.id)+'" aria-label="Excluir '+who+'"','Excluir','t-del')+'</span>';
 // Cabeçalho do cartão da turma: nome, curso e ano, turno e o que falta.
 function classSummary(cat,c){
  const course=byId(cat.courses,c.courseId),year=byId(cat.years,c.yearId),shift=shiftOf(c),miss=[!String(c.name||'').trim()&&'nome',!course&&'curso',!year&&'ano',!shift&&'turno'].filter(Boolean);
@@ -299,7 +304,7 @@ export function catalogAction(action,control){
  const cat=catalog();
  if(action==='cg-tab'){pickLink('');ui.catTab=control.dataset.tab;showCatalog();dialog.querySelector('.cat-tabs [data-tab='+ui.catTab+']')?.focus();return;}
  if(action==='cg-card-edit'){
-  const card=control.closest('.teacher-card');card.open=!card.open;if(!card.open)return;
+  const card=control.closest('.teacher-card');card.open=!card.open;if(!card.open){card.querySelector('.t-edit').focus();return;}
   opened.add(card.dataset.id);markEditing(card.dataset.id);
   if(matchMedia('(pointer:fine)').matches)card.querySelector('[data-cat-field=name]').focus();// no celular não abre o teclado sozinho
   return;

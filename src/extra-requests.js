@@ -61,11 +61,14 @@ export function forgetMissing(requests,before,after){
 // Recuperação comum: a prova regular da mesma prova, enviada antes dela.
 // Curso ou ano em branco não separa. Devolve [{request, item, questions}], do mais antigo para o mais novo.
 export function sentBefore(requests,request,item){
- const extra=isExtra(item);if(!extra&&item?.modality!=='recovery')return [];
+ const questions=(r,x)=>(r.submission?.items||[]).find(s=>s.itemId===x.id)?.questions||[],own=[];
+ // Parte da mesma linha que já foi: está em outro pedido, com o mesmo código.
+ if((request.items||[]).some(y=>y.id===item?.id))for(const r of requests||[])if(r.id!==request.id&&r.status!=='open'&&r.docTitle===request.docTitle)for(const x of r.items||[])if(x.id===item?.id&&questions(r,x).length)own.push({request:r,item:x,questions:questions(r,x)});
+ const extra=isExtra(item);if(!extra&&item?.modality!=='recovery')return own;
  const plain=v=>String(v||'').trim().toLowerCase(),fits=(a,b)=>!plain(a)||!plain(b)||plain(a)===plain(b),from=extra?String(item.extraOf).split('/')[0]:'';
- return (requests||[]).filter(r=>r.id!==request.id&&r.status!=='open'&&(r.id===from||r.docTitle===request.docTitle)).flatMap(r=>(r.items||[])
-  .filter(x=>(extra||x.modality!=='recovery')&&plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
-  .map(x=>({request:r,item:x,questions:(r.submission?.items||[]).find(s=>s.itemId===x.id)?.questions||[]})).filter(x=>x.questions.length));
+ return [...own,...(requests||[]).filter(r=>r.id!==request.id&&r.status!=='open'&&(r.id===from||r.docTitle===request.docTitle)).flatMap(r=>(r.items||[])
+  .filter(x=>!own.some(o=>o.request===r&&o.item===x)&&(extra||x.modality!=='recovery')&&plain(x.discipline)===plain(item.discipline)&&fits(x.course,item.course)&&fits(x.year,item.year))
+  .map(x=>({request:r,item:x,questions:questions(r,x)})).filter(x=>x.questions.length))];
 }
 // Quadros da página da pessoa ([{r, g}], um por pedido e disciplina): os adicionais da mesma prova, disciplina, curso, ano e
 // avaliação viram um só, mesmo vindo de pedidos diferentes. list: as linhas do quadro, cada uma com o seu pedido e grupo.
@@ -94,12 +97,14 @@ export function goneReview(request,inExam){
 // Pedido que ela mesma enviou por outro aparelho não é mudança.
 export function requestChanges(before,now){
  const lines=l=>(l||[]).filter(r=>r.status==='open').flatMap(r=>(r.items||[]).map(it=>({r,it,key:r.id+'/'+it.id}))),old=lines(before),cur=lines(now),out=[];
+ // Quantas de uma linha foram enviadas desde então (2 de 3, em outro aparelho): a linha diminui, mas o pedido não mudou.
+ const news=id=>(now||[]).filter(q=>q.status!=='open'&&!(before||[]).some(b=>b.id===q.id)).flatMap(q=>q.items||[]).filter(i=>i.id===id).reduce((a,i)=>a+num(i.count),0);
  for(const x of old){
   const y=cur.find(c=>c.key===x.key),r=(now||[]).find(r=>r.id===x.r.id);
   // Só uma parte do pedido foi enviada (em outro aparelho): a linha está num pedido novo, já entregue.
   const sent=!y&&(now||[]).some(q=>q.status!=='open'&&(q.items||[]).some(i=>i.id===x.it.id)&&!(before||[]).some(b=>b.id===q.id));
   if(!y){if(!sent&&(!r||r.status==='open'))out.push({kind:'off',it:x.it,was:num(x.it.count),n:0});}
-  else if(num(y.it.count)!==num(x.it.count))out.push({kind:'count',it:y.it,was:num(x.it.count),n:num(y.it.count)});
+  else if(num(y.it.count)+news(x.it.id)!==num(x.it.count))out.push({kind:'count',it:y.it,was:num(x.it.count)-news(x.it.id),n:num(y.it.count)});
  }
  return [...out,...cur.filter(c=>!old.some(x=>x.key===c.key)).map(c=>({kind:'new',it:c.it,was:0,n:num(c.it.count)}))];
 }

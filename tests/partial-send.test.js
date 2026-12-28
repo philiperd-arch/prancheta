@@ -3,11 +3,16 @@ import assert from 'node:assert/strict';
 import {readyParts} from '../src/convite/question-sets.js';
 import {classTotals} from '../src/requests.js';
 import {requestChanges,sentBefore} from '../src/extra-requests.js';
-const p=(id,d,rec,done,want=2)=>({item:{id,discipline:d,course:'E',year:'3',modality:rec?'recovery':'regular'},done,want}),ids=l=>readyParts(l).map(x=>x.item.id).join();
-test('envio parcial: vai a prova regular completa; a recuperação espera',()=>{
- assert.equal(ids([p('a','CLP',0,2),p('b','CLP',0,2),p('r','CLP',1,1)]),'a,b');
- assert.equal(ids([p('a','CLP',0,2),p('b','CLP',0,1),p('r','CLP',1,2)]),'r');// falta uma turma da regular: a recuperação pronta pode ir
- assert.equal(ids([p('a','CLP',0,2),p('x','Redes',0,0),p('s','Eólica',1,2)]),'a,s');
+test('envio parcial: qualquer questão pronta pode ir; sem o banco novo, só turmas completas',()=>{
+ const p=(id,n,want=3)=>({item:{id},want,ready:Array.from({length:n},(_,i)=>({id:id+i}))}),l=[p('a',3),p('b',2),p('c',0)];
+ assert.deepEqual(readyParts(l,true).map(x=>[x.item.id,x.n,x.whole]),[['a',3,true],['b',2,false]]);
+ assert.deepEqual(readyParts(l).map(x=>x.item.id),['a']);
+});
+test('2 de 3 enviadas em outro aparelho: a linha diminui sem avisar que o pedido mudou',()=>{
+ const it=n=>({id:'a',count:n,discipline:'CLP'}),was=[{id:'1',status:'open',docTitle:'P',items:[it(3)]}],sent={id:'2',status:'submitted',docTitle:'P',items:[it(2)],submission:{items:[{itemId:'a',questions:[{},{}]}]}},left={...was[0],items:[it(1)]};
+ assert.deepEqual(requestChanges(was,[left,sent]),[]);
+ assert.deepEqual(requestChanges(was,[{...left,items:[it(2)]},sent]).map(x=>[x.kind,x.was,x.n]),[['count',1,2]]);
+ assert.deepEqual(sentBefore([left,sent],left,left.items[0]).map(x=>x.questions.length),[2]);
 });
 test('parte enviada em outro aparelho não aparece como pedido dispensado',()=>{
  const a={id:'a',count:2,discipline:'CLP',modality:'regular'},r={id:'r',count:2,discipline:'CLP',modality:'recovery'};

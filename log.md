@@ -325,6 +325,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 17:34:48 | Curso e Ano somem quando a turma já diz | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | A turma cadastrada já tem curso e ano; repetir ocupava uma linha e meia. [Prompt 327](#prompt-327). |
 | 27/12/2026 | 17:46:02 | Aguardando sem curso e ano quando a turma já diz | `src/editor/class-progress.js`, `src/styles.css` | A turma já identifica o curso e o ano. [Prompt 328](#prompt-328). |
 | 27/12/2026 | 18:01:09 | Editar e cancelar iguais em todas as disciplinas de Aguardando | `src/request-group.js`, `src/editor/request-cancel.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css` | Com vários pedidos por dentro, os botões ficavam em cada turma; com um só, no alto. Agora a tela junta os pedidos e grava cada linha no pedido dela; pedido sem mudança não é gravado. [Prompt 329](#prompt-329). |
+| 27/12/2026 | 20:55:08 | Questões prontas podem ser entregues a qualquer hora | `supabase.sql`, `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `src/extra-requests.js`, `src/editor/exam-plan.js`, `tests/partial-send.test.js`, `README.md` | Envio de parte das questões de uma turma; precisa rodar o supabase.sql. [Prompt 330](#prompt-330). |
+| 27/12/2026 | 20:55:08 | Editar e Excluir viram ícones em Cadastros | `src/editor/exam-plan.js`, `src/editor/phone.css`, `src/styles.css` | Cartões mais baixos no celular. [Prompt 331](#prompt-331). |
 
 ## Prompts usados
 
@@ -2208,3 +2210,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 329
 
 > Por que em comandos elétricos a edição é para o conjunto e eletrônica de potência é separado? / Sim, deixe iguais nas duas disciplinas
+
+### Prompt 330
+
+> Permita entregar parcialmente as questões pedidas. As questões prontas podem ser entregues a qualquer hora
+
+### Prompt 331
+
+> Troque editar e excluir por ícones
