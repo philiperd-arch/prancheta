@@ -324,6 +324,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 16:41:00 | Voltar no mesmo ponto da tela anterior | `src/editor/sheet.js`, `src/editor/request-rows.css` | Trocar de tela dentro da janela perdia a posição da rolagem. [Prompt 326](#prompt-326). |
 | 27/12/2026 | 17:34:48 | Curso e Ano somem quando a turma já diz | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | A turma cadastrada já tem curso e ano; repetir ocupava uma linha e meia. [Prompt 327](#prompt-327). |
 | 27/12/2026 | 17:46:02 | Aguardando sem curso e ano quando a turma já diz | `src/editor/class-progress.js`, `src/styles.css` | A turma já identifica o curso e o ano. [Prompt 328](#prompt-328). |
+| 27/12/2026 | 18:01:09 | Editar e cancelar iguais em todas as disciplinas de Aguardando | `src/request-group.js`, `src/editor/request-cancel.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css` | Com vários pedidos por dentro, os botões ficavam em cada turma; com um só, no alto. Agora a tela junta os pedidos e grava cada linha no pedido dela; pedido sem mudança não é gravado. [Prompt 329](#prompt-329). |
 
 ## Prompts usados
 
@@ -2203,3 +2204,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 328
 
 > Faça o mesmo na tela de Aguardando
+
+### Prompt 329
+
+> Por que em comandos elétricos a edição é para o conjunto e eletrônica de potência é separado? / Sim, deixe iguais nas duas disciplinas

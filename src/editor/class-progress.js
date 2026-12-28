@@ -35,7 +35,7 @@ const isOpen=r=>['open','correction'].includes(r.status),dueOf=r=>String(r.due||
 function boxes(rows){
  const out=[];
  for(const x of rows){
-  const ids=new Set([['d',x.title,x.it.discipline,x.it.course,x.it.year].map(plain).join('|'),...x.requests.filter(isOpen).map(r=>r.id)]);
+  const ids=new Set([['d',x.requests[0].doc_id,x.it.discipline,x.it.course,x.it.year].map(plain).join('|'),...x.requests.filter(isOpen).map(r=>r.id)]);
   const same=out.filter(g=>[...ids].some(k=>g.ids.has(k))),g=same[0]||{ids:new Set(),rows:[]};
   if(!same.length)out.push(g);
   for(const o of same.slice(1)){g.rows.push(...o.rows);for(const k of o.ids)g.ids.add(k);out.splice(out.indexOf(o),1);}
@@ -44,20 +44,19 @@ function boxes(rows){
  return out.map(g=>{const own=rows.filter(x=>g.rows.includes(x));return {rows:own,requests:[...new Set(own.flatMap(x=>x.requests))]};});
 }
 // {total: barra do conjunto; list: um quadro por disciplina, com os botões no alto e uma linha por turma}.
-// acts(pedidos): {top, row(linha)}, os botões do quadro e os de cada linha. due: prazo que o cartão já mostra; na linha só aparece
-// o que for diferente dele ("sem prazo", só com os botões à vista).
+// acts(pedidos): os botões do quadro. due: prazo que o cartão já mostra; na linha só aparece um prazo diferente dele.
 export function progressHtml(mine,acts,due=''){
  const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
  const dues=x=>[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);
- const said=x=>esc([rowText(x.c),x.requests.some(r=>r.status==='correction')&&'correção pedida',...dues(x).filter(Boolean).map(d=>'prazo '+dateBR(d).slice(0,5))].filter(Boolean).join(' · '))+(dues(x).includes('')?'<span class="cp-when"> · sem prazo</span>':'');
- const lines=(list,btns)=>{let last='',mode=false;
+ const said=x=>esc([rowText(x.c),x.requests.some(r=>r.status==='correction')&&'correção pedida',...dues(x).filter(Boolean).map(d=>'prazo '+dateBR(d).slice(0,5))].filter(Boolean).join(' · '));
+ const lines=list=>{let last='',mode=false;
   // A turma já diz o curso e o ano; eles só aparecem se alguma linha estiver sem turma.
   const told=list.every(x=>x.it.classes?.length);return list.map(x=>{
   const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),where=[x.it.course,x.it.year].filter(Boolean).join(' · '),rec=isRecovery(x.it),k=head+'|'+where,em='<em class="ic-rec">Recuperação</em>';
   // A mesma disciplina não repete o nome: só marca onde começa a recuperação.
   const h=k!==last?'<p class="cp-head"><b>'+esc(head)+'</b>'+(rec?' '+em:'')+(where&&!told?'<small>'+esc(where)+'</small>':'')+'</p>':rec&&!mode?'<p class="cp-head cp-sub">'+em+'</p>':'';last=k;mode=rec;
-  return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+btns(x)+'</div>';
+  return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+'</div>';
  }).join('');};
- const list=(acts?boxes(rows):[]).map(g=>{const a=acts(g.requests);return '<section class="cp-req">'+a.top+lines(g.rows,a.row)+'</section>';}).join('');
+ const list=(acts?boxes(rows):[]).map(g=>'<section class="cp-req">'+acts(g.requests)+lines(g.rows)+'</section>').join('');
  return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
 }

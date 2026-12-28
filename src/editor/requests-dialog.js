@@ -4,6 +4,8 @@ import {ZONE} from '../clock.js';
 import {disciplinesNamed,itemCounters} from '../simulado.js';
 import {extraTitle,deliveredState,extraItems,forgetMissing,keepExtra,goneReview,splitExtra} from '../extra-requests.js';
 import {attachClasses,classesOf,splitItem,splitModes,requestOptions} from '../request-classes.js';
+import {commonValue,itemsPatch,joinRequests,sameItems,splitRequests} from '../request-group.js';
+import {deliveredList} from './request-cancel.js';
 import {byClassName} from '../class-order.js';
 import {SHIFTS} from '../linking.js';
 import {guessShift} from '../assembly.js';
@@ -12,7 +14,7 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,groupItems,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {loadMailer} from './auto-mail.js';
 import {autoButton,setMail,showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
@@ -223,24 +225,29 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','Tirar do pedido','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
 }
-export function showRequestForm(edit=null){
+// asked: pedidos para editar juntos (os em aberto viram linhas; os entregues, uma lista no fim). Nada: pedido novo.
+export function showRequestForm(asked=null){
+ const open=(asked||[]).filter(r=>r.status==='open'),edit=asked?open[0]||asked[0]:null,done=asked?.length>1?deliveredList(asked):'';
+ const due=commonValue(open,r=>String(r.due||'').slice(0,10)),message=commonValue(open,r=>r.message),each=x=>x.mixed?' data-mixed="1"':'';
  const people=reqCache.invites.filter(i=>i.active!==false);
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
- show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(edit.id)+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
+ show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(open.map(r=>r.id).join())+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
   (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>':
   '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who">'+people.map(p=>'<option value="'+esc(p.token)+'">'+esc(p.name)+' – '+esc(p.email)+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
   '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
-  '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?groupItems(edit.items).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
+  '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?joinRequests(open).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
   '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'<p class="hint">Dá para mudar o pedido enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
-  '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
-  '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
+  '<label>Mensagem (opcional)<textarea name="message" rows="2"'+each(message)+' placeholder="'+(message.mixed?'Em branco, cada pedido fica com a sua.':'Ex.: nível médio, conteúdo do 2º trimestre.')+'">'+esc(message.value)+'</textarea></label>'+
+  '<label class="narrow-field">'+(due.mixed?'Prazo (em branco, cada turma fica com o seu)':'Prazo (opcional)')+'<input name="due" type="date" value="'+esc(due.value)+'"'+each(due)+'></label>'+
   '<p class="warning" role="status"></p>'+
   '<div class="account-actions"><button class="primary">'+(edit?'Salvar alterações':'Criar pedido')+'</button></div></form>',TO_REQUESTS);
  dialog.dataset.view='request-new';
- const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);openRow(rows.length===1?rows[0]:null);
- if(edit&&!docOf)dialog.querySelector('.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
+ if(!asked||open.length)dialog.querySelector('#request-form .account-actions').insertAdjacentHTML('beforebegin',done);
+ else dialog.querySelector('.modal-body').innerHTML='<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>'+done;
+ const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);if(rows.length)openRow(rows.length===1?rows[0]:null);
+ if(open.length&&!docOf)dialog.querySelector('#request-form>.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
 }
 // Linhas preenchidas do formulário. null: falta marcar turma.
 function readRows(form){
@@ -259,10 +266,12 @@ const DELIVERED=['submitted','reviewed','correction','imported'];
 export const isDelivered=r=>DELIVERED.includes(r?.status);
 export const stateOfItem=(r,it)=>deliveredState(reqCache.requests,r,it,itemCounters(r,it,k=>inExam(r,k)));
 // missing: já vem com a quantidade que falta em cada linha.
+// rid: um pedido ou vários, separados por vírgula (os de um quadro de Aguardando).
 export function editRequest(rid,missing=false){
+ if(String(rid).includes(',')){showRequestForm(String(rid).split(',').map(id=>reqCache.requests.find(x=>x.id===id)).filter(Boolean));return;}
  const r=reqCache.requests.find(x=>x.id===rid);
  if(isDelivered(r)){showMoreForm(r);if(missing)for(const it of r.items||[]){const row=dialog.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),n=stateOfItem(r,it).missing;if(row&&n){row.querySelector('[name="more"]').value=n;paintMore(row);}}}
- else if(r)showRequestForm(r);
+ else if(r)showRequestForm([r]);
 }
 export const missingOf=r=>isDelivered(r)?(r.items||[]).reduce((n,it)=>n+stateOfItem(r,it).missing,0):0;
 export const missingButton=(r,cls='mini')=>{const n=missingOf(r);return n?button('request-missing','plus',n===1?'Pedir a que falta':'Pedir as '+n+' que faltam','class="'+cls+'" data-id="'+esc(r.id)+'"'):'';};
@@ -342,13 +351,17 @@ export async function createRequestFrom(form){
  btn.disabled=true;warn.textContent='Salvando…';
  try{
   if(form.dataset.edit){
-   const rid=form.dataset.edit,r=reqCache.requests.find(x=>x.id===rid);
-   if(r?.status!=='open'){warn.textContent='A pessoa acabou de enviar as questões. Volte e clique em Editar de novo para pedir mais.';btn.disabled=false;return;}
-   if(rows.some(x=>x.empty)){warn.textContent='Uma linha ficou sem nenhuma questão. Para tirar só ela, use o × da linha; para desistir do pedido inteiro, volte e use Cancelar pedido.';btn.disabled=false;return;}
-   const items=keepExtra(rows.flatMap(x=>x.items),r.items);
-   for(const [id,change] of [[rid,{items,message,due}],...forgetMissing(reqCache.requests,r.items,items).map(x=>[x.id,{items:x.items}])]){
-    const u=await client.updateRequest(id,change);
-    if(u)reqCache.requests=reqCache.requests.map(x=>x.id===id?{...x,...u}:x);
+   const asked=form.dataset.edit.split(',').map(id=>reqCache.requests.find(x=>x.id===id)).filter(r=>r&&r.status!=='cancelled');
+   if(!asked.length||asked.some(r=>r.status!=='open')){warn.textContent='A pessoa acabou de enviar as questões. Volte e clique em Editar de novo para pedir mais.';btn.disabled=false;return;}
+   if(rows.some(x=>x.empty)){warn.textContent='Uma linha ficou sem nenhuma questão. Para tirar só ela, use Tirar do pedido; para desistir de tudo, volte e use Cancelar pedido.';btn.disabled=false;return;}
+   // Prazo ou mensagem diferentes em cada pedido: em branco, cada um fica com o seu.
+   const keeps=n=>form.elements[n].dataset.mixed&&!data.get(n),rest={...(keeps('message')?{}:{message}),...(keeps('due')?{}:{due})};
+   for(const {request,items:mine} of splitRequests(rows.map(x=>({id:x.item.id,items:x.items})),asked)){
+    const items=keepExtra(mine,request.items);
+    // Pedido que não mudou não é gravado: a pessoa pode estar enviando as questões dele agora.
+    if(sameItems(items,request.items)&&Object.entries(rest).every(([k,v])=>(request[k]||'')===(v||'')))continue;
+    await patchRequest(request.id,itemsPatch(items,rest));
+    if(items.length)for(const x of forgetMissing(reqCache.requests,request.items,items))await patchRequest(x.id,{items:x.items});
    }
    ui.notice='Pedido atualizado. A pessoa vê a mudança no mesmo link.';paintStatus();showRequests();return;
   }
@@ -556,13 +569,10 @@ export function showCorrectionMail(){
   '<div class="account-actions"><a class="button primary" href="'+esc(gmail)+'" target="_blank" rel="noopener">'+icon('mail')+'<span>Abrir no Gmail</span></a><a class="button" href="'+esc(m.mailto)+'">Outro programa de e-mail</a>'+button('copy-invite',null,'Copiar mensagem')+'</div></div>',['rq-back','Voltar às questões recebidas']);
  dialog.dataset.view='invite';
 }
-export async function cancelRequest(rid){
- if(!confirm('Cancelar este pedido? A pessoa deixa de vê-lo no link dela.'))return;
- try{
-  const u=await client.updateRequest(rid,{status:'cancelled'});
-  if(u)reqCache.requests=reqCache.requests.map(r=>r.id===rid?u:r);
-  paintNav();paintReceived();showRequests();
- }catch(e){alert(e.message);}
+// Grava num pedido e guarda aqui o que o servidor devolveu.
+export async function patchRequest(id,change){
+ const u=await client.updateRequest(id,change);
+ if(u)reqCache.requests=reqCache.requests.map(r=>r.id===id?{...r,...u}:r);
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
