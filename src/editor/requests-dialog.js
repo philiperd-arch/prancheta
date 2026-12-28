@@ -220,12 +220,12 @@ export function showRequestForm(edit=null){
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(edit.id)+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
-  (edit?'<p class="hint">Pedido para <b>'+esc(inv?.name||'')+'</b> na avaliação “'+esc(edit.doc_title)+'”. Dá para mudar enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':
+  (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>':
   '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who">'+people.map(p=>'<option value="'+esc(p.token)+'">'+esc(p.name)+' – '+esc(p.email)+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
   '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?groupItems(edit.items).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
-  '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
+  '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'<p class="hint">Dá para mudar o pedido enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: nível médio, conteúdo do 2º trimestre.">'+esc(edit?.message||'')+'</textarea></label>'+
   '<label class="narrow-field">Prazo (opcional)<input name="due" type="date" value="'+esc(edit?.due||'')+'"></label>'+
   '<p class="warning" role="status"></p>'+

@@ -27,6 +27,8 @@ function classRows(mine){
 }
 const draftOf=c=>Math.max(0,c.drafted-c.received),lackOf=c=>Math.max(0,c.requested-c.received-draftOf(c));
 export const progressText=c=>{const wait=c.received-c.imported,d=draftOf(c),n=lackOf(c);return [c.imported&&plural(c.imported,'importada','importadas'),wait>0&&plural(wait,'recebida','recebidas'),d&&d+' em elaboração',n?(n===1?'falta 1':'faltam '+n):!d&&'completa',c.rejected&&plural(c.rejected,'rejeitada','rejeitadas'),c.gone&&plural(c.gone,'excluída da prova','excluídas da prova')].filter(Boolean).join(' · ');};
+// Na linha da turma: o que já chegou está em "2 / 3" e na barra, então fica só o que falta saber.
+const rowText=c=>progressText({...c,imported:0,received:Math.max(0,c.received-c.imported),requested:Math.max(0,c.requested-c.imported),drafted:Math.max(0,c.drafted-c.imported),gone:0});
 const isOpen=r=>['open','correction'].includes(r.status),dueOf=r=>String(r.due||'').slice(0,10);
 // Um quadro por disciplina (prova, curso e ano), mesmo que cada turma tenha o seu pedido. Um pedido com mais de uma
 // disciplina junta as dele no mesmo quadro, para os botões não se repetirem.
@@ -42,16 +44,18 @@ function boxes(rows){
  return out.map(g=>{const own=rows.filter(x=>g.rows.includes(x));return {rows:own,requests:[...new Set(own.flatMap(x=>x.requests))]};});
 }
 // {total: barra do conjunto; list: um quadro por disciplina, com os botões no alto e uma linha por turma}.
-// acts(pedidos, due): os botões do quadro. due: prazo que o cartão já mostra; na linha só aparece o que for diferente dele.
+// acts(pedidos): {top, row(linha)}, os botões do quadro e os de cada linha. due: prazo que o cartão já mostra; na linha só aparece
+// o que for diferente dele ("sem prazo", só com os botões à vista).
 export function progressHtml(mine,acts,due=''){
  const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
- const other=x=>{const l=[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);return l.map(d=>d?'prazo '+dateBR(d).slice(0,5):'sem prazo').join(' · ');};
- const lines=list=>{let last='',mode=false;return list.map(x=>{
+ const dues=x=>[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);
+ const said=x=>esc([rowText(x.c),x.requests.some(r=>r.status==='correction')&&'correção pedida',...dues(x).filter(Boolean).map(d=>'prazo '+dateBR(d).slice(0,5))].filter(Boolean).join(' · '))+(dues(x).includes('')?'<span class="cp-when"> · sem prazo</span>':'');
+ const lines=(list,btns)=>{let last='',mode=false;return list.map(x=>{
   const head=[heads?x.title:'',x.it.discipline||'Disciplina'].filter(Boolean).join(' · '),where=[x.it.course,x.it.year].filter(Boolean).join(' · '),rec=isRecovery(x.it),k=head+'|'+where,em='<em class="ic-rec">Recuperação</em>';
   // A mesma disciplina não repete o nome: só marca onde começa a recuperação.
   const h=k!==last?'<p class="cp-head"><b>'+esc(head)+'</b>'+(rec?' '+em:'')+(where?'<small>'+esc(where)+'</small>':'')+'</p>':rec&&!mode?'<p class="cp-head cp-sub">'+em+'</p>':'';last=k;mode=rec;
-  return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+esc([progressText(x.c),other(x)].filter(Boolean).join(' · '))+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+'</div>';
+  return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+btns(x)+'</div>';
  }).join('');};
- const list=(acts?boxes(rows):[]).map(g=>'<section class="cp-req">'+acts(g.requests,due)+lines(g.rows)+'</section>').join('');
+ const list=(acts?boxes(rows):[]).map(g=>{const a=acts(g.requests);return '<section class="cp-req">'+a.top+lines(g.rows,a.row)+'</section>';}).join('');
  return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
 }

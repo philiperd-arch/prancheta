@@ -38,18 +38,24 @@ function actsOf(r,title){
  return '<div class="ic-reqhead"><p class="ic-doc">'+title+'</p><div class="ic-acts">'+(r.status==='correction'&&here?iconButton('request-review','eye','Ver questões',id):'')+(['open','correction'].includes(r.status)?iconButton('request-edit','pencil','Editar',id,'Editar pedido'):'')+
   (r.status==='open'?iconButton('request-cancel','ban','Cancelar pedido',id,'Cancelar pedido','danger'):'')+'</div></div>';
 }
-// Botões de um quadro de "Aguardando". Um pedido só: ficam à vista. Vários (um por turma, por exemplo): um lápis abre a lista deles.
-function groupActs(requests,due){
- const open=requests.filter(r=>['open','correction'].includes(r.status)),warn=[...new Set(open.map(requestWarning).filter(Boolean))].map(w=>'<p class="warning">'+esc(w)+'</p>').join('');
- if(requests.length===1&&open.length)return '<div class="cp-acts">'+actsOf(open[0],'')+'</div>'+warn;
- const line=r=>{
-  const id='data-id="'+esc(r.id)+'"',on=open.includes(r),rec=r.items.every(isRecovery)?' <em class="ic-rec">Recuperação</em>':r.items.some(isRecovery)?' <em class="ic-rec">Regular e recuperação</em>':'',said=on?[extraTitle(r.items),dueOf(r)===due?'':r.due?'prazo '+dateBR(r.due):'sem prazo',r.status==='correction'?'correção pedida':''].filter(Boolean).join(' · '):'Já entregue';
-  const seen=!on&&r.doc_id===doc().id;
-  return '<div class="ic-req" data-req="'+esc(r.id)+'">'+(on?actsOf(r,classTags(r.items.flatMap(x=>x.classes||[]))+rec+(said?'<small>'+esc(said)+'</small>':'')):
-   '<div class="ic-reqhead"><p class="ic-doc">'+classTags(r.items.flatMap(x=>x.classes||[]))+rec+'<small>'+said+'</small></p><div class="ic-acts">'+(seen?iconButton('request-review','eye',r.status==='submitted'?'Revisar questões':'Ver questões',id):'')+iconButton('request-edit','plus','Pedir mais questões',id)+'</div></div>'+(missingOf(r)?'<div class="ic-acts">'+missingButton(r,'mini primary')+'</div>':''))+'</div>';
+// Botões de um quadro de "Aguardando". Um pedido só: ficam no alto. Vários (um por turma, por exemplo): o lápis do alto mostra
+// ou esconde os botões na própria linha de cada turma. top: o alto do quadro; row(linha): os botões da linha.
+function groupActs(requests){
+ const isOpen=r=>['open','correction'].includes(r.status),open=requests.filter(isOpen),warn=[...new Set(open.map(requestWarning).filter(Boolean))].map(w=>'<p class="warning">'+esc(w)+'</p>').join('');
+ if(requests.length===1&&open.length)return {top:'<div class="cp-acts">'+actsOf(open[0],'')+'</div>'+warn,row:()=>''};
+ const key='b'+requests[0].invite_token+requests.map(r=>r.id).join(),tip='Editar ou cancelar os pedidos desta disciplina',shown=new Map();
+ const row=x=>{
+  const mine=x.requests.filter(isOpen),name=(x.it.classes||[]).map(c=>c.name).join(', ');
+  // Pedido que vale para mais de uma linha: os botões ficam só na primeira.
+  if(mine.length)return mine.map(r=>{
+   if(shown.has(r.id))return '<p class="cp-btns cp-same">Mesmo pedido da '+esc(shown.get(r.id))+'</p>';
+   shown.set(r.id,name||'linha de cima');
+   return '<div class="cp-btns" data-req="'+esc(r.id)+'">'+actsOf(r,mine.length>1?esc(extraTitle(r.items)||'Pedido'):'')+'</div>';
+  }).join('');
+  const r=x.requests.at(-1),id='data-id="'+esc(r.id)+'"',n=missingOf(r),ask=n?n===1?'Pedir a que falta':'Pedir as '+n+' que faltam':'Pedir mais questões';
+  return '<div class="cp-btns" data-req="'+esc(r.id)+'"><div class="ic-acts">'+(r.doc_id===doc().id?iconButton('request-review','eye',r.status==='submitted'?'Revisar questões':'Ver questões',id):'')+iconButton(n?'request-missing':'request-edit','plus',ask,id)+'</div></div>';
  };
- const key='b'+requests[0].invite_token+requests.map(r=>r.id).join();
- return '<details class="cp-more" data-fold="'+esc(key)+'"'+(opened.get(key)?' open':'')+'><summary data-tip="Editar ou cancelar os pedidos desta disciplina" aria-label="Editar ou cancelar os pedidos desta disciplina">'+icon('pencil')+'</summary>'+requests.map(line).join('')+'</details>'+warn;
+ return {top:'<details class="cp-more" data-fold="'+esc(key)+'"'+(opened.get(key)?' open':'')+'><summary data-tip="'+tip+'" aria-label="'+tip+'">'+icon('pencil')+'</summary></details>'+warn,row};
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
 function requestBlock(r){
