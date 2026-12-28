@@ -26,6 +26,8 @@
  .req-item-row>.narrow{order:8}.req-item-row>.wide{order:9}.req-item-row>.req-cat{order:10}.req-item-row>.req-del{order:11}
  .request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 8}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 4}.request-form .req-item-row:not(.closed)>:is(.req-type,.req-mode){grid-column:span 6}
  .request-form .req-item-row:not(.closed)>:is(.narrow,.wide){grid-column:span 6}
+ .request-form .req-item-row.known>:is(.req-course,.req-year){display:none}.request-form .req-item-row.known:not(.closed)>.req-dis{grid-column:1/-1}
+ .request-form .req-item-row>.req-type select{font-size:13px;letter-spacing:-.2px}
  .request-form .req-item-row.has-lack:not(.closed)>.narrow{grid-column:span 6}.request-form .req-item-row.has-lack:not(.closed)>.wide{grid-column:1/-1}
  /* Quantidade: − e + nas pontas, com a altura toda da caixa para o toque. */
  .request-form .req-item-row>label.narrow:not([hidden]){text-align:center;text-indent:0}.rq-num input{text-align:center;appearance:textfield}.request-form .rq-num input{padding:0 35px}.rq-num input::-webkit-inner-spin-button{display:none}

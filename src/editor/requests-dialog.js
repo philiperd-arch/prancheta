@@ -164,12 +164,20 @@ export function clearRow(row){
  if(d.tagName==='INPUT')d.outerHTML=rowList(row);
  refitRow(row);row.querySelector('[name="course"]').focus();
 }
+// As turmas marcadas uma a uma já dizem o curso e o ano: no celular, os dois campos somem. Desmarcar todas não os traz de volta
+// (os botões mudariam de lugar no meio do toque); quem traz é "Limpar escolhas" ou trocar para algo que as turmas não dizem.
+function paintKnown(row){
+ const on=ticked(row),course=val(row,'course'),year=val(row,'year');
+ if(!row.dataset.pick||!course||!year)row.classList.remove('known');
+ else if(on.length)row.classList.toggle('known',on.every(c=>c.course===course&&c.year===year));
+}
 // No celular cada linha é um cartão: fechado, mostra o resumo; aberto, os campos. No computador ficam todas abertas (request-rows.css).
 function paintTop(row){
  const out=row.querySelector('.rq-top');if(!out)return;
+ paintKnown(row);
  const dis=val(row,'discipline'),mode=val(row,'modality'),on=ticked(row),n=Number(val(row,'count'))||0,each=n+(n===1?' questão':' questões'),shared=row.dataset.shared||on.length<2&&mode!=='both';
  const where=[val(row,'course'),val(row,'year')].filter(Boolean).join(' · '),doc=row.querySelector('[name="docId"]')?.selectedOptions[0]?.text;
- out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where?'<small>'+esc(where)+'</small>':'')+
+ out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where&&!(on.length&&row.classList.contains('known'))?'<small>'+esc(where)+'</small>':'')+
   '<span class="rq-line">'+classTags(on)+'<small>'+(!on.length&&val(row,'course')?'Nenhuma turma marcada':each+(shared?'':' por turma'))+'</small></span>';
 }
 // Abre um cartão e fecha os outros. null: fecha todos.
@@ -212,7 +220,7 @@ export function requestRow(it={},{withDoc=true}={}){
   classBox(it,it.classes?.length?it.classes:null)+
   '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
-  '<label class="wide">Observações<input name="notes" placeholder="assunto, nível, formato…" value="'+esc(it.notes||'')+'"></label>'+
+  '<label class="wide">Observações<input name="notes" placeholder="assunto, nível…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','Tirar do pedido','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
 }
 export function showRequestForm(edit=null){
