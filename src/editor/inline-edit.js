@@ -520,7 +520,7 @@ export function initInlineEdit(){
    ui.lastDown={};
    return;
   }
-  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props,.item-tools,.panel-tab'))finishInline({defer:true});
+  if(ui.inline&&picked!==ui.inline.id&&!e.target.closest('#ribbon,dialog,.fmt-more,#formula-panel,#block-props,.item-tools,.panel-tab,.spell-pop'))finishInline({defer:true});
   if(!picked||ui.preview||e.button!==0||(ui.inline&&ui.inline.id===picked)){ui.lastDown={};return;}
   const now=Date.now();
   // Com uma questão só na tela, um clique já põe o cursor no texto.

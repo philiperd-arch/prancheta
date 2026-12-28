@@ -1,4 +1,5 @@
 // Faixa de ferramentas com abas (como no Word).
+import {canUnderline,underlineOn} from '../spell/underline.js';
 import {symbolTitle} from '../symbol-names.js';
 import {doc,get,item,pages,store,ui} from './core.js';
 import {block} from '../models.js';
@@ -176,7 +177,8 @@ export function paintRibbon(){
   collab:rbGroup('Questões de outros professores',big('requests','mail','Solicitar questões'+(fresh?'<em class="badge alert">'+fresh+'</em>':''),'Pedidos a outros professores: criar, avisar, acompanhar e importar')),
   catalog:rbGroup('Pessoas',reg('teachers','user','Professores','Professores, com as disciplinas, anos e cursos em que dão aula'))+
    rbGroup('Escola',reg('courses','graduation','Cursos','Cursos da escola')+reg('years','calendar','Anos','Anos (séries) dos cursos')+reg('classes','users','Turmas','Turmas de cada curso e ano')+reg('disciplines','book','Disciplinas','Disciplinas, com os cursos e anos em que são dadas')),
-  review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição')),
+  review:rbGroup('Conferência',big('check-doc','clipboardCheck','Verificar avaliação','Abrir a central de revisão: conferência completa e gráfico do gabarito')+big('preview','eye','Pré-visualizar','Ver só a folha, sem as marcas de edição'))+
+   rbGroup('Ortografia',big('spell-check','spellCheck','Corrigir texto','Conferir a ortografia da avaliação inteira, com sugestões')+(canUnderline()?toggle('spell-line','underlineWave','Sublinhar erros','Sublinhar em vermelho as palavras erradas, na tela (não sai na impressão)',underlineOn()):'')),
   view:rbGroup('Modo de trabalho',modes.map(([m,ic,name,title])=>big('mode',ic,name,title,'data-mode="'+m+'" aria-pressed="'+(mode()===m)+'"')).join(''))+rbGroup('Painéis',toggle('view-left','panelLeft','Estrutura','Mostrar ou esconder a estrutura da avaliação',view.left&&!view.focus)+toggle('view-right','panel','Propriedades','Mostrar ou esconder o painel de propriedades',view.right&&!view.focus)+toggle('view-focus','focus','Modo foco','Esconder os painéis e trabalhar só na folha (Ctrl+Shift+F)',view.focus))+
    rbGroup('Zoom',big('zoom-fit','fitWidth','Ajustar à largura','Ajustar o zoom à largura da área da folha')+big('zoom-100','zoomIn','100%','Tamanho real'))+
    rbGroup('Ferramentas',toggle('view-compact','minus','Faixa compacta','Deixar esta faixa mais baixa',view.compact)+toggle('margins','ruler','Guias de margem','Mostrar as margens na folha',store.data.settings.margins)),

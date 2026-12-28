@@ -26,6 +26,7 @@ import {insertImages} from './insert-image.js';
 import {canInline,finishInline,startInline} from './inline-edit.js';
 import {headerSelected,mutateItem,selectHeader,selectItem} from './selection.js';
 import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
+import {spellAction} from './spell-check.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,paintReview,paintSum,reqCache,requestRow,reviewCache,saveDue,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {askAgain,dropUnmet} from './unmet.js';
@@ -295,6 +296,7 @@ export function initActions(){
   }
   if(action==='check-doc')showCheck();
   if(action==='find')showFind();
+  if(action.startsWith('spell-'))spellAction(action,control);
   if(action==='paste-questions')showPaste();
   if(action==='cat-up'||action==='cat-down'){const li=control.closest('li');if(action==='cat-up'&&li.previousElementSibling)li.parentNode.insertBefore(li,li.previousElementSibling);if(action==='cat-down'&&li.nextElementSibling)li.parentNode.insertBefore(li.nextElementSibling,li);}
   if(action==='sim-area')import('./sim-area.js').then(m=>m.openArea());

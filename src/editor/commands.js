@@ -21,6 +21,7 @@ const tab=name=>()=>openRibbonTab(name);
 // [nome, onde fica, ícone, outras palavras que também acham o comando, o que faz]
 const commands=[
  ['Verificar avaliação','Revisão','clipboardCheck','central revisao grafico gabarito distribuicao conferir erros pendencias problemas prova',act('check-doc')],
+ ['Corrigir texto','Revisão','spellCheck','ortografia corretor portugues palavras erradas acento dicionario sublinhado vermelho',act('spell-check')],
  ['Distribuir pontos','Avaliação','wand','nota valor pontuacao repartir',act('distribute')],
  ['Margens personalizadas','Página','ruler','margem espelhada',act('custom-margins')],
  ['Importar questões','Inserir','upload','colar texto word pdf',act('paste-questions')],

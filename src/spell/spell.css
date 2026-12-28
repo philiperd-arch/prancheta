@@ -1,0 +1,13 @@
+/* Corretor de texto: sublinhado vermelho (só na tela), espelho dos campos de texto e janelinha de sugestões. */
+@media screen{::highlight(ortografia){text-decoration:underline wavy #d92d20;text-decoration-thickness:1px;text-decoration-skip-ink:none}}
+.spell-mirror{position:absolute;box-sizing:border-box;margin:0;border:0 solid transparent;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;color:transparent;background:none;pointer-events:none;z-index:1}
+.spell-pop{position:fixed;z-index:400;min-width:170px;max-width:min(320px,calc(100vw - 12px));padding:5px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;box-shadow:0 10px 30px #102d4338;color:#243447;font:14px/1.35 Inter,system-ui,sans-serif;text-align:left}
+.spell-pop p{margin:0;padding:7px 9px;font-size:13px}
+.spell-pop small{display:block;padding:2px 9px 6px;color:#4f6578;font-size:12px}
+.spell-pop button{display:block;width:100%;height:auto;min-height:34px;margin:0;padding:6px 9px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.spell-pop button:is(:hover,:focus-visible){background:#e6eef8}
+.spell-list button{font-weight:650;color:#1d4f87}
+.spell-more{margin-top:4px;padding-top:4px;border-top:1px solid #e1e9ef}
+.spell-more button{font-size:13px}
+@media(pointer:coarse){.spell-pop button{min-height:42px}}
+@media print{.spell-pop,.spell-mirror{display:none}}

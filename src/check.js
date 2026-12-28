@@ -57,13 +57,13 @@ export function checkDocument(d,{assets=[]}={}){
 // Percorre todos os textos editáveis de um item (enunciado, alternativas, subitens, blocos, resolução).
 export function textSlots(item){
  const slots=[];
- const push=(where,get,set)=>slots.push({where,get,set});
+ const push=(where,get,set,type='text')=>slots.push({where,type,get,set});
  if(item.kind==='question'){
-  (item.statement||[]).forEach((b,i)=>{if(['text','table','math'].includes(b.type))push('enunciado',()=>b.content,v=>{b.content=v;});});
+  (item.statement||[]).forEach((b,i)=>{if(['text','table','math'].includes(b.type))push('enunciado',()=>b.content,v=>{b.content=v;},b.type);});
   (item.options||[]).forEach((o,i)=>(o.content||[]).forEach(b=>{if(b.type==='text')push('alternativa '+'ABCDEFGH'[i],()=>b.content,v=>{b.content=v;});}));
   (item.subitems||[]).forEach((s,i)=>push('subitem '+'abcdefgh'[i],()=>s.content,v=>{s.content=v;}));
   if(item.answer)push('resolução',()=>item.answer.explanation,v=>{item.answer.explanation=v;});
- }else if(typeof item.content==='string')push('texto',()=>item.content,v=>{item.content=v;});
+ }else if(typeof item.content==='string')push('texto',()=>item.content,v=>{item.content=v;},item.type);
  return slots;
 }
 const escapeRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

@@ -1,6 +1,7 @@
 // Portal do professor para simulados com várias turmas: escreve a questão, vê a prévia e vincula às turmas.
 // Aberto pelo mesmo link pessoal dos pedidos (convite.html#chave), quando há solicitações deste tipo.
 import '../hover-name.js';
+import {startUnderline} from '../spell/underline.js';
 import {dayOf} from '../clock.js';
 import '@fontsource-variable/inter';
 import 'katex/dist/katex.min.css';
@@ -357,6 +358,7 @@ function dragSplit(e){
 }
 // old: há também pedidos avulsos no mesmo link.
 export async function startPortal(host,key,first,{old=false}={}){
+ startUnderline({roots:'.qe-sheet,.sheet',skip:'.question-heading,.q-heading,.lines,.answer-card,small'});
  token=key;app=host;hasOldRequests=old;document.title='Questões – Prancheta';
  data=first;simId=(data.simulados.find(s=>coverage(buildMatrix({...data,exams:data.exams,requests:data.requests.filter(r=>r.simuladoId===s.id),links:data.links.filter(l=>l.simuladoId===s.id),questions:data.questions}).cells).pending)||data.simulados[0])?.id||'';
  for(const w of await readLocal()){

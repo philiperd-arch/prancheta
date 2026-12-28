@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {questionSets} from '../src/convite/question-sets.js';
+import {questionSets,regularLeft} from '../src/convite/question-sets.js';
 const q=t=>({type:'essay',statement:t}),card=(name,shift,rec,list=[],count=3)=>({item:{type:'essay',count,classes:[{name,shift}],...(rec?{modality:'recovery'}:{})},list:list.map(q)});
 const letters=(s,c)=>c.map(x=>s.of(x).letter+':'+s.of(x).role).join(' ');
 test('conjuntos: regular de um turno com a recuperação do outro',()=>{
@@ -42,4 +42,11 @@ test('conjuntos: turma com enviadas e uma a repor',()=>{
  const more={...card('3V1','V',0,[],1),ready:['a','b'].map(q)},c=[card('3M1','M'),more,card('3M1','M',1),card('3V1','V',1)];let s=questionSets(c);
  assert.deepEqual([s.asked,s.make,s.made],[10,4,0]);
  c[2]=card('3M1','M',1,['a','b']);s=questionSets(c);assert.deepEqual([letters(s,c),s.make,s.made],['A:main B:main B:same A:same',4,0]);
+});
+test('recuperação: liberada só com a prova regular da disciplina pronta em todas as turmas',()=>{
+ const p=(rec,done,want,discipline='CLP')=>({item:{discipline,course:'E',year:'3',modality:rec?'recovery':'regular'},done,want}),r=p(1,0,3);
+ assert.equal(regularLeft([p(0,3,3),p(0,1,3),r],r.item),2);
+ assert.equal(regularLeft([p(0,3,3),p(0,3,3),r],r.item),0);
+ assert.equal(regularLeft([p(0,0,3,'Outra'),r],r.item),0);// só recuperação desta disciplina
+ assert.equal(regularLeft([p(0,0,3),r],p(0,0,3).item),0);// a regular nunca trava
 });

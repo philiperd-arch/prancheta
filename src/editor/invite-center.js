@@ -120,22 +120,24 @@ function linkRow(i,listed){
    iconButton('invite-renew','refresh','Trocar link',t,'Trocar link: gera um novo e o antigo para de funcionar')+iconButton('invite-revoke','ban','Cancelar acesso',t,'Cancelar acesso','danger'))+'</div></div>'+
   (off?'':extendBox(i,exp,true))+'</article>';
 }
-// As abas da janela, na ordem do que há para fazer. Só aparecem as que têm alguma coisa, com a quantidade.
+// As abas da janela, na ordem do que há para fazer. Ficam todas à vista, com a quantidade; a vazia diz por quê.
+// Abre na primeira que tem o que fazer.
 // A descrição de cada uma aparece ao passar o mouse. late: quantos estão atrasados.
-const TABS={came:['Chegaram','ok','Questões que chegaram: revise e importe para esta prova.'],lack:['Falta questão','todo','Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.'],
- warn:['Falta avisar','todo','Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.'],wait:['Aguardando','wait','Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.'],
- links:['Links','plain','Links de acesso: cada professor entra por um link só dele. Mude até quando ele vale, troque o link ou cancele o acesso.']};
-let tab='';
+const TABS={came:['Chegaram','ok','Questões que chegaram: revise e importe para esta prova.','Nenhuma questão nova chegou para esta prova.'],lack:['Falta questão','todo','Uma questão entregue foi rejeitada ou saiu da prova. Decida se pede de novo.','Nenhuma questão entregue foi rejeitada ou excluída sem ser pedida de novo.'],
+ warn:['Falta avisar','todo','Estes professores ainda não sabem do pedido. Marque quem você quer avisar agora.','Todos os professores com pedido já foram avisados.'],wait:['Aguardando','wait','Já foram avisados e ainda não entregaram. Quem tem o prazo mais próximo vem primeiro.','Ninguém está com questões para entregar.'],
+ done:['Finalizados','plain','Pedidos desta prova já entregues e importados.','Nenhum pedido finalizado nesta prova ainda.'],
+ links:['Links','plain','Links de acesso: cada professor entra por um link só dele. Mude até quando ele vale, troque o link ou cancele o acesso.','Nenhum professor foi convidado ainda.']};
+let tab='',lookEmpty=false;// lookEmpty: a pessoa abriu de propósito uma aba vazia
 function tabsHtml(list){
- const all=list.filter(x=>x.n);if(!all.length)return '';
+ const all=list;if(!all.some(x=>x.n))return '';
  if(ui.centralGo){tab=ui.centralGo;ui.centralGo='';}
- if(!all.some(x=>x.key===tab))tab=all[0].key;
+ if(!all.some(x=>x.key===tab&&(x.n||lookEmpty)))tab=all.find(x=>x.n).key;
  return '<div class="ic-tabs" role="tablist" aria-label="Pedidos por situação">'+all.map(({key,n,late})=>{const [name,tone,tip]=TABS[key],on=key===tab;
-  return button('central-tab',key==='links'?'link':null,name,'role="tab" id="ic-tab-'+key+'" aria-controls="ic-panel-'+key+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+key+'" data-tip="'+esc(tip+(late?' '+plural(late,'atrasado','atrasados')+'.':''))+'"').replace('</button>','<b class="'+(late?'late':tone)+'">'+n+'</b></button>');}).join('')+'</div>'+
-  all.map(({key,html})=>'<section class="ic-panel" role="tabpanel" id="ic-panel-'+key+'" aria-labelledby="ic-tab-'+key+'"'+(key===tab?'':' hidden')+'>'+html+'</section>').join('');
+  return button('central-tab',key==='links'?'link':null,name,'role="tab" id="ic-tab-'+key+'" aria-controls="ic-panel-'+key+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+key+'" data-tip="'+esc(tip+(late?' '+plural(late,'atrasado','atrasados')+'.':''))+'"').replace('</button>','<b class="'+(late?'late':n?tone:'plain')+'">'+n+'</b></button>');}).join('')+'</div>'+
+  all.map(({key,n,html})=>'<section class="ic-panel" role="tabpanel" id="ic-panel-'+key+'" aria-labelledby="ic-tab-'+key+'"'+(key===tab?'':' hidden')+'>'+(n?html:'<p class="ic-none">'+TABS[key][3]+'</p>')+'</section>').join('');
 }
 export function pickTab(key){
- tab=key;
+ tab=key;lookEmpty=Boolean(dialog.querySelector('#ic-panel-'+key+' .ic-none'));
  for(const b of dialog.querySelectorAll('.ic-tabs [role=tab]')){const on=b.dataset.tab===key;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;dialog.querySelector('#ic-panel-'+b.dataset.tab).hidden=!on;}
 }
 const list=rows=>'<div class="ic-list">'+rows.join('')+'</div>';
@@ -160,15 +162,14 @@ export function showCentral(){
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   top.html+
   (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
-  (came.length||groups.length||wait.length||lack.length||!top.rows?'':'<section class="ic-empty">'+icon('circleCheck')+'<b>Nenhum pedido em andamento</b></section>')+
   tabsHtml([{key:'came',n:came.length,html:list(came.map(arrivedRow))},{key:'lack',n:lack.length,html:list(lack.map(arrivedRow))},
    {key:'warn',n:groups.length,html:(groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+groups.map(pendingCard).join('')+
     '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'},
    {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id))))},
-   {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}])+
-  (over.length?fold('done','Finalizados nesta prova ('+over.length+')',list(over.map(arrivedRow)),false,'ic-links'):''))+
+   {key:'done',n:over.length,html:list(over.map(arrivedRow))},
+   {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}]))+
   '</div>');
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
@@ -228,7 +229,7 @@ export async function sendAll(){
 export function initInviteCenter(){
  const dlg=get('#dialog');
  dlg.addEventListener('toggle',e=>{if(e.target.dataset?.fold)opened.set(e.target.dataset.fold,e.target.open);},true);
- dlg.addEventListener('close',()=>{tab='';});// ao abrir de novo, começa pela primeira aba com o que fazer
+ dlg.addEventListener('close',()=>{tab='';lookEmpty=false;});// ao abrir de novo, começa pela primeira aba com o que fazer
  dlg.addEventListener('keydown',e=>{
   const now=e.target.closest?.('.ic-tabs [role=tab]'),step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!now||!step)return;
   const all=[...now.parentElement.children],to=all[(all.indexOf(now)+step+all.length)%all.length];e.preventDefault();pickTab(to.dataset.tab);to.focus();
