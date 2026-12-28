@@ -1814,4 +1814,5 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 .cp-req>*{order:3}.cp-req>:is(.cp-more,.cp-acts,.cp-acts+.warning,.cp-more+.warning){order:2}.cp-req>:is(.cp-more,.cp-acts)+.cp-head,.cp-req>:is(.cp-more,.cp-acts)+.warning+.cp-head{order:1}.cp-more:not([open]){margin-top:-9px}.cp-more[open]{padding:0 8px;border-radius:6px;background:#f4f8fc}.cp .cp-more .ic-req{margin:0;padding:8px 0;border:0;border-bottom:1px solid #dbe6f0}.cp .cp-more .ic-req:last-child{border:0}.cp-more .ic-doc small{display:block;margin-top:3px;font-weight:400}
 .cp-row .cp-line>small{flex:1 1 0;min-width:0}
 .cp-row .sim-bar{margin-top:3px}.ic-two{display:flex;flex:none;gap:6px}.ic-two:empty{display:none}
-@media(max-width:620px){.ic-row:has(>.ic-two)>.ic-tags{flex:1 1 0;min-width:0}}
+@media(max-width:620px){.ic-row:has(>.ic-two)>.ic-tags{flex:1 1 0;min-width:0}.ic-row:has(>.ic-two)>.ic-tags>*{max-width:100%;white-space:normal}}
+@media(max-width:350px){.ic-row:has(>.ic-two)>.ic-tags{padding-left:0}}

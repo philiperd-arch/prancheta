@@ -8,6 +8,7 @@ try{wantsOld=sessionStorage.getItem('prancheta.avulsos')==='1';sessionStorage.re
 const ask=name=>cloudConfig.url&&token.length>=32?publicRpc(cloudConfig,name,{p_token:token}).catch(()=>null):null;
 const [sim,old]=await Promise.all([ask('collab_get'),ask('invite_get')]);
 if(sim?.simulados?.length&&!wantsOld){
+ await import('../colaborador/base.js');
  const {startPortal}=await import('../colaborador/app.js');
  await startPortal(document.getElementById('app'),token,sim,{old:Boolean(old?.requests?.length)});
 }else{

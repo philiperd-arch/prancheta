@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite';
 import {fileURLToPath} from 'node:url';
+import {cssOrder,styleChunk} from './css-order.js';
 
 const page=name=>fileURLToPath(new URL(name,import.meta.url));
 
@@ -8,8 +9,9 @@ const page=name=>fileURLToPath(new URL(name,import.meta.url));
 // a página de quem recebe um pedido de questões (convite.html) e o editor de uma questão só, usado dentro dela (questao.html).
 export default defineConfig({
  base:'./',
+ plugins:[cssOrder()],
  // Corretor no celular (aberto pelo .bat): sem recarregar a página sozinho quando um arquivo muda
  // (o Dropbox mexe nos arquivos e isso fazia a correção sumir da tela).
  server:process.env.PRANCHETA_CORRETOR?{hmr:false,watch:null}:{},
- build:{rollupOptions:{input:{editor:page('index.html'),corretor:page('corretor.html'),convite:page('convite.html'),questao:page('questao.html')}}}
+ build:{rollupOptions:{input:{editor:page('index.html'),corretor:page('corretor.html'),convite:page('convite.html'),questao:page('questao.html')},output:{manualChunks:styleChunk}}}
 });
