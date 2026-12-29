@@ -6,8 +6,8 @@
  "scope":"./",
  "display":"standalone",
  "orientation":"portrait",
- "background_color":"#f3f6f9",
- "theme_color":"#17466b",
+ "background_color":"#e9edf2",
+ "theme_color":"#102d43",
  "lang":"pt-BR",
  "icons":[{"src":"./corretor-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

@@ -3,7 +3,9 @@
 import '../hover-name.js';
 import {ZONE,dayOf} from '../clock.js';
 import {byClassName} from '../class-order.js';
+import '@fontsource-variable/inter';
 import './corretor.css';
+import {icon} from '../icons.js';
 import {grayFrom,readCard,grade,summary} from './omr.js';
 import cloudConfig from '../cloud-config.js';
 import {createClient} from '../cloud.js';
@@ -115,16 +117,15 @@ function rememberExam(exam,rows){
 function render(){
  // Com a conta online configurada, turmas e notas só aparecem depois do login.
  if(client&&!client.user){
-  app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+appSwitch('corretor')+'</header><main>'+accountCard()+'</main>';
+  app.innerHTML='<header class="top"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Corretor de cartões</small></div></div>'+appSwitch('corretor')+'</header><main>'+accountCard()+'</main>';
   return;
  }
- app.innerHTML='<header class="top"><div class="brand">'+logo()+'<div><b>Corretor</b><small>cartão-resposta</small></div></div>'+appSwitch('corretor')+
+ app.innerHTML='<header class="top"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Corretor de cartões</small></div></div>'+appSwitch('corretor')+
   (tab==='corrigir'&&scan?'<button class="ghost" data-act="new-scan">Novo cartão</button>':'')+'</header>'+
   '<main>'+({corrigir:screenScan,turmas:screenClasses,notas:screenGrades}[tab])()+'</main>'+
   '<nav class="tabs">'+[['corrigir','Corrigir',iconCam],['turmas','Turmas',iconPeople],['notas','Notas',iconList]].map(([k,n,ic])=>'<button data-tab="'+k+'"'+(tab===k?' class="on"':'')+'>'+ic()+'<span>'+n+'</span></button>').join('')+'</nav>';
  if(scan&&tab==='corrigir')drawOverlay();
 }
-const logo=()=>'<svg viewBox="0 0 512 512" width="34" height="34"><rect width="512" height="512" rx="110" fill="#17466b"/><rect x="118" y="96" width="276" height="330" rx="26" fill="#fff"/><g fill="#17466b"><circle cx="256" cy="198" r="22"/><circle cx="304" cy="262" r="22"/><circle cx="208" cy="326" r="22"/></g><circle cx="388" cy="392" r="64" fill="#2f9e5b"/></svg>';
 const iconCam=()=>'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const iconPeople=()=>'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.5M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const iconList=()=>'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -239,11 +240,11 @@ function screenClasses(){
    '<label class="field"><span>Alunos — um por linha (pode colar da planilha ou do diário)</span><textarea data-f="students" rows="12" placeholder="Ana Souza&#10;Bruno Lima&#10;…">'+esc(c.students.map(s=>s.name).join('\n'))+'</textarea></label>'+
    '<p class="muted">Números e colunas extras no começo da linha são ignorados. A ordem da lista é a ordem de chamada.</p>'+
    '<div class="row"><button class="primary" data-act="class-save">Salvar turma</button><button class="ghost" data-act="class-cancel">Cancelar</button></div>'+
-   (editing?'<button class="danger" data-act="class-delete">Excluir turma</button>':'')+'</section>';
+   (editing?'<button class="danger" data-act="class-delete">'+icon('trash')+'<span>Excluir turma</span></button>':'')+'</section>';
  }
  return '<section class="card"><h2>Turmas</h2>'+
   (db.classes.length?'<div class="list">'+[...db.classes].sort(byClassName).map(c=>'<button class="list-item" data-act="class-edit" data-id="'+c.id+'"><span>'+esc(c.name)+'</span><small>'+c.students.length+' alunos</small></button>').join('')+'</div>':'<p class="muted">Nenhuma turma ainda.</p>')+
-  '<button class="primary" data-act="class-new">Nova turma</button></section>'+
+  '<button class="primary" data-act="class-new">'+icon('plus')+'<span>Nova turma</span></button></section>'+
   accountCard()+
   '<section class="card"><h2>Cópia de segurança</h2><p class="muted">'+(client?.user?'Além da conta online, você pode guardar uma cópia em arquivo.':'Sem a conta online, turmas e notas ficam guardadas só neste celular, neste endereço.')+' Faça uma cópia de vez em quando (e antes de trocar de celular ou de endereço).</p>'+
   '<div class="row"><button class="ghost" data-act="backup">Salvar cópia</button><label class="ghost">Restaurar cópia<input type="file" accept=".json,application/json" data-act="restore" hidden></label></div></section>';
@@ -274,13 +275,13 @@ function screenGrades(){
   const rows=c?c.students.map((s,i)=>({n:i+1,s,g:e.results[s.id]})):[];
   const done=rows.filter(r=>r.g);
   const avg=done.length?done.reduce((a,r)=>a+r.g.grade,0)/done.length:0;
-  return '<section class="card"><button class="ghost small" data-act="exam-back">‹ Provas</button><h2>'+esc(e.title)+'</h2>'+classSelect()+
+  return '<section class="card"><button class="ghost small" data-act="exam-back">'+icon('arrowLeft')+'<span>Provas</span></button><h2>'+esc(e.title)+'</h2>'+classSelect()+
    (c?'<p class="muted">'+done.length+' de '+rows.length+' corrigidos'+(done.length?' · média '+num(avg):'')+'</p>'+
    '<table class="grades"><thead><tr><th>Nº</th><th>Aluno</th><th>Acertos</th><th>Nota</th><th></th></tr></thead><tbody>'+
-   rows.map(r=>'<tr class="'+(r.g?'':'missing')+'"><td>'+r.n+'</td><td>'+esc(r.s.name)+'</td><td>'+(r.g?r.g.hits+'/'+r.g.count:'')+'</td><td><b>'+(r.g?num(r.g.grade):'')+'</b></td><td>'+(r.g?'<button class="x" data-act="grade-del" data-id="'+r.s.id+'" title="Apagar nota">×</button>':'')+'</td></tr>').join('')+
+   rows.map(r=>'<tr class="'+(r.g?'':'missing')+'"><td>'+r.n+'</td><td>'+esc(r.s.name)+'</td><td>'+(r.g?r.g.hits+'/'+r.g.count:'')+'</td><td><b>'+(r.g?num(r.g.grade):'')+'</b></td><td>'+(r.g?'<button class="x" data-act="grade-del" data-id="'+r.s.id+'" title="Apagar nota" aria-label="Apagar nota de '+esc(r.s.name)+'">'+icon('trash')+'</button>':'')+'</td></tr>').join('')+
    '</tbody></table>'+
-   '<button class="primary" data-act="export">Exportar planilha (CSV)</button>':'')+
-   '<button class="danger" data-act="exam-delete">Apagar todas as notas desta prova</button></section>';
+   '<button class="primary" data-act="export">'+icon('download')+'<span>Exportar planilha (CSV)</span></button>':'')+
+   '<button class="danger" data-act="exam-delete">'+icon('trash')+'<span>Apagar todas as notas desta prova</span></button></section>';
  }
  return '<section class="card"><h2>Notas por prova</h2>'+
   (exams.length?'<div class="list">'+exams.map(([id,e])=>'<button class="list-item" data-act="exam-open" data-id="'+id+'"><span>'+esc(e.title)+'</span><small>'+Object.keys(e.results).length+' notas</small></button>').join('')+'</div>':'<p class="muted">Nenhuma prova corrigida ainda. As provas aparecem aqui depois do primeiro cartão lido.</p>')+'</section>';
