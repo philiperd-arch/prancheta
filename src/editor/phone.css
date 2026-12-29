@@ -202,6 +202,13 @@
   & .sa-stat small{font-size:11px}
   & #sim-area .sa-line b{font-size:11px;overflow-wrap:anywhere}
   & .sa-picks>li{grid-template-columns:minmax(0,1fr) auto}
+  & #sim-area .sa-main>.ic-tabs{flex:none}
+  /* A questão inteira aparece, com letra de ler; quem rola é a tela */
+  & #sim-area .sa-paper{max-height:none;padding:5px}
+  /* Quadro geral: o total de cada disciplina vai para baixo do nome, e cabem mais turmas */
+  & .sa-matrix :is(.num,.n-col){display:none}
+  & .sa-matrix .sa-row-n{display:block;font-weight:500;font-size:11.5px;color:#4f6578}
+  & .plan-tools button{min-height:40px;padding-inline:14px}
   & .sa-picks>li>.sa-pick{grid-column:1/-1}
   & .sa-check{min-height:34px}
   & .sa-check input{width:20px;height:20px}

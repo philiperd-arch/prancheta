@@ -29,6 +29,7 @@ textarea.qe-text:focus-visible{outline:2px solid #2563a6;outline-offset:-2px}
 .qe-symbols button{min-width:34px;padding:5px}
 .qe-symbols.wide button{padding:5px 10px}
 .qe-sheet.sheet{width:178mm;height:auto;min-height:0;padding:6mm;box-shadow:0 1px 6px #1d3c5722;margin:0 auto;display:block}
+.qe-sheet.qe-narrow{padding:3.5mm}
 .qe-sheet .question{padding:0;margin:0}
 .qe-answer .answer-option.is-answer>.letter{background:#2b8a57;border-color:#2b8a57;color:#fff}
 /* Situações (portal e matriz): cor, ícone e texto */

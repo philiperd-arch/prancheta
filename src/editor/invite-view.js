@@ -13,6 +13,8 @@ let card='',plain='';
 export const cardFor=(data,link)=>inviteCard(data,link,new URL('convite/',link.split('#')[0]).href);
 // E-mail que está na tela: o botão de envio automático manda este.
 let current=null;
+// No celular não há Ctrl+V: a instrução muda.
+const touch=()=>matchMedia('(pointer:coarse)').matches;
 export const setMail=x=>{current=x;};
 export const autoButton=()=>mailerOn()?'<div class="am-send">'+'<button type="button" class="primary" data-action="am-send">'+icon('mail')+'<span>Enviar agora pelo meu Gmail</span></button><span class="am-msg" role="status"></span></div>':'';
 export async function sendCurrent(control){
@@ -27,7 +29,7 @@ export function showInviteCard({title,view,lead='',hint='',to,m,data,link,token,
  if(mailerOn()){show(title,'<div class="invite-mail">'+lead+'<p class="invite-dest">Para <b>'+esc(to)+'</b></p>'+autoButton()+(tail?'<div class="account-actions">'+tail+'</div>':'')+'</div>',back);dialog.dataset.view=view;return;}
  show(title,'<div class="invite-mail">'+lead+(hint?'<p class="hint">'+hint+'</p>':'')+
   '<div class="invite-to"><label>Para<input readonly value="'+esc(to)+'"></label><label>Assunto<input readonly value="'+esc(m.subject)+'"></label></div>'+
-  '<ol class="invite-how"><li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li><li>Confira e envie.</li></ol>'+
+  '<ol class="invite-how">'+(touch()?'<li>Toque em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, toque e segure o dedo e escolha <b>Colar</b>.</li>':'<li>Clique em <b>Copiar e abrir o Gmail</b>.</li><li>No espaço da mensagem, aperte <b>Ctrl+V</b>.</li>')+'<li>Confira e envie.</li></ol>'+
   '<div class="account-actions"><a class="button primary" target="_blank" rel="noopener" href="'+esc('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(m.subject))+'" data-action="invite-gmail" data-token="'+esc(token)+'">'+icon('mail')+'<span>Copiar e abrir o Gmail</span></a>'+
    b('copy-card','Copiar convite')+b('copy-link','Copiar link','data-link="'+esc(link)+'"')+tail+'</div>'+
   '<p class="invite-status" role="status"></p>'+
@@ -47,6 +49,6 @@ export function copyCard(gmail){
  try{document.execCommand('copy');}catch{}
  document.removeEventListener('copy',put,true);
  const el=dialog.querySelector('.invite-status');
- if(el){el.textContent=ok?gmail?'Convite copiado. No Gmail, clique no espaço da mensagem e aperte Ctrl+V.':'Convite copiado. Cole no e-mail com Ctrl+V.':'O navegador não deixou copiar. Use a versão só em texto, logo abaixo.';el.classList.toggle('bad',!ok);}
+ if(el){el.textContent=ok?touch()?'Convite copiado. '+(gmail?'No Gmail':'No e-mail')+', toque e segure o espaço da mensagem e escolha Colar.':gmail?'Convite copiado. No Gmail, clique no espaço da mensagem e aperte Ctrl+V.':'Convite copiado. Cole no e-mail com Ctrl+V.':'O navegador não deixou copiar. Use a versão só em texto, logo abaixo.';el.classList.toggle('bad',!ok);}
  return ok;
 }

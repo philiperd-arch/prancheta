@@ -10,17 +10,28 @@ import {htmlToSource,imagesIn,readContent,splitQuestions,toEditorQuestion} from 
 // Largura da folha de prévia (178 mm). zoom é o máximo: com fit, diminui até caber na área.
 const SHEET_PX=178/25.4*96;
 export function paintPreview(host,content,{number=1,points=null,zoom=100,fit=true,answer=false}={}){
- const pad=parseFloat(getComputedStyle(host).paddingLeft)*2||0,room=Math.floor((host.clientWidth-pad-2)/SHEET_PX*100);
- if(fit&&room>0)zoom=Math.max(30,Math.min(zoom,room));
+ const pad=parseFloat(getComputedStyle(host).paddingLeft)*2||0,space=host.clientWidth-pad-2,room=Math.floor(space/SHEET_PX*100);
+ // No celular, a folha inteira ficaria pequena demais para ler: ela é que estreita, e a letra fica no tamanho normal.
+ const narrow=fit&&space>0&&room<65&&matchMedia('screen and (max-width:820px)').matches;
+ if(narrow)zoom=95;else if(fit&&room>0)zoom=Math.max(30,Math.min(zoom,room));
  const {question,assets}=toEditorQuestion(content,{points});
  const t=templates[0],sheet=document.createElement('div');
  sheet.className='sheet qe-sheet'+(answer?' qe-answer':'');
  for(const [k,v] of Object.entries({primary:t.primary,secondary:t.secondary,'sheet-font':t.font,'sheet-size':t.size+'pt','sheet-gap':t.gap+'mm'}))sheet.style.setProperty('--'+k,v);
- sheet.style.zoom=zoom/100;
+ sheet.style.zoom=zoom/100;if(narrow){sheet.classList.add('qe-narrow');sheet.style.width=Math.floor(space/zoom*100)+'px';}
  const shown=points??content.points;
  sheet.append(itemElement(question,{assets,diagrams:[]},{...t,doc:{items:[question],showQuestionPoints:Boolean(shown)}},number,null));
  host.replaceChildren(sheet);
+ if(narrow){fitEquations(sheet);document.fonts.ready.then(()=>fitEquations(sheet));}// de novo com a fonte das equações já carregada
  return zoom;
+}
+// Equação centralizada mais larga que a folha estreita: diminui só ela.
+function fitEquations(sheet){
+ for(const e of sheet.querySelectorAll('.katex-display')){
+  e.style.fontSize='';
+  const all=e.getBoundingClientRect().width,need=Math.max(...[...e.querySelectorAll('.katex-html')].map(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect().width;}),0);
+  if(all&&need>all)e.style.fontSize=Math.max(.55,all/need*.97)+'em';
+ }
 }
 const TOOLS=[['undo','undo','','Desfazer (Ctrl+Z)'],['redo','redo','','Refazer (Ctrl+Y)'],['paste','upload','Colar texto','Colar a questão copiada de outro lugar'],
  ['b','','<b>N</b>','Negrito (Ctrl+B)'],['i','','<i>I</i>','Itálico (Ctrl+I)'],['sub','','x₂','Subscrito'],['sup','','x²','Sobrescrito'],['eq','sigma','','Equação no texto'],['image','image','','Colocar imagem'],['table','table','','Tabela']];
