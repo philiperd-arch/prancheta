@@ -80,7 +80,7 @@ export function coverFields(q){
   label('Instruções (uma por linha)',richField('content',q.content,{label:'Instruções da capa',placeholder:DEFAULT_COVER_INSTRUCTIONS}))+
   '<p class="hint">Deixe em branco para usar o texto padrão.</p>'+
   label('Número de questões e pontos',select('coverSummary',[['1','Mostrar'],['0','Não mostrar']],q.coverSummary==='0'?'0':'1'))+
-  '<p class="hint">O cabeçalho da escola aparece acima da capa. Para as questões começarem na mesma folha, exclua a quebra de página que vem logo depois da capa.</p>';
+  '<p class="hint">O cabeçalho da escola aparece acima da capa. Para as questões começarem na mesma folha, exclua a quebra de página que vem logo depois da capa. Com o cartão-resposta logo abaixo, sem quebra de página, os dois formam um quadro só.</p>';
 }
 const goToBlock=(type,message)=>{
  const existing=doc().items.find(i=>i.type===type);
@@ -95,7 +95,8 @@ export function addCover(){
  const cover={...block('cover',''),layout:{span:true}};
  ui.selected=cover.id;ui.preview=false;
  mutate(d=>{
-  d.items.unshift(...(d.items[0]?.type==='break'?[cover]:[cover,block('break')]));
+  // Com cartão-resposta no início, as instruções ficam no mesmo quadro dele, sem quebra de página.
+  d.items.unshift(...(['break','answer-card'].includes(d.items[0]?.type)?[cover]:[cover,block('break')]));
   // Com a capa, as instruções não precisam se repetir no cartão.
   const card=d.items.find(i=>i.type==='answer-card');
   if(card&&!String(card.content||'').trim())card.cardInstructions='0';
@@ -108,9 +109,9 @@ export function addAnswerCard(){
  const card={...block('answer-card',''),layout:{span:true}};
  ui.selected=card.id;ui.preview=false;
  mutate(d=>{
-  // Depois da capa (e da quebra de página dela), se houver.
-  let at=d.items[0]?.type==='cover'?1:0;
-  if(at&&d.items[at]?.type==='break')at++;
+  // Logo depois da capa, se houver, no mesmo quadro: a quebra de página dela passa a vir depois do cartão.
+  const at=d.items[0]?.type==='cover'?1:0;
+  if(at)card.cardInstructions='0';
   const items=[card];
   if(d.items[at]?.type!=='break')items.push(block('break'));
   d.items.splice(at,0,...items);

@@ -131,15 +131,19 @@ export function imageFrame(b,a,{full=false}={}){
 }
 export const DEFAULT_COVER_INSTRUCTIONS=['Confira se esta avaliação está completa e com todas as páginas legíveis.','Preencha o cabeçalho com seu nome, turma e data.','Leia cada questão com atenção antes de responder.','Escreva as respostas finais com caneta preta ou azul.'].join('\n');
 const instructionList=text=>'<ul class="ac-instructions">'+text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+rich(line)+'</li>').join('')+'</ul>';
-// Capa: título, instruções e um resumo da avaliação. Independente do cartão-resposta.
-function coverBox(b,t){
+// Resumo da capa: quantas questões e quantos pontos.
+function coverSummary(b,t){
  const questions=(t.doc?.items||[]).filter(q=>q.kind==='question'),sum=questions.reduce((n,q)=>n+score(q),0),n=questions.length;
- return '<section class="cover-box"><h2>'+esc(b.title||'Instruções')+'</h2>'+instructionList(String(b.content||'').trim()||DEFAULT_COVER_INSTRUCTIONS)+
-  (b.coverSummary==='0'||!n?'':'<p class="cover-summary">Esta avaliação tem <b>'+n+(n===1?' questão':' questões')+'</b>'+(t.doc.showScore===false?'':' e vale <b>'+format(sum)+' pontos</b>')+'.</p>')+'</section>';
+ return b.coverSummary==='0'||!n?'':'<p class="cover-summary">Esta avaliação tem <b>'+n+(n===1?' questão':' questões')+'</b>'+(t.doc.showScore===false?'':' e vale <b>'+format(sum)+' pontos</b>')+'.</p>';
 }
+const coverList=b=>instructionList(String(b.content||'').trim()||DEFAULT_COVER_INSTRUCTIONS);
+// Capa: título, instruções e um resumo da avaliação.
+const coverBox=(b,t)=>'<section class="cover-box"><h2>'+esc(b.title||'Instruções')+'</h2>'+coverList(b)+coverSummary(b,t)+'</section>';
+// Capa logo antes do cartão-resposta (sem quebra de página entre os dois): as instruções dela saem dentro do quadro do cartão.
+export const joinsCard=(items,i)=>items[i]?.type==='cover'&&items[i+1]?.type==='answer-card';
 const bubble=(label='',cls='')=>'<i class="'+cls+'">'+label+'</i>';
-function answerCard(b,t){
- const items=t.doc?.items||[];
+function answerCard(b,t,selected){
+ const items=t.doc?.items||[],before=items.findIndex(i=>i.id===b.id)-1,cover=!t.coverApart&&joinsCard(items,before)?items[before]:null;
  let number=0;
  const rows=[],written=[];
  let width=0;
@@ -177,7 +181,9 @@ function answerCard(b,t){
    '<div><span class="ac-bubbles">'+bubble('','filled')+bubble('','filled')+bubble()+'</span><span class="bad">Errado</span></div>'+
   '</div></div>';
  // O código de leitura (para o corretor do celular) é desenhado depois, pelo editor, medindo as bolinhas na folha.
- const intro=b.cardInstructions==='0'?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>',above=count&&!beside;
+ // A caixa da capa leva o número do bloco dela: um clique nas instruções abre as propriedades da capa.
+ const intro=(cover?'<div class="ac-instructions-box ac-cover'+(cover.id===selected?' selected':'')+'" data-item="'+esc(cover.id)+'"><b>'+esc(cover.title||'Instruções')+'</b>'+coverList(cover)+coverSummary(cover,t)+'</div>':'')+
+  (b.cardInstructions==='0'||(cover&&!String(b.content||'').trim())?'':'<div class="ac-instructions-box"><b>Instruções</b>'+instructions+'</div>'),above=count&&!beside;
  return '<section class="answer-card'+(above?' ac-wide':'')+(above&&perColumn>12?' ac-dense':'')+(above&&layout==='tight'?' ac-tight':'')+'">'+(above?'<div class="ac-head-row"><div class="ac-head-text">':'')+'<div class="ac-top"><div class="ac-top-text"><h2 class="ac-title">Cartão-resposta</h2>'+(count?'<div class="ac-score">Acertos: <span></span> de '+count+'</div>':'')+'</div>'+
   // No simulado, a turma vai na mesma linha e com a mesma letra do título do cartão.
   (docTypeOf(t.doc||{})==='simulado'?'<div class="ac-title ac-class" data-document-field="className" title="Turma"><span data-header-text="className">'+esc(t.doc?.className||'')+'</span></div>':'')+'</div>'+
@@ -219,7 +225,7 @@ export function itemElement(item,state,t,index,selected,start=0,end){
   el.innerHTML=chunks.join('');
   el.dataset.parts=parts.length;
  }else{
-  el.innerHTML=item.type==='answer-card'?answerCard(item,t):item.type==='cover'?coverBox(item,t):renderBlock(item,state);
+  el.innerHTML=item.type==='answer-card'?answerCard(item,t,selected):item.type==='cover'?coverBox(item,t):renderBlock(item,state);
   // Textos que podem ser editados direto na folha (duplo clique).
   if(['text','callout','title','subtitle'].includes(item.type)&&el.firstElementChild){
    el.firstElementChild.dataset.edit='block';
@@ -416,6 +422,13 @@ export async function paginate(doc,state,t,target,selected){
     const free=leftover();
     if(free>1)el.style.height=(el.getBoundingClientRect().height+free-1)+'px';
     continue;
+   }
+   if(joinsCard(doc.items,cursor)){
+    // Só junta se o quadro inteiro couber nesta folha; senão, capa numa folha e cartão na seguinte.
+    const el=itemElement(doc.items[cursor+1],state,t,number,selected);
+    body.append(el);await ready(el);const room=fits();el.remove();
+    if(room)continue;
+    t.coverApart=true;
    }
    if(item.kind==='question')number++;
    const spanning=item.layout?.span??(item.type==='title');

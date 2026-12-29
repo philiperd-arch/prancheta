@@ -333,6 +333,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:17:52 | Página do professor com o mesmo estilo do editor | `src/convite/convite.css`, `src/convite/app.js`, `convite.html`, `src/equation-dialog.css`, `src/equation-dialog.js` | Letra, cores, cantos, botões, ícones e cabeçalho iguais, também na janela de equação; o funcionamento não mudou. [Prompt 335](#prompt-335). |
 | 27/12/2026 | 22:30:30 | Página do professor: editar e excluir viram lápis e lixeira | `src/convite/app.js`, `src/convite/convite.css` | Mesmos ícones de Cadastros, com descrição ao passar o mouse; a Ajuda agora fala no lápis. [Prompt 336](#prompt-336). |
 | 27/12/2026 | 22:42:10 | Simulados do professor: lápis e lixeira nas questões | `src/colaborador/app.js`, `src/colaborador/colaborador.css` | Mesmos ícones dos pedidos avulsos; a lista ganhou a lixeira, que fica apagada em questão já enviada. No celular a lista virou fichas (os botões ficavam fora da tela) e o menu do topo não estica mais. [Prompt 337](#prompt-337). |
+| 27/12/2026 | 23:01:13 | Central de simulados: lápis e lixeira | `src/editor/sim-area.css`, `src/editor/sim-question.js`, `src/editor/sim-matrix.js`, `src/editor/sim-views.js` | Lápis azul e lixeira vermelha sem moldura, como nas outras páginas; o Editar da janela Ver questão também virou ícone. [Prompt 338](#prompt-338). |
+| 27/12/2026 | 23:01:13 | Instruções dentro do quadro do cartão-resposta | `src/render.js`, `src/styles.css`, `src/editor/answer-card.js`, `src/editor/item-tools.js`, `src/editor/selection.js`, `src/editor/organize-dialog.js` | Capa logo antes do cartão, sem quebra de página: as instruções saem dentro do quadro do cartão, abaixo do título. Se não couber na folha, ficam separados. Clicar nas instruções abre as propriedades da capa. [Prompt 339](#prompt-339). |
 
 ## Prompts usados
 
@@ -2248,3 +2250,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 337
 
 > Faça o mesmo na página de simulados do professor
+
+### Prompt 338
+
+> Faça o mesmo na central de simulados
+
+### Prompt 339
+
+> As instruções e cartão resposta devem ficar dentro do mesmo quadro como na prova anterior.

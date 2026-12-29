@@ -1507,6 +1507,8 @@ button{border-radius:6px}
 .cover-box{border:.5mm solid var(--primary);border-radius:2mm;padding:7mm 8mm;margin-top:4mm}
 .cover-box h2{margin:0 0 4mm;text-align:center;color:var(--primary);font-size:1.35em}
 .cover-box .ac-instructions{line-height:1.7}
+.ac-cover{position:relative;border-radius:3px}.ac-cover .cover-summary{margin:1.5mm 0 0;padding:0;border:0;text-align:left}.ac-cover.selected{outline:1px solid #2563a6;outline-offset:3px}
+@media print{.ac-cover.selected{outline:0}}
 .cover-summary{margin:5mm 0 0;padding-top:3mm;border-top:.3mm solid #cbd5e1;text-align:center}
 @media print{.rail{display:none!important}}
 /* Telas menores: a barra superior abre mão dos textos dos botões */

@@ -20,7 +20,7 @@ export function selectHeader(){
  if(ui.inline)finishInline({silent:true});
  ui.selected=null;headerSelected=true;ui.propTab='doc';
  paintOutline();inspector();paintRibbon();paintStatus();
- for(const el of pages.querySelectorAll('.sheet-item.selected'))el.classList.remove('selected');
+ for(const el of pages.querySelectorAll('[data-item].selected'))el.classList.remove('selected');
  paintHeaderSelection();
  paintOptionDelete();
 }
@@ -74,7 +74,7 @@ export function selectItem(itemId){
  inspector();
  paintRibbon();
  paintStatus();
- for(const el of pages.querySelectorAll('.sheet-item.selected'))el.classList.remove('selected');
+ for(const el of pages.querySelectorAll('[data-item].selected'))el.classList.remove('selected');
  if(itemId)for(const el of pages.querySelectorAll('[data-item="'+CSS.escape(itemId)+'"]'))el.classList.add('selected');
  paintHeaderSelection();
  paintOptionDelete();

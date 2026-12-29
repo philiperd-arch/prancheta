@@ -84,6 +84,8 @@ function placeItemTools(){
  if(want.length!==watched.length||want.some((el,i)=>el!==watched[i])){watcher.disconnect();watched=want;for(const el of want)watcher.observe(el);}
  for(const el of [bar,blocks,here])el.classList.toggle('unplaced',!list.length);
  if(!list.length)return;
+ // Instruções dentro do cartão-resposta: uma questão não entra no meio do quadro.
+ here.classList.toggle('unplaced',list[0].matches('.ac-cover'));
  const c=canvas.getBoundingClientRect(),put=(el,x,y)=>{
   const max=canvas.clientWidth-el.offsetWidth-6;
   el.style.left=Math.round(Math.max(6,Math.min(max,x-c.left))+canvas.scrollLeft)+'px';el.style.top=Math.round(Math.max(4,y-c.top+canvas.scrollTop))+'px';

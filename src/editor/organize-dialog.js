@@ -69,7 +69,9 @@ export async function organizeQuestions(form){
    variants.set(q.id,list);
   }
   const {page,specs}=await measureItems(base,store.data,t,[...base.items.filter(i=>i.type!=='break'),...clones]);
-  const spec=it=>it.type==='answer-card'?{...specs.get(it.id),type:'card'}:specs.get(it.id);
+  // As instruções que saem dentro do cartão já entram na altura dele.
+  const inCard=Boolean(scratch.querySelector('.ac-cover'));
+  const spec=it=>it.type==='cover'&&inCard?{...specs.get(it.id),h:0,mg:0}:it.type==='answer-card'?{...specs.get(it.id),type:'card'}:specs.get(it.id);
   // 2) Simula milhares de arranjos e fica com os melhores.
   const sections=sectionsOf(base.items);
   const model={page,sections:sections.map(s=>({lead:s.lead.map(spec),tail:s.tail.map(spec),groups:s.groups.map(({q,before,category})=>({
