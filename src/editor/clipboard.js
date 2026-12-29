@@ -11,10 +11,12 @@ import {typingIn} from './shortcuts.js';
 import {goToItem} from './check-find.js';
 import {showPaste} from './paste-dialog.js';
 import {itemLabel} from './reorder.js';
+import {insertImages} from './insert-image.js';
 
 // ---- Copiar, recortar e colar questões e blocos ----
 const CLIP_TYPE='application/x-prancheta-item';
 let itemClipboard=null;
+let left=false;// saiu do editor depois de copiar: pode ter copiado outra coisa lá fora
 function itemPayload(itemId){
  const it=doc().items.find(i=>i.id===itemId);
  if(!it||it.type==='answer-card')return null;
@@ -33,7 +35,7 @@ const itemText=it=>{
 export function copyItem(itemId,clipboardData){
  const payload=itemPayload(itemId);
  if(!payload)return false;
- itemClipboard=payload;
+ itemClipboard=payload;left=false;
  const text=itemText(payload.items[0]);
  if(clipboardData){clipboardData.setData('text/plain',text);clipboardData.setData(CLIP_TYPE,JSON.stringify(payload));}
  else navigator.clipboard?.writeText(text).catch(()=>{});
@@ -62,17 +64,37 @@ function pastePayload(payload){
  ui.notice=itemLabel(copies[0].id)+' colada.';paintStatus();
  goToItem(copies[0].id);
 }
-export async function pasteFromMenu(){
- if(itemClipboard){pastePayload(itemClipboard);return;}
+// Imagem copiada: entra no fim do enunciado da questão selecionada.
+async function pasteImage(files){
+ const target=ui.selected;
+ if(doc().items.find(i=>i.id===target)?.kind!=='question'){ui.notice='Selecione uma questão para colar a imagem nela.';paintStatus();return;}
+ if(await insertImages(files,null)){ui.notice='Imagem colada: '+itemLabel(target)+'.';paintStatus();}
+}
+// O que está copiado no aparelho. Sem permissão para ler, vem vazio.
+async function readClipboard(){
+ const found={text:'',images:[]};
  try{
-  const text=await navigator.clipboard.readText();
-  if(text&&looksLikeQuestions(text)){showPaste(text);return;}
- }catch{}
- ui.notice='Nada para colar: copie uma questão antes (Ctrl+C com ela selecionada).';paintStatus();
+  for(const c of await navigator.clipboard.read()){
+   if(c.types.includes('text/plain'))found.text+=await (await c.getType('text/plain')).text();
+   const type=c.types.find(t=>/^image\/(png|jpeg|webp)$/.test(t));
+   if(type)found.images.push(new File([await c.getType(type)],'imagem-colada.png',{type}));
+  }
+ }catch{try{found.text||=await navigator.clipboard.readText();}catch{}}
+ return found;
+}
+export async function pasteFromMenu(){
+ if(itemClipboard&&!left){pastePayload(itemClipboard);return;}
+ const {text,images}=await readClipboard();
+ if(images.length&&!text.trim()){await pasteImage(images);return;}
+ if(itemClipboard){pastePayload(itemClipboard);return;}
+ if(text&&looksLikeQuestions(text)){showPaste(text);return;}
+ ui.notice='Nada para colar: copie antes uma questão ou uma imagem.';paintStatus();
 }
 
 // Liga os eventos desta parte. O main.js chama na ordem certa: ela decide qual tecla ou clique é tratado primeiro.
 export function initClipboard(){
+ addEventListener('blur',()=>{left=true;});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)left=true;});
  document.addEventListener('copy',e=>{
   if(ui.preview||ui.inline||typingIn(e.target)||dialog.open)return;
   if(String(getSelection()||'').trim())return;// texto selecionado na página: cópia normal
@@ -84,13 +106,15 @@ export function initClipboard(){
   if(copyItem(target,e.clipboardData)){e.preventDefault();askTrash(target,{silent:true});ui.notice=itemLabel(target)+' recortada. Use Ctrl+V para colar.';paintStatus();}
  });
  document.addEventListener('paste',e=>{
-  if(ui.preview||ui.inline||typingIn(e.target)||dialog.open)return;
+  if(e.defaultPrevented||ui.preview||ui.inline||typingIn(e.target)||dialog.open)return;
   const data=e.clipboardData;
   let payload=null;
   try{payload=JSON.parse(data.getData(CLIP_TYPE)||'null');}catch{}
   const text=data.getData('text/plain');
   if(!payload&&itemClipboard&&text===itemText(itemClipboard.items[0]))payload=itemClipboard;
   if(payload?.kind==='prancheta-item'){e.preventDefault();pastePayload(payload);return;}
-  if(text&&looksLikeQuestions(text)){e.preventDefault();showPaste(text);}
+  if(text&&looksLikeQuestions(text)){e.preventDefault();showPaste(text);return;}
+  const images=[...data.files].filter(f=>f.type.startsWith('image/'));
+  if(images.length&&!text.trim()){e.preventDefault();pasteImage(images);}
  });
 }

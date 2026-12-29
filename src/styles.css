@@ -73,7 +73,7 @@ dialog::backdrop{background:#0f273b75}
 .add-menu{display:grid;gap:14px}
 .add-group h3{margin:0 0 6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#56708a}
 .add-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.add-menu button,.doc-list button{justify-content:flex-start;white-space:normal}
+.add-menu button,.doc-list button{justify-content:flex-start;white-space:normal;text-align:left}
 .check-field{display:flex;align-items:flex-start;gap:8px;color:#324c60;font-size:13px;cursor:pointer}
 .check-field input{margin-top:2px}
 .warning{margin:0;font-size:12px;color:#804711}
@@ -759,7 +759,7 @@ dialog:has(.bank-list.grid){width:min(1100px,calc(100vw - 24px))}
 .bank-card li.ok b{background:#2f8a52;border-color:#2f8a52;color:#fff}
 .bank-card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px}
 .bank-filters input,.bank-filters select{height:34px;font-size:13px}
-.bank-list{display:grid;gap:6px;max-height:56vh;overflow:auto;padding-right:2px}
+.bank-list{display:grid;grid-auto-rows:max-content;gap:6px;max-height:56vh;overflow:auto;padding-right:2px}
 .bank-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:9px 10px;border:1px solid #e1e9ef;border-radius:6px;background:#fff;cursor:pointer}
 .bank-item:hover{background:#f6f9fb}
 .bank-item:has(input:checked){border-color:#7fa9c8;background:#eef5fb}
@@ -1822,5 +1822,5 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 .modal-header{position:sticky;top:0;z-index:5;gap:8px;background:#fff}.modal-header h2{flex:1;min-width:0}#dialog{scroll-padding-top:64px}#dialog .dc-courses{top:60px}
 /* Cancelar pedido (escolher as turmas) e turmas já entregues no fim de Editar pedido. */
 .rc-list{display:flex;flex-direction:column;gap:6px}.rc-list .warning:empty{display:none}.rc-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid #d5e0e9;border-radius:8px;cursor:pointer}.rc-row:has([name=off]:checked){border-color:#e2a19a;background:#fdf2f1}
-.rc-row input{flex:none;width:19px;height:19px;margin:0}.rc-row>span{flex:1 1 auto;min-width:min-content;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}.rc-row small{min-width:0;color:#5a7083;font-size:12.5px;text-align:right}.rc-all{min-height:34px;border-color:transparent;font-weight:600}
+.rc-row input{flex:none;width:19px;height:19px;margin:0}.rc-row>span{flex:1 1 0;min-width:min-content;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}.rc-row small{flex:0 1 auto;min-width:min-content;color:#5a7083;font-size:12.5px;text-align:right}.rc-all{min-height:34px;border-color:transparent;font-weight:600}
 .rq-done{display:flex;flex-direction:column;gap:6px;font-size:13px}.rq-done>div{display:flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid #d5e0e9;border-radius:8px}.rq-done>div>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}.rq-done small{color:#5a7083}.rq-done .ic-acts{margin:0;flex-wrap:nowrap}

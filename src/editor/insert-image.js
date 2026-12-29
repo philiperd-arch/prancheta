@@ -32,12 +32,12 @@ export async function insertImages(files,at,optionId=null){
  const documentId=doc().id,questionId=ui.selected;
  const images=files.filter(f=>/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)||/\.(png|jpe?g|webp|svg)$/i.test(f.name||''));
  const showStatus=message=>{if(message){ui.notice=message;paintStatus();}};
- if(!images.length){showStatus('Use imagens PNG, JPG, WEBP ou SVG.');return;}
+ if(!images.length){showStatus('Use imagens PNG, JPG, WEBP ou SVG.');return false;}
  showStatus('Carregando '+(images.length===1?'a imagem':'as imagens')+'…');
  const results=await Promise.allSettled(images.map(f=>importImage(f.name?f:new File([f],'imagem-colada.png',{type:f.type}))));
  const assets=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
  const exists=state=>state.docs.find(d=>d.id===documentId)?.items.find(q=>q.id===questionId);
- if(!exists(store.data))return;
+ if(!exists(store.data))return false;
  if(assets.length){
   store.change(state=>{
    const q=exists(state);
@@ -56,6 +56,7 @@ export async function insertImages(files,at,optionId=null){
  }
  if(/^Carregando a/.test(ui.notice)){ui.notice='';paintStatus();}
  showStatus(results.flatMap((r,i)=>r.status==='rejected'?[(images[i].name||'Imagem')+' — '+r.reason.message]:[]).join(' '));
+ return assets.length===images.length;// todas entraram
 }
 // Imagem arrastada do computador para uma questão na folha.
 function questionDropTarget(e){
