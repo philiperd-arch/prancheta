@@ -9,7 +9,7 @@ import {contentSummary,navIssues,statusIcon} from './outline.js';
 import {pick,pickAll,pickBar,picked} from './multi-select.js';
 import {selectItem} from './selection.js';
 import {goToItem} from './check-find.js';
-import {mode,setMode} from './view.js';
+import {editMode,mode,setMode} from './view.js';
 
 const questions=()=>doc().items.filter(i=>i.kind==='question');
 const keyOf=el=>{const row=el?.closest?.('#table-view tr[data-q]');return row&&el.dataset.f?[row.dataset.q,el.dataset.f,el.dataset.option||'']:null;};
@@ -27,8 +27,8 @@ export function paintTable(){
    return '<button type="button" data-f="key" data-option="'+esc(o.id)+'" aria-pressed="'+right+'" title="'+(right?'Correta: ':'Marcar como correta: ')+name+'">'+name+'</button>';}).join(''):'<span class="tv-open">Discursiva</span>';
   return '<tr data-q="'+esc(q.id)+'" class="'+(q.id===ui.selected?'active':'')+(picked.has(q.id)?' picked':'')+'"><td><input type="checkbox" data-f="pick"'+(picked.has(q.id)?' checked':'')+' aria-label="Marcar a questão '+(i+1)+'"></td><th scope="row">'+(i+1)+'</th>'+
    '<td class="tv-text"><button type="button" data-f="open" title="Abrir na folha">'+esc(contentSummary(q)||'Sem enunciado')+'</button><small>'+esc(types[q.type]||'')+'</small></td>'+
-   '<td>'+(cats.length?'<span class="tv-cat">'+(cat?categoryDot(cat):'')+'<select data-f="category" aria-label="Disciplina da questão '+(i+1)+'"><option value="">Sem categoria</option>'+cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===q.categoryId?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></span>':'<span class="tv-open">—</span>')+'</td>'+
-   '<td><input data-f="points" aria-label="Pontuação da questão '+(i+1)+'" type="'+(locked?'text':'number')+'" min="0" step="0.1" value="'+(locked?format(score(q)):esc(q.points))+'"'+(locked?' disabled title="'+locked+'"':'')+'></td>'+
+   '<td class="tv-disc">'+(cats.length?'<span class="tv-cat">'+(cat?categoryDot(cat):'')+'<select data-f="category" aria-label="Disciplina da questão '+(i+1)+'"><option value="">Sem categoria</option>'+cats.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===q.categoryId?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></span>':'<span class="tv-open">—</span>')+'</td>'+
+   '<td class="tv-points"><input data-f="points" aria-label="Pontuação da questão '+(i+1)+'" type="'+(locked?'text':'number')+'" min="0" step="0.1" value="'+(locked?format(score(q)):esc(q.points))+'"'+(locked?' disabled title="'+locked+'"':'')+'></td>'+
    '<td class="tv-key">'+key+'</td><td class="tv-status">'+statusIcon(q,issues.get(q.id))+'</td></tr>';
  };
  box.innerHTML='<div class="tv-tools">'+(pickBar({withPoints:true})||'<p>Marque as questões para mudar várias de uma vez.'+(cats.length?'':' Para separar por matéria, cadastre as <button type="button" class="link" data-action="categories">disciplinas</button>.')+'</p>')+'</div>'+
@@ -51,7 +51,7 @@ export function initTableView(){
   if(!el){if(id&&id!==ui.selected&&!e.target.closest('[data-issue]'))selectItem(id);return;}
   if(el.dataset.f==='all')pickAll(questions().map(q=>q.id));
   if(el.dataset.f==='pick')pick(id,{range:e.shiftKey,order:questions().map(q=>q.id)});
-  if(el.dataset.f==='open'){setMode('page');goToItem(id);}
+  if(el.dataset.f==='open'){setMode(editMode());goToItem(id);}
   if(el.dataset.f==='key')change(id,q=>{const x=el.dataset.option,right=q.answer.correctOptionIds,on=right.includes(x);q.answer.correctOptionIds=on?right.filter(y=>y!==x):q.type==='multiple_response'?[...right,x]:[x];});
  });
  box.addEventListener('change',e=>{

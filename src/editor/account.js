@@ -1,4 +1,6 @@
 // Conta online: tela de entrada, situação da sincronização e janela da conta.
+import {deviceText,noticeTime} from './touch-text.js';
+import {phone} from './view.js';
 import {ZONE} from '../clock.js';
 import {app,button,client,dialog,doc,get,store,ui} from './core.js';
 import {esc} from '../render.js';
@@ -77,13 +79,23 @@ export function showAccount(){
  dialog.dataset.view='account';
  if(!client.user)requestAnimationFrame(()=>dialog.querySelector('input[name="email"]')?.focus());
 }
+// No celular o aviso fica por cima da folha: some sozinho depois de lido.
+let timed='',timer=0;
+function timeNotice(){
+ const text=ui.notice||'';
+ if(text===timed)return;
+ clearTimeout(timer);timed=text;
+ const ms=phone()?noticeTime(text):0;
+ if(ms)timer=setTimeout(()=>{timed='';if(ui.notice===text){ui.notice='';paintStatus();}},ms);
+}
 export function paintStatus(){
+ timeNotice();
  const [kind,symbol,text]=saveState(),chip=get('#save-status');
  chip.className='save-status '+kind;
  chip.title='Situação do salvamento: clique para ver os detalhes';
  chip.innerHTML=icon(symbol)+'<span>'+text+'</span>';
  paintSaveDetails();
- get('#status').innerHTML='<span role="status">'+esc([localFailed()?ui.saveStatus:'',ui.notice,ui.pageStatus].filter(Boolean).join(' '))+'</span>'+otherEditor()+(ui.backToReview?button('check-doc','clipboardCheck','Voltar à revisão','class="back-review"'):'');
+ get('#status').innerHTML='<span role="status">'+esc([localFailed()?ui.saveStatus:'',deviceText(ui.notice||''),ui.pageStatus].filter(Boolean).join(' '))+'</span>'+otherEditor()+(ui.backToReview?button('check-doc','clipboardCheck','Voltar à revisão','class="back-review"'):'');
  const sheets=get('#sheet-count');
  if(sheets)sheets.textContent='A4 · '+(ui.pageCount||'—')+(ui.pageCount===1?' folha':' folhas');
 }

@@ -1,4 +1,5 @@
 // Painel da direita: propriedades da questão, do bloco e da avaliação.
+import {deviceText} from './touch-text.js';
 import {ZONE} from '../clock.js';
 import {button,doc,get,item,store,ui} from './core.js';
 import {questionCount,questionNumber} from '../util.js';
@@ -169,7 +170,7 @@ export function inspector(){
  let body;
  if(tab==='page')body=pageForm(d);
  else if(tab==='doc')body=documentForm(d);
- else if(!q)body='<p class="prop-empty">Clique numa questão da folha ou da lista para ver as opções dela aqui.</p>';
+ else if(!q)body='<p class="prop-empty">'+deviceText('Clique')+' numa questão da folha ou da lista para ver as opções dela aqui.</p>';
  else{
   const index=d.items.indexOf(q);
   body='<div id="block-props"></div>'+(q.kind==='question'?questionSummary(q,d):blockForm(q,d))+(EMBED?'':

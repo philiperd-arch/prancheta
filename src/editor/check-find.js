@@ -1,11 +1,12 @@
 // Central de revisão; localizar e substituir.
+import {deviceText} from './touch-text.js';
 import {button,dialog,doc,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {findMatches,finder,replaceAll} from '../check.js';
 import {mutate,show,waitPages,withPages} from './sheet.js';
 import {reviewDocument} from '../review.js';
 import {icon} from '../icons.js';
-import {mode,setMode} from './view.js';
+import {editMode,mode,setMode} from './view.js';
 import {paintStatus} from './account.js';
 import {commitInline,finishInline} from './inline-edit.js';
 import {selectItem} from './selection.js';
@@ -13,7 +14,7 @@ import {itemLabel} from './reorder.js';
 
 export function goToItem(itemId){
  if(!itemId)return;
- if(['pages','table'].includes(mode()))setMode('page');
+ if(['pages','table'].includes(mode()))setMode(editMode());
  if(ui.inline&&ui.inline.id!==itemId)finishInline({silent:true});
  selectItem(itemId);
  // Questão recém-inserida: espera a folha ser redesenhada com ela.
@@ -56,7 +57,7 @@ export async function showCheck(beforePrint=false){
  const plural=(n,one,many)=>n+' '+(n===1?one:many);
  const found=[r.errors&&plural(r.errors,'erro','erros'),r.warnings&&plural(r.warnings,'aviso','avisos')].filter(Boolean).join(' e ');
  show(beforePrint?'Antes de imprimir':'Revisão da avaliação','<div class="review">'+(beforePrint?'<p class="warning">A revisão encontrou erros nesta avaliação.</p>':'')+
-  '<p class="rv-summary">'+(found?'Há '+found+'. Clique numa pendência para ir até a questão.':'Avaliação pronta para exportar.')+'</p>'+
+  '<p class="rv-summary">'+(found?'Há '+found+'. '+deviceText('Clique')+' numa pendência para ir até a questão.':'Avaliação pronta para exportar.')+'</p>'+
   '<div class="rv-stats"><div><small>Questões</small><b>'+r.questions+'</b></div><div><small>Pontuação</small><b>'+r.sum+(r.target&&r.target!==r.sum?' <span>/ '+r.target+'</span>':'')+'</b></div><div><small>Folhas</small><b>'+r.pages+'</b></div></div>'+
   '<ul class="rv-list">'+r.checks.map(check).join('')+'</ul>'+keyChart(r.key)+
   (beforePrint?'<div class="account-actions">'+button('close',null,'Voltar e corrigir','class="primary"')+button('print','file','Imprimir mesmo assim','data-force="1"')+'</div>':'')+'</div>',null);
@@ -98,7 +99,7 @@ export function doReplaceAll(){
  if(!re)return;
  const n=findMatches(doc().items,re).length;
  if(!n){paintFindResults();return;}
- if(!confirm('Substituir '+n+(n===1?' ocorrência':' ocorrências')+' de “'+findState.query+'” por “'+findState.replacement+'”?\n\nDá para desfazer com Ctrl+Z.'))return;
+ if(!confirm('Substituir '+n+(n===1?' ocorrência':' ocorrências')+' de “'+findState.query+'” por “'+findState.replacement+'”?\n\n'+deviceText('Dá para desfazer com Ctrl+Z.')))return;
  let done=0;
  mutate(d=>{done=replaceAll(d.items,finder(findState.query,findState),esc(findState.replacement));});
  ui.notice=done+(done===1?' substituição feita.':' substituições feitas.');paintStatus();

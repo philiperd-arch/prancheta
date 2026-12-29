@@ -54,6 +54,7 @@ export async function insertImages(files,at,optionId=null){
   });
   render({preserveInspector:doc().id!==documentId||ui.selected!==questionId});
  }
+ if(/^Carregando a/.test(ui.notice)){ui.notice='';paintStatus();}
  showStatus(results.flatMap((r,i)=>r.status==='rejected'?[(images[i].name||'Imagem')+' — '+r.reason.message]:[]).join(' '));
 }
 // Imagem arrastada do computador para uma questão na folha.

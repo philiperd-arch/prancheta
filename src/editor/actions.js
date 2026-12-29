@@ -1,4 +1,6 @@
 // Formulários e botões: o que cada data-action faz.
+import {deviceText} from './touch-text.js';
+import {itemLabel} from './reorder.js';
 import {printSheet} from './batch-print.js';
 import {app,button,client,dialog,doc,get,item,nobody,pages,store,ui} from './core.js';
 import {block,blockTypes,id,option,question,types} from '../models.js';
@@ -250,7 +252,7 @@ export function initActions(){
   if(action==='model-use')show('Nova avaliação',newDocumentForm('model:'+control.dataset.id));
   if(action==='model-delete'){
    const m=modelsOf(store.data).find(t=>t.id===control.dataset.id);
-   if(m&&confirm('Excluir o modelo “'+m.name+'”?\n\nAs avaliações criadas com ele não mudam. Dá para desfazer com Ctrl+Z.')){store.change(s=>{s.templates=s.templates.filter(t=>t.id!==m.id);});render();show('Minhas avaliações',docList(),null);}
+   if(m&&confirm('Excluir o modelo “'+m.name+'”?\n\nAs avaliações criadas com ele não mudam. '+deviceText('Dá para desfazer com Ctrl+Z.'))){store.change(s=>{s.templates=s.templates.filter(t=>t.id!==m.id);});render();show('Minhas avaliações',docList(),null);}
   }
   if(action==='open')show('Minhas avaliações',docList(),null);
   if(action==='save-details')toggleSaveDetails();
@@ -407,14 +409,16 @@ export function initActions(){
     '<li>Na aba <b>Notas</b>, exporte a planilha (CSV) para o Excel ou para o diário.</li></ol>'+
     '<p class="hint">O código no canto do cartão guarda a prova, o gabarito e os pontos: <b>imprima o cartão depois de terminar o gabarito</b>. Se mudar o gabarito ou os pontos, imprima de novo.</p></div>');
   }
-  if(action==='document'){if(ui.inline)finishInline({silent:true});selectHeader();get('#pages .paper-header')?.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  if(action==='document'){if(ui.inline)finishInline({silent:true});selectHeader();get('#pages .paper-header')?.scrollIntoView({block:'nearest',behavior:'smooth'});
+   // No modo Questões do celular o cabeçalho não aparece: as configurações abrem no painel.
+   if(phone()&&mode()!=='page')toggleView('right',true);}
   if(action==='preview')togglePreview();
   if(action==='pv-prev')goSheet(-1);
   if(action==='pv-next')goSheet(1);
   if(action==='pv-fit-width')setPreviewFit('width');
   if(action==='pv-fit-page')setPreviewFit('page');
   if(action==='pv-smaller'||action==='pv-larger')setPreviewFit(Math.min(220,Math.max(30,Math.round(previewZoom()*100/5)*5+(action==='pv-larger'?10:-10))));
-  if(action==='undo'){store.undo();ui.selected=nobody();render();}
+  if(action==='undo'){store.undo();ui.selected=nobody();render();ui.notice='Desfeito.';paintStatus();}
   if(action==='redo'){store.redo();ui.selected=nobody();render();}
   if(action==='margins'){mutate((_,s)=>{s.settings.margins=!s.settings.margins;});if(ui.marginMenuOpen)openMarginMenu();}
   if(action==='margin-menu'){if(ui.marginMenuOpen)closeMarginMenu();else openMarginMenu();}
@@ -450,7 +454,7 @@ export function initActions(){
   if(action==='open-doc'){
    ui.selected=null;ui.preview=false;mutate((_,s)=>{s.active=control.dataset.id;});dialog.close();
   }
-  if(action==='add-question')show('Nova questão','<div class="add-menu"><div class="add-grid">'+baseTypes.map(type=>button('insert','file',esc(types[type]),'data-kind="question" data-type="'+type+'"')).join('')+'</div></div>');
+  if(action==='add-question')show('Nova questão',(phone()&&item()?'<p class="hint">Entra depois de: '+esc(itemLabel(item().id))+'</p>':'')+'<div class="add-menu"><div class="add-grid">'+baseTypes.map(type=>button('insert','file',esc(types[type]),'data-kind="question" data-type="'+type+'"')).join('')+'</div></div>');
   if(action==='add'){
    const block_=type=>[type,blockTypes[type],'block'];
    const groups=[

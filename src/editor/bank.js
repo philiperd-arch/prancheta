@@ -1,4 +1,5 @@
 // Banco de questões.
+import {deviceText} from './touch-text.js';
 import {ZONE} from '../clock.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {format,id,score,types,freshItem} from '../models.js';
@@ -45,7 +46,7 @@ export function showBank(){
   '<select id="bank-category"><option value="">Todas as categorias</option>'+cats.map(c=>'<option value="'+esc(c.name)+'"'+(bankFilter.category===c.name?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select>'+
   '<select id="bank-type"><option value="">Todos os tipos</option>'+usedTypes.map(t=>'<option value="'+t+'"'+(bankFilter.type===t?' selected':'')+'>'+esc(types[t]||t)+'</option>').join('')+'</select>'+bankViewToggle()+'</div>'+
   '<div class="bank-list'+(bankView==='grid'?' grid':'')+'" id="bank-list"></div>'+
-  '<div class="account-actions"><span class="hint bank-hint">Clique com o botão direito numa questão da prova e escolha “Guardar no banco de questões”.</span>'+button('bank-insert-selected','plus','Inserir selecionadas','class="primary" disabled id="bank-insert-many"')+button('close',null,'Fechar')+'</div></div>');
+  '<div class="account-actions"><span class="hint bank-hint">'+deviceText('Clique com o botão direito numa questão da prova e escolha')+' “Guardar no banco de questões”.</span>'+button('bank-insert-selected','plus','Inserir selecionadas','class="primary" disabled id="bank-insert-many"')+button('close',null,'Fechar')+'</div></div>');
  dialog.dataset.view='bank';
  paintBank();
  requestAnimationFrame(()=>get('#bank-query')?.focus());
@@ -78,7 +79,7 @@ export function paintBank(){
    '<small>'+(cat?'<span class="cat-dot" style="--cat:'+esc(cat.color||'#7d91a1')+';background:'+esc(cat.color||'#7d91a1')+'"></span>'+esc(cat.name)+' · ':'')+esc(types[q.type]||'')+' · '+format(score(q))+' pts'+(q.options?.length?' · '+q.options.length+' alternativas'+(right?' (gabarito '+right+')':''):'')+
    (q.bankMeta?.from?' · de “'+esc(q.bankMeta.from)+'”':'')+(q.bankMeta?.savedAt?' · '+when(q.bankMeta.savedAt):'')+'</small></div>'+
    '<div class="bank-actions">'+button('bank-insert','plus','Inserir','class="mini" data-id="'+esc(q.id)+'" title="Inserir na prova, depois da questão selecionada"')+button('bank-delete','trash','','class="mini danger" data-id="'+esc(q.id)+'" aria-label="Tirar do banco" title="Tirar do banco"')+'</div></label>';
- }).join(''):'<p class="hint">'+((store.data.bank||[]).length?'Nenhuma questão encontrada com esses filtros.':'O banco está vazio. Para guardar uma questão, clique com o botão direito nela e escolha “Guardar no banco de questões”.')+'</p>';
+ }).join(''):'<p class="hint">'+((store.data.bank||[]).length?'Nenhuma questão encontrada com esses filtros.':'O banco está vazio. '+deviceText('Para guardar uma questão, clique com o botão direito nela e escolha')+' “Guardar no banco de questões”.')+'</p>';
  updateBankButton();
 }
 function updateBankButton(){

@@ -82,11 +82,40 @@
   & .item-tools{max-width:calc(100vw - 12px);overflow-x:auto;scrollbar-width:none}
   & .item-tools button{min-width:36px;height:36px;flex:none}
   & .item-tools .it-grip{display:none}
+  /* “Nova questão”, no menu de baixo, já insere depois da questão escolhida: o botão da folha cobriria o texto. */
+  & .insert-here{display:none}
+  & .ctx-menu kbd{display:none}
+  & .ctx-menu button{min-height:40px}
   /* Modo questões: folha estreita, com a letra num tamanho bom para ler e editar */
   & #app[data-mode=questions] .sheet-wrap{--w:115mm}
   & #app[data-mode=questions] .sheet-wrap .sheet{width:115mm;padding-inline:5mm}
   & #app[data-mode=questions] .sheet-wrap .paper-header{display:none}
   & #app[data-mode=table] .canvas{padding:0 8px 60px}
+  /* Modo tabela: uma ficha por questão, com o enunciado em duas linhas, os pontos e o gabarito à vista */
+  & .table-view{font-size:14px;
+   & :is(table,tbody){display:block;border:0;background:none}
+   & thead{display:block}& thead tr{display:flex;padding:0 0 8px 10px}& thead th{display:none}
+   & thead th:first-child{display:flex;align-items:center;gap:10px;padding:0;background:none;box-shadow:none;font-size:13px;position:static}
+   & thead th:first-child::after{content:'Marcar todas'}
+   & tbody tr{display:grid;grid-template-columns:22px 22px minmax(0,1fr) 24px;align-items:center;gap:8px;margin:0 0 8px;padding:10px;border:1px solid #d5e0e9;border-radius:10px;background:#fff}
+   & :is(td,tbody th){display:block;padding:0;border:0}
+   & input[type=checkbox]{width:20px;height:20px}
+   & .tv-text{width:auto;max-width:none}
+   & .tv-text button{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:auto;min-height:0;white-space:normal;font-size:14px;line-height:1.35}
+   & .tv-status{grid-column:4;grid-row:1}
+   & :is(.tv-points,.tv-key,.tv-disc){grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+   & :is(.tv-points,.tv-key,.tv-disc)::before{flex:0 0 76px;color:#4f6578;font-size:12.5px}
+   & .tv-points::before{content:'Pontos'}& .tv-key::before{content:'Gabarito'}& .tv-disc::before{content:'Disciplina'}
+   & .tv-disc:has(.tv-open){display:none}
+   & .tv-disc .tv-cat{flex:1;min-width:0}& td select{flex:1;min-width:0;max-width:none;height:38px}
+   & td input[data-f=points]{width:96px;height:38px}
+   & .tv-key button{min-width:36px;height:36px;margin:0;font-size:14px}
+   & .pick-tools button{width:40px;height:40px}& .pick-points input{height:38px}
+  }
+  /* O aviso aparece inteiro */
+  & #status>span[role=status]{white-space:normal;overflow:visible}
+  /* Campos com letra de 16px: com menos, o iPhone aumenta a tela sozinho ao tocar */
+  & :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){font-size:16px!important}
   /* Janelas */
   & .bank-filters{grid-template-columns:1fr 1fr}
   & .bank-filters :is(input,.bank-view){grid-column:1/-1}

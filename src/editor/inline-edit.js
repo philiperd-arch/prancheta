@@ -7,7 +7,7 @@ import {splitMath} from '../mathtext.js';
 import {paintOutline} from './outline.js';
 import {render} from './sheet.js';
 import {markBlock,selectItem,startHeaderEdit} from './selection.js';
-import {mode,setMode} from './view.js';
+import {editMode,mode,setMode} from './view.js';
 import {pageScale} from './image-tools.js';
 import {chipify,openVisual} from './math-inline.js';
 import {closeFormula,formula,openFormula} from './formula-panel.js';
@@ -146,7 +146,7 @@ export function startInline(itemId,{point=null,select=false,edge=null,from=null,
  const it=doc().items.find(i=>i.id===itemId);
  if(ui.preview||!canInline(it))return;
  if(mode()==='pages'&&point)return;// na miniatura, dois cliques abrem a folha
- if(['pages','table'].includes(mode()))setMode('page');
+ if(['pages','table'].includes(mode()))setMode(editMode());
  if(ui.inline&&ui.inline.id!==itemId)commitInline();
  const under=point&&(from||document.elementFromPoint(point.x,point.y));
  let hit=under?.closest?.('.statement:not(.statement-text)');

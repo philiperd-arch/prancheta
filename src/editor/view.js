@@ -21,7 +21,9 @@ export const modes=[
 export const phoneQuery=matchMedia('(max-width:760px),(max-height:500px) and (max-width:960px)');
 export const phone=()=>!EMBED&&phoneQuery.matches;
 view.drawer='';view.phoneZoom=null;
-view.mode=EMBED?'questions':'page';view.thumb=30;// sempre começa na folha
+// No computador começa na folha; no celular, no modo Questões, em que a letra tem tamanho para ler e escrever.
+export const editMode=()=>EMBED||phone()?'questions':'page';
+view.mode=editMode();view.thumb=30;
 // Na pré-visualização, na impressão e na conferência valem sempre as folhas.
 export const mode=()=>ui.preview||ui.forcePages?'page':view.mode;
 export function setMode(next){

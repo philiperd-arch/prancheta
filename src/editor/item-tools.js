@@ -5,7 +5,7 @@ import {option} from '../models.js';
 import {letters} from '../services.js';
 import {icon} from '../icons.js';
 import {esc} from '../render.js';
-import {mode} from './view.js';
+import {mode,phone} from './view.js';
 import {mutate} from './sheet.js';
 import {canInline,finishInline,inlineItem,startInline} from './inline-edit.js';
 import {currentStatementIndex,focusedOptionId,headerSelected,mutateItem,startHeaderEdit} from './selection.js';
@@ -32,10 +32,12 @@ function questionTools(it){
  let html='';
  if(at>=0){
   const name=it.type==='true_false'?['V','F'][at]:letters(at),right=it.answer.correctOptionIds.includes(optionId),free=it.type!=='true_false';
-  html='<span class="it-group" role="group" aria-label="Alternativa '+name+'"><b>'+name+'</b>'+rb('rb-q-key','check',right?'Resposta correta (clique para desmarcar)':'Marcar como resposta correta','data-option="'+esc(optionId)+'" aria-pressed="'+right+'"')+
+  html='<span class="it-group" role="group" aria-label="Alternativa '+name+'"><b>'+name+'</b>'+rb('rb-q-key','check',right?'Resposta correta (clique para desmarcar)':'Marcar como resposta correta','data-option="'+esc(optionId)+'" aria-pressed="'+right+'"',phone()?'Certa':'')+
    (free?tool('opt-up','arrowUp','Subir a alternativa',off(at>0))+tool('opt-down','arrowDown','Descer a alternativa',off(at<it.options.length-1))+tool('opt-add','plus','Nova alternativa abaixo',off(it.options.length<8))+tool('opt-delete','close','Excluir a alternativa '+name,off(it.options.length>2)):'')+'</span>'+(EMBED?'':sep);
  }
  if(EMBED)return html;
+ // No celular, com o cursor numa alternativa, só as ferramentas dela: as da questão não caberiam na tela e ficam em “⋯”.
+ if(html&&phone())return html+tool('more','ellipsis','Mais opções da questão');
  return html+'<button type="button" data-tool="grip" class="it-grip" draggable="true" data-item="'+esc(it.id)+'" tabindex="-1" title="Arraste para mudar de lugar" aria-label="Arraste para mudar de lugar">'+icon('grip')+'</button>'+
   (canInline(it)?ui.inline?tool('done','check','Concluir a edição (Esc)','class="it-main"'):tool('edit','pencil','Editar o texto (Enter)'):'')+
   (fixed?'':tool('copy','copy','Duplicar (Ctrl+D)'))+tool('up','arrowUp','Subir (Alt+↑)',off(i>0))+tool('down','arrowDown','Descer (Alt+↓)',off(i<items.length-1))+

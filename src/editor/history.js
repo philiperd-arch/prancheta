@@ -1,4 +1,5 @@
 // Histórico de versões neste navegador.
+import {deviceText} from './touch-text.js';
 import {ZONE} from '../clock.js';
 import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {id} from '../models.js';
@@ -40,7 +41,7 @@ export async function showHistory(){
  const when=iso=>new Date(iso).toLocaleString('pt-BR',{timeZone:ZONE,dateStyle:'medium',timeStyle:'short'});
  const box=get('#history');
  if(!box)return;
- box.innerHTML='<p class="hint">Versões anteriores de “'+esc(d.title)+'”. Restaurar substitui a avaliação atual (dá para desfazer com Ctrl+Z); “Como cópia” cria uma avaliação nova.</p>'+
+ box.innerHTML='<p class="hint">Versões anteriores de “'+esc(d.title)+'”. Restaurar substitui a avaliação atual ('+deviceText('dá para desfazer com Ctrl+Z')+'); “Como cópia” cria uma avaliação nova.</p>'+
   (note?'<p class="warning">'+esc(note)+'</p>':'')+
   (all.length?'<ul>'+all.map(v=>'<li><div><b>'+esc(when(v.at))+'</b><small>'+(v.source==='online'?'online'+(v.by?' · '+esc(shortName(v.by)):''):'neste navegador')+(v.summary?' · '+esc(v.summary):'')+'</small></div><div class="h-actions">'+
    button('history-restore',null,'Restaurar','class="mini" data-source="'+v.source+'" data-ref="'+esc(v.ref)+'"')+button('history-copy',null,'Como cópia','class="mini" data-source="'+v.source+'" data-ref="'+esc(v.ref)+'"')+'</div></li>').join('')+'</ul>':'<p class="hint">Ainda não há versões anteriores. Elas são guardadas automaticamente enquanto você trabalha (no máximo uma a cada 10 minutos).</p>');
@@ -64,7 +65,7 @@ export async function restoreVersion(source,ref,asCopy){
   ui.notice='Versão aberta como cópia: “'+copy.title+'”.';paintStatus();
   return;
  }
- if(!confirm('Substituir a avaliação atual por esta versão?\n\nDá para desfazer com Ctrl+Z.'))return;
+ if(!confirm('Substituir a avaliação atual por esta versão?\n\n'+deviceText('Dá para desfazer com Ctrl+Z.')))return;
  snapshotLocal();
  store.change(s=>{const i=s.docs.findIndex(x=>x.id===current.id);if(i>=0)s.docs[i]={...structuredClone(data),id:current.id};});
  ui.selected=null;dialog.close();render();
