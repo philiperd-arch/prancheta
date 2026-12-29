@@ -332,6 +332,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:05:23 | Corretor com o mesmo estilo do editor | `src/corretor/corretor.css`, `src/corretor/app.js`, `corretor.html`, `public/corretor.webmanifest` | Letra, cores, cantos, botões, ícones e cabeçalho iguais; a leitura dos cartões não mudou. [Prompt 334](#prompt-334). |
 | 27/12/2026 | 22:17:52 | Página do professor com o mesmo estilo do editor | `src/convite/convite.css`, `src/convite/app.js`, `convite.html`, `src/equation-dialog.css`, `src/equation-dialog.js` | Letra, cores, cantos, botões, ícones e cabeçalho iguais, também na janela de equação; o funcionamento não mudou. [Prompt 335](#prompt-335). |
 | 27/12/2026 | 22:30:30 | Página do professor: editar e excluir viram lápis e lixeira | `src/convite/app.js`, `src/convite/convite.css` | Mesmos ícones de Cadastros, com descrição ao passar o mouse; a Ajuda agora fala no lápis. [Prompt 336](#prompt-336). |
+| 27/12/2026 | 22:42:10 | Simulados do professor: lápis e lixeira nas questões | `src/colaborador/app.js`, `src/colaborador/colaborador.css` | Mesmos ícones dos pedidos avulsos; a lista ganhou a lixeira, que fica apagada em questão já enviada. No celular a lista virou fichas (os botões ficavam fora da tela) e o menu do topo não estica mais. [Prompt 337](#prompt-337). |
 
 ## Prompts usados
 
@@ -2243,3 +2244,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 336
 
 > Troque editar e excluir por ícones na página do professor
+
+### Prompt 337
+
+> Faça o mesmo na página de simulados do professor

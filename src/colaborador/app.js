@@ -165,7 +165,7 @@ function editView(){
   '<div class="co-row"><span class="lbl">Tipo:</span>'+typeHtml(w,dis)+'</div>'+
   '<div class="co-row meta"><label>Disciplina<select data-meta="discipline"'+dis+'>'+own.map(([id,n])=>option(id,n,w.disciplineId)).join('')+'</select></label><label class="wide">Conteúdo<input data-meta="topic" maxlength="120" value="'+esc(c.topic||'')+'" placeholder="Ex.: Malha fechada"'+dis+'></label>'+(SHOW.level?'<label>Dificuldade<select data-meta="difficulty"'+dis+'>'+DIFFICULTY.map((n,i)=>option(i+1,n,c.difficulty||3)).join('')+'</select></label>':'')+'</div></section>'+
   (w.status==='changes'&&w.note?'<p class="co-note">'+icon('warning')+'<span><b>Ajuste pedido:</b> '+esc(w.note)+'</span></p>':'')+
-  (lock?'<p class="co-note calm">'+icon('info')+'<span>'+(w.status==='sent'?'Questão enviada: o organizador está revisando.':'Questão aprovada.')+' Para mudar o texto, reabra; ela precisará de nova revisão.</span>'+act('reopen','pencil','Reabrir para editar')+'</p>':'')+
+  (lock?'<p class="co-note calm">'+icon('info')+'<span>'+(w.status==='sent'?'Questão enviada: o organizador está revisando.':'Questão aprovada.')+' Para mudar o texto, toque no lápis; ela precisará de nova revisão.</span>'+act('reopen','pencil','','class="co-edit" title="Reabrir para editar" aria-label="Reabrir para editar"')+'</p>':'')+
   (!lock&&wrongType(w)?'<p class="co-note">'+icon('warning')+'<span>Esta questão é do tipo '+KINDS[w.content.type]+', mas o pedido é de '+wrongType(w).map(k=>KINDS[k]).join(' ou ')+'.</span>'+wrongType(w).map(k=>act('kind',null,'Mudar para '+KINDS[k],'data-kind="'+k+'"')).join('')+'</p>':'')+
   '<p class="co-note" id="co-conflict" hidden></p>'+
   '<div class="co-panes" style="--right:'+prefs.right+'px"><section class="co-pane" id="co-editor" aria-label="Questão"></section>'+
@@ -273,11 +273,16 @@ function requestsView(){
   const e=m.ix.exams.get(c.request.examId),why=w&&w.version&&!c.links.some(x=>x.question.id===w.id)?linkProblem(m.ix,m.ix.questions.get(w.id)||{...w,hash:null},c.request):'-';
   return '<tr><td><b>'+esc(examName(e))+'</b><small>'+esc([e.course,e.year,c.request.notes].filter(Boolean).join(' · '))+'</small></td><td>'+SHIFTS[e.shift]+'</td><td class="'+(c.missing&&overdue(c.request.due)?'late':'')+'">'+(c.request.due?dateBR(c.request.due):'—')+'</td><td>'+c.assigned+'/'+c.wanted+' '+c.links.map(x=>x.question.mine?'<button type="button" class="linkish" data-act="open" data-id="'+x.question.id+'">'+x.question.code+'</button>':esc(x.question.code||'do banco')).join(' ')+'</td><td>'+chip(c.status)+'</td><td class="co-actions">'+(c.missing&&e.status!=='final'?act('request-new','plus','Nova questão','data-r="'+c.request.id+'"')+(why===''?act('link','diagram','Usar a aberta','data-q="'+w.id+'" data-r="'+c.request.id+'"'):'')+(SHOW.teacherBank?act('request-bank','library','Buscar no banco','data-r="'+c.request.id+'"'):''):'')+'</td></tr>';}).join('')+'</tbody></table></div></section>').join('');
 }
+function rowTools(q){
+ const lock=locked(work.get(q.id)||q),named=' a questão '+esc(q.code||'nova');
+ return act('open','pencil','','class="co-edit" data-id="'+q.id+'" title="'+(lock?'Abrir':'Editar')+' a questão" aria-label="'+(lock?'Abrir':'Editar')+named+'"')+
+  act('delete','trash','','class="co-del" data-id="'+q.id+'" title="'+(lock?'Já enviada: reabra a questão para poder excluir':'Excluir a questão')+'" aria-label="Excluir'+named+'"'+(lock?' disabled':''));
+}
 function questionsView(){
  const m=buildMatrix(here()),list=mine();
- return '<section class="co-card"><div class="co-scroll"><table class="co-table"><thead><tr><th>Questão</th><th>Disciplina</th><th>Situação</th><th>Usada em</th><th></th></tr></thead><tbody>'+list.map(q=>{
+ return '<section class="co-card"><div class="co-scroll"><table class="co-table co-mine"><thead><tr><th>Questão</th><th>Disciplina</th><th>Situação</th><th>Usada em</th><th></th></tr></thead><tbody>'+list.map(q=>{
   const links=m.ix.byQuestion.get(q.id)||[],bad=links.some(l=>m.conflicts.has(l.id)),from=q.originId&&m.ix.questions.get(q.originId);
-  return '<tr><td><b>'+esc(q.code||'Nova')+'</b> '+esc(shortText(work.get(q.id)?.content||q.content,90)||'(em branco)')+(from?'<small>cópia de '+esc(from.code||'outra questão')+(q.hash&&q.hash===from.hash?' – ainda idêntica: segue as regras da original':'')+'</small>':'')+'</td><td>'+esc(q.discipline||requestsHere().find(r=>r.disciplineId===q.disciplineId)?.discipline||'')+'</td><td>'+chip(bad?'conflict':q.status)+'</td><td>'+(links.map(l=>esc(shortExam(m.ix.exams.get(l.examId)))).join(', ')||'—')+'</td><td class="co-actions">'+act('open','pencil','Abrir','data-id="'+q.id+'"')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  return '<tr><td><b>'+esc(q.code||'Nova')+'</b> '+esc(shortText(work.get(q.id)?.content||q.content,90)||'(em branco)')+(from?'<small>cópia de '+esc(from.code||'outra questão')+(q.hash&&q.hash===from.hash?' – ainda idêntica: segue as regras da original':'')+'</small>':'')+'</td><td>'+esc(q.discipline||requestsHere().find(r=>r.disciplineId===q.disciplineId)?.discipline||'')+'</td><td>'+chip(bad?'conflict':q.status)+'</td><td>'+(links.map(l=>esc(shortExam(m.ix.exams.get(l.examId)))).join(', ')||'<span class="co-none">—</span>')+'</td><td class="co-actions">'+rowTools(q)+'</td></tr>';}).join('')+'</tbody></table></div></section>';
 }
 function helpView(){
  return '<section class="co-card co-help"><h2>Como escrever</h2><ul><li>Clique na folha e escreva: ela mostra a questão como sai na prova. Para marcar a resposta correta, clique na letra da alternativa.</li><li>Na aba <b>Formatação</b> estão negrito, subscrito, símbolos, alinhamento e equação. Na aba <b>Inserir</b>, imagem, tabela, equação centralizada e texto de apoio.</li><li>Equações: clique em <b>Equação</b> e monte com os botões. Para mudar uma equação, clique nela.</li><li>Imagens: cole com Ctrl+V, arraste para a folha ou use <b>Inserir → Imagem</b>. Clique na imagem para cortar, mudar o tamanho ou alinhar.</li><li>Questão pronta em outro lugar: cole na folha em branco. A Prancheta separa o enunciado, as alternativas <code>A)</code> <code>B)</code> <code>C)</code> e o <code>Gabarito: B</code>. Se colar várias questões numeradas, ela cria uma para cada.</li><li><b>Colar ou editar como texto</b> abre a mesma questão em texto simples, ao lado da folha.</li></ul><h2>Do rascunho à prova</h2><ol><li>Escreva a questão. Ela é salva sozinha.</li><li>No painel da direita, clique em <b>Atribuir</b> nas turmas em que ela será usada.</li><li>Clique em <b>Finalizar e vincular</b> para enviar à revisão. Se algo precisar mudar, ela volta para você com a observação do organizador.</li></ol>'+rulesHtml()+'</section>';
@@ -311,10 +316,13 @@ async function onAct(el){
  else if(a==='unlink')await change(()=>call('collab_unlink',{p_question:el.dataset.q,p_request:el.dataset.r}),'Questão desvinculada.');
  else if(a==='duplicate'||a==='bank-copy'){let id='';if(await change(async()=>{id=await call('collab_duplicate',{p_question:el.dataset.id||w.id,p_simulado:simId});},'')){open(id);side='link';go('edit');say('Cópia criada. Enquanto o conteúdo for o mesmo, ela segue as regras da original: modifique antes de usar em outro lugar.','ok');}}
  else if(a==='delete'){
-  const used=data.links.filter(l=>l.questionId===w.id).length;
-  if(w.content.text.trim()&&!confirm('Excluir esta questão?'+(used?'\n\nEla será retirada de '+used+(used===1?' avaliação.':' avaliações.'):'')+'\n\nNão dá para desfazer.'))return;
-  if(!w.version&&!running.has(w.id)){work.delete(w.id);currentId='';keepLocal();render();}
-  else await change(async()=>{await call('collab_delete',{p_question:w.id});work.delete(w.id);currentId='';},'Questão excluída.');
+  // Na lista, a lixeira traz a questão da linha; na folha, vale a que está aberta.
+  const before=currentId;if(el.dataset.id)open(el.dataset.id);
+  const x=current();if(locked(x)){currentId=before;return;}
+  const used=data.links.filter(l=>l.questionId===x.id).length,code=el.dataset.id&&mine().find(q=>q.id===x.id)?.code,after=before===x.id?'':before;
+  if(x.content.text.trim()&&!confirm('Excluir '+(code?'a questão '+code:'esta questão')+'?'+(used?'\n\nEla será retirada de '+used+(used===1?' avaliação.':' avaliações.'):'')+'\n\nNão dá para desfazer.')){currentId=before;return;}
+  if(!x.version&&!running.has(x.id)){work.delete(x.id);currentId=after;keepLocal();render();}
+  else{currentId=before;await change(async()=>{await call('collab_delete',{p_question:x.id});work.delete(x.id);currentId=after;},'Questão excluída.');}
  }
  else if(a==='reopen'){if(w.status==='approved'&&!confirm('Reabrir uma questão aprovada?\n\nEla volta para “Em elaboração” e precisará ser enviada e aprovada de novo.'))return;await change(()=>call('collab_reopen',{p_question:w.id}),'Questão reaberta.');}
  else if(a==='finish'){
