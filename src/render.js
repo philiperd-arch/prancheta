@@ -342,7 +342,8 @@ export async function continuous(doc,state,t,target,selected){
   sheet.classList.add('continuous');sheet.querySelector('.paper-footer')?.remove();
   zone.append(sheet);
   let number=(doc.firstNumber||1)-1;
-  for(const item of doc.items){
+  for(const [i,item] of doc.items.entries()){
+   if(joinsCard(doc.items,i))continue;// as instruções da capa saem dentro do cartão, como na folha
    if(item.kind==='question')number++;
    const el=itemElement(item,state,t,number,selected);
    if(item.type==='break'){el.classList.add('flow-break');el.innerHTML='<span>Quebra de página</span>';}

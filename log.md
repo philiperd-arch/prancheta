@@ -344,6 +344,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 19:26:17 | Celular: aviso de questões recebidas inteiro, revisão com botões maiores, colar imagem pelo menu e pedidos mais compactos  | `src/editor/phone.css`, `src/editor/clipboard.js`, `src/editor/insert-image.js`, `src/styles.css` | No celular, o botão “Questões recebidas” aparecia cortado, os botões da revisão eram baixos demais para o dedo, colar uma imagem com a questão só selecionada não funcionava, a janela de pedidos mudava de altura a cada aba e os botões só com desenho não tinham nome. [Prompt 346](#prompt-346). |
 | 29/12/2026 | 20:10:07 | Convite: linhas ligando as turmas que usam as mesmas questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/set-links.test.js` | Mostrar de relance quais provas e turmas dividem as mesmas questões: linha cheia quando já usam as mesmas, tracejada quando ainda podem usar [Prompt 347](#prompt-347). |
 | 29/12/2026 | 20:15:43 | Convite: linha só entre turmas que já aproveitaram as mesmas questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/set-links.test.js` | A linha tracejada, antes de as questões serem aproveitadas, podia confundir; saiu junto com a legenda [Prompt 348](#prompt-348). |
+| 29/12/2026 | 20:35:06 | Modo questões: capa dentro do cartão-resposta e cartão inteiro na folha do celular | `src/render.js`, `src/editor/answer-card.js`, `src/editor/sheet.js`, `src/editor/phone.css` | No modo questões as instruções apareciam duas vezes e, no celular, o cartão passava da borda da folha estreita [Prompt 349](#prompt-349). |
 
 ## Prompts usados
 
@@ -2303,3 +2304,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 348
 
 > Mostre as linhas apenas quando as questões já tiverem sido aproveitadas
+
+### Prompt 349
+
+> Por que no modo de visualização de questões, a página da capa quebra?

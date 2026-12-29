@@ -39,6 +39,14 @@ export function stretchCards(root=pages){
   if(gap>0)card.style.minHeight=(card.offsetHeight+gap)+'px';
  }
 }
+// Modo questões no celular: a folha é mais estreita que a impressa; o gabarito que não couber na largura encolhe por inteiro.
+export function shrinkCards(root=pages){
+ for(const grid of root.querySelectorAll('.ac-sheet')){
+  grid.style.zoom='';
+  const room=grid.parentElement.clientWidth,own=grid.offsetWidth;
+  if(own>room+1)grid.style.zoom=Math.floor(room/own*1000)/1000;
+ }
+}
 export function paintCardCodes(root=pages,d=doc()){
  for(const card of root.querySelectorAll('.answer-card')){
   const box=card.querySelector('[data-card-code]');

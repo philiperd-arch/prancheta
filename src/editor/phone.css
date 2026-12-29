@@ -95,6 +95,12 @@
   & #app[data-mode=questions] .sheet-wrap{--w:115mm}
   & #app[data-mode=questions] .sheet-wrap .sheet{width:115mm;padding-inline:5mm}
   & #app[data-mode=questions] .sheet-wrap .paper-header{display:none}
+  /* Cartão-resposta na folha estreita: o código de leitura vai para baixo, em vez de ao lado */
+  & #app[data-mode=questions] .answer-card{padding-inline:4mm}
+  & #app[data-mode=questions] .ac-body{flex-direction:column;gap:4mm}
+  & #app[data-mode=questions] .ac-sheet{flex:none;max-width:none}
+  & #app[data-mode=questions] .ac-head-row{display:block}
+  & #app[data-mode=questions] .ac-head-row .ac-code{margin:4mm auto 0}
   & #app[data-mode=table] .canvas{padding:0 8px 60px}
   /* Modo tabela: uma ficha por questão, com o enunciado em duas linhas, os pontos e o gabarito à vista */
   & .table-view{font-size:14px;

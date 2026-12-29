@@ -5,7 +5,7 @@ import {format,total} from '../models.js';
 import {applyEvenPoints} from '../services.js';
 import {continuous,esc,paginate} from '../render.js';
 import {paintStatus} from './account.js';
-import {paintCardCodes,stretchCards} from './answer-card.js';
+import {paintCardCodes,shrinkCards,stretchCards} from './answer-card.js';
 import {paintIssueMarks,paintOutline,spyInView,updateNavPages} from './outline.js';
 import {docTypeOf,inspector} from './inspector.js';
 import {paintProps} from './prop-fields.js';
@@ -169,7 +169,7 @@ async function queuePages(){
    paintHeaderSelection();
    paintOptionDelete();
    activateInline();
-   if(!flow)stretchCards();
+   if(flow)shrinkCards();else stretchCards();
    paintCardCodes();
    if(!flow)updateNavPages();
    spyInView();paintThumbs();paintItemTools();
