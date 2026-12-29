@@ -6,6 +6,7 @@ import '../hover-name.js';
 import {startUnderline} from '../spell/underline.js';
 import {requestChanges,extraTitle,isExtra,splitExtra,joinExtras,sentBefore} from '../extra-requests.js';
 import {ZONE} from '../clock.js';
+import '@fontsource-variable/inter';
 import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
@@ -332,7 +333,6 @@ function updateProgress(){
 }
 
 // ---------- Tela ----------
-const logo='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 const pct=(done,want)=>want?Math.round(done/want*100):0;
 const typeText=it=>it.type==='essay'?'Discursiva':it.type&&it.type!=='any'?'Múltipla escolha':'Livre';
@@ -354,7 +354,7 @@ const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id),barr
 const groupsOf=rs=>regularFirst(joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g})))),x=>x.g,x=>x.r.docTitle);
 const titlesOf=rs=>[...new Map(rs.map(r=>[r.docTitle||'Avaliação',r])).values()];
 function helpHtml(){
- return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><ul>'+
+ return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">'+icon('close')+'</button></div><ul>'+
    '<li>Toque em <b>Elaborar questões</b> na turma, escreva ou cole no quadro e toque em <b>Adicionar questão</b>. Na tela inicial, dá para enviar todas as regulares ou todas as recuperações quando ficarem completas, da prova inteira ou de um ano: o resto continua aberto aqui. Com tudo pronto, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
    '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
    '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
@@ -370,13 +370,13 @@ function helpHtml(){
 // Quantas questões cada turma já tem, por disciplina.
 function matrixHtml(){
  const groups=groupsOf(openRequests());
- return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g,list})=>
+ return '<dialog id="matrix"><div class="dlg-head"><h2>Matriz de Cobertura</h2><button type="button" data-act="close" aria-label="Fechar">'+icon('close')+'</button></div><p class="muted">Questões prontas de cada turma. Toque numa linha para elaborar.</p>'+groups.map(({r,g,list})=>
   '<table class="matrix"><caption>'+esc(g.discipline||'Disciplina')+(isRecovery(g)?' <span class="rec-t">(recuperação)</span>':'')+' <small>'+esc([g.course,g.year,titlesOf(openRequests()).length>1?r.docTitle:''].filter(Boolean).join(' · '))+'</small></caption><thead><tr><th>Turma</th><th>Turno</th><th>Questões</th><th>Situação</th></tr></thead><tbody>'+
   list.map(({r,it})=>{const p=progressOf(r.id,it),st=stateOf(p);return '<tr data-act="pick" data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"><th><button type="button" class="link">'+esc(className({...it,modality:''}))+'</button></th><td>'+(shiftChip(it)||'—')+'</td><td>'+p.done+' / '+p.want+'</td><td><span class="chip '+st[0]+'">'+st[1]+'</span></td></tr>';}).join('')+'</tbody></table>').join('')+'</dialog>';
 }
 function render(){
  const rs=openRequests(),exams=titlesOf(rs),title=exams.length===1?exams[0].docTitle:exams.length?plural(exams.length,'prova','provas'):'';
- const head='<header class="top"><div class="brand"><span class="logo">'+logo+'</span><div><b>Prancheta</b><small>Colaboração de avaliações</small></div></div>'+
+ const head='<header class="top"><div class="brand"><span class="logo">'+icon('logo')+'</span><div><b>Prancheta</b><small>Colaboração de avaliações</small></div></div>'+
   '<div class="top-what">'+icon('quote')+'<div><b>Pedido de questões</b>'+(title?'<small>'+esc(title)+'</small>':'')+'</div></div>'+
   (exams.length>1&&!current?'<label class="exam-pick">'+icon('calendar')+'<select data-act="exam" aria-label="Prova"><option value="">Todas as provas</option>'+exams.map(r=>'<option'+(examPick===(r.docTitle||'Avaliação')?' selected':'')+'>'+esc(r.docTitle||'Avaliação')+'</option>').join('')+'</select></label>':'')+
   (rs.length?'<button type="button" class="help" data-act="help">'+icon('help')+'<span>Ajuda</span></button>':'')+'</header>';
@@ -469,7 +469,7 @@ function beforeHtml(items){
 const sentButton=list=>{const n=sentCount(list);return '<button type="button" class="see-sent" data-act="sent" data-sent="'+esc(list.map(x=>x.request.id+'/'+x.item.id).join(' '))+'">'+icon('lock')+'<span>Ver '+(n===1?'a enviada':'as '+n+' enviadas')+'</span></button>';};
 function showSent(keys){
  const list=invite.requests.flatMap(r=>(r.items||[]).filter(it=>keys.includes(r.id+'/'+it.id)).map(it=>({request:r,item:it,questions:(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[]}))),d=app.querySelector('#sent');if(!d||!list.length)return;
- d.innerHTML='<div class="dlg-head"><h2>'+esc(list[0].item.discipline||'Questões')+'</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><p class="muted">Questões já enviadas: não dá para mudar por aqui.'+(list.some(x=>x.questions.some((q,i)=>isGone(x.request,x.item,q,i)))?' Se for preciso repor a que foi excluída da prova, ela aparece como questão que falta.':'')+'</p><div class="before">'+sentList(list,' open')+'</div>';d.showModal();
+ d.innerHTML='<div class="dlg-head"><h2>'+esc(list[0].item.discipline||'Questões')+'</h2><button type="button" data-act="close" aria-label="Fechar">'+icon('close')+'</button></div><p class="muted">Questões já enviadas: não dá para mudar por aqui.'+(list.some(x=>x.questions.some((q,i)=>isGone(x.request,x.item,q,i)))?' Se for preciso repor a que foi excluída da prova, ela aparece como questão que falta.':'')+'</p><div class="before">'+sentList(list,' open')+'</div>';d.showModal();
 }
 const cardHead=(it,x,chip)=>'<div class="cc-head"><span class="cc-icon '+x+'">'+icon(SHIFT_ICON[x]||'users')+'</span><b>'+esc(isRecovery(it)?className({...it,modality:''}):className(it))+'</b>'+shiftChip(it)+chip+'</div>';
 // Turma sem questões a mais: o cartão mostra o que ela já tem, sem botão de escrever.
@@ -558,7 +558,7 @@ function editorHtml(){
  const check=checkItem(it,questionsOf(r.id,it.id),barred),p=itemProgress(check);
  const c=compose[itemKey(r.id,it.id)]??={text:'',editing:null};
  return newsHtml()+syncNote()+
-  '<button type="button" class="back" data-act="home">← Voltar</button><section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
+  '<button type="button" class="back" data-act="home">'+icon('arrowLeft')+'<span>Voltar</span></button><section class="card editor" data-request="'+esc(r.id)+'" data-item="'+esc(it.id)+'">'+
   '<div class="req-head"><div><h2>'+esc(it.discipline||'Disciplina')+(it.classes?.length?' <span class="for-line"><span class="for">'+classHtml(it)+'</span>'+shiftChip(it)+'</span>':'')+'</h2>'+[esc([it.course,it.year].filter(Boolean).join(' · ')),r.docTitle?'<b>'+esc(r.docTitle)+'</b>':'','Questões solicitadas: <b>'+check.want+'</b>'+' '+kindTags(it,true),it.type&&it.type!=='any'?'Tipo: <b>'+typeText(it)+'</b> (definido por quem pediu)':'',r.due?'Prazo: <b>'+dateBR(r.due)+'</b>':''].filter(Boolean).map(l=>'<p class="muted">'+l+'</p>').join('')+'</div></div>'+tabsHtml()+
   bar(p.done,p.want,'data-progress="item"')+
   (r.message?'<p class="message">'+esc(r.message).replace(/\n/g,'<br>')+'</p>':'')+

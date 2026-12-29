@@ -3,12 +3,13 @@
 import {esc} from './render.js';
 import {FORMULA_GROUPS,mvClick,mvInsertCode,mvKey,mvLoad,mvMount,mvType,visual} from './equation-visual.js';
 import './equation-dialog.css';
+import {icon} from './icons.js';
 
 const BLANK='\u200b\u200b';// o teclado do celular só avisa que apagou se houver algo para apagar
 // onDone({tex,display}); tex vazio = tirar a equação.
 export function openEquation({tex='',display=false,editing=false,onDone,onCancel=()=>{}}){
  const box=document.createElement('dialog');box.className='eq-dialog';box.setAttribute('aria-label','Equação');
- box.innerHTML='<div class="eq-head"><b>Equação</b><button type="button" class="eq-x" aria-label="Cancelar">×</button></div>'+
+ box.innerHTML='<div class="eq-head"><b>Equação</b><button type="button" class="eq-x" aria-label="Cancelar">'+icon('close')+'</button></div>'+
   '<div class="eq-place" role="radiogroup" aria-label="Onde fica"><button type="button" role="radio" data-display="0">No meio do texto</button><button type="button" role="radio" data-display="1">Em linha própria</button></div>'+
   '<div class="eq-box"><div class="mv-editor" aria-hidden="true"></div><textarea class="eq-keys" rows="1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Digite a equação"></textarea></div>'+
   '<div class="eq-moves"><button type="button" data-key="ArrowLeft" aria-label="Voltar">←</button><button type="button" data-key="ArrowRight" aria-label="Avançar">→</button><button type="button" data-key="Tab">Próxima caixa</button><button type="button" data-key="Backspace" aria-label="Apagar">⌫</button></div>'+

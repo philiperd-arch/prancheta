@@ -330,6 +330,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 21:31:51 | Envio só em blocos completos: regulares ou recuperações, da prova ou de um ano | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `supabase.sql`, `tests/partial-send.test.js`, `README.md` | Substitui o envio de questões soltas do prompt 330; o supabase.sql volta ao que era. [Prompt 332](#prompt-332). |
 | 27/12/2026 | 21:31:51 | Telas internas só com a seta de voltar | `src/editor/sheet.js` | O X fica só na tela inicial. [Prompt 333](#prompt-333). |
 | 27/12/2026 | 22:05:23 | Corretor com o mesmo estilo do editor | `src/corretor/corretor.css`, `src/corretor/app.js`, `corretor.html`, `public/corretor.webmanifest` | Letra, cores, cantos, botões, ícones e cabeçalho iguais; a leitura dos cartões não mudou. [Prompt 334](#prompt-334). |
+| 27/12/2026 | 22:17:52 | Página do professor com o mesmo estilo do editor | `src/convite/convite.css`, `src/convite/app.js`, `convite.html`, `src/equation-dialog.css`, `src/equation-dialog.js` | Letra, cores, cantos, botões, ícones e cabeçalho iguais, também na janela de equação; o funcionamento não mudou. [Prompt 335](#prompt-335). |
 
 ## Prompts usados
 
@@ -2233,3 +2234,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 334
 
 > Deixe o Corretor com o mesmo estilo do editor
+
+### Prompt 335
+
+> Sim, faça o mesmo na página do professor
