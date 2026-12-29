@@ -211,12 +211,11 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 .set-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;border-top:1px solid #d5e0e9;padding-top:12px}.set-sum span,.set-sum small{display:block;color:#4f6578;font-size:13.5px}.set-sum b{font-size:24px;line-height:1.25;color:#1f3345}
 @media(max-width:700px){.set-band{margin:-10px -10px 0;padding:6px 10px}.pair .go-box .go{font-size:14px;line-height:1.2}}
 @media(max-width:330px){.class-cards.pair{grid-template-columns:1fr}.pair>*{grid-area:auto!important}.pair>.class-card{grid-area:auto/auto/span var(--rows,5)!important}}
-/* Linhas entre as turmas que usam as mesmas questões, no vão entre as duas colunas */
+/* Linhas entre as turmas que já usam as mesmas questões, no vão entre as duas colunas */
 .pair[data-links]{position:relative;column-gap:46px}.ask .pair>svg.set-lines{position:absolute;inset:0;width:100%;height:100%;grid-area:auto!important;pointer-events:none;overflow:visible}
-.set-lines path{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:5 5}.set-lines circle{fill:#fff;stroke:var(--line);stroke-width:2}.set-lines .on path{stroke-width:2.5;stroke-dasharray:none}.set-lines .on circle{fill:var(--line)}
+.set-lines path{fill:none;stroke:var(--line);stroke-width:2.5}.set-lines circle{fill:var(--line)}
 .l-M{--line:#2f9e5b}.l-V{--line:#2563a6}.l-x0{--line:#6d5fc7}.l-x1{--line:#c27a12}
-.set-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;font-size:13px;color:#4f6578}.set-key span{display:flex;align-items:center;gap:7px}.set-key span:empty{display:none}.set-key i{width:26px;border-top:2px dashed #4f6578}.set-key i.on{border-top:3px solid #4f6578}
-@media(max-width:700px){.class-cards.pair[data-links]{column-gap:26px}}@media(max-width:330px){.set-key{display:none}}
+@media(max-width:700px){.class-cards.pair[data-links]{column-gap:26px}}
 /* Questão que está sendo escrita e questões prontas recolhidas */
 .now{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.now-n{background:#2563a6;color:#fff;font-weight:650;font-size:14px;border-radius:6px;padding:5px 11px}.now label{font-weight:600;color:#4f6578}
 .composer.editing .now-n{background:#8a5200}
