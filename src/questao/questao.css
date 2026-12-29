@@ -32,6 +32,8 @@
 @media(max-width:560px){
  .embed .rb-quick :is([data-action=zoom-fit],[data-action=view-right] span){display:none}
  .embed .rb-tab{padding-inline:8px}
- .embed .sheet-wrap{--w:115mm}
- .embed .sheet-wrap .sheet{width:115mm;padding-inline:5mm}
+ .embed .fmt-more .fmt-symbols{position:fixed;left:8px;right:8px;top:auto;width:auto;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));max-height:240px;overflow:auto}/* fora da barra, que rola de lado e o esconderia */
+ .embed .fmt-symbols button{height:40px}
+ .embed .sheet-wrap{--w:92mm}
+ .embed .sheet-wrap .sheet{width:92mm;padding-inline:4mm}
 }

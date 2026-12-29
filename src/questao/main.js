@@ -21,6 +21,8 @@ function emit(){
 }
 const api={
  onChange:null,// ({question,assets}) a cada mudança
+ onHeight:null,// (pixels, janela aberta?) quando muda a altura que a folha ocupa
+ get height(){return told;},
  set onPaste(run){ui.pasted=run;},// (html,texto): texto colado que parece ter questões inteiras; devolve true se cuidou dele
  // fresh: outra questão (começa sem nada para desfazer). Senão, é a mesma, mudada por fora, e Ctrl+Z volta.
  set({question,assets},{fresh=true,number=1}={}){
@@ -46,6 +48,18 @@ onStore.change=()=>queueMicrotask(emit);
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-action]')?.dataset.action;if(a==='smaller'||a==='larger')fit=false;if(a==='zoom-fit')fit=true;},true);
 let width=0;
 new ResizeObserver(()=>{const w=get('#canvas').clientWidth;if(!fit||w<80||Math.abs(w-width)<4)return;width=w;zoomToWidth();}).observe(get('#canvas'));
+// Altura que a folha ocupa, para a tela em volta não deixar um vazio embaixo dela (question-studio.js, no celular).
+// Com uma janela, um painel ou o montador de equações aberto, pede espaço para eles.
+let told=0,wide=false;const app=document.querySelector('#app');
+const tell=()=>requestAnimationFrame(()=>{
+ const area=get('#canvas'),open=!!(dialog.open||!app.classList.contains('no-right')||document.querySelector('#formula-panel')?.checkVisibility());
+ const h=Math.max(open?600:0,Math.ceil(area.getBoundingClientRect().top+get('#pages').offsetHeight+40));
+ if(h!==told||open!==wide){told=h;wide=open;api.onHeight?.(h,open);}
+});
+new ResizeObserver(tell).observe(get('#pages'));
+new MutationObserver(tell).observe(app,{attributes:true,attributeFilter:['class']});
+new MutationObserver(tell).observe(document.body,{childList:true});// o montador de equações entra e sai do body
+new MutationObserver(tell).observe(dialog,{attributes:true,attributeFilter:['open']});
 addEventListener('pagehide',()=>api.flush());
 window.pranchetaQuestion=api;
 window.frameElement?.dispatchEvent(new Event('prancheta-pronta'));

@@ -19,8 +19,9 @@ function sheetQuestion(content){
  return made;
 }
 // fixedType: colar uma questão não muda o tipo (quem pediu é que define).
+// rolls: no celular, a tela em volta rola inteira (página do professor).
 // onChange(conteúdo) a cada mudança; onMany(textos) quando colam várias questões de uma vez: devolve false se a pessoa desistir.
-export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(m),fixedType=false}={}){
+export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(m),fixedType=false,rolls=false}={}){
  let content=null,shown=null,fresh=true,number=1,lock=false,api=null,timer=0,wantFocus=false,texting=false;
  try{texting=localStorage.getItem(PREF)==='1';}catch{}
  const root=document.createElement('div');root.className='qs';
@@ -42,15 +43,23 @@ export function createStudio({onChange=()=>{},onMany=()=>false,onError=m=>alert(
   if(lock||!api||!root.isConnected||!content||shown===content)return;
   shown=content;api.set(sheetQuestion(content),{fresh,number});fresh=false;
  }
+ // No celular a tela do professor rola inteira: a folha fica só com a altura que precisa (--folha, em colaborador.css).
+ // Ao abrir a equação ou um painel, a tela rola até a folha, para os botões de baixo dele ficarem à vista.
+ let wasOpen=false;
+ const tall=(h,open=false)=>{
+  if(h)root.style.setProperty('--folha',Math.max(400,h)+'px');
+  if(open&&!wasOpen&&rolls&&matchMedia('(max-width:920px)').matches)requestAnimationFrame(()=>frame.scrollIntoView({block:'start'}));
+  wasOpen=open;
+ };
  frame.addEventListener('prancheta-pronta',()=>{
-  api=frame.contentWindow.pranchetaQuestion;api.onChange=changed;api.onPaste=pasted;fresh=true;
+  api=frame.contentWindow.pranchetaQuestion;api.onChange=changed;api.onPaste=pasted;api.onHeight=tall;tall(api.height);fresh=true;
   root.classList.add('ready');shown=null;send();
   if(wantFocus){wantFocus=false;focus();}
  });
  function paint(){
   root.classList.toggle('texting',texting&&!lock);root.classList.toggle('locked',lock);
   $('[data-qs=text]').setAttribute('aria-pressed',texting);$('.qs-bar').hidden=lock;
-  $('.qs-hint').textContent=texting?'O que você muda no texto aparece na folha, e o contrário também.':'Clique na folha para escrever. As ferramentas ficam logo acima dela.';
+  $('.qs-hint').textContent=texting?'O que você muda no texto aparece na folha, e o contrário também.':(matchMedia('(pointer:coarse)').matches?'Toque':'Clique')+' na folha para escrever. As ferramentas ficam logo acima dela.';
   frame.hidden=lock;still.hidden=!lock;
   if(lock)paintPreview(still,content,{number,answer:true});
  }

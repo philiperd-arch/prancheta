@@ -117,14 +117,36 @@ td.co-actions:has(.co-del){white-space:nowrap;text-align:right}
 @media(max-width:1240px){.co-body{grid-template-columns:56px minmax(0,1fr)}.co-menu span,.co-progress{display:none}.co-menu button{position:relative;justify-content:center}.co-badge{position:absolute;top:2px;right:0;font-size:10px;padding:0 5px}.co-title small{display:none}}
 @media(max-width:920px){
  body{overflow:auto}.co-app{height:auto;min-height:100dvh}.co-main.edit{overflow:visible}
- .co-top{flex-wrap:wrap;gap:10px}.co-title{display:none}.co-brand{border:0}
+ .co-top{flex-wrap:wrap;gap:10px}.co-title{display:none}.co-brand{border:0}.co-sim{flex:1;min-width:0;margin-left:0}.co-sim select{flex:1;width:100%;min-width:0;max-width:none}
  .co-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.co-nav{flex-direction:row;border-right:0;border-bottom:1px solid #d7e1ea;padding:5px}.co-menu{display:flex}
- .co-panes{display:flex;flex-direction:column;gap:12px;flex:none}.co-pane{flex:none}.co-main{overflow:visible}.co-split{display:none}.co-pane{overflow:visible}.qe-text{min-height:260px!important}#co-editor{height:78vh;min-height:560px}
+ .co-panes{display:flex;flex-direction:column;gap:12px;flex:none}.co-pane{flex:none}.co-main{overflow:visible}.co-split{display:none}.co-pane{overflow:visible}.qe-text{min-height:260px!important}
+ /* A folha só com a altura que precisa: as turmas e o gabarito vêm logo abaixo */
+ #co-editor .qs-body{display:flex;flex-direction:column}#co-editor .qs-sheet{flex:none;min-height:0}#co-editor .qs-frame{height:var(--folha,400px)}#co-editor .qs-static{height:auto}
  .co-row.meta label.wide{flex:1 1 100%}
+ /* Menu com nomes */
+ .co-nav{padding:4px}.co-menu{flex:1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);display:grid;gap:2px}
+ .co-menu button{flex-direction:column;gap:3px;padding:6px 2px;min-height:56px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}
+ .co-menu button span{display:block}.co-menu .co-badge{top:2px;right:auto;left:calc(50% + 6px)}
+ /* Campos e botões no tamanho do dedo; letra de 16px para o iPhone não ampliar a tela */
+ .co-app :is(select,textarea,input:not([type=checkbox],[type=radio])),.co-app .qe-text{font-size:16px}
+ .co-main :is(select,input:not([type=checkbox],[type=radio])),.co-main button:not(.linkish){min-height:40px}
+ .co-main .qe-tools button{min-width:40px}.co-main .linkish{min-height:30px;padding:0 6px}
 }
 #co-expected[hidden]{display:none}
 /* Minhas questões no celular: uma ficha por questão, com o lápis e a lixeira sempre à vista */
 @media(max-width:700px){
+ /* O simulado numa linha inteira, para o nome caber */
+ .co-brand{flex:1}.co-sim{order:1;flex:1 1 100%}
+ /* Alto da questão: setas, nova questão e lixeira na mesma linha */
+ .co-head .grow{flex:0 0 100%;height:0}.co-head [data-act=new]{flex:1;justify-content:center}
+ .co-head :is([data-act=prev],[data-act=next],[data-act=delete]){width:44px;padding:0;justify-content:center}.co-head :is([data-act=prev],[data-act=next]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .co-head{position:relative}.co-foot{gap:10px}.co-foot .grow{display:none}.co-foot .big{flex:1 1 100%;justify-content:center;min-height:46px}
+ /* Solicitações: uma ficha por avaliação */
+ .co-asked,.co-asked tbody{display:block}.co-asked thead{display:none}
+ .co-asked tr{display:grid;gap:5px;padding:10px 0;border-bottom:1px solid #d6e0e8}.co-asked tr:last-child{border-bottom:0}
+ .co-asked td{padding:0;border:0}.co-asked td[data-th]{display:flex;justify-content:space-between;align-items:center;gap:10px}
+ .co-asked td[data-th]::before{content:attr(data-th);color:#4f6578;font-weight:400}.co-asked td.co-actions{display:flex;flex-wrap:wrap;gap:6px}.co-asked td.co-actions:empty{display:none}
+ .co-asked td.co-actions button{flex:1;margin:0;justify-content:center;font-size:14px}
  .co-mine,.co-mine tbody{display:block}.co-mine thead{display:none}
  .co-mine tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:10px 0;border-bottom:1px solid #e6edf3}
  .co-mine td{grid-column:1;padding:0;border:0}.co-mine td:has(>.co-none){display:none}

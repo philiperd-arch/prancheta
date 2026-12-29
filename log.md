@@ -337,6 +337,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 23:01:13 | Instruções dentro do quadro do cartão-resposta | `src/render.js`, `src/styles.css`, `src/editor/answer-card.js`, `src/editor/item-tools.js`, `src/editor/selection.js`, `src/editor/organize-dialog.js` | Capa logo antes do cartão, sem quebra de página: as instruções saem dentro do quadro do cartão, abaixo do título. Se não couber na folha, ficam separados. Clicar nas instruções abre as propriedades da capa. [Prompt 339](#prompt-339). |
 | 27/12/2026 | 23:05:31 | Capa sem pontuação | `src/render.js`, `src/editor/answer-card.js`, `README.md` | A frase da capa mostra só o número de questões; os pontos continuam no campo Valor do cabeçalho e nas questões. [Prompt 340](#prompt-340). |
 | 27/12/2026 | 16:43:46 | Central de simulados no celular: questão legível e outros quatro ajustes | `src/question-editor.js`, `src/question-editor.css`, `src/editor/invite-view.js`, `src/editor/sim-matrix.js`, `src/editor/sim-area.css`, `src/editor/phone.css` | No celular a folha da prévia estreita e a letra fica no tamanho normal; equação larga diminui sozinha. Convite ensina a colar com o dedo. Banco sem o vazio abaixo das abas. Quadro geral sem a coluna Entregues (o total vai para baixo do nome da disciplina). Botões dos Cadastros com 40px. No computador nada muda. [Prompt 341](#prompt-341). |
+| 27/12/2026 | 17:27:57 | Página de simulados do professor no celular: seis ajustes | `src/colaborador/app.js`, `src/colaborador/colaborador.css`, `src/question-studio.js`, `src/questao/main.js`, `src/questao/questao.css`, `src/editor/view.js` | Menu com nomes; a folha tem só a altura que precisa e as turmas vêm logo abaixo; solicitações em fichas; folha mais estreita com letra maior; campos com letra de 16px e botões de 40px; lixeira na linha dos botões e ajuda escrita para o celular. O quadro de símbolos, que ficava escondido atrás da barra, aparece, e a tela rola até a folha ao abrir a equação. [Prompt 342](#prompt-342). |
 
 ## Prompts usados
 
@@ -2268,3 +2269,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 341
 
 > Sim, corrija os cinco pontos e publique no site
+
+### Prompt 342
+
+> Sim, corrija os seis pontos e publique no site

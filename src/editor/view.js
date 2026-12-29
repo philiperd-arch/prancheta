@@ -74,7 +74,7 @@ export function fitPhone(){view.phoneZoom=null;render({preserveInspector:true});
 export function zoomToWidth(){
  if(phone()){fitPhone();return;}
  // Com uma questão só, a folha é mais estreita no celular (questao.css).
- const width=EMBED?(innerWidth<=560?115:210)*96/25.4:(doc().orientation==='landscape'?297:210)*96/25.4;
+ const width=EMBED?(innerWidth<=560?92:210)*96/25.4:(doc().orientation==='landscape'?297:210)*96/25.4;
  setZoom((get('#canvas').clientWidth-(EMBED?24:60))/width*100);
 }
 
