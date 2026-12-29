@@ -120,11 +120,16 @@ function render(){
   app.innerHTML='<header class="top"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Corretor de cartões</small></div></div>'+appSwitch('corretor')+'</header><main>'+accountCard()+'</main>';
   return;
  }
+ // A lista de alunos continua onde estava (a mesma turma e a mesma busca).
+ const list=app.querySelector('.students'),at=list?.scrollTop||0,key=list?.dataset.key;
  app.innerHTML='<header class="top"><div class="brand">'+icon('logo')+'<div>Prancheta<small>Corretor de cartões</small></div></div>'+appSwitch('corretor')+
   (tab==='corrigir'&&scan?'<button class="ghost" data-act="new-scan">Novo cartão</button>':'')+'</header>'+
   '<main>'+({corrigir:screenScan,turmas:screenClasses,notas:screenGrades}[tab])()+'</main>'+
   '<nav class="tabs">'+[['corrigir','Corrigir',iconCam],['turmas','Turmas',iconPeople],['notas','Notas',iconList]].map(([k,n,ic])=>'<button data-tab="'+k+'"'+(tab===k?' class="on"':'')+'>'+ic()+'<span>'+n+'</span></button>').join('')+'</nav>';
- if(scan&&tab==='corrigir')drawOverlay();
+ if(scan&&tab==='corrigir'){
+  drawOverlay();drawStrip();
+  const now=app.querySelector('.students');if(now&&now.dataset.key===key)now.scrollTop=at;
+ }
 }
 const iconCam=()=>'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const iconPeople=()=>'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.5M18 14.8c2 .7 3.2 2.4 3.6 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -161,20 +166,19 @@ function screenScan(){
    const mark=r.marked.map(k=>optName(r,k)).join('')||'—';
    const key=r.answer.map(k=>optName(r,k)).join('')||'?';
    const state=r.status==='blank'?'em branco':r.status==='multiple'?'dupla marcação':'';
-   return '<button class="ans '+(r.doubt||r.status!=='ok'?'check':r.correct?'ok':'bad')+'" data-act="fix" data-i="'+i+'"><span class="n">'+String(r.number).padStart(2,'0')+'</span><span class="m">'+mark+'</span><span class="k">'+(r.correct?'✓':state||'gab. '+key)+'</span></button>';
+   return '<button class="ans '+(r.doubt||r.status!=='ok'?'check':r.correct?'ok':'bad')+'" data-act="fix" data-i="'+i+'"><span class="n">'+String(r.number).padStart(2,'0')+'</span><span class="m">'+mark+'</span><span class="k">'+(r.correct?'✓':state||'gab. '+key)+'</span></button>'+(scan.fix===i?fixPanel(r,i):'');
   }).join('')+'</div>'+
-  (scan.fix!=null?fixPanel(scan.rows[scan.fix],scan.fix):'')+
   (discursive?'<label class="field"><span>Pontos das questões discursivas (opcional)</span><input inputmode="decimal" data-act="extra" value="'+esc(scan.extra)+'" placeholder="0"></label>':'')+
   '</section>'+
   '<section class="card">'+classSelect()+
   (c?'<input class="search" type="search" data-act="filter" placeholder="Buscar aluno" value="'+esc(scan.filter||'')+'">'+
    '<p class="muted">'+done.length+' de '+c.students.length+' já corrigidos nesta prova.</p>'+
-   '<div class="students">'+students.map(st=>{const g=exam?.results?.[st.id];return '<button class="student'+(scan.studentId===st.id?' on':'')+(g?' done':'')+'" data-act="student" data-id="'+st.id+'"><span>'+esc(st.name)+'</span>'+(g?'<small>'+num(g.grade)+'</small>':'')+'</button>';}).join('')+(students.length?'':'<p class="muted">Nenhum aluno encontrado.</p>')+'</div>':'')+
+   '<div class="students" data-key="'+esc(c.id+'|'+filter)+'">'+students.map(st=>{const g=exam?.results?.[st.id];return '<button class="student'+(scan.studentId===st.id?' on':'')+(g?' done':'')+'" data-act="student" data-id="'+st.id+'"><span>'+esc(st.name)+'</span>'+(g?'<small>'+num(g.grade)+'</small>':'')+'</button>';}).join('')+(students.length?'':'<p class="muted">Nenhum aluno encontrado.</p>')+'</div>':'')+
   '<button class="primary" data-act="save"'+(scan.studentId?'':' disabled')+'>'+(scan.studentId?'Salvar nota de '+esc(c?.students.find(s=>s.id===scan.studentId)?.name||''):'Escolha o aluno')+'</button>'+
   '</section>';
 }
 function fixPanel(r,i){
- return '<div class="fix"><b>Questão '+String(r.number).padStart(2,'0')+'</b> — toque no que o aluno marcou'+(r.type==='mr'?' (pode ser mais de uma)':'')+':'+
+ return '<div class="fix"><canvas id="strip" aria-label="Esta questão no cartão"></canvas><div><b>Questão '+String(r.number).padStart(2,'0')+'</b> — toque no que o aluno marcou'+(r.type==='mr'?' (pode ser mais de uma)':'')+':</div>'+
   '<div class="fix-opts">'+Array.from({length:r.count},(_,k)=>'<button data-act="mark" data-i="'+i+'" data-k="'+k+'" class="'+(r.marked.includes(k)?'on':'')+(r.answer.includes(k)?' key':'')+'">'+optName(r,k)+'</button>').join('')+
   '<button data-act="mark" data-i="'+i+'" data-k="-1" class="blank">Em branco</button></div>'+
   '<small>Leitura: '+r.fills.map((f,k)=>optName(r,k)+' '+Math.round(f*100)+'%').join(' · ')+' · gabarito '+(r.answer.map(k=>optName(r,k)).join('')||'—')+'</small>'+
@@ -229,6 +233,15 @@ function drawOverlay(){
   });
  }
  ctx.setLineDash([]);
+}
+
+// No quadro de correção, o pedaço do cartão com a linha da questão, para conferir sem voltar à foto.
+function drawStrip(){
+ const cv=document.getElementById('strip'),r=scan.rows[scan.fix];if(!cv)return;
+ const at=r.uv.map(([u,v])=>scan.view.toView(u,v)),rx=r.radius[0]*scan.view.scaleU,ry=r.radius[1]*scan.view.scaleV,xs=at.map(p=>p[0]),ys=at.map(p=>p[1]);
+ const x=Math.max(0,Math.min(...xs)-rx*5),y=Math.max(0,Math.min(...ys)-ry*1.6),w=Math.min(scan.image.width,Math.max(...xs)+rx*2.5)-x,h=Math.min(scan.image.height,Math.max(...ys)+ry*1.6)-y;
+ cv.width=Math.round(w*2);cv.height=Math.round(h*2);
+ cv.getContext('2d').drawImage(scan.image,x,y,w,h,0,0,cv.width,cv.height);
 }
 
 function screenClasses(){
@@ -300,7 +313,7 @@ function exportCsv(){
  const name=(e.title+' - '+c.name).replace(/[\\/:*?"<>|]+/g,' ').trim()+'.csv';
  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
  const file=new File([blob],name,{type:'text/csv'});
- if(navigator.canShare?.({files:[file]}))navigator.share({files:[file],title:name}).catch(()=>download(blob,name));
+ if(navigator.canShare?.({files:[file]}))navigator.share({files:[file],title:name}).catch(e=>{if(e.name!=='AbortError')download(blob,name);});
  else download(blob,name);
 }
 function download(blob,name){
