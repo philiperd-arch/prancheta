@@ -76,8 +76,9 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 .fmt{display:flex;flex-wrap:wrap;gap:4px}
 .fmt button{border:1px solid #cbd9e5;background:#fff;border-radius:6px;padding:4px 9px;font:inherit;font-size:13px;color:#243447;cursor:pointer}
 .fmt button:hover{background:#eef4f9}
-.del-q{margin-left:auto;border:0;background:none;color:#b42318;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 6px;border-radius:6px}
-.del-q:hover{background:#fde8e6}
+.q-tools button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}.q-tools svg{width:17px;height:17px}
+@media(pointer:coarse){.q-tools button{width:40px;height:40px}}
+.del-q{color:#a12a20}.del-q:hover{background:#fde2df}
 .eq{margin:6px 0;overflow-x:auto}
 .send-all{border-color:#7ba7d3}
 .sum-exam{margin:0 0 4px;font-size:16px}.sum-total{display:flex;justify-content:space-between;margin:10px 0 12px;padding-top:10px;border-top:1px solid #cfdce8;font-size:16px}
@@ -94,9 +95,7 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 /* Linha escolhida: questões adicionadas e o quadro para colar */
 .editor .added-title{margin:16px 0 6px;font-size:15px}
 .q-tools{margin-left:auto;display:flex;gap:2px}
-.q-tools .del-q{margin-left:0}
-.edit-q{border:0;background:none;color:#2563a6;font:inherit;font-size:12.5px;cursor:pointer;padding:2px 6px;border-radius:6px}
-.edit-q:hover{background:#e5effb}
+.edit-q{color:#1d5fae}.edit-q:hover{background:#e3eefa}
 .composer{margin-top:16px;border-top:1px solid #e3eaf0;padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .composer.editing{border-top:2px solid #8a5200}/* sem moldura: a mesma largura de quando se escreve uma questão nova */
 .composer textarea{width:100%;box-sizing:border-box}
@@ -216,7 +215,7 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 .now{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.now-n{background:#2563a6;color:#fff;font-weight:650;font-size:14px;border-radius:6px;padding:5px 11px}.now label{font-weight:600;color:#4f6578}
 .composer.editing .now-n{background:#8a5200}
 .fold{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;font:inherit;padding:6px 6px 6px 0;min-height:36px;cursor:pointer}.fold i{font-style:normal;color:#2563a6}
-.q.folded{gap:0;padding:5px 12px 9px}.q.folded :is(.edit-q,.del-q){min-height:36px;font-size:14px}
+.q.folded{gap:0;padding:5px 12px 9px}
 .q-short{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4f6578;font-size:14px;cursor:pointer}
 .q-head b{white-space:nowrap}
 @media(max-width:560px){.q[data-q]:not(.folded) .q-head small{display:none}}

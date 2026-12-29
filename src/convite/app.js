@@ -362,7 +362,7 @@ function helpHtml(){
    '<li>Equações: toque em <b>∑ Equação</b> e monte com os botões. Para mudar uma equação, ponha o cursor nela no texto e toque em <b>∑ Equação</b> de novo.</li>'+
    '<li>Imagens: ao escrever, use o botão <b>Imagem</b> e escolha o enunciado ou a alternativa. Também dá para colar ou arrastar a imagem, ou usar <b>+ Imagem</b> na questão pronta. Diagramas e circuitos entram como imagem.</li>'+
    '<li>Formatação: selecione um trecho e toque no botão. As marcas que aparecem no texto (<code>**negrito**</code>, <code>__sublinhado__</code>, <code>H~2~O</code>) somem na questão pronta: confira na <b>Prévia</b>, junto do quadro. Nela também dá para escrever direto, sem marcas.</li>'+
-   '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque em <b>Editar</b>.</li>'+
+   '<li>A questão pronta fica recolhida: toque nela para abrir, pôr imagens ou excluir. Para mudar o texto, toque no lápis.</li>'+
    '<li>A mesma questão pode servir a turmas do mesmo turno: na segunda turma, toque em <b>Usar as questões da…</b>. Turmas de turnos diferentes precisam de questões diferentes. Na recuperação, dá para usar as questões da prova regular do <b>outro</b> turno. Se você corrigir uma questão usada em mais de uma turma, a mudança vale para todas; para mudar só uma, toque em <b>Mudar só nesta turma</b> no aviso que aparece.</li>'+
    '<li>O rascunho fica guardado enquanto você não envia. Para continuar em outro aparelho, abra nele este mesmo link e veja se aparece <b>Rascunho salvo online</b>.</li>'+
    '<li>Depois do envio, as questões ficam travadas. Se o professor pedir correção de alguma, só ela volta a abrir aqui.</li></ul></dialog>';
@@ -573,7 +573,7 @@ const previewLabel=()=>previewOn?'Ocultar prévia':'Mostrar prévia';
 function composerHtml(it,c){
  const editing=c.editing!=null,want=Number(it.count)||1,have=keptOf(current.rid,it).length,n=editing?c.editing+1:have+1;
  // Todas adicionadas: o quadro só volta para editar uma delas (ou se já havia texto nele).
- if(!editing&&have>=want&&!c.text.trim()&&!c.cleared&&!hasPics(c))return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque em <b>Editar</b> nela.</p></div>';
+ if(!editing&&have>=want&&!c.text.trim()&&!c.cleared&&!hasPics(c))return '<div class="composer full"><p class="muted">'+(want===1?'A questão pedida já foi adicionada.':'As '+want+' questões pedidas já foram adicionadas.')+' Para mudar alguma, toque no lápis dela.</p></div>';
  return '<div class="composer'+(editing?' editing':'')+'"><div class="now"><span class="now-n">'+(editing?'Editando a questão '+n:n<=want?'Questão '+n:'Questão a mais')+(n<=want?' de '+want:'')+'</span><label for="compose-ta">'+(editing?'Mude o texto e salve':'Escreva ou cole aqui')+'</label></div><div class="tools">'+toolbar()+'</div>'+
   '<textarea id="compose-ta" rows="8" spellcheck="true" data-act="compose" placeholder="'+esc(placeholder(it))+'">'+esc(c.text)+'</textarea>'+
   '<div class="compose-pics">'+composePics(c)+'</div><div class="compose-preview"'+(previewOn?'>'+composePreview(c.text,it):' hidden>')+'</div>'+
@@ -779,6 +779,7 @@ function staticQuestion(p,{marks=false}={}){
   (p.expected&&!marks?'<p class="muted">Resposta esperada: '+esc(p.expected)+'</p>':'');
 }
 const placeholder=it=>it.type==='essay'?'Explique o funcionamento de …':'Qual dispositivo protege o motor contra sobrecarga?\na) Contator\nb) Relé térmico\nc) Botoeira\nd) Fusível\ne) Temporizador';
+const qTools=i=>'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Editar a questão" aria-label="Editar a questão '+(i+1)+'">'+icon('pencil')+'</button><button type="button" class="del-q" data-act="del-q" title="Excluir a questão" aria-label="Excluir a questão '+(i+1)+'">'+icon('trash')+'</button></span>';
 function previewHtml(r,it,check){
  const qs=questionsOf(r.id,it.id);
  const fix=String(it.id).startsWith('fix:'),reuse=fix?'':reuseHtml(r,it),away=fix?[]:others(r.id,it).filter(o=>clash(o.it,it)).sort((a,b)=>(isRecovery(a.it)===isRecovery(it))-(isRecovery(b.it)===isRecovery(it)));
@@ -789,9 +790,9 @@ function previewHtml(r,it,check){
   const ready=!fix&&!probs.length&&!extra,fold=ready&&!opened.has(q.id),right=(q.options||[]).findIndex(o=>o.correct);
   const twinNote=twin?'<p class="problem">Esta questão também está na '+esc(className(twin.it))+(isRecovery(twin.it)===isRecovery(it)?', que é de outro turno':isRecovery(it)?', na prova regular do mesmo turno':', do mesmo turno')+'. O ideal é usar questões diferentes.</p>':'';
   const title=ready?'<button type="button" class="fold" data-act="fold" aria-expanded="'+!fold+'"><i aria-hidden="true">'+(fold?'▸':'▾')+'</i><b>Questão '+(i+1)+'</b></button>':'<b>Questão '+(it.number??i+1)+'</b>';
-  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small><span class="q-tools"><button type="button" class="edit-q" data-act="edit-q">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span></div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
+  if(fold)return '<div class="q good folded" data-q="'+i+'"><div class="q-head">'+title+'<small>'+(right>=0?'Gabarito '+LETTERS[right]:q.type==='essay'?'discursiva':'')+'</small>'+qTools(i)+'</div><p class="q-short" data-act="fold">'+esc(plainMarks((q.statement||'').replace(/\$\$?[^$\n]+\$\$?/g,'[equação]').replace(/^\s*\|.*(\n\s*\|.*)*/gm,'[tabela]').replace(/^\s*>\s?/gm,'')).replace(/!\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()||'(só imagem)')+'</p>'+twinNote+'</div>';
   return '<div class="q '+(probs.length||extra?'bad':'good')+'" data-q="'+i+'">'+
-   '<div class="q-head">'+title+'<small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':'<span class="q-tools"><button type="button" class="edit-q" data-act="edit-q" title="Carregar esta questão no quadro para editar">Editar</button><button type="button" class="del-q" data-act="del-q" title="Excluir esta questão">Excluir</button></span>')+'</div>'+
+   '<div class="q-head">'+title+'<small>'+(q.type==='essay'?'discursiva':'múltipla escolha')+'</small>'+(fix?'':qTools(i))+'</div>'+
    (extra?'<p class="problem">Questão a mais: o pedido é de '+check.want+'. Apague esta ou peça para aumentar o pedido.</p>':'')+
    (probs.length?'<p class="problem">'+esc(probs.join('; '))+'</p>':'')+
    twinNote+
