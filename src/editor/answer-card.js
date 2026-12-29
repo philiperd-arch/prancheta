@@ -79,7 +79,7 @@ export function coverFields(q){
  return label('Título da capa',input('title',q.title||'','text','placeholder="Instruções"'))+
   label('Instruções (uma por linha)',richField('content',q.content,{label:'Instruções da capa',placeholder:DEFAULT_COVER_INSTRUCTIONS}))+
   '<p class="hint">Deixe em branco para usar o texto padrão.</p>'+
-  label('Número de questões e pontos',select('coverSummary',[['1','Mostrar'],['0','Não mostrar']],q.coverSummary==='0'?'0':'1'))+
+  label('Número de questões',select('coverSummary',[['1','Mostrar'],['0','Não mostrar']],q.coverSummary==='0'?'0':'1'))+
   '<p class="hint">O cabeçalho da escola aparece acima da capa. Para as questões começarem na mesma folha, exclua a quebra de página que vem logo depois da capa. Com o cartão-resposta logo abaixo, sem quebra de página, os dois formam um quadro só.</p>';
 }
 const goToBlock=(type,message)=>{

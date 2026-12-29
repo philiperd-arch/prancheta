@@ -131,10 +131,10 @@ export function imageFrame(b,a,{full=false}={}){
 }
 export const DEFAULT_COVER_INSTRUCTIONS=['Confira se esta avaliação está completa e com todas as páginas legíveis.','Preencha o cabeçalho com seu nome, turma e data.','Leia cada questão com atenção antes de responder.','Escreva as respostas finais com caneta preta ou azul.'].join('\n');
 const instructionList=text=>'<ul class="ac-instructions">'+text.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+rich(line)+'</li>').join('')+'</ul>';
-// Resumo da capa: quantas questões e quantos pontos.
+// Resumo da capa: só quantas questões. Os pontos ficam no campo Valor do cabeçalho.
 function coverSummary(b,t){
- const questions=(t.doc?.items||[]).filter(q=>q.kind==='question'),sum=questions.reduce((n,q)=>n+score(q),0),n=questions.length;
- return b.coverSummary==='0'||!n?'':'<p class="cover-summary">Esta avaliação tem <b>'+n+(n===1?' questão':' questões')+'</b>'+(t.doc.showScore===false?'':' e vale <b>'+format(sum)+' pontos</b>')+'.</p>';
+ const n=(t.doc?.items||[]).filter(q=>q.kind==='question').length;
+ return b.coverSummary==='0'||!n?'':'<p class="cover-summary">Esta avaliação tem <b>'+n+(n===1?' questão':' questões')+'</b>.</p>';
 }
 const coverList=b=>instructionList(String(b.content||'').trim()||DEFAULT_COVER_INSTRUCTIONS);
 // Capa: título, instruções e um resumo da avaliação.

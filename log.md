@@ -335,6 +335,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 22:42:10 | Simulados do professor: lápis e lixeira nas questões | `src/colaborador/app.js`, `src/colaborador/colaborador.css` | Mesmos ícones dos pedidos avulsos; a lista ganhou a lixeira, que fica apagada em questão já enviada. No celular a lista virou fichas (os botões ficavam fora da tela) e o menu do topo não estica mais. [Prompt 337](#prompt-337). |
 | 27/12/2026 | 23:01:13 | Central de simulados: lápis e lixeira | `src/editor/sim-area.css`, `src/editor/sim-question.js`, `src/editor/sim-matrix.js`, `src/editor/sim-views.js` | Lápis azul e lixeira vermelha sem moldura, como nas outras páginas; o Editar da janela Ver questão também virou ícone. [Prompt 338](#prompt-338). |
 | 27/12/2026 | 23:01:13 | Instruções dentro do quadro do cartão-resposta | `src/render.js`, `src/styles.css`, `src/editor/answer-card.js`, `src/editor/item-tools.js`, `src/editor/selection.js`, `src/editor/organize-dialog.js` | Capa logo antes do cartão, sem quebra de página: as instruções saem dentro do quadro do cartão, abaixo do título. Se não couber na folha, ficam separados. Clicar nas instruções abre as propriedades da capa. [Prompt 339](#prompt-339). |
+| 27/12/2026 | 23:05:31 | Capa sem pontuação | `src/render.js`, `src/editor/answer-card.js`, `README.md` | A frase da capa mostra só o número de questões; os pontos continuam no campo Valor do cabeçalho e nas questões. [Prompt 340](#prompt-340). |
 
 ## Prompts usados
 
@@ -2258,3 +2259,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 339
 
 > As instruções e cartão resposta devem ficar dentro do mesmo quadro como na prova anterior.
+
+### Prompt 340
+
+> Não mostre a pontuação de cada questão na capa
