@@ -351,6 +351,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 20:51:16 | Editar pedido: turmas de todos os cursos | `src/request-group.js`, `src/extra-requests.js`, `src/editor/requests-dialog.js`, `tests/request-group.test.js`, `tests/extra-requests.test.js` | Igual ao pedido novo; cada turma guarda o seu curso e ano [Prompt 353](#prompt-353). |
 | 29/12/2026 | 20:51:16 | Novo pedido abre no topo | `src/editor/requests-dialog.js` | A tela rolava sozinha até a primeira disciplina [Prompt 354](#prompt-354). |
 | 29/12/2026 | 20:51:17 | Para quem: professores cadastrados primeiro e e-mail em cinza embaixo | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | Só os nomes na lista; o e-mail aparece ao escolher [Prompt 355](#prompt-355). |
+| 29/12/2026 | 20:56:05 | Hifens ficam parados enquanto se digita | `src/editor/math-inline.js`, `src/editor/inline-edit.js` | A cada tecla os hifens do parágrafo saíam e voltavam, mudando as linhas; no celular podia repetir letras [Prompt 356](#prompt-356). |
+| 29/12/2026 | 20:56:05 | Novo pedido: campo Pessoa no estilo das outras listas | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | Lista sem títulos de grupo e nome do campo dentro da caixa [Prompt 357](#prompt-357). |
 
 ## Prompts usados
 
@@ -2338,3 +2340,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 355
 
 > quero que mostre os professores cadastrados. Abaixo deve mostrar automaticamente o email do professor em cinza
+
+### Prompt 356
+
+> Enquanto estou digitando a questão, a formatação fica mudando
+
+### Prompt 357
+
+> Coloque no mesmo estilo das outras drop down lists

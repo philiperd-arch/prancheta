@@ -143,13 +143,15 @@ export function initMathInline(){
   lastAuto=null;
   if(node.parentElement.closest('.math-chip')){paintMathMenu();return;}
   if(e.inputType==='insertText'&&e.data){
-   // Hifens opcionais da hifenização ao vivo atrapalham as contas: saem deste trecho (voltam sozinhos).
-   if(node.data.includes('\u00ad')){off=node.data.slice(0,off).replace(/\u00ad/g,'').length;node.data=node.data.replace(/\u00ad/g,'');setCaret(node,off);}
-   const before=node.data.slice(0,off);
+   // As contas são feitas sem os hifens opcionais da hifenização ao vivo. Eles só saem do texto quando há mesmo uma troca:
+   // tirar a cada tecla fazia as linhas do parágrafo mudarem de lugar e voltarem.
+   const before=node.data.slice(0,off).replace(/\u00ad/g,'');
+   const clean=()=>{if(!node.data.includes('\u00ad'))return;off=before.length;node.data=node.data.replace(/\u00ad/g,'');setCaret(node,off);};
    // "$" (ou "$$") seguido de um caractere: começa uma fórmula no editor visual, com o cursor no campo LaTeX da janela.
    // R$ 10, R$10 e "$ " não abrem fórmula (o $ vem depois de letra/algarismo ou antes de espaço).
    const opening=/(^|[^\p{L}\p{N}$\\])(\$\$?)([^\s$])$/u.exec(before);
    if(opening&&e.data.length===1&&!insideMath(before.slice(0,opening.index+opening[1].length))){
+    clean();
     const at=opening.index+opening[1].length;
     const after=node.splitText(off);
     const chip=makeChip(opening[3],opening[2]==='$$');
@@ -162,6 +164,7 @@ export function initMathInline(){
    }
    const typed=e.data.endsWith('$')?typedMath(before):null;
    if(typed&&typed.tex){
+    clean();
     const after=node.splitText(off);
     node.data=before.slice(0,typed.start);
     const chip=makeChip(typed.tex,typed.display);
@@ -171,6 +174,7 @@ export function initMathInline(){
    }else{
     const rep=autoReplace(before);
     if(rep){
+     clean();
      const at=off-rep.remove;
      lastAuto={node,at,insert:rep.insert,original:before.slice(at)};
      node.data=node.data.slice(0,at)+rep.insert+node.data.slice(off);

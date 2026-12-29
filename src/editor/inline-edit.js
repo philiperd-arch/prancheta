@@ -358,12 +358,17 @@ export function initInlineEdit(){
   e.preventDefault();
   if(type==='cut')document.execCommand('delete');
  });
- pages.addEventListener('input',e=>{
-  const f=e.target.closest?.('.inline-field[data-hyphenate]');
-  if(!f||e.isComposing)return;
+ // Os hifens novos entram logo que a palavra termina. No celular, nunca no meio de uma palavra: o teclado ainda está com ela.
+ let composing=false;
+ const hyphenSoon=(e,wait)=>{
+  const f=e.target.closest?.('.inline-field[data-hyphenate]');if(!f)return;
   clearTimeout(hyphenTimer);
-  hyphenTimer=setTimeout(()=>{if(f.isConnected&&!f.closest('.composing'))hyphenateField(f);},250);
- });
+  hyphenTimer=setTimeout(()=>{if(f.isConnected&&!composing)hyphenateField(f);},wait);
+ };
+ pages.addEventListener('compositionstart',()=>{composing=true;});
+ pages.addEventListener('compositionend',e=>{composing=false;hyphenSoon(e,40);});
+ pages.addEventListener('focusout',()=>{composing=false;});
+ pages.addEventListener('input',e=>{if(!e.isComposing)hyphenSoon(e,/^\s$/.test(e.data||'')?40:250);});
  pages.addEventListener('input',e=>{
   if(!e.target.closest?.('.inline-field,.inline-cell'))return;
   clearTimeout(ui.inlineTimer);

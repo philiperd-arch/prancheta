@@ -29,6 +29,10 @@
  .request-form .req-item-row.known>:is(.req-course,.req-year){display:none}.request-form .req-item-row.known:not(.closed)>.req-dis{grid-column:1/-1}
  .request-form .req-item-row>.req-type select{font-size:13px;letter-spacing:-.2px}
  .request-form .req-item-row.has-lack:not(.closed)>.narrow{grid-column:span 6}.request-form .req-item-row.has-lack:not(.closed)>.wide{grid-column:1/-1}
+ /* Para quem: as mesmas caixas, sem moldura em volta. */
+ .request-form .req-who{gap:8px;padding:0;border:0}.request-form .req-who legend{padding:0;margin-bottom:8px;font-size:15px}
+ .request-form .req-who label{position:relative;gap:0;height:46px;padding:5px 0 0;border:1px solid #cbd7e1;border-radius:8px;background:#fff;font-size:11px;line-height:14px;text-indent:10px}
+ .request-form .req-who label :is(input,select){width:100%;min-height:0;height:25px;padding:0 9px;border:0;background:none;font-size:14px;line-height:22px;outline:0;text-indent:0}.request-form .req-who select{padding:0 1px 0 6px}
  /* Quantidade: − e + nas pontas, com a altura toda da caixa para o toque. */
  .request-form .req-item-row>label.narrow:not([hidden]){text-align:center;text-indent:0}.rq-num input{text-align:center;appearance:textfield}.request-form .rq-num input{padding:0 35px}.rq-num input::-webkit-inner-spin-button{display:none}
  .rq-step{display:block;position:absolute;top:0;bottom:0;right:0;width:34px;padding:0;border:0;border-left:1px solid #dbe5ed;border-radius:0 7px 7px 0;background:#f1f6fb;color:#1d4f87;font-size:20px;line-height:1}.rq-step.less{right:auto;left:0;border:0;border-right:1px solid #dbe5ed;border-radius:7px 0 0 7px}
@@ -51,5 +55,5 @@
  .request-form>.account-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:0 -14px;padding:10px 14px;border-top:1px solid #dbe6ef;background:#fff}.request-form>.account-actions .primary{flex:1;min-height:44px}
 }
 @media(max-width:350px){.request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 7}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 5}}
-.request-form .who-mail{display:block;margin-top:4px;color:#5f6f7d;font-size:13px;font-weight:400;overflow-wrap:anywhere}
+.request-form .who-mail{display:block;margin:0 0 0 2px;color:#5f6f7d;font-size:13px;font-weight:400;overflow-wrap:anywhere}
 .request-form .who-mail[hidden]{display:none}

@@ -235,8 +235,8 @@ function peopleList(){
 // Só os nomes na lista; o e-mail aparece embaixo. Nomes iguais levam o e-mail junto, para não confundir.
 function peopleOptions({teachers,others}){
  const all=[...teachers,...others],twice=p=>all.filter(x=>x.name.trim().toLowerCase()===p.name.trim().toLowerCase()).length>1;
- const list=l=>l.map(p=>'<option value="'+esc(p.value)+'" data-mail="'+esc(p.email)+'">'+esc(p.name)+(twice(p)&&p.email?' – '+esc(p.email):'')+'</option>').join(''),group=(n,l)=>l.length?'<optgroup label="'+n+'">'+list(l)+'</optgroup>':'';
- return (all.length>1?'<option value="">— escolha —</option>':'')+group('Professores cadastrados',teachers)+group('Outras pessoas com link',others)+'<option value="__new"'+(all.length?'':' selected')+'>Nova pessoa…</option>';
+ const list=l=>l.map(p=>'<option value="'+esc(p.value)+'" data-mail="'+esc(p.email)+'">'+esc(p.name)+(twice(p)&&p.email?' – '+esc(p.email):'')+'</option>').join('');
+ return (all.length>1?'<option value="">— escolha —</option>':'')+list(all)+'<option value="__new"'+(all.length?'':' selected')+'>Nova pessoa…</option>';
 }
 // Pessoa nova, ou professor cadastrado sem e-mail: mostra os campos para completar.
 function paintPerson(form){
@@ -253,7 +253,7 @@ export function showRequestForm(asked=null){
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(open.map(r=>r.id).join())+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
   (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>':
-  '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who" required>'+peopleOptions(peopleList())+'</select><small class="who-mail" role="status" hidden></small></label>'+
+  '<fieldset class="req-who"><legend>Para quem</legend><label>Pessoa<select name="who" required>'+peopleOptions(peopleList())+'</select></label><small class="who-mail" role="status" hidden></small>'+
   '<div class="new-person"><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?joinRequests(open).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
