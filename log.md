@@ -339,6 +339,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 16:43:46 | Central de simulados no celular: questão legível e outros quatro ajustes | `src/question-editor.js`, `src/question-editor.css`, `src/editor/invite-view.js`, `src/editor/sim-matrix.js`, `src/editor/sim-area.css`, `src/editor/phone.css` | No celular a folha da prévia estreita e a letra fica no tamanho normal; equação larga diminui sozinha. Convite ensina a colar com o dedo. Banco sem o vazio abaixo das abas. Quadro geral sem a coluna Entregues (o total vai para baixo do nome da disciplina). Botões dos Cadastros com 40px. No computador nada muda. [Prompt 341](#prompt-341). |
 | 27/12/2026 | 17:27:57 | Página de simulados do professor no celular: seis ajustes | `src/colaborador/app.js`, `src/colaborador/colaborador.css`, `src/question-studio.js`, `src/questao/main.js`, `src/questao/questao.css`, `src/editor/view.js` | Menu com nomes; a folha tem só a altura que precisa e as turmas vêm logo abaixo; solicitações em fichas; folha mais estreita com letra maior; campos com letra de 16px e botões de 40px; lixeira na linha dos botões e ajuda escrita para o celular. O quadro de símbolos, que ficava escondido atrás da barra, aparece, e a tela rola até a folha ao abrir a equação. [Prompt 342](#prompt-342). |
 | 27/12/2026 | 17:36:38 | Corretor no celular: quatro ajustes | `src/corretor/app.js`, `src/corretor/corretor.css` | A lista de alunos fica onde estava ao escolher alguém; o quadro de correção abre logo abaixo da questão tocada, inteiro à vista, com a linha dela no cartão; desistir de compartilhar a planilha não baixa mais o arquivo. [Prompt 343](#prompt-343). |
+| 27/12/2026 | 18:07:42 | Corretor: aviso quando há uma segunda marca clara | `src/corretor/omr.js`, `src/corretor/app.js`, `tests/corretor-faint.test.js` | Uma bolinha pintada a lápis claro ao lado da cheia deixa a questão em laranja; compara com as vazias próximas e com o papel em volta, para sombra e lápis apagado não gerarem aviso. [Prompt 344](#prompt-344). |
 
 ## Prompts usados
 
@@ -2278,3 +2279,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 343
 
 > Sim, corrija os quatro pontos e publique no site
+
+### Prompt 344
+
+> Sim, corrija essa falha e publique no site

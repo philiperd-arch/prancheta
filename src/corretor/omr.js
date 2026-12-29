@@ -294,24 +294,49 @@ export function readCard(img,{fallback=null,debug=null}={}){
   for(let j=0;j<col.rows;j++,i++){
    const q=card.rows[i];if(!q)break;
    const v=L.y0+j*L.dy;
-   const fills=[],centers=[],uv=[];
+   const fills=[],tones=[],rings=[],centers=[],uv=[];
    for(let k=0;k<q.count;k++){
     const u=col.x0+k*L.dx;
-    let dark=0,total=0;
+    let dark=0,total=0;const seen=[];
     for(let a=-0.62;a<=0.62;a+=0.124)for(let b=-0.62;b<=0.62;b+=0.124){
      if(a*a+b*b>0.62*0.62)continue;
      const [x,y]=H(u+a*L.rx,v+b*L.ry);
-     total++;if(sample(img,x,y)<limit)dark++;
+     const g=sample(img,x,y);seen.push(g);
+     total++;if(g<limit)dark++;
     }
+    seen.sort((a,b)=>a-b);tones.push(seen[seen.length>>1]);
+    const ring=Array.from({length:24},(_,n)=>sample(img,...H(u+1.25*L.rx*Math.cos(n*Math.PI/12),v+1.25*L.ry*Math.sin(n*Math.PI/12)))).sort((a,b)=>a-b);
+    rings.push(ring[12]);
     fills.push(dark/total);centers.push(H(u,v));uv.push([u,v]);
    }
    const marked=fills.flatMap((f,k)=>f>=0.7?[k]:[]);
    const doubt=fills.some(f=>f>=0.3&&f<0.7);
-   rows.push({...q,fills,centers,uv,marked,doubt,radius:[L.rx,L.ry]});
+   rows.push({...q,fills,tones,rings,centers,uv,marked,doubt,radius:[L.rx,L.ry]});
   }
  }
+ markFaint(rows,black);
  const corners=[N.tl,N.tr,N.br,N.bl].map(p=>[p.cx,p.cy]);
  return {exam:{id:card.examId,title:card.title,total:card.total},card,fromFallback:!!code.fromFallback,rows:rows.map(grade),corners,toImage:H};
+}
+
+// Marca clara (lápis): não chega a contar como tinta, mas é mais escura que as bolinhas vazias em volta.
+// Compara com as 8 vazias mais próximas e com o papel em volta dela, para a sombra da foto não enganar. Usa o tom do meio da bolinha:
+// um risquinho ou esbarrão não muda esse tom, e lápis bem apagado fica abaixo do limite.
+export const FAINT=0.2;
+export function markFaint(rows,black){
+ const empty=rows.flatMap(r=>r.fills.flatMap((f,k)=>f<0.3?[{r,k,uv:r.uv[k],tone:r.tones[k]}]:[]));
+ for(const r of rows){
+  r.faint=r.fills.flatMap((f,k)=>{
+   if(f>=0.7)return [];
+   const near=empty.filter(e=>e.r!==r||e.k!==k).map(e=>({t:e.tone,d:Math.hypot((e.uv[0]-r.uv[k][0])/r.radius[0],(e.uv[1]-r.uv[k][1])/r.radius[1])})).sort((a,b)=>a.d-b.d).slice(0,8).map(e=>e.t).sort((a,b)=>a-b);
+   if(near.length<3)return [];
+   const paper=Math.min(near[near.length>>1],r.rings[k]);
+   return (paper-r.tones[k])/Math.max(1,paper-black)>FAINT?[k]:[];
+  });
+  if(r.faint.length)r.doubt=true;
+  delete r.tones;delete r.rings;
+ }
+ return rows;
 }
 
 // Acerto: exatamente as alternativas do gabarito (em branco, rasura ou dupla marcação = errado).

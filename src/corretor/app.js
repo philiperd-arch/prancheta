@@ -181,7 +181,7 @@ function fixPanel(r,i){
  return '<div class="fix"><canvas id="strip" aria-label="Esta questão no cartão"></canvas><div><b>Questão '+String(r.number).padStart(2,'0')+'</b> — toque no que o aluno marcou'+(r.type==='mr'?' (pode ser mais de uma)':'')+':</div>'+
   '<div class="fix-opts">'+Array.from({length:r.count},(_,k)=>'<button data-act="mark" data-i="'+i+'" data-k="'+k+'" class="'+(r.marked.includes(k)?'on':'')+(r.answer.includes(k)?' key':'')+'">'+optName(r,k)+'</button>').join('')+
   '<button data-act="mark" data-i="'+i+'" data-k="-1" class="blank">Em branco</button></div>'+
-  '<small>Leitura: '+r.fills.map((f,k)=>optName(r,k)+' '+Math.round(f*100)+'%').join(' · ')+' · gabarito '+(r.answer.map(k=>optName(r,k)).join('')||'—')+'</small>'+
+  '<small>Leitura: '+r.fills.map((f,k)=>optName(r,k)+' '+Math.round(f*100)+'%'+(r.faint?.includes(k)&&f<0.3?' (marca clara)':'')).join(' · ')+' · gabarito '+(r.answer.map(k=>optName(r,k)).join('')||'—')+'</small>'+
   '<button class="ghost small" data-act="fix-close">Pronto</button></div>';
 }
 // Leva cada ponto do cartão (u,v, de 0 a 1 entre os marcadores) para a foto e copia o pixel:
@@ -225,7 +225,7 @@ function drawOverlay(){
   r.uv.forEach(([u,v],k)=>{
    const [x,y]=scan.view.toView(u,v);
    const marked=r.marked.includes(k),key=r.answer.includes(k);
-   if(!marked&&!key&&!(check&&r.fills[k]>=0.3))return;
+   if(!marked&&!key&&!(check&&(r.fills[k]>=0.3||r.faint?.includes(k))))return;
    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
    ctx.strokeStyle=check?'#e8890c':marked?(r.correct?'#1f9d55':'#d64545'):'#1f9d55';
    ctx.setLineDash(!marked&&key?[rx*0.5,rx*0.35]:[]);
