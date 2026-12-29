@@ -62,7 +62,7 @@ export const EVENTS={create:'Criada',link:'Atribuída',unlink:'Desvinculada',sen
 const info=rows=>'<dl class="sa-info">'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
 export function questionActions(q,r,{final=false}={}){
  const x='data-q="'+q.id+'"'+(r?' data-r="'+r.id+'"':'');
- return '<div class="sa-actions">'+actIcon('view','eye','Ver',x,'Ver a questão inteira')+actIcon('edit','pencil','Editar',x)+(r&&!final?actIcon('replace','refresh','Trocar',x,'Trocar por outra questão')+actIcon('unlink','close','Tirar da prova',x,'Tirar da prova','danger'):'')+'</div>'+
+ return '<div class="sa-actions">'+actIcon('view','eye','Ver',x,'Ver a questão inteira')+actIcon('edit','pencil','Editar',x,'Editar a questão')+(r&&!final?actIcon('replace','refresh','Trocar',x,'Trocar por outra questão')+actIcon('unlink','close','Tirar da prova',x,'Tirar da prova','danger'):'')+'</div>'+
   (q.status==='sent'?'<div class="sa-review">'+act('approve','circleCheck','Aprovar','class="primary" '+x)+act('ask-changes','undo','Pedir ajustes',x)+'</div>':q.status==='approved'&&!final?'<div class="sa-review">'+act('ask-changes','undo','Pedir ajustes',x)+'</div>':'')+
   (S.asking===q.id?'<form class="sa-ask" data-sa-form="changes" data-q="'+q.id+'"><label>O que precisa mudar?<textarea name="note" rows="3" required autofocus></textarea></label><div>'+'<button class="primary">Devolver ao professor</button>'+act('ask-cancel',null,'Cancelar')+'</div></form>':'');
 }

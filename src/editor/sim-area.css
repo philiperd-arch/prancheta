@@ -168,6 +168,9 @@
 #sim-area a.button{display:inline-flex;align-items:center;gap:7px;border:1px solid #cddbe5;border-radius:6px;background:#fff;color:inherit;text-decoration:none;padding:.36rem .58rem;font-size:12.5px}#sim-area a.button:hover{background:#f0f6fd}#sim-area a.button svg{width:16px;height:16px}
 /* Menos texto: ícones com descrição, abas com contagem e partes que recolhem */
 #sim-area button.icon-only{width:32px;height:32px;padding:0}#sim-area .sa-card-head button.icon-only{width:36px;height:36px}
+/* Lápis azul e lixeira vermelha, sem moldura, como em Cadastros e na página do professor */
+#sim-area :is(.sa-actions,.sa-drawer-foot) button.icon-only{border-color:transparent;background:none}#sim-area :is(.sa-actions,.sa-drawer-foot) button.icon-only:not(:disabled):hover{background:#e3eefa}
+#sim-area button.icon-only[data-sa=edit]{color:#1d5fae}#sim-area button.icon-only.danger{color:#a12a20}#sim-area .sa-actions button.icon-only.danger:not(:disabled):hover{background:#fde2df}
 #sim-area .ic-tabs{border:0;flex-wrap:wrap}.sa-card-head:has(>.ic-tabs){border-bottom:1px solid #d5e0e9;margin:-6px 0 2px;align-items:center}.sa-card-head>.ic-tabs{align-self:flex-end}
 .sa-main>.ic-tabs{border-bottom:1px solid #d5e0e9!important}.sa-board-head:has(>.ic-tabs){padding:0 10px}.sa-quick .icon-only{margin-left:auto}
 .sa-stat{align-items:center;padding:5px 10px}.sa-stat div{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.sa-stat small{font-size:12.5px}.sa-stat b{font-size:17px}.sa-stat svg{margin:0}

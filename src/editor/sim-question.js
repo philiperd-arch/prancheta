@@ -1,6 +1,6 @@
 // Gaveta sobre a matriz: ver, editar, comparar e escolher questões sem sair do lugar.
 import {dayOf} from '../clock.js';
-import {S,act,api,catalog,change,dateBR,esc,icon,opt,paint,say,when} from './sim-state.js';
+import {S,act,actIcon,api,catalog,change,dateBR,esc,icon,opt,paint,say,when} from './sim-state.js';
 import {paintPreviews} from './sim-matrix.js';
 import {examName,indexData,linkProblem,requestType} from '../linking.js';
 import {SHOW} from '../features.js';
@@ -66,7 +66,7 @@ export async function viewQuestion(id){
 }
 function viewHtml(d){
  const q=find(d.id);if(!q)return shell('Questão','<p class="hint">Questão não encontrada.</p>');
- return shell(esc(q.code||'Questão do banco')+' <small>'+esc(q.discipline)+'</small>','<div class="sa-view"><div class="sa-paper big" id="sa-big"></div><aside><h3>Versões</h3>'+(d.versions===null?'<p class="hint">Carregando…</p>':'<ul class="sa-list">'+[{version:q.version,reason:'Versão atual',at:q.updatedAt,by:q.author,now:true},...d.versions].map((v,i)=>'<li><button type="button" class="sa-version" data-sa="version" data-i="'+(i-1)+'" aria-pressed="'+((d.at??-1)===i-1)+'"><b>'+esc(v.reason||'Versão '+v.version)+'</b><small>versão '+v.version+' · '+esc(v.by||'')+' · '+when(v.at)+'</small></button></li>').join('')+'</ul>')+'</aside></div>',act('close-drawer',null,'Fechar')+act('edit','pencil','Editar','data-q="'+q.id+'"'));
+ return shell(esc(q.code||'Questão do banco')+' <small>'+esc(q.discipline)+'</small>','<div class="sa-view"><div class="sa-paper big" id="sa-big"></div><aside><h3>Versões</h3>'+(d.versions===null?'<p class="hint">Carregando…</p>':'<ul class="sa-list">'+[{version:q.version,reason:'Versão atual',at:q.updatedAt,by:q.author,now:true},...d.versions].map((v,i)=>'<li><button type="button" class="sa-version" data-sa="version" data-i="'+(i-1)+'" aria-pressed="'+((d.at??-1)===i-1)+'"><b>'+esc(v.reason||'Versão '+v.version)+'</b><small>versão '+v.version+' · '+esc(v.by||'')+' · '+when(v.at)+'</small></button></li>').join('')+'</ul>')+'</aside></div>',actIcon('edit','pencil','Editar','data-q="'+q.id+'"','Editar a questão')+act('close-drawer',null,'Fechar'));
 }
 function compareHtml(d){
  const a=find(d.a),b=find(d.b),box=q=>'<div><h3>'+q.code+' <small>'+esc(q.author||'')+'</small></h3><small>'+esc((S.m.ix.byQuestion.get(q.id)||[]).map(l=>examName(S.m.ix.exams.get(l.examId))).join(', '))+'</small><div class="sa-paper big" data-preview="'+q.id+'" data-zoom="70"></div></div>';
