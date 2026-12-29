@@ -327,6 +327,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 27/12/2026 | 18:01:09 | Editar e cancelar iguais em todas as disciplinas de Aguardando | `src/request-group.js`, `src/editor/request-cancel.js`, `src/editor/requests-dialog.js`, `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/actions.js`, `src/main.js`, `src/styles.css` | Com vários pedidos por dentro, os botões ficavam em cada turma; com um só, no alto. Agora a tela junta os pedidos e grava cada linha no pedido dela; pedido sem mudança não é gravado. [Prompt 329](#prompt-329). |
 | 27/12/2026 | 20:55:08 | Questões prontas podem ser entregues a qualquer hora | `supabase.sql`, `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `src/extra-requests.js`, `src/editor/exam-plan.js`, `tests/partial-send.test.js`, `README.md` | Envio de parte das questões de uma turma; precisa rodar o supabase.sql. [Prompt 330](#prompt-330). |
 | 27/12/2026 | 20:55:08 | Editar e Excluir viram ícones em Cadastros | `src/editor/exam-plan.js`, `src/editor/phone.css`, `src/styles.css` | Cartões mais baixos no celular. [Prompt 331](#prompt-331). |
+| 27/12/2026 | 21:31:51 | Envio só em blocos completos: regulares ou recuperações, da prova ou de um ano | `src/convite/app.js`, `src/convite/question-sets.js`, `src/convite/convite.css`, `supabase.sql`, `tests/partial-send.test.js`, `README.md` | Substitui o envio de questões soltas do prompt 330; o supabase.sql volta ao que era. [Prompt 332](#prompt-332). |
+| 27/12/2026 | 21:31:51 | Telas internas só com a seta de voltar | `src/editor/sheet.js` | O X fica só na tela inicial. [Prompt 333](#prompt-333). |
 
 ## Prompts usados
 
@@ -2218,3 +2220,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 331
 
 > Troque editar e excluir por ícones
+
+### Prompt 332
+
+> Vamos limitar os envios. É possível enviar todas as regulares de uma prova e todas as recuperações. É possível também enviar por ano. Por exemplo, eu posso enviar todas as regulares do primeiro ano quando ficarem prontas
+
+### Prompt 333
+
+> Nessas telas, deixe somente o botão de voltar. O botão de fechar fica só na tela inicial de Pedido de questões

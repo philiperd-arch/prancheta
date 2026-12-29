@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readyParts} from '../src/convite/question-sets.js';
+import {sendBlocks} from '../src/convite/question-sets.js';
 import {classTotals} from '../src/requests.js';
 import {requestChanges,sentBefore} from '../src/extra-requests.js';
-test('envio parcial: qualquer questão pronta pode ir; sem o banco novo, só turmas completas',()=>{
- const p=(id,n,want=3)=>({item:{id},want,ready:Array.from({length:n},(_,i)=>({id:id+i}))}),l=[p('a',3),p('b',2),p('c',0)];
- assert.deepEqual(readyParts(l,true).map(x=>[x.item.id,x.n,x.whole]),[['a',3,true],['b',2,false]]);
- assert.deepEqual(readyParts(l).map(x=>x.item.id),['a']);
+test('envio em blocos: todas as regulares ou recuperações da prova, ou as de um ano completo',()=>{
+ const p=(id,year,ok,rec,exam='P')=>({item:{id,year,...(rec?{modality:'recovery'}:{})},exam,ok}),show=l=>sendBlocks(l).map(b=>[b.exam,b.rec,b.year,b.list.map(x=>x.item.id).join('')]);
+ // 1º ano completo, 2º com uma turma faltando: só as do 1º. A disciplina ou turma pronta sozinha não vai.
+ assert.deepEqual(show([p('a','1º ano',true),p('b','1º ano',true),p('c','2º ano',true),p('d','2º ano',false),p('r','1º ano',false,1)]),[['P',false,'1º ano','ab']]);
+ assert.deepEqual(show([p('r','1º ano',true,1),p('a','1º ano',true),p('c','2º ano',true),p('s','2º ano',false,1)]),[['P',false,'','ac'],['P',true,'1º ano','r']]);
+ assert.deepEqual(show([p('a','1º ano',true),p('b','1º ano',false,0,'Q'),p('c','',true,0,'Q')]),[['P',false,'','a']]);
+ assert.deepEqual(show([p('a','1º ano',true),p('b','1º ano',false)]),[]);
 });
 test('2 de 3 enviadas em outro aparelho: a linha diminui sem avisar que o pedido mudou',()=>{
  const it=n=>({id:'a',count:n,discipline:'CLP'}),was=[{id:'1',status:'open',docTitle:'P',items:[it(3)]}],sent={id:'2',status:'submitted',docTitle:'P',items:[it(2)],submission:{items:[{itemId:'a',questions:[{},{}]}]}},left={...was[0],items:[it(1)]};

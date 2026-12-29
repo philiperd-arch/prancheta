@@ -7,9 +7,13 @@ const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+
 const has=(list,q)=>list.some(x=>sameSent(x,q));
 const readyOf=c=>c.locked?c.list:c.ready||[],allOf=c=>c.locked?c.list:[...readyOf(c),...c.list];
 const union=(cards,of=allOf)=>cards.reduce((a,c)=>[...a,...of(c).filter(q=>!has(a,q))],[]);
-// O que já dá para enviar sem esperar o resto. places: [{want, ready: questões prontas, …}]. some: o banco aceita enviar uma
-// parte da turma (2 de 3); sem isso, só turmas completas. Devolve os que podem ir, com n = quantas vão.
-export const readyParts=(places,some=false)=>places.map(p=>({...p,n:p.ready.length,whole:p.ready.length>=p.want})).filter(p=>p.whole||some&&p.n>0);
+// Blocos que já podem ser enviados sem esperar o resto: todas as regulares ou todas as recuperações da prova; se ainda falta
+// algum ano, as de cada ano completo. places: [{item, exam, ok: turma completa, …}]. Devolve [{exam, rec, year ('' = todos), list}].
+export function sendBlocks(places){
+ const split=(l,f)=>{const m=new Map();for(const x of l){const k=f(x);m.has(k)?m.get(k).push(x):m.set(k,[x]);}return [...m];},full=l=>l.every(x=>x.ok);
+ return split(places,x=>x.exam).flatMap(([exam,l])=>split(l,x=>isRecovery(x.item)).sort((a,b)=>a[0]-b[0]).flatMap(([rec,all])=>full(all)?[{exam,rec,year:'',list:all}]:
+  split(all,x=>String(x.item.year||'').trim()).filter(([year,own])=>year&&full(own)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true})).map(([year,list])=>({exam,rec,year,list}))));
+}
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
 // locked: turma que já enviou (list = as enviadas): entra nas letras, mas não no que falta escrever.
 // ready: enviadas antes por uma turma que ainda tem questões a fazer; também já estão prontas.

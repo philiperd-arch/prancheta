@@ -231,7 +231,7 @@ begin
   return jsonb_build_object(
     'name', i.name,
     'expiresAt', i.expires_at,
-    'parts', 2,-- aceita o envio de uma parte (invite_submit_parts): 2 = até de uma turma incompleta
+    'parts', true,-- aceita o envio de uma parte (invite_submit_parts)
     'requests', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', r.id, 'docTitle', r.doc_title, 'items', r.items, 'message', r.message, 'due', r.due,
@@ -353,10 +353,9 @@ end $$;
 -- Página do convidado: envia só uma parte (a prova regular, por exemplo) e deixa o resto do pedido em aberto.
 -- p_all: {"id do pedido": envio}, com as linhas (itemId) que vão agora. Quando faltam linhas, as enviadas viram
 -- um pedido à parte, já entregue, e as outras continuam no pedido de antes, com o mesmo rascunho.
--- Linha com menos questões do que o pedido (2 de 3): divide. As 2 vão, e a linha continua aberta pedindo 1.
 create or replace function public.invite_submit_parts(p_token text, p_all jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare e record; r public.question_requests; sent jsonb; kept jsonb; ids text[]; part uuid; got jsonb; n integer := 0;
+declare e record; r public.question_requests; sent jsonb; kept jsonb; ids text[]; part uuid; n integer := 0;
 begin
   if p_all is null or jsonb_typeof(p_all) <> 'object' then raise exception 'Envio vazio.'; end if;
   if pg_column_size(p_all) > 30000000 then raise exception 'O envio ficou grande demais. Use imagens menores.'; end if;
@@ -367,20 +366,9 @@ begin
     if not found then raise exception 'Pedido não encontrado.'; end if;
     if r.status <> 'open' then raise exception 'Estas questões já foram enviadas.'; end if;
     select coalesce(array_agg(x->>'itemId'), '{}') into ids from jsonb_array_elements(e.value->'items') x;
-    got := public.invite_counts(e.value);
-    -- c: quantas a linha pede; g: quantas vão agora; l: quantas repõem as que faltavam (vão primeiro).
-    with t as (
-      select x, o, coalesce(x->>'id' = any(ids), false) as going,
-             case when jsonb_typeof(x->'count') = 'number' then (x->>'count')::numeric::int else 1 end as c,
-             coalesce((got->>(x->>'id'))::int, 0) as g,
-             case when jsonb_typeof(x->'replaces') = 'number' then (x->>'replaces')::numeric::int end as l
-        from jsonb_array_elements(r.items) with ordinality a(x, o)
-    )
-    select coalesce(jsonb_agg(case when g > 0 and g < c then x || jsonb_build_object('count', g)
-               || case when l is null then '{}'::jsonb else jsonb_build_object('replaces', least(l, g)) end else x end order by o) filter (where going), '[]'::jsonb),
-           coalesce(jsonb_agg(case when going then x || jsonb_build_object('count', c - g)
-               || case when l is null then '{}'::jsonb else jsonb_build_object('replaces', greatest(l - g, 0)) end else x end order by o) filter (where not going or (g > 0 and g < c)), '[]'::jsonb)
-      into sent, kept from t;
+    select coalesce(jsonb_agg(x order by o) filter (where x->>'id' = any(ids)), '[]'::jsonb),
+           coalesce(jsonb_agg(x order by o) filter (where not coalesce(x->>'id' = any(ids), false)), '[]'::jsonb)
+      into sent, kept from jsonb_array_elements(r.items) with ordinality t(x, o);
     if jsonb_array_length(sent) = 0 or jsonb_array_length(sent) <> jsonb_array_length(e.value->'items') then
       raise exception 'O pedido mudou. Abra o link de novo e confira.';
     end if;

@@ -188,7 +188,7 @@ const HOME={'Pedidos de questões':TO_REQUESTS,'Montar simulado':['plan-back','V
 let backTo=null;
 // Telas por onde a pessoa passou desde que abriu a janela, com a altura em que cada uma estava: ao voltar, fica no mesmo ponto.
 let trail=[];
-// back: [ação, nome] da seta de voltar, no alto, à esquerda do X. Sem dizer nada, a seta leva à tela de onde a pessoa veio,
+// back: [ação, nome] da seta de voltar, no lugar do X. Sem dizer nada, a seta leva à tela de onde a pessoa veio,
 // se for uma das de cima; null tira a seta (telas de começo). Quem redesenha a mesma tela mantém a seta que ela tinha.
 export function show(title,body,back){
  const from=dialog.open?dialog.querySelector('.modal-header h2')?.textContent:'';
@@ -200,7 +200,8 @@ export function show(title,body,back){
   if(i<0){trail.push({title:from,top:dialog.scrollTop});top=0;}else{top=trail[i].top;trail.length=i;}
  }
  delete dialog.dataset.view;
- dialog.innerHTML='<div class="modal-header"><h2>'+esc(title)+'</h2>'+(backTo?button(backTo[0],'arrowLeft','','class="modal-back" aria-label="'+esc(backTo[1])+'" title="'+esc(backTo[1])+'"'):'')+button('close','close','','aria-label="Fechar"')+'</div><div class="modal-body">'+body+'</div>';
+ // Tela aberta a partir de outra: só a seta de voltar. O X fica na tela inicial.
+ dialog.innerHTML='<div class="modal-header"><h2>'+esc(title)+'</h2>'+(backTo?button(backTo[0],'arrowLeft','','class="modal-back" aria-label="'+esc(backTo[1])+'" title="'+esc(backTo[1])+'"'):button('close','close','','aria-label="Fechar"'))+'</div><div class="modal-body">'+body+'</div>';
  if(!dialog.open)dialog.showModal();
  if(top!==null)dialog.scrollTop=top;
 }

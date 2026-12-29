@@ -10,7 +10,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {questionSets,readyParts} from './question-sets.js';
+import {questionSets,sendBlocks} from './question-sets.js';
 import {twinEdits,twinState} from './twins.js';
 import {STATUS,asType,classTotals,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
 import {htmlToSource,trimOptions} from '../question-text.js';
@@ -144,7 +144,6 @@ async function syncOnce(){
     adopt(now);
     const merged=mergePacks(sync.base,packNow(),theirs);
     unpackDraft(merged,drafts,compose,activeRid);
-    dropAllSent();
     for(const r of invite.requests)ensureFixDrafts(r);
     seeTwins();
     sync.base=theirs;sync.rev=got.rev;sync.at=merged.at;sync.last=packDraft(drafts,compose,activeRid);
@@ -253,9 +252,9 @@ function withPics(q,base,type){
  if(out.options.length&&out.type==='essay')out.type='multiple_choice';
  return out;
 }
-function submissionOf(r,listOf=it=>questionsOf(r.id,it.id)){
+function submissionOf(r){
  // Cada questão tem um código fixo (id): é por ele que o editor aprova, rejeita ou devolve.
- const items=(r.items||[]).map(it=>({itemId:it.id,questions:listOf(it)}));
+ const items=(r.items||[]).map(it=>({itemId:it.id,questions:questionsOf(r.id,it.id)}));
  const used={};
  for(const it of items)for(const q of it.questions)for(const ref of imageRefs(q))used[ref]=images[ref];
  for(const k of Object.keys(used))if(!used[k])delete used[k];
@@ -304,23 +303,13 @@ function allProgress(){
  return {list:rs,done:rs.reduce((a,x)=>a+x.done,0),want:rs.reduce((a,x)=>a+x.want,0),ok:rs.length>0&&rs.every(x=>x.ok)};
 }
 const bar=(done,want,attr='')=>'<div class="progress" '+attr+'><div class="bar"><i style="width:'+(want?Math.round(done/want*100):0)+'%"></i></div><span>'+done+' de '+want+'</span></div>';
-// Questões prontas de uma turma. A que está aberta no quadro para edição espera: a mudança ainda não foi salva.
-function readyOf(r,it){const list=questionsOf(r.id,it.id),bad=checkItem(it,list,barred).perQuestion,open=compose[itemKey(r.id,it.id)]?.editing;return list.filter((q,i)=>!bad[i].length&&i!==open);}
-// O que dá para enviar agora (invite.parts: 0 = só pedidos inteiros; 1 = turmas completas; 2 = qualquer questão pronta).
-// only: só uma turma ({rid,iid}) ou só a prova regular ('regular').
-function partsNow(p,only=null){
- const all=p.list.flatMap(x=>x.items.map(i=>({...i,r:x.r,ready:readyOf(x.r,i.item)}))),go=readyParts(all,invite.parts>1),whole=r=>all.filter(x=>x.r===r).every(x=>go.some(y=>y.r===r&&y.item===x.item));
- const list=go.filter(x=>(invite.parts||whole(x.r))&&(!only||(only==='regular'?!isRecovery(x.item):x.r.id===only.rid&&x.item.id===only.iid))),rest=all.filter(x=>!list.some(y=>y.whole&&y.r===x.r&&y.item===x.item));
- return {list,rest,n:list.reduce((a,x)=>a+x.n,0),regular:list.length>0&&list.every(x=>x.whole&&!isRecovery(x.item))&&rest.every(x=>isRecovery(x.item))};
+// Blocos completos que podem ir antes do resto. Sem invite.parts (banco antigo), só os que fecham pedidos inteiros.
+function blocksNow(p){
+ const all=p.list.flatMap(({r,items})=>items.map(x=>({r,item:x.item,want:x.want,exam:r.docTitle||'Avaliação',ok:checkItem(x.item,questionsOf(r.id,x.item.id),barred).ok})));
+ return sendBlocks(all).filter(b=>invite.parts||all.every(x=>b.list.includes(x)||!b.list.some(y=>y.r===x.r))).map(b=>({...b,key:[b.exam,b.rec,b.year].join('|'),n:b.list.reduce((a,x)=>a+x.want,0),rest:all.filter(x=>!b.list.includes(x))}));
 }
-function partButton(p){
- const x=partsNow(p);if(p.ok||!x.list.length)return '';
- // Regular completa e recuperação pela metade: dá para mandar tudo o que está pronto ou só a regular.
- const reg=x.regular?null:partsNow(p,'regular');
- return '<button class="primary" data-act="send-part" '+(sendingAll?'disabled':'')+'>'+(sendingAll?'Enviando…':x.regular?'Enviar a prova regular ('+plural(x.n,'questão','questões')+')':x.n===1?'Enviar a questão pronta':'Enviar as '+x.n+' questões prontas')+'</button>'+
-  (reg?.regular?'<button data-act="send-part" data-only="regular" '+(sendingAll?'disabled':'')+'>Enviar só a prova regular ('+plural(reg.n,'questão','questões')+')</button>':'')+
-  '<small class="muted">'+(x.regular?'A recuperação continua aberta aqui para você terminar e enviar depois.':'O resto continua aberto aqui para você terminar e enviar depois.')+'</small>';
-}
+const blockName=b=>(b.year?'':'todas as ')+(b.rec?'recuperações':'regulares')+(b.year?' do '+b.year:'');
+const blockButtons=(blocks,exam)=>blocks.filter(b=>b.exam===exam).map(b=>'<button class="primary" data-act="send-part" data-block="'+esc(b.key)+'" '+(sendingAll?'disabled':'')+'>'+(sendingAll?'Enviando…':'Enviar '+esc(blockName(b))+' <span class="nw">('+plural(b.n,'questão','questões')+')</span>')+'</button>').join('');
 // Uma informação por linha: disciplina, curso e, embaixo, cada turma. O ano só aparece em pedido sem turma.
 function summaryHtml(items){
  const by=new Map();
@@ -328,13 +317,13 @@ function summaryHtml(items){
  return '<div class="sum-grid">'+[...by.values()].map(({it,course,rows})=>'<div class="sum-group"><b>'+esc(it.discipline||'Disciplina')+'</b>'+(course?'<span>'+esc(course)+'</span>':'')+'<ul>'+rows.map(x=>'<li class="'+(x.done>=x.want?'ok':'')+'"><span class="sum-class">'+esc(classNames({...x.item,modality:''}).join(', ')||'Todas as turmas')+'</span>'+shiftChip(x.item)+(isRecovery(x.item)?'<span class="rec">Recuperação</span>':'')+'<b>'+x.done+'/'+x.want+'</b></li>').join('')+'</ul></div>').join('')+'</div>';
 }
 function sendAllCard(){
- const p=allProgress(),part=partButton(p);
+ const p=allProgress(),blocks=p.ok?[]:blocksNow(p),years=new Set(p.list.flatMap(x=>x.items.map(i=>i.item.year||''))).size>1,part=blocks.length>0;
  if(!p.list.length)return allMsg?'<section class="card"><p class="saved">'+esc(allMsg)+'</p></section>':'';
  return '<section class="card send-all" id="send-all"><h2>'+icon('clipboardCheck')+'Enviar</h2>'+
-  titlesOf(p.list.map(x=>x.r)).map(e=>'<h3 class="sum-exam">'+esc(e.docTitle||'Avaliação')+'</h3>'+summaryHtml(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items))).join('')+
+  titlesOf(p.list.map(x=>x.r)).map(e=>'<h3 class="sum-exam">'+esc(e.docTitle||'Avaliação')+'</h3>'+summaryHtml(p.list.filter(x=>(x.r.docTitle||'Avaliação')===(e.docTitle||'Avaliação')).flatMap(x=>x.items))+blockButtons(blocks,e.docTitle||'Avaliação')).join('')+
   '<p class="sum-total">Total <b>'+p.done+'/'+p.want+'</b></p>'+
-  (part||'<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>')+
-  (p.ok||part?'':'<small class="muted">'+(invite.parts>1?'Dá para enviar as questões prontas a qualquer hora, sem esperar o resto.':invite.parts?'O botão libera quando uma turma estiver completa. O resto pode ir depois.':'O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.')+'</small>')+'</section>';
+  (part?'':'<button class="primary" data-act="send-all" '+(p.ok&&!sendingAll?'':'disabled')+'>'+(sendingAll?'Enviando…':'Enviar todas as questões')+'</button>')+
+  (p.ok?'':'<small class="muted">'+(part?'O resto continua aberto aqui para você terminar e enviar depois.':invite.parts?'O botão libera quando todas as regulares ou todas as recuperações da prova'+(years?', ou de um ano,':'')+' estiverem completas.':'O botão libera quando todas as questões pedidas, de todas as provas, estiverem completas.')+'</small>')+'</section>';
 }
 function updateProgress(){
  if(!current){const y=scrollY;render();scrollTo(0,y);return;}
@@ -366,7 +355,7 @@ const groupsOf=rs=>regularFirst(joinExtras(rs.flatMap(r=>groupItems(r.items).map
 const titlesOf=rs=>[...new Map(rs.map(r=>[r.docTitle||'Avaliação',r])).values()];
 function helpHtml(){
  return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">×</button></div><ul>'+
-   '<li>Toque em <b>Elaborar questões</b> na turma, escreva ou cole no quadro e toque em <b>Adicionar questão</b>. Dá para enviar as questões prontas a qualquer hora: o que faltar continua aberto aqui. Com tudo pronto, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
+   '<li>Toque em <b>Elaborar questões</b> na turma, escreva ou cole no quadro e toque em <b>Adicionar questão</b>. Na tela inicial, dá para enviar todas as regulares ou todas as recuperações quando ficarem completas, da prova inteira ou de um ano: o resto continua aberto aqui. Com tudo pronto, volte à tela inicial e toque em <b>Enviar todas as questões</b>.</li>'+
    '<li>Numere as questões: <code>1)</code>, <code>2)</code> ou <code>Questão 3</code>.</li>'+
    '<li>Alternativas com letras: <code>a)</code> <code>b)</code> <code>c)</code>… O tipo de cada questão é definido por quem pediu: nas discursivas, <code>a)</code> e <code>b)</code> são itens do enunciado.</li>'+
    '<li>Gabarito: toque na letra da alternativa correta (ou escreva <code>Resposta: B</code>).</li>'+
@@ -534,10 +523,7 @@ function tabsHtml(){
 // Turma completa: leva à próxima que falta ou à tela de envio.
 function nextHtml(){
  const it=itemOf(current.rid,current.iid),p=progressOf(current.rid,it);
- if(p.done<p.want){
-  const n=invite.parts>1?readyOf({id:current.rid},it).length:0;
-  return '<div class="next-step'+(n?' part':'')+'">'+(n?'<button type="button" data-act="send-part" data-rid="'+esc(current.rid)+'" data-iid="'+esc(current.iid)+'" '+(sendingAll?'disabled':'')+'>'+icon('clipboardCheck')+'<span>'+(sendingAll?'Enviando…':n===1?'Enviar agora a questão pronta':'Enviar agora as '+n+' prontas')+'</span></button><small class="muted">'+(p.want-n===1?'A outra continua':'As outras continuam')+' aqui para enviar depois.</small>':'')+'</div>';
- }
+ if(p.done<p.want)return '<div class="next-step"></div>';
  const list=openItems(),i=list.findIndex(x=>x.r.id===current.rid&&x.it.id===current.iid);
  const next=[...list.slice(i+1),...list.slice(0,i)].find(x=>{const q=progressOf(x.r.id,x.it);return q.done<q.want;});
  return '<div class="next-step on">'+icon('circleCheck')+'<span>'+(it.classes?.length===1?'Turma completa.':'Pedido completo.')+'</span>'+(next?'<button type="button" class="primary" data-act="pick" data-rid="'+esc(next.r.id)+'" data-iid="'+esc(next.it.id)+'">Próxima: '+esc([className(next.it),next.it.discipline!==it.discipline?next.it.discipline:''].filter(Boolean).join(' · '))+'</button>':'<button type="button" class="primary" data-act="home">Voltar para enviar</button>')+'</div>';
@@ -1002,7 +988,7 @@ app.addEventListener('click',async e=>{
   setPreview(b.closest('.composer'),!previewOn);try{localStorage.setItem(PREVIEW_KEY,previewOn?'1':'0');}catch{}
  }else if(act==='compose-add')composeAdd(w.rid,w.iid);
  else if(act==='send-all')sendAll();
- else if(act==='send-part')sendAll(true,b.dataset.only||(b.dataset.rid?{rid:b.dataset.rid,iid:b.dataset.iid}:null));
+ else if(act==='send-part')sendAll(b.dataset.block);
  else if(act==='send-fix')sendFix(w.rid);
 });
 // Cada turma aberta é uma página para o botão Voltar do celular; a turma fica no histórico e volta ao recarregar.
@@ -1047,16 +1033,16 @@ function composeAdd(rid,iid){
 }
 // Envio único: todas as provas de uma vez, numa transação só no servidor (ou tudo, ou nada).
 // part: só o que está pronto; o resto do pedido continua aberto, com o rascunho.
-async function sendAll(part=false,only=null){
+async function sendAll(block=''){
  if(sendingAll)return;
  // Traz antes o que foi escrito em outro aparelho (sem travar o envio se a internet estiver ruim).
  if(!sync.off){lastChange=0;await Promise.race([syncNow(),new Promise(ok=>setTimeout(ok,5000))]);}
- const p=allProgress(),some=part&&!p.ok?partsNow(p,only):null;
- if(sendingAll||(some?!some.list.length:!p.ok))return;
- const n=some?some.n:p.want,lines=(some?[...some.list.reduce((m,x)=>{const k=(x.item.discipline||'Disciplina')+(isRecovery(x.item)?' (recuperação)':' (prova regular)');return m.set(k,[...(m.get(k)||[]),...classNames({...x.item,modality:''}).map(c=>c+(x.whole?'':' ('+x.n+' de '+x.want+')'))]);},new Map())].map(([k,l])=>'• '+k+(l.length?': '+[...new Set(l)].join(', '):'')):p.list.map(x=>'• '+(x.r.docTitle||'Avaliação')+': '+plural(x.want,'questão','questões'))).join('\n');
- if(!confirm('Enviar '+plural(n,'questão','questões')+' para o professor responsável?\n\n'+lines+'\n\n'+(some?'O resto do pedido continua aberto para você terminar.\n\n':'')+'Depois do envio elas ficam travadas; se alguma precisar de ajuste, o professor devolve só ela.'))return;
+ const p=allProgress(),some=block&&!p.ok?blocksNow(p).find(b=>b.key===block):null;
+ if(sendingAll||!some&&!p.ok)return;
+ const n=some?some.n:p.want,lines=(some?[...some.list.reduce((m,x)=>{const k=(x.item.discipline||'Disciplina')+(isRecovery(x.item)?' (recuperação)':' (prova regular)');return m.set(k,[...(m.get(k)||[]),...classNames({...x.item,modality:''})]);},new Map())].map(([k,l])=>'• '+k+(l.length?': '+[...new Set(l)].join(', '):'')):p.list.map(x=>'• '+(x.r.docTitle||'Avaliação')+': '+plural(x.want,'questão','questões'))).join('\n');
+ if(!confirm('Enviar '+plural(n,'questão','questões')+' para o professor responsável?\n\n'+lines+'\n\n'+(some?.rest.length?'O resto do pedido continua aberto para você terminar.\n\n':'')+'Depois do envio elas ficam travadas; se alguma precisar de ajuste, o professor devolve só ela.'))return;
  const all={};
- if(some)for(const r of new Set(some.list.map(x=>x.r))){const mine=some.list.filter(x=>x.r===r);all[r.id]=submissionOf({...r,items:mine.map(x=>x.item)},it=>mine.find(x=>x.item===it).ready);}
+ if(some)for(const r of new Set(some.list.map(x=>x.r)))all[r.id]=submissionOf({...r,items:some.list.filter(x=>x.r===r).map(x=>x.item)});
  else for(const x of p.list)all[x.r.id]=submissionOf(x.r);
  keepDraft();sendingAll=true;updateProgress();
  try{
@@ -1069,11 +1055,11 @@ async function sendAll(part=false,only=null){
   if(some){
    await publicRpc(cloudConfig,invite.parts?'invite_submit_parts':'invite_submit_many',{p_token:token,p_all:all});
    // O que foi sai do rascunho; o que falta continua como estava.
-   for(const x of some.list)if(x.whole){delete drafts[x.r.id]?.[x.item.id];delete compose[itemKey(x.r.id,x.item.id)];}else dropSent(x.r.id,x.item.id,new Set(x.ready.map(q=>q.id)));
+   for(const x of some.list){delete drafts[x.r.id]?.[x.item.id];delete compose[itemKey(x.r.id,x.item.id)];}
    const fresh=await publicRpc(cloudConfig,'invite_get',{p_token:token}).catch(()=>null);
    if(fresh?.requests)adopt(fresh);
-   else for(const x of some.list)x.r.items=x.r.items.flatMap(i=>i!==x.item?[i]:x.whole?[]:[{...i,count:x.want-x.n}]);
-   allMsg='';partMsg=plural(some.n,'questão enviada','questões enviadas')+'. '+(some.regular?'Agora falta a recuperação.':'O resto continua aberto abaixo.');
+   else for(const x of some.list)x.r.items=x.r.items.filter(i=>i!==x.item);
+   allMsg='';partMsg=plural(some.n,'questão enviada','questões enviadas')+'. '+(!some.rec&&some.rest.every(x=>isRecovery(x.item))?'Agora falta a recuperação.':'O resto continua aberto abaixo.');
    sendingAll=false;saveDraft();render();scrollTo(0,0);return;
   }
   const res=await publicRpc(cloudConfig,'invite_submit_many',{p_token:token,p_all:all});
@@ -1096,28 +1082,14 @@ async function sendFix(rid){
  }catch(err){alert('Não foi possível enviar: '+err.message);}
  busy[rid]=false;render();
 }
-// Tira do rascunho as questões que já foram (códigos em sent). A que está em edição continua no quadro.
-function dropSent(rid,iid,sent){
- const d=drafts[rid]?.[iid];if(!d?.list?.some(q=>sent.has(q.id)))return;
- const c=compose[itemKey(rid,iid)],open=c?.editing==null?null:d.list[c.editing];
- d.list=d.list.filter(q=>!sent.has(q.id));
- if(open)c.editing=d.list.includes(open)?d.list.indexOf(open):null;
-}
-// Enviadas antes do resto, talvez em outro aparelho: a parte que foi tem o mesmo código de linha.
-function dropAllSent(){
- const by=new Map();
- for(const r of invite.requests)if(r.status!=='open')for(const s of r.submission?.items||[])by.set(s.itemId,[...(by.get(s.itemId)||[]),...(s.questions||[]).map(q=>q.id).filter(Boolean)]);
- for(const r of invite.requests)if(r.status==='open')for(const it of r.items||[])if(by.has(it.id))dropSent(r.id,it.id,new Set(by.get(it.id)));
-}
 function adopt(data){
  known=JSON.stringify(data.requests||[]);
- invite={name:data.name||'',expiresAt:data.expiresAt||null,parts:Number(data.parts)||0,requests:data.requests||[]};
+ invite={name:data.name||'',expiresAt:data.expiresAt||null,parts:Boolean(data.parts),requests:data.requests||[]};
  for(const r of invite.requests){Object.assign(images,r.submission?.images||{});r.review??={};r.late=r.status==='open'&&overdue(r.due);
   // Correção já reenviada (talvez em outro aparelho): o rascunho dela não serve para a próxima.
   const fixing=new Set(r.status==='correction'?fixesOf(r).map(f=>'fix:'+f.key):[]);
   for(const k of Object.keys(drafts[r.id]||{}))if(k.startsWith('fix:')&&!fixing.has(k))delete drafts[r.id][k];
   ensureFixDrafts(r);}
- dropAllSent();
  seeTwins();
 }
 async function start(){
