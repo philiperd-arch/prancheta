@@ -348,6 +348,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 20:42:58 | Cadastros: marcar uma turma não muda disciplina, ano nem curso | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `tests/request-classes.test.js` | Escolher turmas de cursos diferentes no mesmo vínculo sem a lista se fechar no curso da primeira [Prompt 350](#prompt-350). |
 | 29/12/2026 | 20:42:58 | Novo pedido: turmas de cursos diferentes na mesma linha | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `tests/request-classes.test.js` | Marcar uma turma não esconde as outras; cada turma leva o seu curso e ano [Prompt 351](#prompt-351). |
 | 29/12/2026 | 20:42:58 | Novo pedido: professores cadastrados em Para quem | `src/editor/requests-dialog.js` | A lista mostrava só quem já tinha convite [Prompt 352](#prompt-352). |
+| 29/12/2026 | 20:51:16 | Editar pedido: turmas de todos os cursos | `src/request-group.js`, `src/extra-requests.js`, `src/editor/requests-dialog.js`, `tests/request-group.test.js`, `tests/extra-requests.test.js` | Igual ao pedido novo; cada turma guarda o seu curso e ano [Prompt 353](#prompt-353). |
+| 29/12/2026 | 20:51:16 | Novo pedido abre no topo | `src/editor/requests-dialog.js` | A tela rolava sozinha até a primeira disciplina [Prompt 354](#prompt-354). |
+| 29/12/2026 | 20:51:17 | Para quem: professores cadastrados primeiro e e-mail em cinza embaixo | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | Só os nomes na lista; o e-mail aparece ao escolher [Prompt 355](#prompt-355). |
 
 ## Prompts usados
 
@@ -2323,3 +2326,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 352
 
 > Na hora de escolher pra quem, quero ver os professores cadastrados
+
+### Prompt 353
+
+> Faça o mesmo ao editar um pedido já feito
+
+### Prompt 354
+
+> pra um novo pedido, essa tela não está abrindo no topo
+
+### Prompt 355
+
+> quero que mostre os professores cadastrados. Abaixo deve mostrar automaticamente o email do professor em cinza

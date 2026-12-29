@@ -8,6 +8,9 @@ const names=it=>(it.classes||[]).map(c=>c.name).sort().join('|');
 const rowId=(r,it)=>r.id+'/'+it.id;
 // Linhas da tela. Turmas com o mesmo pedido (disciplina, quantidade, tipo…) ficam na mesma linha, mesmo vindo de pedidos
 // diferentes. A mesma turma pedida duas vezes na mesma avaliação fica em linhas separadas: cada uma é de um pedido.
+// Turmas de cursos ou anos diferentes com o mesmo pedido também ficam juntas: a linha vem sem curso e ano, e cada turma traz os seus.
+const place=it=>it.classes?.length===1?{...it,course:'',year:'',from:it}:it;
+const together=items=>groupItems(items.map(place)).map(({from,...g})=>({...g,items:g.items.map(it=>it.from||it),classes:from?g.items.map(it=>({...it.classes[0],course:it.from.course||'',year:it.from.year||''})):g.classes}));
 export function joinRequests(requests){
  const lots=[];
  for(const r of requests)for(const it of r.items||[]){
@@ -16,7 +19,7 @@ export function joinRequests(requests){
   lot.keys.add(k);lot.items.push({...it,id:rowId(r,it)});
  }
  // Uma disciplina de cada vez (na ordem em que foram pedidas), a prova regular antes da recuperação.
- const all=lots.flatMap(l=>groupItems(l.items)),order=[...new Set(all.map(g=>g.discipline||''))],at=g=>order.indexOf(g.discipline||'');
+ const all=lots.flatMap(l=>together(l.items)),order=[...new Set(all.map(g=>g.discipline||''))],at=g=>order.indexOf(g.discipline||'');
  return all.map((g,i)=>({g,i})).sort((a,b)=>at(a.g)-at(b.g)||isRecovery(a.g)-isRecovery(b.g)||a.i-b.i).map(x=>x.g);
 }
 // De volta aos pedidos. rows: [{id, items}] da tela. Linha ou turma nova entra no pedido da linha em que foi posta; linha

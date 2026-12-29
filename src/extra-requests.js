@@ -32,7 +32,9 @@ export function extraItems(request,item,{count,classes=[],mode='regular',missing
  const sets=!classes.length||shared?[classes]:classes.map(c=>[c]);let left=missing;
  return (mode==='both'?['regular','recovery']:[mode]).flatMap(m=>sets.map(set=>{
   const {modality,...base}=item,same=m===had&&(!own.length||set.some(c=>own.includes(c.name))),miss=same?left:0;if(same)left=0;
-  return extraItem(request,{...base,...(m==='recovery'?{modality:m}:{}),course:item.course||set[0]?.course||'',year:item.year||set[0]?.year||'',classes:plain(set)},count,miss,newId);
+  // Turma de outro curso ou ano leva os dela.
+  const mine=shared||set.some(c=>own.includes(c.name)),at=k=>(mine?item[k]||set[0]?.[k]:set[0]?.[k]||item[k])||'';
+  return extraItem(request,{...base,...(m==='recovery'?{modality:m}:{}),course:at('course'),year:at('year'),classes:plain(set)},count,miss,newId);
  }));
 }
 // Ao editar um pedido adicional ainda em aberto, as linhas continuam marcadas. replaces na linha editada: quantas das que

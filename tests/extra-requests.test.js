@@ -60,6 +60,7 @@ test('questões a mais por turma e avaliação; só a mesma linha repõe',()=>{
  assert.deepEqual(l.map(x=>[x.id,x.modality||'',x.classes[0].name,x.count,x.replaces]),[['n1','','3M1ELT',2,0],['n2','','3V1ELT',2,1],['n3','recovery','3M1ELT',2,0],['n4','recovery','3V1ELT',2,0]]);
  assert.deepEqual(l[1].classes,[{name:'3V1ELT',shift:'V'}]);
  const one=extraItems(r,it,{count:1,classes:[V],mode:'regular',missing:1},id);assert.deepEqual([one.length,one[0].course,one[0].replaces],[1,'Eletrotécnica',1]);
+ const other=extraItems(r,from,{count:1,classes:[V,{name:'2M1AID',shift:'M',course:'Automação Industrial',year:'2º ano'}],mode:'regular'},id);assert.deepEqual(other.map(x=>[x.course,x.year]),[['Eletrotécnica',from.year||V.year||''],['Automação Industrial','2º ano']]);// turma de outro curso leva o dela
  assert.equal(extraItems(r,{...it,classes:[M,V]},{count:3,classes:[M,V],mode:'regular'},id).length,1);
  assert.equal(extraItems(r,it,{count:1,classes:[],mode:'recovery',missing:1},id)[0].replaces,0);
 });

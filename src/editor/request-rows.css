@@ -51,3 +51,5 @@
  .request-form>.account-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:0 -14px;padding:10px 14px;border-top:1px solid #dbe6ef;background:#fff}.request-form>.account-actions .primary{flex:1;min-height:44px}
 }
 @media(max-width:350px){.request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 7}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 5}}
+.request-form .who-mail{display:block;margin-top:4px;color:#5f6f7d;font-size:13px;font-weight:400;overflow-wrap:anywhere}
+.request-form .who-mail[hidden]{display:none}

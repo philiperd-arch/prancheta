@@ -44,3 +44,13 @@ test('cancelar só as escolhidas',()=>{
 test('prazo comum ou de cada um',()=>{
  assert.deepEqual(commonValue([A,C],r=>r.due),{value:'2027-01-04',mixed:false});assert.deepEqual(commonValue(all,r=>r.due),{value:'',mixed:true});
 });
+test('a mesma disciplina em cursos diferentes: uma linha só, e cada turma volta com o seu curso',()=>{
+ const R={id:'R',items:[line('1','3M1ELT'),line('2','2M1AID',{course:'Automação Industrial',year:'2º ano'})]},l=joinRequests([R]);
+ assert.equal(l.length,1);assert.deepEqual([l[0].course,l[0].year,l[0].classes.map(c=>[c.name,c.course,c.year])],['','',[['2M1AID','Automação Industrial','2º ano'],['3M1ELT','Eletrotécnica','3º ano']]]);
+ assert.ok(!('from' in l[0]));assert.ok(sameItems(splitRequests(same(l),[R])[0].items,R.items));
+ // Salvar sem mudar nada, passando pela tela.
+ const ids=Object.fromEntries(l[0].items.map(x=>[x.classes[0].name,x.id])),{items,total,...row}=l[0];
+ assert.ok(sameItems(splitRequests([{id:row.id,items:splitItem(row,row.classes,ids)}],[R])[0].items,R.items));
+ // Linha com várias turmas numa quantidade só: o curso continua nela.
+ assert.equal(joinRequests([{id:'P',items:[{...line('1','3M1ELT'),classes:[{name:'3M1ELT'},{name:'3V1ELT'}]}]}])[0].course,'Eletrotécnica');
+});
