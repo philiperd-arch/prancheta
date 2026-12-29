@@ -337,7 +337,9 @@ export function catalogAction(action,control){
   ui.notice=plural(gone.length,'disciplina excluída','disciplinas excluídas')+'.';paintStatus();showCatalog();return;
  }
 
- if(action==='cg-link-pick'){const id=control.closest('[data-link]').dataset.link;pickLink(id);paintLink(id)?.querySelector('[data-link-class]')?.focus();return;}
+ if(action==='cg-link-pick'){const id=control.closest('[data-link]').dataset.link;pickLink(id);
+  // Abre sem ano e curso: mostra todas as turmas da disciplina, para poder juntar outro curso. Em "Pronto", eles voltam (settleLink).
+  changeCatalog(c=>{const l=c.teachers.flatMap(t=>t.links).find(x=>x.id===id);if(l)l.courseId=l.yearId='';});paintLink(id)?.querySelector('[data-link-class]')?.focus();return;}
  if(action==='cg-link-done'){const id=control.closest('[data-link]').dataset.link;pickLink('');dialog.querySelector('[data-link="'+CSS.escape(id)+'"] [data-action=cg-link-pick]')?.focus();return;}
  if(action==='cg-link-add'){pickLink('');changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);t?.links.push({id:newId('l'),courseId:'',yearId:'',disciplineId:''});});showCatalog();return;}
  if(action==='cg-link-clear'){const link=control.closest('[data-link]').dataset.link;changeCatalog(c=>{for(const l of c.teachers.flatMap(t=>t.links))if(l.id===link){l.courseId=l.yearId=l.disciplineId='';delete l.classIds;}});showCatalog();dialog.querySelector('[data-link="'+CSS.escape(link)+'"] select')?.focus();return;}
@@ -472,6 +474,7 @@ export function initExamPlan(){
   changeCatalog(c=>{const l=byId(c.teachers,host.dataset.id)?.links.find(y=>y.id===row.dataset.link);if(l)setLinkClass(c,l,id,on);});
   paintLink(row.dataset.link)?.querySelector('[data-link-class="'+CSS.escape(id)+'"]')?.focus();
  });
+ dialog.addEventListener('close',()=>pickLink(''));// fechou sem tocar em "Pronto": guarda do mesmo jeito
  dialog.addEventListener('toggle',e=>{if(!e.target.matches?.('.teacher-card'))return;const id=e.target.dataset.id;if(e.target.open)opened.add(id);else{opened.delete(id);if(editing===id)markEditing('');}},true);
  for(const ev of ['focusin','click'])dialog.addEventListener(ev,e=>{const c=e.target.closest?.('.teacher-card');if(c&&c.dataset.id!==editing&&c.open===!(ev==='click'&&e.target.closest('summary')))markEditing(c.dataset.id);});
 

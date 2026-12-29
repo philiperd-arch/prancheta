@@ -84,24 +84,25 @@ test('turma sem curso no cadastro: o curso sai do código no nome',()=>{
  assert.deepEqual(requestOptions(c).classes.map(x=>x.course),['Eletrotécnica','Automação Industrial','Sistemas de Energia Renovável','']);
  assert.deepEqual(classesOf(c,'Automação Industrial','3º ano').map(x=>x.name),['3M1AID']);
 });
-test('turmas do vínculo: marcar preenche curso e ano, e mudar o curso tira as que não combinam',()=>{
+test('turmas do vínculo: marcar não mexe na busca, e mudar a disciplina tira as que não combinam',()=>{
  const c={...cat,disciplines:[{id:'A',name:'Solar',offers:[{courseId:'s',yearId:'3'}]},{id:'L',name:'Livre'}]},l={disciplineId:'',yearId:'',courseId:''},n=()=>linkClasses(c,l).map(k=>k.name);
  assert.equal(n().length,4);
- setLinkClass(c,l,'a',true);assert.deepEqual([l.courseId,l.yearId,l.classIds],['s','3',['a']]);assert.deepEqual(n(),['3M1SER','3V1SER']);
+ setLinkClass(c,l,'a',true);assert.deepEqual([l.courseId,l.yearId,l.classIds],['','',['a']]);assert.equal(n().length,4);// as de outros cursos continuam à vista
  setLinkClass(c,l,'b',true);assert.deepEqual(l.classIds,['a','b']);
- l.yearId='';setLinkClass(c,l,'c',true);assert.equal(l.classIds.length,3);assert.equal(l.yearId,'');// curso sem ano: turmas de vários anos
+ setLinkClass(c,l,'c',true);assert.equal(l.classIds.length,3);assert.equal(l.yearId,'');
  l.disciplineId='A';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);
  l.courseId='e';fitClasses(c,l);assert.deepEqual(l.classIds,['a','b']);// ano e curso só procuram: as marcadas ficam
  settleLink(c,l);assert.deepEqual([l.courseId,l.yearId],['s','3']);
  c.disciplines.push({id:'B',name:'Motores',offers:[{courseId:'e',yearId:'3'}]});l.disciplineId='B';fitClasses(c,l);assert.equal('classIds' in l,false);
 });
-test('marcar a turma preenche os campos vazios do vínculo',()=>{
+test('escolha pronta: ano, curso e a única disciplina possível se preenchem',()=>{
  const o=(c,y)=>({courseId:c,yearId:y}),c={...cat,disciplines:[{id:'A',name:'Solar',offers:[o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3'),o('s','2')]}]};
  const l={disciplineId:'',yearId:'',courseId:''};setLinkClass(c,l,'a',true);
+ assert.deepEqual([l.disciplineId,l.courseId,l.yearId],['','','']);settleLink(c,l);
  assert.deepEqual([l.disciplineId,l.courseId,l.yearId],['A','s','3']);// só Solar é dada ali
- const m={disciplineId:'',yearId:'',courseId:'s'};setLinkClass(c,m,'a',true);assert.equal(m.yearId,'3');// curso já escolhido: falta o ano
- const v={disciplineId:'',yearId:'',courseId:'s',classIds:['a']};setLinkClass(c,v,'c',true);assert.deepEqual([v.yearId,v.classIds],['',['a','c']]);// anos diferentes
- const x={disciplineId:'',yearId:'',courseId:''};setLinkClass({...c,disciplines:[...c.disciplines,{id:'L',name:'Livre'}]},x,'a',true);assert.equal(x.disciplineId,'');// mais de uma possível
+ const m={disciplineId:'',yearId:'',courseId:'s'};setLinkClass(c,m,'a',true);assert.deepEqual([m.courseId,m.yearId],['s','']);settleLink(c,m);assert.equal(m.yearId,'3');
+ const v={disciplineId:'',yearId:'',courseId:'s',classIds:['a']};setLinkClass(c,v,'c',true);settleLink(c,v);assert.deepEqual([v.yearId,v.classIds],['',['a','c']]);// anos diferentes
+ const x={disciplineId:'',yearId:'',courseId:''};const more={...c,disciplines:[...c.disciplines,{id:'L',name:'Livre'}]};setLinkClass(more,x,'a',true);settleLink(more,x);assert.equal(x.disciplineId,'');// mais de uma possível
 });
 test('linhas do pedido: turmas em ordem alfabética, sem mudar os códigos',()=>{
  const r=(id,n)=>({id,discipline:'X',count:1,classes:[{name:n}]}),l=[r('a','3V1ELT'),r('b','3M2ELT'),r('c','3M1ELT')];
@@ -118,4 +119,12 @@ test('recuperação: linhas próprias, código mantido ao editar e nome nos text
  assert.equal(classText(g[1]),'3 para cada turma: 3M1SER e 3V1SER (recuperação)');
  assert.match(itemLabel(both[2]),/3M1SER \(recuperação\)$/);assert.match(itemLabel({...it,modality:'recovery'}),/recuperação$/);
  assert.match(inviteMail({name:'Ana'},[{id:'r',docTitle:'P',status:'open',items:both}],'http://x').body,/3V1SER, recuperação: 3 questões/);
+});
+test('turmas de cursos diferentes na mesma linha: só as disciplinas de todas elas, e cada turma leva o seu curso e ano',()=>{
+ const o=(c,y)=>({courseId:c,yearId:y}),c={...cat,disciplines:[{id:'A',name:'Solar',offers:[o('s','3')]},{id:'B',name:'Motores',offers:[o('e','3'),o('s','3')]}]};
+ assert.deepEqual(requestOptions(c,{names:['3M1SER']}).disciplines,['Solar','Motores']);
+ assert.deepEqual(requestOptions(c,{names:['3M1SER','3M1ELT']}).disciplines,['Motores']);
+ assert.deepEqual(requestOptions(c,{course:'Eletrotécnica',names:['3M1SER']}).disciplines,['Solar','Motores']);// a busca não tira as marcadas
+ const l=splitItem({id:'x',discipline:'Motores',course:'',year:''},[{name:'3M1SER',shift:'M',course:'Sistemas de Energia Renovável',year:'3º ano'},{name:'3M1ELT',shift:'M',course:'Eletrotécnica',year:'3º ano'}]);
+ assert.deepEqual(l.map(x=>[x.id,x.course,x.year,x.classes]),[['x','Sistemas de Energia Renovável','3º ano',[{name:'3M1SER',shift:'M'}]],['x-3m1elt','Eletrotécnica','3º ano',[{name:'3M1ELT',shift:'M'}]]]);
 });

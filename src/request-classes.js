@@ -53,16 +53,17 @@ function listed(catalog){
 // A turma tem a disciplina? Disciplina sem curso e ano marcados, ou turma sem curso ou ano: não dá para dizer que não.
 const gives=(catalog,d,k)=>{const o=offersOf(catalog,d);return !o.length||o.some(x=>(!k.courseId||x.courseId===k.courseId)&&(!k.yearId||x.yearId===k.yearId));};
 // Opções de cada campo do pedido, de acordo com os outros campos e com as turmas cadastradas.
-// names: turmas marcadas uma a uma (as disciplinas passam a ser só as delas). null = nenhuma turma cadastrada.
+// names: turmas marcadas uma a uma, de qualquer curso (as disciplinas passam a ser só as que todas elas têm). null = nenhuma turma cadastrada.
 export function requestOptions(catalog,{course='',year='',discipline='',names=[]}={}){
  const all=listed(catalog);if(!all.length)return null;
  const dis=catalog.disciplines.filter(d=>same(d.name,discipline));
  const inC=k=>!course||same(k.course,course),inY=k=>!year||same(k.year,year),inD=k=>!dis.length||dis.some(d=>gives(catalog,d,k));
- const fits=all.filter(k=>inC(k)&&inY(k)),picked=fits.filter(k=>names.includes(k.name)),seen=new Set();
+ const fits=all.filter(k=>inC(k)&&inY(k)),picked=all.filter(k=>names.includes(k.name)),seen=new Set();
+ const common=catalog.disciplines.filter(d=>picked.every(k=>gives(catalog,d,k)));
  return {
   courses:catalog.courses.map(c=>c.name).filter(n=>all.some(k=>same(k.course,n)&&inY(k)&&inD(k))),
   years:catalog.years.map(y=>y.name).filter(n=>all.some(k=>same(k.year,n)&&inC(k)&&inD(k))),
-  disciplines:catalog.disciplines.filter(d=>(picked.length?picked:fits).some(k=>gives(catalog,d,k))).map(d=>d.name).filter(Boolean),
+  disciplines:(picked.length&&common.length?common:catalog.disciplines.filter(d=>(picked.length?picked:fits).some(k=>gives(catalog,d,k)))).map(d=>d.name).filter(Boolean),
   classes:fits.filter(inD).filter(k=>{const key=[k.name,k.course,k.year].join('|');return !seen.has(key)&&seen.add(key);}).map(({name,shift,course,year})=>({name,shift,course,year}))
  };
 }
@@ -86,22 +87,19 @@ export function linkClasses(catalog,l){
  const d=catalog.disciplines.find(x=>x.id===l.disciplineId);
  return listed(catalog).filter(k=>(!d||gives(catalog,d,k))&&((l.classIds||[]).includes(k.id)||(!l.courseId||k.courseId===l.courseId)&&(!l.yearId||k.yearId===l.yearId)));
 }
-// Marca ou desmarca uma turma no vínculo (l.classIds). Ao marcar, os campos vazios se preenchem: curso e ano,
-// se forem os mesmos em todas as marcadas; disciplina, se só uma combinar.
+// Marca ou desmarca uma turma no vínculo (l.classIds). Disciplina, ano e curso ficam como a pessoa deixou:
+// mudar a busca no meio da escolha esconderia as turmas dos outros cursos.
 export function setLinkClass(catalog,l,id,on){
- const k=listed(catalog).find(x=>x.id===id),had=l.classIds||[];if(!k)return;
+ const k=listed(catalog).some(x=>x.id===id),had=l.classIds||[];if(!k)return;
  l.classIds=on?[...new Set([...had,id])]:had.filter(x=>x!==id);
- if(on){
-  const marked=listed(catalog).filter(x=>l.classIds.includes(x.id));
-  for(const f of ['courseId','yearId'])if(!l[f]&&marked.every(x=>x[f]===k[f]))l[f]=k[f];
-  const d=linkOptions(catalog,l).disciplines;if(!l.disciplineId&&d.length===1)l.disciplineId=d[0].id;
- }
  fitClasses(catalog,l);
 }
 // Escolha pronta: ano e curso (que só servem para achar as turmas) voltam a ser os das turmas marcadas; vazio se variam.
+// Sem disciplina escolhida, entra a única que é dada em todas elas, se for uma só.
 export function settleLink(catalog,l){
  const own=markedClasses(catalog,l);if(!own.length)return;
  for(const f of ['courseId','yearId'])l[f]=own.every(x=>x[f]===own[0][f])?own[0][f]:'';
+ const fit=catalog.disciplines.filter(d=>own.every(k=>gives(catalog,d,k)));if(!l.disciplineId&&fit.length===1)l.disciplineId=fit[0].id;
 }
 export const markedClasses=(catalog,l)=>listed(catalog).filter(k=>(l.classIds||[]).includes(k.id));
 // Tira do vínculo as turmas em que a disciplina não é dada (ou que saíram do cadastro).
@@ -125,7 +123,7 @@ export function unusedDisciplines(catalog){
 export function splitItem(item,classes,ids={}){
  if(!classes.length)return [{...item,classes:[]}];
  const known=Object.keys(ids).length>0;
- return classes.map((c,i)=>({...item,id:ids[c.name]||(i||known?item.id+'-'+slug(c.name):item.id),year:item.year||c.year||'',classes:[plain(c)]}));
+ return classes.map((c,i)=>({...item,id:ids[c.name]||(i||known?item.id+'-'+slug(c.name):item.id),...(c.course?{course:c.course}:{}),year:c.year||item.year||'',classes:[plain(c)]}));
 }
 // Prova regular, recuperação ou as duas (mode: 'regular', 'recovery', 'both'): cada uma tem as suas linhas. Ao editar,
 // a que já existia (had) fica com os códigos dela, e a outra recebe códigos novos.

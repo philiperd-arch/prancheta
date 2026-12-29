@@ -345,6 +345,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 20:10:07 | Convite: linhas ligando as turmas que usam as mesmas questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/set-links.test.js` | Mostrar de relance quais provas e turmas dividem as mesmas questões: linha cheia quando já usam as mesmas, tracejada quando ainda podem usar [Prompt 347](#prompt-347). |
 | 29/12/2026 | 20:15:43 | Convite: linha só entre turmas que já aproveitaram as mesmas questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css`, `tests/set-links.test.js` | A linha tracejada, antes de as questões serem aproveitadas, podia confundir; saiu junto com a legenda [Prompt 348](#prompt-348). |
 | 29/12/2026 | 20:35:06 | Modo questões: capa dentro do cartão-resposta e cartão inteiro na folha do celular | `src/render.js`, `src/editor/answer-card.js`, `src/editor/sheet.js`, `src/editor/phone.css` | No modo questões as instruções apareciam duas vezes e, no celular, o cartão passava da borda da folha estreita [Prompt 349](#prompt-349). |
+| 29/12/2026 | 20:42:58 | Cadastros: marcar uma turma não muda disciplina, ano nem curso | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `tests/request-classes.test.js` | Escolher turmas de cursos diferentes no mesmo vínculo sem a lista se fechar no curso da primeira [Prompt 350](#prompt-350). |
+| 29/12/2026 | 20:42:58 | Novo pedido: turmas de cursos diferentes na mesma linha | `src/request-classes.js`, `src/editor/exam-plan.js`, `src/editor/requests-dialog.js`, `tests/request-classes.test.js` | Marcar uma turma não esconde as outras; cada turma leva o seu curso e ano [Prompt 351](#prompt-351). |
+| 29/12/2026 | 20:42:58 | Novo pedido: professores cadastrados em Para quem | `src/editor/requests-dialog.js` | A lista mostrava só quem já tinha convite [Prompt 352](#prompt-352). |
 
 ## Prompts usados
 
@@ -2308,3 +2311,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 349
 
 > Por que no modo de visualização de questões, a página da capa quebra?
+
+### Prompt 350
+
+> Nessa tela, não mude o campo dos filtros quando eu escolher a turma. Se eu quiser escolher duas turmas de cursos diferentes fica mais complicado se filtrar assim
+
+### Prompt 351
+
+> Mesma coisa aqui / Verifique os filtros em todos os lugares
+
+### Prompt 352
+
+> Na hora de escolher pra quem, quero ver os professores cadastrados

@@ -23,7 +23,7 @@ import {categoriesOf,categoryById} from './categories.js';
 import {render,show,TO_REQUESTS} from './sheet.js';
 import {finishInline} from './inline-edit.js';
 import {refreshCentral,showCentral} from './invite-center.js';
-import {catalog} from './exam-plan.js';
+import {catalog,changeCatalog} from './exam-plan.js';
 import {askedAgain,forgetAgain,unmetBox} from './unmet.js';
 
 // ---- Pedidos de questões a outros professores ----
@@ -135,22 +135,21 @@ function choices(kind,{course='',year='',discipline=''}={}){
 // Turmas cadastradas que combinam com a linha. on: as marcadas; sem dizer quais, todas as do curso (sem curso, nenhuma).
 function classBox({course='',year='',discipline=''}={},on=null){
  const o=requestOptions(catalog(),{course,year,discipline}),list=o?o.classes:classesOf(catalog(),course,year,extraClasses||[]);
- for(const c of on||[])if(!list.some(x=>x.name===c.name))list.push(c);
+ const more=(on||[]).filter(c=>!list.some(x=>x.name===c.name));if(more.length){list.push(...more);list.sort(byClassName);}
  const clear=course||year||discipline?button('request-clear-row',null,'Limpar escolhas','class="mini req-clear" title="Mostra de novo todos os cursos, anos, disciplinas e turmas"'):'';
  if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastros → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastros → Turmas.')+'</span>'+clear+'</div>';
  return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
 }
-// Mudou um campo da linha: os outros passam a mostrar só o que combina com ele.
+// Mudou um campo da linha: os outros passam a mostrar só o que combina com ele. Marcar uma turma não mexe no curso nem no ano:
+// as turmas dos outros cursos continuam à vista, e cada turma leva o seu curso e o seu ano para o pedido (readRows).
 function refitRow(row,from=''){
  const on=ticked(row);
- // Marcou uma turma antes do curso: o curso e o ano são os dela.
- if(from==='cls'){
-  row.dataset.pick='1';
-  if(on.length&&!val(row,'course'))for(const k of ['course','year']){const s=row.querySelector('[name="'+k+'"]'),v=on[0][k];if(v&&!s.value){if(![...s.options].some(o=>o.value===v))s.add(new Option(v,v));s.value=v;}}
- }
+ if(from==='cls')row.dataset.pick='1';
+ if(!from)row.classList.remove('known');
  const now=()=>({course:val(row,'course'),year:val(row,'year'),discipline:val(row,'discipline')});
  const dis=row.querySelector('select[name="discipline"]');if(dis)dis.outerHTML=rowList(row,dis.value);
- const f=now(),fit=requestOptions(catalog(),f)?.classes.map(c=>c.name)||on.map(c=>c.name),left=on.filter(c=>fit.includes(c.name));
+ // Num pedido novo, as marcadas uma a uma continuam mesmo com a busca em outro curso ou ano; só a disciplina as tira.
+ const f=now(),fit=requestOptions(catalog(),row.dataset.pick&&!row.dataset.itemId?{discipline:f.discipline}:f)?.classes.map(c=>c.name)||on.map(c=>c.name),left=on.filter(c=>fit.includes(c.name));
  row.querySelector('[name="course"]').innerHTML=choices('courses',f);
  row.querySelector('[name="year"]').innerHTML=choices('years',f);
  // As marcadas uma a uma continuam, se ainda combinam; senão, valem todas as do curso.
@@ -166,20 +165,18 @@ export function clearRow(row){
  if(d.tagName==='INPUT')d.outerHTML=rowList(row);
  refitRow(row);row.querySelector('[name="course"]').focus();
 }
-// As turmas marcadas uma a uma já dizem o curso e o ano: no celular, os dois campos somem. Desmarcar todas não os traz de volta
-// (os botões mudariam de lugar no meio do toque); quem traz é "Limpar escolhas" ou trocar para algo que as turmas não dizem.
+// Ao abrir um pedido já feito, as turmas dizem o curso e o ano: no celular, os dois campos ficam escondidos até "Limpar escolhas".
+// Durante a escolha eles não somem nem voltam: os botões mudariam de lugar no meio do toque.
 function paintKnown(row){
  const on=ticked(row),course=val(row,'course'),year=val(row,'year');
- if(!row.dataset.pick||!course||!year)row.classList.remove('known');
- else if(on.length)row.classList.toggle('known',on.every(c=>c.course===course&&c.year===year));
+ row.classList.toggle('known',Boolean(row.dataset.pick&&course&&year&&on.length)&&on.every(c=>c.course===course&&c.year===year));
 }
 // No celular cada linha é um cartão: fechado, mostra o resumo; aberto, os campos. No computador ficam todas abertas (request-rows.css).
 function paintTop(row){
  const out=row.querySelector('.rq-top');if(!out)return;
- paintKnown(row);
  const dis=val(row,'discipline'),mode=val(row,'modality'),on=ticked(row),n=Number(val(row,'count'))||0,each=n+(n===1?' questão':' questões'),shared=row.dataset.shared||on.length<2&&mode!=='both';
  const where=[val(row,'course'),val(row,'year')].filter(Boolean).join(' · '),doc=row.querySelector('[name="docId"]')?.selectedOptions[0]?.text;
- out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where&&!(on.length&&row.classList.contains('known'))?'<small>'+esc(where)+'</small>':'')+
+ out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where&&!(on.length&&on.every(c=>c.course&&c.year))?'<small>'+esc(where)+'</small>':'')+
   '<span class="rq-line">'+classTags(on)+'<small>'+(!on.length&&val(row,'course')?'Nenhuma turma marcada':each+(shared?'':' por turma'))+'</small></span>';
 }
 // Abre um cartão e fecha os outros. null: fecha todos.
@@ -199,7 +196,7 @@ export function paintSum(row){
  paintTop(row);
  const out=row.querySelector('.req-sum');if(!out)return;
  const n=row.querySelectorAll('[name="cls"]:checked').length,each=lack?Number(count.value):Number(count.value)||1,both=val(row,'modality')==='both';
- out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque a turma, ou escolha o curso para marcar todas as dele.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
+ out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
  const off=lack?Number(lack.max)-whole(lack):0;
  if(off&&n)out.textContent+='. '+(off===1?'1 que falta foi dispensada':off+' que faltam foram dispensadas')+(n>1?' em cada turma':'')+': deixa'+(off===1?'':'m')+' de contar como falta.';
 }
@@ -225,17 +222,30 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','Tirar do pedido','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
 }
+// Para quem: quem já tem link e os professores de Cadastros, em ordem alfabética. A mesma pessoa (mesmo e-mail) aparece uma vez.
+const mailOf=x=>String(x?.email||'').trim().toLowerCase(),TEACHER='t:';
+const teacherOf=v=>String(v).startsWith(TEACHER)?catalog().teachers.find(t=>t.id===v.slice(TEACHER.length)):null;
+function peopleList(){
+ const own=reqCache.invites.filter(i=>i.active!==false),mails=new Set(own.map(mailOf));
+ return [...own.map(i=>({value:i.token,name:i.name,email:i.email})),...catalog().teachers.filter(t=>String(t.name||'').trim()&&!(mailOf(t)&&mails.has(mailOf(t)))).map(t=>({value:TEACHER+t.id,name:t.name,email:mailOf(t)}))].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+// Pessoa nova, ou professor cadastrado sem e-mail: mostra os campos para completar.
+function paintPerson(form){
+ const who=form.elements.who.value,t=teacherOf(who),box=form.querySelector('.new-person');
+ box.hidden=who!=='__new'&&!(t&&!mailOf(t));if(box.hidden)return;
+ form.elements.name.value=t?t.name:'';form.elements.email.value='';
+}
 // asked: pedidos para editar juntos (os em aberto viram linhas; os entregues, uma lista no fim). Nada: pedido novo.
 export function showRequestForm(asked=null){
  const open=(asked||[]).filter(r=>r.status==='open'),edit=asked?open[0]||asked[0]:null,done=asked?.length>1?deliveredList(asked):'';
  const due=commonValue(open,r=>String(r.due||'').slice(0,10)),message=commonValue(open,r=>r.message),each=x=>x.mixed?' data-mixed="1"':'';
- const people=reqCache.invites.filter(i=>i.active!==false);
+ const people=peopleList();
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(open.map(r=>r.id).join())+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
   (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>':
-  '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who">'+people.map(p=>'<option value="'+esc(p.token)+'">'+esc(p.name)+' – '+esc(p.email)+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
-  '<div class="new-person"'+(people.length?' hidden':'')+'><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
+  '<fieldset><legend>Para quem</legend><label>Pessoa<select name="who" required>'+(people.length>1?'<option value="">— escolha —</option>':'')+people.map(p=>'<option value="'+esc(p.value)+'">'+esc(p.name)+' – '+esc(p.email||'sem e-mail')+'</option>').join('')+'<option value="__new"'+(people.length?'':' selected')+'>Nova pessoa…</option></select></label>'+
+  '<div class="new-person"'+(people.length&&!(people.length===1&&!people[0].email)?' hidden':'')+'><label>Nome<input name="name" autocomplete="off" value="'+esc(people.length===1&&!people[0].email?people[0].name:'')+'"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
   '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?joinRequests(open).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
   button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
   '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'<p class="hint">Dá para mudar o pedido enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
@@ -246,17 +256,19 @@ export function showRequestForm(asked=null){
  dialog.dataset.view='request-new';
  if(!asked||open.length)dialog.querySelector('#request-form .account-actions').insertAdjacentHTML('beforebegin',done);
  else dialog.querySelector('.modal-body').innerHTML='<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>'+done;
- const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);if(rows.length)openRow(rows.length===1?rows[0]:null);
+ const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(r=>{if(r.dataset.itemId)paintKnown(r);paintSum(r);});if(rows.length)openRow(rows.length===1?rows[0]:null);
  if(open.length&&!docOf)dialog.querySelector('#request-form>.warning').textContent='A avaliação deste pedido não está aberta neste navegador; as categorias não aparecem.';
 }
+// Escolheu o curso ou mexeu nas turmas, e nenhuma ficou marcada.
+const noClass=row=>Boolean(row.querySelector('[name="cls"]')&&!ticked(row).length&&(val(row,'course')||row.dataset.pick));
 // Linhas preenchidas do formulário. null: falta marcar turma.
 function readRows(form){
  const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
   const v=n=>row.querySelector('[name="'+n+'"]')?.value??'';
   const lack=row.querySelector('[name="lack"]');paintSum(row);
   const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim(),...(lack?{replaces:whole(lack)}:{})};
-  const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,year:b.dataset.year}));
-  return {docId:v('docId'),item,empty:Boolean(lack)&&!Number(v('count')),missing:boxes.length>0&&!on.length&&!!item.course,items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
+  const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,course:b.dataset.course,year:b.dataset.year}));
+  return {docId:v('docId'),item,empty:Boolean(lack)&&!Number(v('count')),missing:noClass(row),items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
  }).filter(x=>x.item.discipline);
  return rows.some(x=>x.missing)?null:rows;
 }
@@ -310,18 +322,18 @@ function showMoreForm(r){
 async function saveMore(form){
  const warn=form.querySelector('.warning'),btn=form.querySelector('button.primary'),data=new FormData(form);
  const r=reqCache.requests.find(x=>x.id===form.dataset.more),rows=readRows(form);if(!r)return;
- if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(r=>val(r,'course')&&!ticked(r).length));return;}
- let noClass=false;
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(noClass));return;}
+ let unmarked=false;
  const extras=[],items=(r.items||[]).map(it=>{
   const row=form.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),s=stateOfItem(r,it),less=row.querySelector('[name="less"]')?.checked;
   const more=Math.min(30,Math.max(0,Math.floor(Number(row.querySelector('[name="more"]').value)||0)));
   const {list}=moreClasses(r,it),own=list.find(c=>c.name===row.querySelector('[name="own"]')?.value),picked=[...row.querySelectorAll('[name="mcls"]:checked')].map(b=>list.find(c=>c.name===b.value));
   const base=own?{...it,course:it.course||own.course||'',year:it.year||own.year||'',classes:[{name:own.name,shift:own.shift||''}]}:it;
-  if(more&&list.length&&!picked.length)noClass=true;
+  if(more&&list.length&&!picked.length)unmarked=true;
   if(more)extras.push(...extraItems(r,base,{count:more,classes:picked,mode:row.querySelector('[name="mmode"]').value,missing:less?0:s.missing},shortId));
   return less?{...base,count:Number(it.count)-s.missing}:base;
  });
- if(noClass){warn.textContent='Marque ao menos uma turma para as questões a mais.';return;}
+ if(unmarked){warn.textContent='Marque ao menos uma turma para as questões a mais.';return;}
  const changed=items.some((it,i)=>it!==r.items[i]);
  extras.push(...rows.flatMap(x=>x.items).map(x=>({...x,extraOf:r.id})));
  if(!extras.length&&!changed){warn.textContent='Nada mudou. Diga quantas questões a mais você quer ou acrescente uma disciplina.';return;}
@@ -345,7 +357,7 @@ export async function createRequestFrom(form){
  if(form.dataset.more)return saveMore(form);
  const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
  const rows=readRows(form);
- if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(r=>val(r,'course')&&!ticked(r).length));return;}
+ if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(noClass));return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
  btn.disabled=true;warn.textContent='Salvando…';
@@ -366,9 +378,11 @@ export async function createRequestFrom(form){
    ui.notice='Pedido atualizado. A pessoa vê a mudança no mesmo link.';paintStatus();showRequests();return;
   }
   let token=data.get('who');
-  if(token==='__new'){
-   const name=String(data.get('name')||'').trim(),email=String(data.get('email')||'').trim().toLowerCase();
+  const teacher=teacherOf(token),known=teacher&&mailOf(teacher)?teacher:null;
+  if(token==='__new'||teacher){
+   const name=(known?known.name:String(data.get('name')||'')).trim(),email=known?mailOf(known):String(data.get('email')||'').trim().toLowerCase();
    if(!name||!/^\S+@\S+\.\S+$/.test(email)){warn.textContent='Preencha o nome e um e-mail válido.';btn.disabled=false;return;}
+   if(teacher&&!known)changeCatalog(c=>{const t=c.teachers.find(x=>x.id===teacher.id);if(t)t.email=email;});// o e-mail que faltava fica no cadastro
    const existing=reqCache.invites.find(i=>i.email.toLowerCase()===email);
    if(existing)token=existing.token;
    else{const inv=await client.saveInvite({token:newToken(),name,email,created_by:client.user});reqCache.invites.push(inv);token=inv.token;}
@@ -581,7 +595,7 @@ export function initRequestsDialog(){
  get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
  get('#dialog').addEventListener('change',e=>{
   const form=e.target.closest('#request-form');if(!form)return;
-  if(e.target.name==='who')form.querySelector('.new-person').hidden=e.target.value!=='__new';
+  if(e.target.name==='who')paintPerson(form);
   const row=e.target.closest('.req-item-row');
   // Trocou a prova da linha: as categorias passam a ser as daquela prova.
   if(e.target.name==='docId'&&row){
