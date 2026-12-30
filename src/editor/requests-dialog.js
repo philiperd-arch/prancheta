@@ -14,7 +14,7 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,isRecovery,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {loadMailer} from './auto-mail.js';
 import {autoButton,setMail,showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
@@ -123,6 +123,13 @@ function disciplineSelect(d,{course='',year='',cur='',names=[],keep=false}={}){
  const list=[...new Set([...(o?o.disciplines:disciplinesNamed(cat,course,year).map(x=>x.name)),...categoriesOf(d).map(c=>c.name).filter(n=>!known.has(n)),...(keep?[cur]:[])].map(n=>String(n||'').trim()).filter(Boolean))];
  return '<select name="discipline" required><option value="">— escolha —</option>'+list.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
 }
+// Prova regular e recuperação: uma chave para cada. O campo escondido guarda a escolha: 'regular', 'recovery', 'both' ou nada.
+const modeSwitch=(name,mode)=>'<div class="req-mode" role="group" aria-label="Avaliação"><input type="hidden" name="'+name+'" value="'+mode+'">'+[['regular','Prova regular'],['recovery','Recuperação']].map(([k,v])=>'<label>'+v+'<input type="checkbox" role="switch" data-mode="'+k+'"'+(mode===k||mode==='both'?' checked':'')+'></label>').join('')+'</div>';
+function setMode(box){
+ const on=[...box.querySelectorAll('[data-mode]:checked')].map(b=>b.dataset.mode);
+ box.querySelector('[type="hidden"]').value=on.length>1?'both':on[0]||'';
+}
+const NO_MODE='Ligue Prova regular, Recuperação ou as duas.';
 const val=(row,n)=>row.querySelector('[name="'+n+'"]')?.value||'';
 const ticked=row=>[...row.querySelectorAll('[name="cls"]:checked')].map(b=>({name:b.value,shift:b.dataset.shift,course:b.dataset.course,year:b.dataset.year}));
 const rowList=(row,cur='')=>disciplineSelect(rowDoc(row),{course:val(row,'course'),year:val(row,'year'),cur,names:row.dataset.pick?ticked(row).map(c=>c.name):[]});
@@ -218,7 +225,7 @@ export function paintSum(row){
  paintTop(row);
  const out=row.querySelector('.req-sum');if(!out)return;
  const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(count.value)||0,both=val(row,'modality')==='both';
- out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):!each&&!lack?'Falta dizer quantas questões.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
+ out.textContent=!val(row,'modality')?NO_MODE:!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):!each&&!lack?'Falta dizer quantas questões.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
  const off=lack?Number(lack.max)-whole(lack):0;
  if(off&&n)out.textContent+='. '+(off===1?'1 que falta foi dispensada':off+' que faltam foram dispensadas')+(n>1?' em cada turma':'')+': deixa'+(off===1?'':'m')+' de contar como falta.';
 }
@@ -241,7 +248,7 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label class="narrow">Questões<span class="rq-num"><input name="count" type="number" min="1" max="30" value="'+esc(it.count||'')+'" placeholder="0" required>'+steps+'</span></label>')+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   classBox(it,it.classes?.length?it.classes:null)+
-  '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
+  modeSwitch('modality',it.id?it.modality==='recovery'?'recovery':'regular':'both')+// linha nova: as duas
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível…" value="'+esc(it.notes||'')+'"></label>'+
   button('request-del-row','close','Tirar do pedido','class="mini req-del" aria-label="Tirar esta linha" title="Tirar esta linha"')+'</div>';
@@ -296,6 +303,11 @@ export function showRequestForm(asked=null){
 }
 // Escolheu o curso ou mexeu nas turmas, e nenhuma ficou marcada.
 const noClass=row=>Boolean(row.querySelector('[name="cls"]')&&!ticked(row).length&&(val(row,'course')||row.dataset.pick));
+// Linha com as duas chaves desligadas: avisa e abre a linha.
+function allModes(form,rows){
+ const off=rows.find(x=>!val(x.row,'modality'));if(!off)return true;
+ form.querySelector('.warning').textContent=(rows.length>1?off.item.discipline+': ligue Prova regular, Recuperação ou as duas.':NO_MODE);openRow(off.row);return false;
+}
 // Linhas preenchidas do formulário. null: falta marcar turma.
 function readRows(form){
  const rows=[...form.querySelectorAll('.req-item-row')].map(row=>{
@@ -333,7 +345,7 @@ function moreClasses(r,it){
 function paintMore(row){
  const each=Number(row.querySelector('[name="more"]').value)||0,n=row.querySelectorAll('[name="mcls"]:checked').length,any=row.querySelector('[name="mcls"]'),both=row.querySelector('[name="mmode"]').value==='both',lines=(row.dataset.shared||!any?1:n)*(both?2:1);
  row.classList.toggle('on',each>0);
- row.querySelector('.req-sum').textContent=!each?'':any&&!n?'Marque ao menos uma turma.':row.dataset.shared||lines===1?each+' no total'+(both?' em cada prova':''):each+' por turma'+(both?' em cada prova':'')+' · '+each*lines+' no total';
+ row.querySelector('.req-sum').textContent=!each?'':!val(row,'mmode')?NO_MODE:any&&!n?'Marque ao menos uma turma.':row.dataset.shared||lines===1?each+' no total'+(both?' em cada prova':''):each+' por turma'+(both?' em cada prova':'')+' · '+each*lines+' no total';
 }
 function showMoreForm(r){
  const name=inviteOf(r.invite_token)?.name||'a pessoa',n=(k,one,many)=>k+' '+(k===1?one:many);
@@ -347,7 +359,7 @@ function showMoreForm(r){
     (s.missing&&s.valid?'<label class="more-less"><input type="checkbox" name="less"> '+(s.missing===1?'Não repor a que falta':'Não repor as '+s.missing+' que faltam')+' (o pedido cai para '+n(Number(it.count)-s.missing,'questão','questões')+')</label>':'')+
     (!own.length&&here.length?'<label class="more-own">Turma das questões já entregues<select name="own"><option value="">— sem turma —</option>'+here.map(c=>'<option value="'+esc(c.name)+'"'+(on.includes(c.name)?' selected':'')+'>'+esc(c.name)+(SHIFTS[c.shift]?' · '+SHIFTS[c.shift]:'')+'</option>').join('')+'</select></label>':'')+
     '<div class="more-new">'+(list.length?'<div class="req-classes" role="group" aria-label="Turmas das questões a mais"><span>As questões a mais são para</span>'+list.map(c=>'<label><input type="checkbox" name="mcls" value="'+esc(c.name)+'"'+(on.includes(c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+'</div>':'')+
-     '<label>Avaliação<select name="mmode">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>'<option value="'+k+'"'+(k===mode?' selected':'')+'>'+v+'</option>').join('')+'</select></label><small class="req-sum" role="status"></small></div></div>';
+     modeSwitch('mmode',mode)+'<small class="req-sum" role="status"></small></div></div>';
   }).join('')+'<div id="req-rows"></div>'+button('request-add-row','plus','Outra disciplina ou turma','class="mini" data-doc="'+esc(r.doc_id)+'"')+
   '<details class="rq-help"><summary>Como funciona</summary><p class="hint">As questões já entregues não mudam. As que você pedir a mais vão para o mesmo link, e você avisa a pessoa em seguida.</p></details></fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2" placeholder="Ex.: preciso de mais uma, de nível fácil."></textarea></label>'+
@@ -359,6 +371,7 @@ async function saveMore(form){
  const warn=form.querySelector('.warning'),btn=form.querySelector('button.primary'),data=new FormData(form);
  const r=reqCache.requests.find(x=>x.id===form.dataset.more),rows=readRows(form);if(!r)return;
  if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(noClass));return;}
+ if(!allModes(form,rows))return;
  let unmarked=false;
  const extras=[],items=(r.items||[]).map(it=>{
   const row=form.querySelector('.more-row[data-item="'+CSS.escape(it.id)+'"]'),s=stateOfItem(r,it),less=row.querySelector('[name="less"]')?.checked;
@@ -369,6 +382,7 @@ async function saveMore(form){
   if(more)extras.push(...extraItems(r,base,{count:more,classes:picked,mode:row.querySelector('[name="mmode"]').value,missing:less?0:s.missing},shortId));
   return less?{...base,count:Number(it.count)-s.missing}:base;
  });
+ if([...form.querySelectorAll('.more-row.on')].some(row=>!val(row,'mmode'))){warn.textContent=NO_MODE;return;}
  if(unmarked){warn.textContent='Marque ao menos uma turma para as questões a mais.';return;}
  const changed=items.some((it,i)=>it!==r.items[i]);
  extras.push(...rows.flatMap(x=>x.items).map(x=>({...x,extraOf:r.id})));
@@ -389,27 +403,13 @@ async function saveMore(form){
   showInviteMail(inv.token,extraTitle(extras)+': pedido feito. Agora avise '+inv.name.split(/\s+/)[0]+':');
  }catch(e){warn.textContent=e.message;btn.disabled=false;}
 }
-// Pedido novo só com a prova regular: antes de criar, pergunta se a recuperação vai junto. A pergunta ocupa o lugar do botão.
-const onlyRegular=rows=>{const k=x=>x.docId+'|'+x.item.discipline.toLowerCase(),rec=new Set(rows.filter(x=>x.items.some(isRecovery)).map(k));return rows.filter(x=>!rec.has(k(x)));};
-function askRecovery(form,list){
- const names=[...new Set(list.map(x=>x.item.discipline))];
- form.querySelector('.rec-ask')?.remove();
- form.querySelector('.account-actions').insertAdjacentHTML('beforeend','<div class="rec-ask" role="group" aria-label="Recuperação"><p><b>Pedir também a recuperação?</b><small>'+esc(names.join(', '))+': só a prova regular foi pedida. A recuperação vai com as mesmas turmas e a mesma quantidade.</small></p>'+
-  button('request-rec',null,'Não, só a regular','data-rec="0"')+button('request-rec',null,'Sim, pedir também','class="primary" data-rec="1"')+'</div>');
- form.querySelector('.rec-ask .primary').focus();
-}
-export function answerRecovery(control){
- const form=control.closest('form');
- if(control.dataset.rec==='1')for(const x of onlyRegular(readRows(form)||[])){x.row.querySelector('[name="modality"]').value='both';paintSum(x.row);}
- form.querySelector('.rec-ask').remove();form.dataset.rec='1';form.requestSubmit(form.querySelector('.account-actions>.primary'));
-}
 export async function createRequestFrom(form){
  if(form.dataset.more)return saveMore(form);
  const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('.account-actions>.primary');
  const rows=readRows(form);
  if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(noClass));return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
- if(!form.dataset.edit&&!form.dataset.rec){const l=onlyRegular(rows);if(l.length){warn.textContent='';askRecovery(form,l);return;}}
+ if(!allModes(form,rows))return;
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
  btn.disabled=true;warn.textContent='Salvando…';
  try{
@@ -661,9 +661,8 @@ export async function patchRequest(id,change){
 export function initRequestsDialog(){
  // Ordem automática ligada: as setas ficam apagadas (a ordem é escolhida ao organizar).
  get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
- // Mexeu no pedido: a pergunta da recuperação sai e volta a ser feita ao criar.
- get('#dialog').addEventListener('input',e=>{const form=e.target.closest('#request-form');if(form){delete form.dataset.rec;form.querySelector('.rec-ask')?.remove();}});
  get('#dialog').addEventListener('change',e=>{
+  const mode=e.target.closest('.req-mode');if(mode)setMode(mode);
   const form=e.target.closest('#request-form');if(!form)return;
   if(e.target.name==='who')paintPerson(form);
   const row=e.target.closest('.req-item-row');

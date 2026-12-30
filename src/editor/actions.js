@@ -31,7 +31,7 @@ import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {spellAction} from './spell-check.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,cancelMarked} from './request-cancel.js';
-import {answerRecovery,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,openRow,paintReview,moveAllRows,stepRow,paintSum,reqCache,requestRow,reviewCache,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
+import {clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,openRow,paintReview,moveAllRows,stepRow,paintSum,reqCache,requestRow,reviewCache,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {askAgain,dropUnmet} from './unmet.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
 import {sendAll,startCentralSend,extendLink,saveWaitingDue,pickTab} from './invite-center.js';
@@ -369,7 +369,6 @@ export function initActions(){
   if(action==='unmet-ask')askAgain(control);
   if(action==='unmet-drop')dropUnmet(control);
   if(action==='request-missing')editRequest(control.dataset.id,true);
-  if(action==='request-rec')answerRecovery(control);
   if(action==='request-edit')editRequest(control.dataset.id);
   if(action==='invite-sent')markInviteSent(control.dataset.token);
   if(action==='invite-gmail'||action==='copy-card'){if(copyCard(action==='invite-gmail'))markInviteSent(control.dataset.token);else e.preventDefault();}

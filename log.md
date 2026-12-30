@@ -371,6 +371,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 23:42:55 | Ao expandir, a tela rola até o conteúdo aberto | `src/reveal.js`, `src/main.js`, `src/editor/sim-area.js` | O conteúdo abria abaixo da parte visível e parecia que nada tinha acontecido [Prompt 373](#prompt-373). |
 | 29/12/2026 | 23:54:29 | Cadastros no celular: a tela vai até o que acabou de ser criado | `src/reveal.js`, `src/editor/exam-plan.js`, `src/editor/phone.css` | Vínculo, professor e turma novos ficavam fora da vista; abas e caixas de turma maiores para o dedo [Prompt 374](#prompt-374). |
 | 30/12/2026 | 00:03:29 | Central no celular: mensagens sempre à vista e o que abre aparece | `src/editor/sim-area.js`, `src/editor/sim-area.css`, `src/editor/sim-setup.js` | A mensagem (inclusive a de erro) ficava no alto da página, fora da vista; ajuste, troca de professor e questão do banco abriam abaixo da tela [Prompt 375](#prompt-375). |
+| 30/12/2026 | 03:06:59 | Pedido de questões: Prova regular e Recuperação viram chaves, as duas ligadas num pedido novo | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `src/styles.css` | A lista Avaliação virou duas chaves. A pergunta que oferecia a recuperação antes de criar saiu, porque ela já vem ligada; com as duas desligadas, o formulário avisa. [Prompt 376](#prompt-376). |
 
 ## Prompts usados
 
@@ -2438,3 +2439,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 375
 
 > Teste também a Central de simulados no celular
+
+### Prompt 376
+
+> Na hora de fazer a solicitação de colaboração, coloque prova regular e recuperação como toggle switch. Por padrão, deixe habilitado regular e recuperação

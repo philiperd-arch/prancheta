@@ -1064,7 +1064,8 @@ dialog:has(.invite-dest){width:min(480px,calc(100vw - 24px))}.invite-dest{margin
 .req-item-row.has-lack>label.req-dis{grid-column:span 2}
 .req-item-row:not(.with-doc)>label.req-course{grid-column:span 4}
 .req-item-row>label.wide{grid-column:span 3}
-.req-item-row>.req-mode:has(+.req-cat:not([hidden])),.req-item-row>label.req-cat{grid-column:span 3}
+.req-item-row>.req-mode,.req-item-row>label.req-cat{grid-column:span 3}
+@media(min-width:761px){.req-item-row>.req-mode+.req-cat[hidden]+label.wide{grid-column:span 2}}
 .req-item-row>.req-cat:not([hidden])+label.wide{grid-column:span 5}
 .request-form label[hidden]{display:none}
 @media (max-width:760px){.req-item-row{grid-template-columns:1fr 1fr}.req-item-row>label,.req-item-row>label.wide{grid-column:span 2}.req-item-row>label.narrow,.req-item-row>label.req-course,.req-item-row:not(.with-doc)>label.req-course,.req-item-row>label.req-year,.req-item-row>label.req-type{grid-column:span 1}.req-item-row>.req-cat:not([hidden])+label.wide,.req-item-row>.req-mode:has(+.req-cat:not([hidden])),.req-item-row>label.req-cat,.req-item-row>label.req-dis{grid-column:span 2}}
@@ -1545,11 +1546,11 @@ svg.lucide,button svg[stroke-width="2"]{stroke-width:1.75}
 .nav-filter label,.nav-switch{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#475569;cursor:pointer}
 .nav-filter input,.nav-check{width:15px;height:15px;margin:0;accent-color:#2563a6}
 .nav-switch{justify-content:space-between;margin-top:8px}
-.nav-switch input{appearance:none;flex:none;position:relative;width:30px;height:17px;margin:0;border-radius:9px;background:#a3b1c0;cursor:pointer;transition:background-color .15s}
-.nav-switch input::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
-.nav-switch input:checked{background:#2563a6}
-.nav-switch input:checked::after{transform:translateX(13px)}
-.nav-switch input:focus-visible{outline:2px solid #2563a6;outline-offset:2px}
+:is(.nav-switch,.request-form .req-mode) input[type=checkbox]{appearance:none;flex:none;position:relative;width:30px;height:17px;margin:0;border-radius:9px;background:#a3b1c0;cursor:pointer;transition:background-color .15s}
+:is(.nav-switch,.req-mode) input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
+:is(.nav-switch,.request-form .req-mode) input[type=checkbox]:checked{background:#2563a6}
+:is(.nav-switch,.req-mode) input[type=checkbox]:checked::after{transform:translateX(13px)}
+:is(.nav-switch,.req-mode) input[type=checkbox]:focus-visible{outline:2px solid #2563a6;outline-offset:2px}
 .nav-check{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:1;opacity:0;cursor:pointer}
 .outline-row:hover .nav-check,.nav-check:focus-visible,.picking .nav-check{opacity:1}
 .outline-row:hover .nav-check~.outline>svg:first-child,.picking .nav-check~.outline>svg:first-child{visibility:hidden}

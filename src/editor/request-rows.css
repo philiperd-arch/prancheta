@@ -15,7 +15,7 @@
  .req-item-row:not(.closed)>.rq-top::after{margin-bottom:-5px;transform:rotate(225deg)}
  .rq-text{flex:1;min-width:0;display:grid;gap:3px}.rq-text>b{font-size:15px;color:#1f3345}.rq-text small{font-size:13px;font-weight:400;color:#4b6274}.rq-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
  /* Aberto, os campos já dizem curso, turmas e quantidade: o alto fica só com o nome. */
- .req-item-row:not(.closed) .rq-text>:not(b){display:none}
+ .req-item-row:not(.closed) .rq-text>:not(b),.req-item-row:not(.closed) .rq-text em{display:none}
  /* O nome do campo fica dentro da caixa, em cima do valor: cada campo ocupa uma linha só. */
  .request-form :is(.req-item-row,form)>label:not([hidden]),.request-form>label{position:relative;grid-column:1/-1;gap:0;height:46px;padding:5px 0 0;border:1px solid #cbd7e1;border-radius:8px;background:#fff;font-size:11px;line-height:14px;text-indent:10px}
  .request-form>label:has(textarea){height:auto}
@@ -24,7 +24,7 @@
  .request-form :is(.req-item-row>label,label):focus-within{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
  .req-item-row>.req-doc{order:1}.req-item-row>.req-course{order:2}.req-item-row>.req-dis{order:3}.req-item-row>.req-year{order:4}.req-item-row>.req-type{order:5}.req-item-row>.req-mode{order:6}.req-item-row>.req-classes{order:7}
  .req-item-row>.narrow{order:8}.req-item-row>.wide{order:9}.req-item-row>.req-cat{order:10}.req-item-row>.req-del{order:11}
- .request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 8}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 4}.request-form .req-item-row:not(.closed)>:is(.req-type,.req-mode){grid-column:span 6}
+ .request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 8}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 4}.request-form .req-item-row:not(.closed)>:is(.req-type,.req-mode){grid-column:1/-1}
  .request-form .req-item-row:not(.closed)>:is(.narrow,.wide){grid-column:span 6}
  .request-form .req-item-row.known>:is(.req-course,.req-year){display:none}.request-form .req-item-row.known:not(.closed)>.req-dis{grid-column:1/-1}
  .request-form .req-item-row>.req-type select{font-size:13px;letter-spacing:-.2px}
@@ -62,7 +62,11 @@
 .req-docnote p{flex:1 1 260px;margin:0;padding:7px 10px;border-radius:8px;background:#fff4df;color:#6b4300}
 @media(max-width:760px){.req-docnote button{flex:1 1 100%;min-height:40px}}
 .request-form input[name=count]::placeholder{color:#9aa8b4}
-/* A pergunta da recuperação entra no lugar do botão de criar. */
-.request-form>.account-actions:has(>.rec-ask)>:not(.rec-ask){display:none}
-.rec-ask{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.rec-ask p{flex:1 1 300px;margin:0;font-size:14px;line-height:1.35}.rec-ask small{display:block;margin-top:2px;font-size:12.5px;color:#4b6274}
-@media(max-width:760px){.rec-ask p{flex-basis:100%}.rec-ask button{flex:1 1 0;min-height:44px}}
+/* Prova regular e recuperação: uma chave para cada, lado a lado. */
+.request-form .req-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.more-new>.req-mode{max-width:340px}
+.request-form .req-mode label{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:4px 10px;border:1px solid #cbd7e1;border-radius:6px;background:#fff;color:#243447;font-size:13.5px;cursor:pointer}
+.request-form .req-mode label:has(:checked){border-color:#9fbfe0;background:#f1f6fb}
+@media(max-width:760px){.request-form .req-mode{grid-column:1/-1;gap:8px}.more-new>.req-mode{max-width:none}
+ /* Com as duas ligadas, a soma é mais longa e vai para baixo das turmas. */
+ .req-item-row:has(.req-mode label:first-of-type :checked):has(.req-mode label:last-of-type :checked) .req-classes>.req-sum{order:5;flex:1 0 100%}.request-form .req-mode label{min-height:44px;gap:4px;padding:4px 8px;border-radius:8px;font-size:14px}}
+@media(max-width:380px){.request-form .req-mode label{font-size:13px;letter-spacing:-.2px}}
