@@ -111,7 +111,7 @@ export function addClass(name,courseId,yearId,save){
  const course=nameOf(cat.courses,courseId),year=nameOf(cat.years,yearId),shift=guessShift(name)||'M';
  if(S.setup.classes.some(c=>c.className===name&&c.course===course&&c.year===year))return say('Esta turma já está na lista.','error');
  save({name,courseId,yearId,shift});
- S.setup.classes.push({className:name,course,year,shift,regular:true,recovery:false,listed:true});if(!passes(S.setup.classes.at(-1)))filter={course:'',shift:''};fill();say('');paint.main();
+ S.setup.classes.push({className:name,course,year,shift,regular:true,recovery:false,listed:true});if(!passes(S.setup.classes.at(-1)))filter={course:'',shift:''};fill();S.notice={text:'Turma '+name+' adicionada à lista.',kind:'ok'};paint.main();
 }
 export async function saveSetup(){
  const d=S.setup;

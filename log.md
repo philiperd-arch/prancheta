@@ -370,6 +370,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 23:39:45 | Pedidos: borda azul nos pedidos da prova escolhida | `src/editor/invite-center.js`, `src/editor/tips.js`, `src/styles.css` | O botão de expandir ficou: funciona para todas as provas nos testes; área de toque maior e toque rápido nunca ignorado [Prompt 372](#prompt-372). |
 | 29/12/2026 | 23:42:55 | Ao expandir, a tela rola até o conteúdo aberto | `src/reveal.js`, `src/main.js`, `src/editor/sim-area.js` | O conteúdo abria abaixo da parte visível e parecia que nada tinha acontecido [Prompt 373](#prompt-373). |
 | 29/12/2026 | 23:54:29 | Cadastros no celular: a tela vai até o que acabou de ser criado | `src/reveal.js`, `src/editor/exam-plan.js`, `src/editor/phone.css` | Vínculo, professor e turma novos ficavam fora da vista; abas e caixas de turma maiores para o dedo [Prompt 374](#prompt-374). |
+| 30/12/2026 | 00:03:29 | Central no celular: mensagens sempre à vista e o que abre aparece | `src/editor/sim-area.js`, `src/editor/sim-area.css`, `src/editor/sim-setup.js` | A mensagem (inclusive a de erro) ficava no alto da página, fora da vista; ajuste, troca de professor e questão do banco abriam abaixo da tela [Prompt 375](#prompt-375). |
 
 ## Prompts usados
 
@@ -2433,3 +2434,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 374
 
 > Teste também os Cadastros no celular
+
+### Prompt 375
+
+> Teste também a Central de simulados no celular

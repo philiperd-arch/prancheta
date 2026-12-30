@@ -72,7 +72,13 @@ function shell(){
   '<div class="sa-body"><nav class="sa-nav" data-keep="nav" aria-label="Seções">'+navHtml()+'</nav><main class="sa-main" data-keep="main"></main></div><section class="sa-drawer" role="region" aria-label="Questão" hidden></section>';
  const now=$('.sa-nav [aria-current]'),nav=now?.closest('.sa-nav');if(nav&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=now.offsetLeft-(nav.clientWidth-now.offsetWidth)/2;// celular: o menu rola de lado
 }
-function noticeHtml(){return '<p class="sa-notice '+(S.busy?'busy':S.notice.kind)+'" role="status"'+(S.busy||S.notice.text?'':' hidden')+'>'+esc(S.busy?S.progress||'Um instante…':S.notice.text)+'</p>';}
+// A mensagem acompanha a rolagem, para ser vista onde a pessoa estiver. A de que deu certo solta depois de 8 s; a de erro fica.
+let noticeTimer=0,oldNotice=null;
+function holdNotice(){
+ clearTimeout(noticeTimer);const n=S.notice;if(S.busy||!n.text||n.kind==='error')return;
+ noticeTimer=setTimeout(()=>{if(S.notice===n){oldNotice=n;root&&$('.sa-notice')?.classList.add('old');}},8000);
+}
+function noticeHtml(){holdNotice();return '<p class="sa-notice '+(S.busy?'busy':S.notice.kind+(S.notice===oldNotice?' old':''))+'" role="status"'+(S.busy||S.notice.text?'':' hidden')+'>'+esc(S.busy?S.progress||'Um instante…':S.notice.text)+'</p>';}
 function content(){
  if(S.error)return '<section class="sa-card"><h2>Não foi possível abrir</h2><p>'+esc(S.error)+'</p>'+(client?.user?act('refresh','redo','Tentar de novo'):act('login','users','Entrar na conta','class="primary"'))+'</section>';
  if(!S.list)return '<p class="sa-empty">Carregando…</p>';
@@ -187,7 +193,7 @@ async function onAct(el){
  else if(a==='compare')openDrawer({kind:'compare',a:el.dataset.a,b:el.dataset.b});
  else if(a==='replace')pickQuestion(r,q);
  else if(a==='pick')pickQuestion(r);
- else if(a==='pick-open'){S.drawer.pick=S.drawer.pick===q?'':q;drawerFilter({dataset:{pf:'q'},value:S.drawer.q});}
+ else if(a==='pick-open'){S.drawer.pick=S.drawer.pick===q?'':q;drawerFilter({dataset:{pf:'q'},value:S.drawer.q});reveal($('#sa-picks li.on'));}
  else if(a==='use')useQuestion(q);
  else if(a==='use-own')useOwn(el.dataset.id);
  else if(a==='new-question')newQuestion(S.m.ix.requests.get(r).disciplineId,r);
@@ -198,14 +204,14 @@ async function onAct(el){
   if(await change(()=>api('sim_review',{p_question:q,p_status:'approved',p_note:'',p_confirm:a==='distinct'}),a==='distinct'?'Mantidas como questões diferentes.':'Questão aprovada.')){if(a==='distinct'){S.drawer=null;paint.drawer();}}
   else if(S.lastError?.status===422){const d=(S.data.doubts||[]).find(x=>x.a===q||x.b===q);if(d)openDrawer({kind:'compare',a:d.a,b:d.b});}
  }
- else if(a==='ask-changes'){S.asking=S.asking===q?'':q;main();root.querySelector('.sa-ask textarea')?.focus();}
+ else if(a==='ask-changes'){S.asking=S.asking===q?'':q;main();root.querySelector('.sa-ask textarea')?.focus({preventScroll:true});reveal($('.sa-ask'));}
  else if(a==='ask-cancel'){S.asking='';main();}
  else if(a==='remind')showTeacherMail(el.dataset.t);
  else if(a==='drop-request'){if(confirm('Não pedir mais estas questões? A disciplina deixa de fazer parte desta prova.'))change(()=>api('sim_save',{p:{id:S.simId,title:S.data.simulado.title,removedRequests:[r]}}),'Pedido retirado.');}
  else if(a==='teacher'){S.teacher=S.teacher===el.dataset.t?null:el.dataset.t;main();const row=S.teacher&&$('[data-sa=teacher][aria-expanded=true]')?.closest('tr');if(row){let end=row;while(end.nextElementSibling?.matches('.sub'))end=end.nextElementSibling;reveal(row,end);}}
  // colaboradores, revisão, impressão e resultados
  else if(a==='team-pick'){S.teamPick=el.dataset.k;main();}
- else if(a==='swap'){S.swap=S.swap===el.dataset.t?'':el.dataset.t;main();root.querySelector('.sa-swap select')?.focus();}
+ else if(a==='swap'){S.swap=S.swap===el.dataset.t?'':el.dataset.t;main();root.querySelector('.sa-swap select')?.focus({preventScroll:true});reveal($('.sa-swap'));}
  else if(a==='exam-tab'){S.examTab=el.dataset.k;main();}
  else if(a==='review-tab'){S.reviewTab=el.dataset.k;main();}
  else if(a==='link-one')linkTips(q,r);
@@ -234,7 +240,7 @@ async function onAct(el){
  else if(a==='reopen-exam'){if(confirm('Reabrir esta avaliação?\n\nOs vínculos voltam a poder mudar.'))change(()=>api('sim_reopen_exam',{p_exam:exam.id}),'Avaliação reaberta.');}
  // banco e relatórios
  else if(a==='bank-tab'){S.bankTab=el.dataset.k;main();}
- else if(a==='bank-open'){S.bankPick=S.bankPick===q?'':q;$('#sa-bank').innerHTML=bankList();paintPreviews($('#sa-bank'));}
+ else if(a==='bank-open'){S.bankPick=S.bankPick===q?'':q;$('#sa-bank').innerHTML=bankList();paintPreviews($('#sa-bank'));reveal($('#sa-bank li.on'));}
  else if(a==='bank-new')newQuestion($('#sa-bank-discipline').value);
  else if(a==='publish-own'){
   const d=el.closest('li').querySelector('[data-own-discipline]').value,own=store.data.bank.find(x=>x.id===el.dataset.id),name=catalog().disciplines.find(x=>x.id===d)?.name;
