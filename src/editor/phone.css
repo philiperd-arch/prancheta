@@ -168,6 +168,8 @@
   & .bank-hint,& .mv-help{display:none}
   & .bank-item{grid-template-columns:auto 1fr}
   & .bank-item .bank-actions{grid-column:2}
+  & .cat-tabs button{min-height:40px}
+  & .link-row .req-classes label{min-height:36px;box-sizing:border-box}
   & .link-row[data-link] .req-del{width:40px;height:36px}
   & .link-row[data-link]{grid-template-columns:104px minmax(0,1fr) 40px;padding-bottom:10px;border-bottom:1px dashed #e1e9ef}
   & .link-row.chosen{grid-template-columns:minmax(0,1fr) 40px!important}

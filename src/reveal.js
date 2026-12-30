@@ -5,11 +5,14 @@ function scrollerOf(el){
  return null;
 }
 // first: onde o cartão começa; last: onde termina o que abriu.
-export function reveal(first,last=first){
+export const reveal=(first,last=first)=>roll(first,last,false);
+// O cartão mudou de lugar: rola para cima ou para baixo até ele.
+export const showCard=card=>roll(card,card,true);
+function roll(first,last,up){
  const box=first?.isConnected&&last?.isConnected&&scrollerOf(first);if(!box)return;
  const b=box.getBoundingClientRect(),top=b.top+inset(box,'.modal-header')+8,bottom=b.top+box.clientHeight-inset(box,'.account-actions')-10;
- const by=Math.min(last.getBoundingClientRect().bottom-bottom,first.getBoundingClientRect().top-top);
- if(by>1)box.scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ const over=first.getBoundingClientRect().top-top,by=Math.min(last.getBoundingClientRect().bottom-bottom,over);
+ if(by>1||up&&over<-1)box.scrollBy({top:by>1?by:over,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 // Só quando a pessoa abre: redesenhar a tela não mexe na rolagem. Os menus de símbolos abrem por cima e ficam de fora.
 export function initReveal(){

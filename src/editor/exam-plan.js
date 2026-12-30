@@ -1,4 +1,5 @@
 // Simulado colaborativo: cadastros, montagem, painel e importação em lote.
+import {reveal,showCard} from '../reveal.js';
 import {countersOf,progressText} from './class-progress.js';
 import {isExtra} from '../extra-requests.js';
 import {SHIFTS} from '../linking.js';
@@ -227,14 +228,15 @@ function placeClass(id){
  const shift=box.querySelector('.class-card[data-id="'+CSS.escape(id)+'"] [data-cat-field=shift]');if(shift){shift.value=shiftOf(x);shift.closest('.class-card').querySelector('summary').innerHTML=classSummary(cat,x);}// turno tirado do nome
  if(!classReady(cat,x))return;
  freshClasses.delete(id);
- const cards=[...box.querySelectorAll('.class-card')],rows=classRows(cat);
+ const cards=[...box.querySelectorAll('.class-card')],rows=classRows(cat);let moved=false;
  for(const [k] of CLASS_COLS){
   const col=box.querySelector('.class-col[data-shift="'+k+'"]'),want=rows.filter(c=>colOfClass(cat,c)===k).map(c=>cards.find(r=>r.dataset.id===c.id)).filter(Boolean),now=[...col.querySelectorAll('.class-card')];
-  if(want.length!==now.length||want.some((r,i)=>r!==now[i]))col.append(...want);
+  if(want.length!==now.length||want.some((r,i)=>r!==now[i])){col.append(...want);moved=true;}
   col.querySelector('h3 span').textContent=want.length;
  }
  for(const col of box.querySelectorAll('.class-col'))col.querySelector('h3 span').textContent=col.querySelectorAll('.class-card').length;
- if(at&&at!==document.activeElement&&box.contains(at))at.focus();
+ if(at&&at!==document.activeElement&&box.contains(at))at.focus({preventScroll:true});
+ if(moved)showCard(cards.find(r=>r.dataset.id===id));// completa, ela muda de lugar: a tela vai junto
 }
 // Vínculo em que se está procurando as turmas. Nos outros, se já há turma marcada, ficam só a disciplina e as turmas:
 // o ano e o curso já estão no nome delas.
@@ -300,6 +302,7 @@ export function showCatalog(){
   body+'</div>');
  dialog.dataset.view='catalog';
 }
+const cardOf=id=>dialog.querySelector('.teacher-card[data-id="'+CSS.escape(id)+'"]');
 export function catalogAction(action,control){
  const cat=catalog();
  if(action==='cg-tab'){pickLink('');ui.catTab=control.dataset.tab;showCatalog();dialog.querySelector('.cat-tabs [data-tab='+ui.catTab+']')?.focus();return;}
@@ -310,7 +313,7 @@ export function catalogAction(action,control){
   return;
  }
  if(action.startsWith('cg-place'))return disciplinesAction(action,control);
- if(action==='cg-add-teacher'){const added=newId('t');opened.clear();opened.add(added);changeCatalog(c=>c.teachers.push({id:added,name:'',email:'',links:[{id:newId('l'),courseId:'',yearId:'',disciplineId:''}]}));showCatalog();dialog.querySelector('.teacher-card:last-of-type input')?.focus();return;}
+ if(action==='cg-add-teacher'){const added=newId('t');opened.clear();opened.add(added);changeCatalog(c=>c.teachers.push({id:added,name:'',email:'',links:[{id:newId('l'),courseId:'',yearId:'',disciplineId:''}]}));showCatalog();const card=cardOf(added);card?.querySelector('input').focus({preventScroll:true});showCard(card);return;}
  if(action==='cg-from-invites'){
   const known=new Set(cat.teachers.map(t=>(t.email||'').toLowerCase()));
   const add=reqCache.invites.filter(i=>!known.has(i.email.toLowerCase()));
@@ -321,7 +324,7 @@ export function catalogAction(action,control){
   const kind=control.dataset.kind;
   const added=newId(kind==='classes'?'k':kind[0]);if(kind==='classes')freshClasses.add(added);opened.clear();opened.add(added);
   changeCatalog(c=>c[kind].push(kind==='classes'?{id:added,name:'',courseId:'',yearId:''}:{id:added,name:''}));
-  showCatalog();[...dialog.querySelectorAll('#catalog-view [data-cat-field="name"]')].pop()?.focus();return;
+  showCatalog();const card=cardOf(added);card?.querySelector('[data-cat-field=name]').focus({preventScroll:true});showCard(card);return;
  }
  if(action==='cg-remove'){
   const kind=control.dataset.kind,idv=control.dataset.id,x=byId(cat[kind],idv);
@@ -341,7 +344,7 @@ export function catalogAction(action,control){
   // Abre sem ano e curso: mostra todas as turmas da disciplina, para poder juntar outro curso. Em "Pronto", eles voltam (settleLink).
   changeCatalog(c=>{const l=c.teachers.flatMap(t=>t.links).find(x=>x.id===id);if(l)l.courseId=l.yearId='';});paintLink(id)?.querySelector('[data-link-class]')?.focus();return;}
  if(action==='cg-link-done'){const id=control.closest('[data-link]').dataset.link;pickLink('');dialog.querySelector('[data-link="'+CSS.escape(id)+'"] [data-action=cg-link-pick]')?.focus();return;}
- if(action==='cg-link-add'){pickLink('');changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);t?.links.push({id:newId('l'),courseId:'',yearId:'',disciplineId:''});});showCatalog();return;}
+ if(action==='cg-link-add'){const added=newId('l');pickLink('');changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);t?.links.push({id:added,courseId:'',yearId:'',disciplineId:''});});showCatalog();reveal(dialog.querySelector('[data-link="'+CSS.escape(added)+'"]'));return;}
  if(action==='cg-link-clear'){const link=control.closest('[data-link]').dataset.link;changeCatalog(c=>{for(const l of c.teachers.flatMap(t=>t.links))if(l.id===link){l.courseId=l.yearId=l.disciplineId='';delete l.classIds;}});showCatalog();dialog.querySelector('[data-link="'+CSS.escape(link)+'"] select')?.focus();return;}
  if(action==='cg-link-remove'){changeCatalog(c=>{const t=c.teachers.find(y=>y.id===control.dataset.teacher);if(t)t.links=t.links.filter(l=>l.id!==control.dataset.link);});showCatalog();return;}
 }
