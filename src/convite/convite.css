@@ -71,7 +71,7 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 /* Progresso, formatação, excluir questão e envio único */
 .progress{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4f6578}
 .progress .bar{flex:1;height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}
-.progress .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e0a03c,#2f8a52);transition:width .25s}
+.progress .bar i{display:block;height:100%;border-radius:99px;background:#2563a6;transition:width .25s}
 .progress span{flex:none;font-weight:700;min-width:52px;text-align:right}
 .fmt{display:flex;flex-wrap:wrap;gap:4px}
 .fmt button{border:1px solid #cbd9e5;background:#fff;border-radius:6px;padding:4px 9px;font:inherit;font-size:13px;color:#243447;cursor:pointer}
@@ -158,7 +158,7 @@ svg.lucide,.top svg,.hello svg,.ask svg,.overall svg,.tips svg,.card svg,.cc-hea
 .class-card .chip.pending,.overall .chip.pending,.matrix .chip.pending{background:#fde8e6;color:#a32016}.chip.pending svg{color:#d92d20}
 .cc-exam{color:#4f6578}
 .cc-count{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.cc-count b{font-size:16px;color:#1f3345}.cc-count small{color:#4f6578;font-size:13px}
-.class-card .bar,.overall .bar{height:8px;border-radius:99px;background:#e1e8ee;overflow:hidden}.class-card .bar i,.overall .bar i{display:block;height:100%;border-radius:99px;background:#2563a6}.done .bar i{background:#2f8a52}
+.class-card .bar,.overall .bar{height:8px;border-radius:99px;background:#e1e8ee;overflow:hidden}.class-card .bar i,.overall .bar i{display:block;height:100%;border-radius:99px;background:#2563a6}
 .go{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:6px;background:#2563a6;color:#fff;font:inherit;font-weight:650;font-size:15px;min-height:44px;cursor:pointer;margin-top:4px}.go:hover{background:#1d4f87}
 .done .go{background:#fff;color:#2563a6;border:1px solid #9db9d6}
 .two{display:grid;gap:14px}
@@ -263,7 +263,7 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 .before-q summary{display:flex;align-items:center;gap:9px;padding:10px 0;cursor:pointer;list-style:none;font-size:14px}.before-q summary::-webkit-details-marker{display:none}
 .before-q summary>b{flex:none;color:#1d4f87}.before-q summary>span{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.before-q[open] summary>span{-webkit-line-clamp:1;color:#4f6578}.before-q em{flex:none;font-style:normal}
 .see-sent{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:4px 8px;border:1px solid #d6e0e8;border-radius:6px;background:#f3f6f9;color:#3b5266;font:inherit;font-size:14px;font-weight:600;line-height:1.2;cursor:pointer}.see-sent:hover{background:#e6ecf2}.see-sent svg{width:16px;height:16px;flex:none}
-.class-card.locked{background:#f6f8fa;border-style:dashed}.locked .bar i{background:#2f9e5b}.pair .see-sent{align-self:start;width:100%}.class-card .chip.sent{background:#e6ecf2;color:#3b5266}
+.class-card.locked{background:#f6f8fa;border-style:dashed}.pair .see-sent{align-self:start;width:100%}.class-card .chip.sent{background:#e6ecf2;color:#3b5266}
 .class-card:not([style]) .see-sent{margin-top:2px}#sent .before{margin-top:4px;padding-top:4px}#sent .before-q[open] summary>span{color:inherit;visibility:hidden}
 @media(max-width:700px){.pair .see-sent{min-height:44px}.pair .see-sent svg{display:none}}
 .qchip.gone{background:#fde8e6;color:#b42318}.gone-t{display:block;color:#b42318;font-weight:600}

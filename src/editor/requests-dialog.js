@@ -139,15 +139,16 @@ function choices(kind,{course='',year='',discipline=''}={}){
  const o=requestOptions(catalog(),{course,year,discipline}),cur=kind==='courses'?course:year,list=o?o[kind]:catalog()[kind].map(x=>x.name);
  return '<option value="">—</option>'+[...new Set([...list,...(cur?[cur]:[])])].map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('');
 }
-// Turmas cadastradas que combinam com a linha. on: as marcadas; sem dizer quais, todas as do curso (sem curso, nenhuma).
+// Turmas cadastradas que combinam com a linha. on: as marcadas ('all': todas); sem dizer quais, nenhuma: o curso só filtra.
 function classBox({course='',year='',discipline=''}={},on=null){
  const o=requestOptions(catalog(),{course,year,discipline}),list=o?o.classes:classesOf(catalog(),course,year,extraClasses||[]);
+ if(on==='all')on=[...list];
  // A marcada fica com o curso e o ano do pedido dela, mesmo que o cadastro diga outra coisa ou não diga.
  for(const c of on||[]){const i=list.findIndex(x=>x.name===c.name);if(i>=0)list[i]={...list[i],course:c.course||list[i].course,year:c.year||list[i].year};}
  const more=(on||[]).filter(c=>!list.some(x=>x.name===c.name));if(more.length){list.push(...more);list.sort(byClassName);}
  const clear=course||year||discipline?button('request-clear-row',null,'Limpar escolhas','class="mini req-clear" title="Mostra de novo todos os cursos, anos, disciplinas e turmas"'):'';
  if(!list.length)return '<div class="req-classes"><span class="hint">'+(course||o?'Nenhuma turma cadastrada para estas escolhas. O pedido vai sem turma; para incluir, cadastre em Cadastros → Turmas.':'Nenhuma turma cadastrada. Cadastre em Cadastros → Turmas.')+'</span>'+clear+'</div>';
- return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+((on?on.some(x=>x.name===c.name):course)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
+ return '<div class="req-classes" role="group" aria-label="Turmas"><span>Turmas</span>'+list.map(c=>'<label><input type="checkbox" name="cls" value="'+esc(c.name)+'" data-shift="'+esc(c.shift||'')+'" data-course="'+esc(c.course||'')+'" data-year="'+esc(c.year||'')+'"'+(on?.some(x=>x.name===c.name)?' checked':'')+'> '+esc(c.name)+(SHIFTS[c.shift]?' <small class="'+esc(c.shift)+'">'+SHIFTS[c.shift]+'</small>':'')+'</label>').join('')+clear+'<small class="req-sum" role="status"></small></div>';
 }
 // Mudou um campo da linha: os outros passam a mostrar só o que combina com ele. Marcar uma turma não mexe no curso nem no ano:
 // as turmas dos outros cursos continuam à vista, e cada turma leva o seu curso e o seu ano para o pedido (readRows).
@@ -161,7 +162,7 @@ function refitRow(row,from=''){
  const f=now(),fit=requestOptions(catalog(),row.dataset.pick&&!row.dataset.shared?{discipline:f.discipline}:f)?.classes.map(c=>c.name)||on.map(c=>c.name),left=on.filter(c=>fit.includes(c.name));
  row.querySelector('[name="course"]').innerHTML=choices('courses',f);
  row.querySelector('[name="year"]').innerHTML=choices('years',f);
- // As marcadas uma a uma continuam, se ainda combinam; senão, valem todas as do curso.
+ // As marcadas uma a uma continuam, se ainda combinam.
  const keep=row.dataset.pick&&(from==='cls'||left.length);if(!keep)delete row.dataset.pick;
  const focus=from==='cls'&&document.activeElement?.name==='cls'?document.activeElement.value:'';
  row.querySelector('.req-classes').outerHTML=classBox(f,keep?left:null);
@@ -225,7 +226,7 @@ export function paintSum(row){
  paintTop(row);
  const out=row.querySelector('.req-sum');if(!out)return;
  const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(count.value)||0,both=val(row,'modality')==='both';
- out.textContent=!val(row,'modality')?NO_MODE:!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):!each&&!lack?'Falta dizer quantas questões.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
+ out.textContent=!val(row,'modality')?NO_MODE:!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque as turmas.'):!each&&!lack?'Falta dizer quantas questões.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
  const off=lack?Number(lack.max)-whole(lack):0;
  if(off&&n)out.textContent+='. '+(off===1?'1 que falta foi dispensada':off+' que faltam foram dispensadas')+(n>1?' em cada turma':'')+': deixa'+(off===1?'':'m')+' de contar como falta.';
 }
@@ -234,9 +235,10 @@ const whole=i=>Math.min(Number(i.max),Math.max(0,Math.floor(Number(i.value)||0))
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
+ const old=Boolean(it.id&&it.course&&!it.classes?.length);// pedido antigo, sem turmas: vale para todas as do curso
  const cats=categoriesOf(d),lack=splitExtra(it.items?.[0]||it).lack;
  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(String(cur??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';
- return '<div class="req-item-row'+(withDoc?' with-doc':'')+(lack?' has-lack':'')+'" data-item-id="'+esc(it.id||'')+'" data-doc="'+esc(docId)+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
+ return '<div class="req-item-row'+(withDoc?' with-doc':'')+(lack?' has-lack':'')+'" data-item-id="'+esc(it.id||'')+'" data-doc="'+esc(docId)+'"'+(it.items?' data-ids="'+esc(JSON.stringify(Object.fromEntries(it.items.filter(x=>x.classes?.length===1).map(x=>[x.classes[0].name,x.id]))))+'"':'')+(it.items?.length===1&&it.classes?.length>1?' data-shared="1"':'')+(it.classes?.length||old?' data-pick="1"':'')+(it.id?' data-mode="'+(it.modality==='recovery'?'recovery':'regular')+'"':'')+'>'+
   '<button type="button" class="rq-top" data-action="request-row-open" aria-expanded="true"><span class="rq-text"></span></button>'+
   (withDoc?'<label class="req-doc">Prova<select name="docId"'+(isExtra(it.items?.[0]||it)?' disabled title="Questões adicionais ficam na mesma prova do primeiro pedido"':'')+'>'+(it.docTitle&&!store.data.docs.some(x=>x.id===docId)?opt(docId,it.docTitle,docId):'')+store.data.docs.map(x=>opt(x.id,x.title||'Sem título',docId)).join('')+'</select></label>':'')+
   '<div class="req-docnote" role="status" hidden></div>'+
@@ -247,7 +249,7 @@ export function requestRow(it={},{withDoc=true}={}){
   (lack?'<label class="narrow">Que faltam<span class="rq-num"><input name="lack" type="number" min="0" max="'+lack+'" value="'+lack+'" required>'+steps+'</span></label><label class="narrow">Adicionais<span class="rq-num"><input name="more" type="number" min="0" max="30" value="'+(Number(it.count)-lack)+'" required>'+steps+'</span></label><input name="count" type="hidden" value="'+esc(it.count)+'">':
   '<label class="narrow">Questões<span class="rq-num"><input name="count" type="number" min="1" max="30" value="'+esc(it.count||'')+'" placeholder="0" required>'+steps+'</span></label>')+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
-  classBox(it,it.classes?.length?it.classes:null)+
+  classBox(it,it.classes?.length?it.classes:old?'all':null)+
   modeSwitch('modality',it.id?it.modality==='recovery'?'recovery':'regular':'both')+// linha nova: as duas
   '<label class="req-cat"'+(cats.length?'':' hidden')+'>Categoria na prova<select name="categoryId">'+opt('','—',it.categoryId)+cats.map(c=>opt(c.id,c.name,it.categoryId)).join('')+'</select></label>'+
   '<label class="wide">Observações<input name="notes" placeholder="assunto, nível…" value="'+esc(it.notes||'')+'"></label>'+

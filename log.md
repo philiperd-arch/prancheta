@@ -374,6 +374,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 30/12/2026 | 03:06:59 | Pedido de questões: Prova regular e Recuperação viram chaves, as duas ligadas num pedido novo | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `src/styles.css` | A lista Avaliação virou duas chaves. A pergunta que oferecia a recuperação antes de criar saiu, porque ela já vem ligada; com as duas desligadas, o formulário avisa. [Prompt 376](#prompt-376). |
 | 30/12/2026 | 14:36:45 | Pedido de questões: listas abrem no menu branco do site | `src/editor/select-menu.css`, `src/main.js` | No celular as listas abriam na janela escura do Android; navegador sem suporte continua com a lista dele. [Prompt 377](#prompt-377). |
 | 30/12/2026 | 14:36:45 | Chaves Prova regular e Recuperação: bolinha centralizada | `src/styles.css` | As chaves herdavam a borda dos campos de texto, e a bolinha descia 1 px. [Prompt 378](#prompt-378). |
+| 30/12/2026 | 14:41:48 | Barras de progresso só em azul e azul-claro | `src/styles.css`, `src/editor/exam-plan.js`, `src/editor/class-progress.js`, `src/editor/sim-area.css`, `src/colaborador/colaborador.css`, `src/convite/convite.css` | Azul é o que chegou e azul-claro o que está em elaboração, em todas as telas. [Prompt 379](#prompt-379). |
+| 30/12/2026 | 14:41:48 | Pedido de questões: escolher o curso só filtra as turmas | `src/editor/requests-dialog.js` | Antes marcava todas as turmas do curso. [Prompt 380](#prompt-380). |
 
 ## Prompts usados
 
@@ -2453,3 +2455,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 378
 
 > Os toggle buttons ficaram tortos
+
+### Prompt 379
+
+> Para as barras de progresso, use apenas o estilo de cor azul/azul claro
+
+### Prompt 380
+
+> Quando eu escolher o curso, não marque as turmas, só filtre

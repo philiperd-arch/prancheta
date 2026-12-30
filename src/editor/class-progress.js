@@ -46,7 +46,7 @@ function boxes(rows){
 // {total: barra do conjunto; list: um quadro por disciplina, com os botões no alto e uma linha por turma}.
 // requests: todos os pedidos desses quadros. acts(pedidos, único quadro?): os botões do quadro. due: prazo que o cartão já mostra; na linha só aparece um prazo diferente dele.
 export function progressHtml(mine,acts,due=''){
- const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
+ const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=c=>twoBar(c.received,draftOf(c),c.requested),heads=new Set(rows.map(x=>x.title)).size>1;
  const dues=x=>[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);
  const said=x=>esc([rowText(x.c),x.requests.some(r=>r.status==='correction')&&'correção pedida',...dues(x).filter(Boolean).map(d=>'prazo '+dateBR(d).slice(0,5))].filter(Boolean).join(' · '));
  const lines=list=>{let last='',mode=false;
@@ -58,5 +58,5 @@ export function progressHtml(mine,acts,due=''){
   return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+'</div>';
  }).join('');};
  const all=acts?boxes(rows):[],list=all.map(g=>'<section class="cp-req">'+acts(g.requests,all.length===1)+lines(g.rows)+'</section>').join('');
- return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,requests:[...new Set(rows.flatMap(x=>x.requests))],total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
+ return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,requests:[...new Set(rows.flatMap(x=>x.requests))],total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum)+'</div>'};
 }
