@@ -183,7 +183,7 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 /* Computador: progresso em uma faixa (título, números e total em uma linha, barra embaixo). */
 @media(min-width:861px){.overall{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;gap:10px 18px}.overall-top{display:contents}.overall .big{font-size:26px}.overall p{grid-area:1/4;text-align:right}.overall .bar{grid-column:1/-1}}
 @media(max-width:560px){
- .top{gap:10px;padding:10px 12px}.top-what{order:3;flex-basis:100%;border-left:0;padding-left:0}.top-what svg{width:22px;height:22px}.exam-pick{order:4;flex-basis:100%;margin:0}.exam-pick select{flex:1;max-width:none}.exam-pick+.help{margin-left:auto}
+ .top{gap:10px;padding:10px 12px}.top-what{order:3;flex-basis:100%;border-left:0;padding-left:0}.top-what svg{width:22px;height:22px}.exam-pick{order:4;flex-basis:100%;min-width:0;margin:0}.exam-pick select{flex:1;max-width:none}.exam-pick+.help{margin-left:auto}
  .top{position:static}.hello{flex-wrap:wrap;gap:12px}.hello h1{font-size:19px}.waiting{flex-basis:100%;padding:8px 16px}.waiting b{display:inline}
  .ask-body{padding:14px 12px}.ask-head{flex-wrap:wrap;gap:8px}.class-cards{grid-template-columns:1fr}.tips{flex-direction:column;align-items:stretch}.matrix-btn{width:auto;justify-content:center}.next-step .primary{margin:0;width:100%}
 }

@@ -2,6 +2,7 @@
 // e acompanhar quem está escrevendo; a última aba tem os links de acesso.
 // Visual inspirado em projetos abertos: iniciais em círculo e aviso de lista vazia (tabler/tabler), etiquetas de
 // situação e barra de envio dos marcados (satnaing/shadcn-admin). O desenho e o código são daqui.
+import {listOpen} from '../select-menu.js';
 import {classTags} from './class-tags.js';
 import {progressHtml} from './class-progress.js';
 import {dayOf} from '../clock.js';
@@ -205,7 +206,7 @@ export function pickExam(id){
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){
- if(sending||snapshot()===shown||dialog.querySelector('.ic-link .ic-extend:not([hidden]),.ic-due.calm:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
+ if(sending||listOpen()||snapshot()===shown||dialog.querySelector('.ic-link .ic-extend:not([hidden]),.ic-due.calm:not([hidden])')||document.activeElement?.matches?.('.central input[type=date]'))return;
  showCentral();
 }
 // Marcou um professor ou mudou o prazo: só o resumo do envio muda, sem redesenhar a lista.

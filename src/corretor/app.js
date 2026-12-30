@@ -13,6 +13,7 @@ import {createCorretorSync} from './sync.js';
 import {appSwitch,initAppSwitch} from '../app-switch.js';
 import {watchVersion} from '../new-version.js';
 import '../new-version.css';
+import {listOpen} from '../select-menu.js';
 
 const KEY='corretor.v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
@@ -30,7 +31,7 @@ const sync=client?createCorretorSync({
   store();
   // Não redesenha enquanto a pessoa digita (lista de alunos, busca, discursivas): aparece no próximo toque.
   const el=document.activeElement;
-  if(!el||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))render();
+  if(!listOpen()&&(!el||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))render();
  },
  loadBase:()=>{try{return JSON.parse(localStorage.getItem('corretor.sync.base')||'[]');}catch{return [];}},
  saveBase:b=>{try{localStorage.setItem('corretor.sync.base',JSON.stringify(b));}catch{}},

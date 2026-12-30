@@ -1,5 +1,6 @@
 // Área de simulados com várias turmas: cabeçalho, menu e ações. Abre por cima do editor (que continua carregado),
 // para montar e abrir as provas sem trocar de página. As telas ficam em sim-matrix, sim-setup, sim-views e sim-question.
+import {listOpen} from '../select-menu.js';
 import {reveal} from '../reveal.js';
 import '../question-editor.css';
 import './sim-area.css';
@@ -146,7 +147,7 @@ async function poll(){
  try{
   const rev=await api('sim_rev',{p_simulado:S.simId});
   if(rev===S.data.simulado.rev)return;
-  if(root.contains(document.activeElement)&&document.activeElement.matches('textarea,input:not([type=checkbox])')&&!document.activeElement.closest('.sa-drawer'))return;
+  if(listOpen()||root.contains(document.activeElement)&&document.activeElement.matches('textarea,input:not([type=checkbox])')&&!document.activeElement.closest('.sa-drawer'))return;
   await loadData();paint.all();
  }catch{}
 }

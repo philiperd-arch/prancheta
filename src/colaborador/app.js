@@ -19,6 +19,7 @@ import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
 import {createStudio} from '../question-studio.js';
 import {watchVersion} from '../new-version.js';
 import '../new-version.css';
+import {listOpen} from '../select-menu.js';
 
 let token='',app=null,data=null,simId='',view='edit',side='link',currentId='',studio=null,studioFor='',notice={text:'',kind:''},bank=null,bankPick='',bankFilter={q:'',topic:'',level:'',type:'',use:''},target='',hasOldRequests=false,closedGroups=new Set();
 const work=new Map();// questões abertas: id → {id,disciplineId,content,version,status,note,dirty,saving,conflict}
@@ -386,7 +387,7 @@ export async function startPortal(host,key,first,{old=false}={}){
  watchVersion(()=>{studio?.flush();return saveAll();});
  addEventListener('beforeunload',e=>{studio?.flush();if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))e.preventDefault();});
  // Volta da internet ou da janela: grava o que faltou e busca novidades (sem mexer em quem está digitando).
- const sync=()=>{if(document.visibilityState!=='visible'||busy)return;saveAll().then(async()=>{const typing=app.contains(document.activeElement)&&/^(TEXTAREA|INPUT|SELECT|IFRAME)$/.test(document.activeElement.tagName);if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))return;const before=JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])]);await load();if(JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])])===before)return;if(typing){paintSide();paintProgress();}else render();}).catch(()=>{});};
+ const sync=()=>{if(document.visibilityState!=='visible'||busy)return;saveAll().then(async()=>{const typing=listOpen()||app.contains(document.activeElement)&&/^(TEXTAREA|INPUT|SELECT|IFRAME)$/.test(document.activeElement.tagName);if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))return;const before=JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])]);await load();if(JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])])===before)return;if(typing){paintSide();paintProgress();}else render();}).catch(()=>{});};
  addEventListener('online',sync);addEventListener('focus',sync);setInterval(sync,45000);
  render();
  if([...work.values()].some(w=>w.dirty))saveAll().catch(()=>{});

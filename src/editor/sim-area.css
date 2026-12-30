@@ -106,7 +106,7 @@
 .sa-two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .sa-table{font-size:13px;border:0;width:100%}.sa-table :is(th,td){border:0;border-bottom:1px solid #e6edf3;padding:6px 9px;text-align:left;vertical-align:middle}.sa-table th{color:#4f6578;font-size:12px;white-space:nowrap}
 .sa-table small{display:block;color:#4f6578}.sa-table tr.on td{background:#f0f6fd}.sa-table tr.sub td{background:#f8fafc}.sa-table td.sa-actions{display:table-cell}.sa-table td.sa-actions button{margin:2px}
-.sa-table.tight td{padding:3px 9px}.sa-table input[type=number]{width:84px;padding:4px 8px}.sa-table select{padding:4px 8px;width:auto;max-width:260px}.sa-table tr.off td{color:#8696a4}
+.sa-table.tight td{padding:3px 9px}.sa-table input[type=number]{width:84px;padding:4px 8px}.sa-table select{padding:4px 8px;width:170px;max-width:100%}.sa-table select[data-su=shift]{width:112px}.sa-table tr.off td{color:#8696a4}
 /* Provas de cada professor, em Convidar professores. */
 .sa-for{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;margin-top:4px;font-size:12px}.sa-for>b{color:#1d4f87;font-weight:600}.sa-for.recovery>b{color:#b3201a}
 .sa-table th button{font-size:12px;padding:3px 8px}

@@ -22,6 +22,7 @@ import {insideMath} from '../mathtext.js';
 import {icon} from '../icons.js';
 import {watchVersion} from '../new-version.js';
 import '../new-version.css';
+import '../select-menu.js';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
 import {overdue} from '../linking.js';
