@@ -215,6 +215,7 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 /* Linhas entre as turmas que já usam as mesmas questões, no vão entre as duas colunas */
 .pair[data-links]{position:relative;column-gap:46px}.ask .pair>svg.set-lines{position:absolute;inset:0;width:100%;height:100%;grid-area:auto!important;pointer-events:none;overflow:visible}
 .set-lines path{fill:none;stroke:var(--line);stroke-width:2.5}.set-lines circle{fill:var(--line)}
+.set-lines .part path{stroke-dasharray:.1 6;stroke-linecap:round;stroke-width:3}
 .l-M{--line:#2f9e5b}.l-V{--line:#2563a6}.l-x0{--line:#6d5fc7}.l-x1{--line:#c27a12}
 @media(max-width:700px){.class-cards.pair[data-links]{column-gap:26px}}
 /* Questão que está sendo escrita e questões prontas recolhidas */

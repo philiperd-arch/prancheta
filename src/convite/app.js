@@ -22,7 +22,7 @@ import {insideMath} from '../mathtext.js';
 import {icon} from '../icons.js';
 import {watchVersion} from '../new-version.js';
 import '../new-version.css';
-import '../select-menu.js';
+import {listOpen} from '../select-menu.js';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
 import {overdue} from '../linking.js';
@@ -137,8 +137,8 @@ function packNow(){
  sync.last=p;p.at={...sync.at};
  return p;
 }
-// Não troca o texto debaixo de quem está digitando, com uma janela aberta ou durante um envio.
-const occupied=()=>Date.now()-lastChange<1500||Boolean(document.querySelector('dialog[open]'))||sendingAll||Object.values(busy).some(Boolean);
+// Não troca o texto debaixo de quem está digitando, com uma janela ou lista aberta ou durante um envio.
+const occupied=()=>Date.now()-lastChange<1500||Boolean(document.querySelector('dialog[open]'))||listOpen()||sendingAll||Object.values(busy).some(Boolean);
 function queueSync(ms){if(sync.off||!invite)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms);}
 const syncNow=()=>syncing??=syncOnce().catch(e=>{
  if(e.status===404){sync.off=true;syncState('local');}// o servidor ainda não tem esta parte: vale o rascunho do navegador
@@ -394,7 +394,7 @@ function render(){
  const rs=openRequests(),exams=titlesOf(rs),title=exams.length===1?exams[0].docTitle:exams.length?plural(exams.length,'prova','provas'):'';
  const head='<header class="top"><div class="brand"><span class="logo">'+icon('logo')+'</span><div><b>Prancheta</b><small>Colaboração de avaliações</small></div></div>'+
   '<div class="top-what">'+icon('quote')+'<div><b>Pedido de questões</b>'+(title?'<small>'+esc(title)+'</small>':'')+'</div></div>'+
-  (exams.length>1&&!current?'<label class="exam-pick">'+icon('calendar')+'<select data-act="exam" aria-label="Prova"><option value="">Todas as provas</option>'+exams.map(r=>'<option'+(examPick===(r.docTitle||'Avaliação')?' selected':'')+'>'+esc(r.docTitle||'Avaliação')+'</option>').join('')+'</select></label>':'')+
+  (exams.length>1&&!current?'<label class="exam-pick">'+icon('calendar')+'<select data-act="exam" aria-label="Prova"><option value="">Todas as provas</option>'+exams.map(r=>'<option value="'+esc(r.docTitle||'Avaliação')+'"'+(examPick===(r.docTitle||'Avaliação')?' selected':'')+'>'+esc(r.docTitle||'Avaliação')+'</option>').join('')+'</select></label>':'')+
   (rs.length?'<button type="button" class="help" data-act="help">'+icon('help')+'<span>Ajuda</span></button>':'')+'</header>';
  if(error){app.innerHTML=head+'<main><section class="card"><h2>Não foi possível abrir</h2><p class="error">'+esc(error)+'</p></section></main>';return;}
  if(!invite){app.innerHTML=head+'<main><section class="card center"><div class="spinner"></div><p class="muted">Carregando os pedidos…</p></section></main>';return;}
@@ -460,7 +460,7 @@ function groupHtml(pair,exams){
  const more=cards.filter(c=>c.n),sum=f=>more.reduce((n,c)=>n+f(c),0),want=c=>Number(c.item.count)||1;
  const found=rec&&questionSets(cards.filter(c=>!c.n&&(!c.locked||shiftOf(c.item)))),sets=found&&{...found,asked:found.asked+sum(want),make:found.make+sum(c=>Math.max(want(c),c.list.length)),made:found.made+sum(c=>c.list.length)},span=5+(sets?1:0)+(before.length?1:0);
  // Linhas entre as turmas que já usam as mesmas questões; cada cartão leva o seu número (data-card) para a linha achar onde encosta.
- const inSet=sets?cards.filter(c=>!c.n&&sets.of(c)):[],links=setLinks(inSet.map(c=>({id:String(cards.indexOf(c)),letter:sets.of(c).letter,tone:sets.of(c).tone,row:rows.indexOf(rowOf(c)),col:c.col,list:[...(c.ready||[]),...c.list]})));
+ const inSet=sets?cards.filter(c=>!c.n&&sets.of(c)):[],links=setLinks(inSet.map(c=>({id:String(cards.indexOf(c)),letter:sets.of(c).letter,tone:sets.of(c).tone,row:rows.indexOf(rowOf(c)),col:c.col,want:want(c)+(c.ready?.length||0),full:(c.locked?c.list.length:progressOf(c.r.id,c.item).done)>=want(c),list:[...(c.ready||[]),...c.list]})));
  const tagged=(c,html)=>links.length?html.replace('<article ','<article data-card="'+cards.indexOf(c)+'" data-col="'+c.col+'" '):html;
  // Quadro com os dois tipos: cada cartão diz o que falta do pedido anterior e o que é a mais. Com um tipo só, a etiqueta do alto basta.
  const asked=cards.filter(c=>isExtra(c.item)&&!c.locked).map(c=>splitExtra(c.item)),kinds=asked.some(y=>y.lack)&&asked.some(y=>y.more);

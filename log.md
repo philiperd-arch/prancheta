@@ -382,6 +382,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 30/12/2026 | 15:28:10 | Olho cortado sai da visualização | `src/editor/sheet.js`, `src/icons.js`, `src/styles.css`, `src/editor/phone.css`, `README.md` | O mesmo botão, no mesmo lugar, entra e sai; o Voltar a editar saiu por ficar repetido. [Prompt 384](#prompt-384). |
 | 30/12/2026 | 15:28:10 | Nome da prova centralizado na lista de Pedidos | `src/styles.css` | O texto ficava encostado no alto do campo. [Prompt 385](#prompt-385). |
 | 30/12/2026 | 15:28:10 | Questões enviadas sem caixa dentro de caixa | `src/convite/app.js`, `src/convite/convite.css` | Linhas finas separam as solicitações e as questões. [Prompt 386](#prompt-386). |
+| 30/12/2026 | 15:40:35 | Lista de provas do convite não se fecha sozinha | `src/convite/app.js` | Um pedido novo chegando fechava a lista aberta; e uma prova com espaço duplo no nome não podia ser escolhida. [Prompt 387](#prompt-387). |
+| 30/12/2026 | 15:40:35 | Linha pontilhada até terminar as questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css` | Linha cheia só com tudo pronto e aproveitado nas duas turmas. [Prompt 388](#prompt-388). |
 
 ## Prompts usados
 
@@ -2493,3 +2495,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 386
 
 > Esse monte de caixa uma dentro da outra fica estranho
+
+### Prompt 387
+
+> Teste também as listas na página do convite pelo celular
+
+### Prompt 388
+
+> Deixe a linha cheia apenas quando todas as questões estiverem prontas e forem aproveitadas. Caso não tenha terminado tudo, deixe pontilhada a linha
