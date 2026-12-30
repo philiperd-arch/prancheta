@@ -1,6 +1,7 @@
 // Conjuntos de questões (A, B, C…) de um quadro com prova regular e recuperação: turmas que podem usar as mesmas
 // questões ficam no mesmo conjunto. Regular do matutino serve para a recuperação do vespertino, e vice-versa.
 import {isRecovery,sameSent} from '../requests.js';
+import {isExtra} from '../extra-requests.js';
 const OTHER={M:'V',V:'M'};
 const shiftOf=it=>{const l=[...new Set((it.classes||[]).map(c=>c.shift||''))];return l.length===1?l[0]:'';};
 const keyOf=it=>{const s=shiftOf(it),x=isRecovery(it)?OTHER[s]:s;return x?x+'|'+(it.type||''):'';};
@@ -13,6 +14,19 @@ export function sendBlocks(places){
  const split=(l,f)=>{const m=new Map();for(const x of l){const k=f(x);m.has(k)?m.get(k).push(x):m.set(k,[x]);}return [...m];},full=l=>l.every(x=>x.ok);
  return split(places,x=>x.exam).flatMap(([exam,l])=>split(l,x=>isRecovery(x.item)).sort((a,b)=>a[0]-b[0]).flatMap(([rec,all])=>full(all)?[{exam,rec,year:'',list:all}]:
   split(all,x=>String(x.item.year||'').trim()).filter(([year,own])=>year&&full(own)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true})).map(([year,list])=>({exam,rec,year,list}))));
+}
+// Quadros [{r, g, list}] da mesma prova, disciplina, ano e tipo, de cursos diferentes, viram um só: turmas do mesmo turno usam
+// as mesmas questões, seja qual for o curso. Sem ano ou sem turma não dá para saber, e o quadro fica como está.
+export function joinCourses(groups){
+ const by=new Map(),out=[],text=v=>String(v||'').trim(),name=x=>x.it.classes?.[0]?.name||'';
+ for(const x of groups){
+  const k=text(x.g.year)&&x.list.every(m=>m.it.classes?.length)?JSON.stringify([x.r.docTitle,x.g.discipline,x.g.year,x.g.modality,x.g.type,x.g.notes,isExtra(x.g)].map(v=>text(v).toLowerCase())):'',old=k&&by.get(k),courses=[text(x.g.course)].filter(Boolean);
+  if(!old){const y={...x,courses};out.push(y);if(k)by.set(k,y);continue;}
+  old.courses=[...new Set([...old.courses,...courses])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  old.g={...old.g,course:old.courses.join(', ').replace(/, ([^,]*)$/,' e $1')};
+  old.list=[...old.list,...x.list].sort((a,b)=>name(a).localeCompare(name(b),'pt-BR',{numeric:true}));
+ }
+ return out;
 }
 // cards: [{item,list}] na ordem da tela (list = questões já escritas). Sem nada para aproveitar, devolve null.
 // locked: turma que já enviou (list = as enviadas): entra nas letras, mas não no que falta escrever.
@@ -36,8 +50,10 @@ export function questionSets(cards){
  const out=new Map(),want=c=>Number(c.item.count)||1;let make=0,made=0;
  [...sets,...late].forEach((s,index)=>{
   const ready=union(s.cards,readyOf).length,written=union(s.cards).length;make+=Math.max(written,...s.cards.filter(c=>!c.locked).map(c=>want(c)+readyOf(c).length))-ready;made+=written-ready;
+  // Ninguém começou: dá para escrever em qualquer uma das regulares do conjunto, e vale para as outras.
+  const free=c=>!written&&!isRecovery(c.item)&&!isRecovery(s.main.item)&&!s.main.locked;
   for(const c of s.cards)out.set(c,{letter:String.fromCharCode(65+index%26),tone:s.tone||'x'+(index-sets.length)%2,main:s.main,mates:cards.filter(x=>x!==c&&s.cards.includes(x)),
-   role:s.cards.length===1?'own':c===s.main?'main':c.list.some(q=>!has(allOf(s.main),q))?'part':'same'});
+   role:s.cards.length===1?'own':c===s.main||free(c)?'main':c.list.some(q=>!has(allOf(s.main),q))?'part':'same'});
  });
  return {of:c=>out.get(c),asked:cards.filter(c=>!c.locked).reduce((a,c)=>a+want(c),0),make,made};
 }

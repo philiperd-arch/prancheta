@@ -11,7 +11,7 @@ import './convite.css';
 import cloudConfig from '../cloud-config.js';
 import {publicRpc} from '../cloud.js';
 import 'katex/dist/katex.min.css';
-import {questionSets,sendBlocks} from './question-sets.js';
+import {joinCourses,questionSets,sendBlocks} from './question-sets.js';
 import {drawSetLinks,setLinks} from './set-links.js';
 import {twinEdits,twinState} from './twins.js';
 import {STATUS,asType,classTotals,Q_STATUS,itemLabel,dateBR,checkItem,checkQuestion,checkSubmission,classNames,groupItems,isRecovery,orderedItems,regularFirst,sameSent,imageRefs,questionKey,reviewOf,parseMarked,sentFromContent,sentToEditor} from '../requests.js';
@@ -351,8 +351,8 @@ const keptOf=(rid,it)=>questionsOf(rid,it.id).filter(q=>!isDropped(q,it));
 const dropDropped=(rid,it)=>{const l=questionsOf(rid,it.id);for(let i=l.length-1;i>=0;i--)if(isDropped(l[i],it))l.splice(i,1);};
 const progressOf=(rid,it)=>itemProgress(checkItem(it,questionsOf(rid,it.id),barred));
 // O mesmo pedido (disciplina, curso, ano, tipo) em várias turmas: um quadro com um cartão por turma.
-// Os adicionais do mesmo curso e ano ficam juntos; x.list traz cada turma com o pedido dela.
-const groupsOf=rs=>regularFirst(joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g})))),x=>x.g,x=>x.r.docTitle);
+// Os adicionais do mesmo curso e ano ficam juntos, e os cursos com a mesma disciplina também (joinCourses); x.list traz cada turma com o pedido dela.
+const groupsOf=rs=>regularFirst(joinCourses(joinExtras(rs.flatMap(r=>groupItems(r.items).map(g=>({r,g}))))),x=>x.g,x=>x.r.docTitle);
 const titlesOf=rs=>[...new Map(rs.map(r=>[r.docTitle||'Avaliação',r])).values()];
 function helpHtml(){
  return '<dialog id="help"><div class="dlg-head"><h2>Como escrever as questões</h2><button type="button" data-act="close" aria-label="Fechar">'+icon('close')+'</button></div><ul>'+
@@ -404,9 +404,9 @@ function homeHtml(){
   (open.length?'<div class="two">'+tipsHtml()+overallHtml()+'</div>':'')+
   sendAllCard()+invite.requests.filter(r=>r.status!=='open'&&!isClosed(r)).map(sentCard).join('')+closedHtml()+(open.length?matrixHtml():'');
 }
-// A prova regular e a recuperação da mesma disciplina, curso e ano ficam num quadro só, lado a lado.
+// A prova regular e a recuperação da mesma disciplina e ano, com algum curso em comum, ficam num quadro só, lado a lado.
 function pairsOf(groups){
- const same=(a,b)=>['discipline','course','year'].every(k=>(a.g[k]||'')===(b.g[k]||''))&&isExtra(a.g)===isExtra(b.g),left=groups.filter(x=>isRecovery(x.g)),out=[];
+ const same=(a,b)=>['discipline','year'].every(k=>(a.g[k]||'')===(b.g[k]||''))&&((a.g.course||'')===(b.g.course||'')||a.courses.some(c=>b.courses.includes(c)))&&isExtra(a.g)===isExtra(b.g),left=groups.filter(x=>isRecovery(x.g)),out=[];
  for(const x of groups.filter(x=>!isRecovery(x.g))){
   const fit=left.filter(y=>same(x,y)),rec=fit.find(y=>y.r===x.r)||fit[0];
   if(rec)left.splice(left.indexOf(rec),1);
@@ -488,7 +488,9 @@ function lockedCard(c,place,set,band){
 }
 // Faixa e frase do cartão: quais turmas usam as mesmas questões (question-sets.js).
 const setName=c=>className({...c.item,modality:''})+(isRecovery(c.item)?' recuperação':' regular');
-const setText=s=>s.role==='own'?'Só para esta turma':s.role==='main'?'Servem também para '+s.mates.map(setName).join(' e '):(s.role==='part'?'Em parte, as mesmas da ':'As mesmas da ')+setName(s.main);
+// "1M1ELT regular, 1V1AID e 1V1ELT recuperação"
+const setNames=l=>[false,true].map(rec=>l.filter(c=>isRecovery(c.item)===rec)).filter(x=>x.length).map(x=>x.map(c=>className({...c.item,modality:''})).join(', ').replace(/, ([^,]*)$/,' e $1')+(isRecovery(x[0].item)?' recuperação':' regular')).join(' e ');
+const setText=s=>s.role==='own'?'Só para esta turma':s.role==='main'?'Servem também para '+setNames(s.mates):(s.role==='part'?'Em parte, as mesmas da ':'As mesmas da ')+setName(s.main);
 function goButton(r,it,set){
  const p=progressOf(r.id,it),list=keptOf(r.id,it),gone=questionsOf(r.id,it.id).length-list.length,ids='data-rid="'+esc(r.id)+'" data-iid="'+esc(it.id)+'"',free=p.want-list.length;
  if(set&&free>0&&['same','part'].includes(set.role)){
@@ -538,7 +540,8 @@ const sameShift=(a,b)=>!shiftOf(a)||!shiftOf(b)||shiftOf(a)===shiftOf(b);
 // Entre a prova regular e a recuperação é o contrário: só de turnos diferentes (mesma regra da Central, em linking.js).
 const canShare=(a,b)=>isRecovery(a)===isRecovery(b)?sameShift(a,b):Boolean(shiftOf(a)&&shiftOf(b)&&shiftOf(a)!==shiftOf(b));
 const clash=(a,b)=>isRecovery(a)===isRecovery(b)?!sameShift(a,b):Boolean(shiftOf(a)&&shiftOf(a)===shiftOf(b));
-const alike=(a,b)=>['discipline','course','year','type'].every(k=>String(a[k]??'')===String(b[k]??''));
+// Mesmo pedido para outra turma. O curso só separa quando falta o ano ou o turno.
+const alike=(a,b)=>['discipline','year','type'].every(k=>String(a[k]??'')===String(b[k]??''))&&(String(a.course??'')===String(b.course??'')||Boolean(a.year&&shiftOf(a)&&shiftOf(b)));
 // De onde dá para aproveitar: as outras turmas do mesmo pedido e, entre regular e recuperação, também os outros pedidos
 // da pessoa, inclusive os já enviados (menos as questões rejeitadas ou devolvidas).
 function others(rid,it){

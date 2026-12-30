@@ -356,6 +356,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:01:13 | Aguardando: botão Editar no cartão fechado | `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/requests-dialog.js`, `src/editor/request-rows.css`, `src/editor/phone.css` | Abre todos os pedidos do professor; provas diferentes aparecem separadas pelo nome [Prompt 358](#prompt-358). |
 | 29/12/2026 | 21:01:13 | Novo pedido: quantidade começa vazia | `src/editor/requests-dialog.js` | Evitar pedir 1 questão sem querer; 0 em cinza [Prompt 359](#prompt-359). |
 | 29/12/2026 | 21:01:14 | Novo pedido: pergunta sobre a recuperação antes de criar | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css` | Só quando a recuperação não foi pedida [Prompt 360](#prompt-360). |
+| 29/12/2026 | 21:06:19 | Convite: cursos diferentes com a mesma disciplina num quadro só | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | Turmas do mesmo turno e ano usam as mesmas questões, seja qual for o curso [Prompt 361](#prompt-361). |
+| 29/12/2026 | 21:06:20 | Convite: dá para começar por qualquer turma do conjunto | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | O que for escrito numa turma vale para a outra do mesmo turno [Prompt 362](#prompt-362). |
 
 ## Prompts usados
 
@@ -2363,3 +2365,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 360
 
 > Caso não seja pedido recuperação junto, pergunte antes de fechar o pedido
+
+### Prompt 361
+
+> Por que está separado? Eu posso usar as mesmas questões pra todas as turmas do mesmo turno
+
+### Prompt 362
+
+> 1M1ELT deve valer também pra 1M1AID
