@@ -8,7 +8,7 @@ import {icon} from '../icons.js';
 export const iconButton=(action,symbol,name,attrs='',tip=name,tone='')=>button(action,symbol,esc(name),'class="mini icon-only'+(tone?' '+tone:'')+'" data-tip="'+esc(tip)+'" '+attrs);
 export const infoTip=text=>'<span class="tip-info" role="button" tabindex="0" data-tip="'+esc(text)+'" aria-label="'+esc(text)+'">'+icon('info')+'</span>';
 
-let box=null,target=null,timer=0,held=false;
+let box=null,target=null,timer=0,held=false,downAt=0;
 export function hideTip(){clearTimeout(timer);box?.remove();target=null;}
 function showTip(el){
  if(!el?.isConnected)return;
@@ -24,8 +24,12 @@ export function initTips(){
  document.addEventListener('focusin',e=>{const el=of(e);if(el?.matches(':focus-visible'))showTip(el);});
  document.addEventListener('focusout',hideTip);
  document.addEventListener('scroll',hideTip,true);
- document.addEventListener('pointerdown',e=>{held=false;hideTip();const el=of(e);if(el&&e.pointerType==='touch')later(el,450,()=>{held=true;});},true);
- for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{if(!held)clearTimeout(timer);},true);
+ document.addEventListener('pointerdown',e=>{held=false;downAt=e.timeStamp;hideTip();const el=of(e);if(el&&e.pointerType==='touch')later(el,450,()=>{held=true;});},true);
+ for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{
+  // Celular ocupado: o aviso de que o dedo saiu chega atrasado. Vale o tempo real do toque, para um toque rápido não ser ignorado.
+  if(held&&e.timeStamp-downAt<450){held=false;hideTip();}
+  if(!held)clearTimeout(timer);
+ },true);
  document.addEventListener('contextmenu',e=>{if(held&&of(e))e.preventDefault();},true);
  // Segurou para ler: soltar o dedo não aciona o botão. E tocar no ⓘ não recolhe a parte em que ele está.
  document.addEventListener('click',e=>{

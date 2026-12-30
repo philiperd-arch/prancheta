@@ -366,6 +366,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 23:17:18 | Editar pedido: campo Prova e aviso de turma de outro ano | `src/request-group.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `tests/request-group.test.js` | O pedido inteiro muda de prova com o mesmo código e o rascunho; parte dele vira outro pedido; aviso também no Novo pedido [Prompt 368](#prompt-368). |
 | 29/12/2026 | 23:17:18 | Falta avisar: disciplina uma vez só | `src/editor/invite-center.js`, `src/styles.css` | Cursos diferentes na mesma linha, como em Aguardando [Prompt 369](#prompt-369). |
 | 29/12/2026 | 23:27:57 | Pedidos: cada cartão diz a prova, e o título do alto troca de prova | `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/styles.css` | A contagem do alto é só da prova aberta; os cartões mostram os pedidos de todas [Prompt 370](#prompt-370). |
+| 29/12/2026 | 23:39:44 | Central: provas de cada professor em Convidar professores | `src/editor/sim-hub.js`, `src/editor/sim-area.css`, `src/editor/phone.css` | Turmas na cor do turno, regular e recuperação; na lista aberta, a disciplina aparece uma vez [Prompt 371](#prompt-371). |
+| 29/12/2026 | 23:39:45 | Pedidos: borda azul nos pedidos da prova escolhida | `src/editor/invite-center.js`, `src/editor/tips.js`, `src/styles.css` | O botão de expandir ficou: funciona para todas as provas nos testes; área de toque maior e toque rápido nunca ignorado [Prompt 372](#prompt-372). |
 
 ## Prompts usados
 
@@ -2413,3 +2415,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 370
 
 > Agora o pedido tem que avisar pra qual prova ele é. Talvez se interessante poder mudar a prova ali na parte de cima, não?
+
+### Prompt 371
+
+> Faça o mesmo na central de simulados
+
+### Prompt 372
+
+> Não consigo estender o que não faz parte do documento atual. Tem como mudar a cor da borda dos pedidos que fazem parte do documento selecionado?

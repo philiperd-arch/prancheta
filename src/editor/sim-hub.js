@@ -1,6 +1,7 @@
 // Início (próximo passo e os cinco passos), convite e acompanhamento dos professores, e histórico.
 import {S,act,actIcon,api,catalog,change,chip,countTabs,dateBR,ensureInvite,esc,icon,meter,opt,paint,people,personOf,reqCache,when} from './sim-state.js';
 import {EVENTS,uniq} from './sim-matrix.js';
+import {classTags} from './class-tags.js';
 import {infoTip} from './tips.js';
 import {examStage} from './sim-views.js';
 import {byTeacher,overdue,shortExam} from '../linking.js';
@@ -36,15 +37,25 @@ const HOW=[['Planejar','Escolha as turmas, as disciplinas e quem vai escrever.']
 export const welcome=()=>'<div class="sa-home"><section class="sa-now plan">'+icon('listTree')+'<div><small>Comece aqui</small><h2>Crie o seu primeiro simulado</h2><p>Você monta as provas de várias turmas com questões escritas pelos professores. São cinco passos, e a tela inicial sempre mostra qual é o próximo.</p></div>'+act('new-sim','plus','Criar simulado','class="primary"')+'</section><section class="sa-card"><h2>Como funciona</h2><ol class="sa-stages plain">'+HOW.map(([n,t],i)=>'<li><div><i class="sa-n">'+(i+1)+'</i><span><b>'+n+'</b><small>'+t+'</small></span></div></li>').join('')+'</ol></section></div>';
 // ---------- Colaboradores e convites ----------
 const GROUPS=[['all','Todos',()=>true],['unsent','Falta convidar',t=>t.state==='unsent'],['open','Falta entregar',t=>['sent','opened','started'].includes(t.state)],['done','Entregaram tudo',t=>t.state==='done']];
+// Para quais provas são os pedidos do professor: as turmas na cor do turno, primeiro as regulares, depois as recuperações.
+function examsOf(t){
+ const list=uniq(t.cells.map(c=>c.request.examId)).map(id=>S.m.ix.exams.get(id)).filter(Boolean).sort((a,b)=>a.className.localeCompare(b.className,'pt-BR',{numeric:true}));
+ return [['regular','Prova regular'],['recovery','Recuperação']].map(([m,name])=>{const l=list.filter(e=>e.modality===m);return l.length?'<span class="sa-for '+m+'"><b>'+name+'</b>'+classTags(l.map(e=>({name:e.className,shift:e.shift})))+'</span>':'';}).join('');
+}
+// Os pedidos do professor: cada disciplina uma vez (só quando há mais de uma), primeiro as provas regulares, em ordem de turma.
+function cellsOf(t){
+ const at=c=>S.m.ix.exams.get(c.request.examId),key=c=>(at(c)?.modality==='recovery'?'1':'0')+(at(c)?.className||''),names=uniq(t.cells.map(c=>c.request.discipline)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ return names.map(n=>(names.length>1?'<b class="sa-cells-of">'+esc(n)+'</b>':'')+'<ul class="sa-cells">'+t.cells.filter(c=>c.request.discipline===n).sort((a,b)=>key(a).localeCompare(key(b),'pt-BR',{numeric:true})).map(c=>'<li>'+act('jump',null,esc(shortExam(at(c))),'data-r="'+c.request.id+'" title="Abrir no quadro geral"')+chip(c.status)+'<span>'+c.assigned+' de '+c.wanted+'</span></li>').join('')+'</ul>').join('');
+}
 export function teamView(){
  const all=team(),pick=GROUPS.find(g=>g[0]===S.teamPick)||GROUPS[0],list=all.filter(pick[2]),wait=all.filter(t=>t.invite&&t.state==='unsent');
  return '<section class="sa-card"><div class="sa-card-head">'+countTabs('team-pick',GROUPS.map(([k,n,f])=>[k,n,all.filter(f).length,{unsent:'todo',done:'ok'}[k]]).filter(x=>x[2]||x[0]==='all'||x[0]===pick[0]),pick[0],'Situação')+'<div class="sa-actions">'+infoTip('Cada professor tem um link só dele, sem senha. O convite abre pronto no seu e-mail; nada é enviado sem você clicar.')+(wait.length?act('remind','mail','Convidar o próximo ('+wait.length+')','class="primary" data-t="'+esc(wait[0].invite)+'"'):'')+'</div></div>'+
   (list.length?'<div class="sa-scroll"><table class="sa-table"><thead><tr><th>Professor</th><th>Situação</th><th>Questões entregues</th><th>Prazo</th><th></th></tr></thead><tbody>'+list.map(t=>{
    const key=esc(t.invite||'none'),open=S.swap===(t.invite||'none'),seen=S.teacher===(t.invite||'none');
-   return '<tr class="'+(open||seen?'on':'')+'"><td><button type="button" class="linkish" data-sa="teacher" data-t="'+key+'" aria-expanded="'+seen+'" title="Ver os pedidos deste professor">'+esc(t.name)+'</button><small>'+esc(uniq(t.cells.map(c=>c.request.discipline)).join(', '))+'</small></td><td><span class="st inv-'+t.state+'">'+INVITE_STATUS[t.state]+'</span>'+(t.seen&&t.state!=='done'?'<small>Último acesso: '+when(t.seen)+'</small>':'')+'</td><td>'+meter(t.coverage,t.assigned+' de '+t.wanted)+(t.changes?'<small>'+plural(t.changes,'devolvida para ajuste','devolvidas para ajuste')+'</small>':'')+'</td><td class="'+(overdue(t.due)&&t.pending?'late':'')+'">'+(t.due?dateBR(t.due):'—')+'</td><td class="sa-actions">'+
+   return '<tr class="'+(open||seen?'on':'')+'"><td><button type="button" class="linkish" data-sa="teacher" data-t="'+key+'" aria-expanded="'+seen+'" title="Ver os pedidos deste professor">'+esc(t.name)+'</button><small>'+esc(uniq(t.cells.map(c=>c.request.discipline)).join(', '))+'</small>'+examsOf(t)+'</td><td><span class="st inv-'+t.state+'">'+INVITE_STATUS[t.state]+'</span>'+(t.seen&&t.state!=='done'?'<small>Último acesso: '+when(t.seen)+'</small>':'')+'</td><td>'+meter(t.coverage,t.assigned+' de '+t.wanted)+(t.changes?'<small>'+plural(t.changes,'devolvida para ajuste','devolvidas para ajuste')+'</small>':'')+'</td><td class="'+(overdue(t.due)&&t.pending?'late':'')+'">'+(t.due?dateBR(t.due):'—')+'</td><td class="sa-actions">'+
     (t.invite&&t.state!=='done'?(t.state==='unsent'?act('remind','mail','Convidar','data-t="'+key+'"'):actIcon('remind','mail','Lembrar','data-t="'+key+'"','Mandar um lembrete')):'')+(t.pending?(t.invite?actIcon('swap','users','Trocar professor','data-t="'+key+'" aria-expanded="'+open+'"','Passar o que falta para outro professor'):act('swap','users','Escolher professor','data-t="'+key+'" aria-expanded="'+open+'"')):'')+'</td></tr>'+
     (open?'<tr class="sub"><td colspan="5"><form class="sa-swap" data-sa-form="swap" data-t="'+key+'"><label>'+(t.invite?'Passar o que falta para':'Professor')+'<select name="who" required>'+opt('','Escolher…','')+people().filter(p=>p.value!==t.invite).map(p=>opt(p.value,p.name)).join('')+'</select></label><button class="primary">'+(t.invite?'Trocar':'Escolher')+' ('+plural(open_(t).length,'pedido','pedidos')+')</button>'+act('swap',null,'Cancelar','data-t="'+key+'"')+'<p class="hint">Só mudam os pedidos com questão faltando. As questões já entregues continuam onde estão.</p></form></td></tr>':'')+
-    (seen?'<tr class="sub"><td colspan="5"><ul class="sa-cells">'+t.cells.map(c=>'<li>'+act('jump',null,esc(c.request.discipline)+' · '+esc(shortExam(S.m.ix.exams.get(c.request.examId))),'data-r="'+c.request.id+'" title="Abrir no quadro geral"')+chip(c.status)+'<span>'+c.assigned+' de '+c.wanted+'</span></li>').join('')+'</ul></td></tr>':'');}).join('')+'</tbody></table></div>':'<p class="sa-empty">Ninguém nesta situação.</p>')+'</section>';
+    (seen?'<tr class="sub"><td colspan="5">'+cellsOf(t)+'</td></tr>':'');}).join('')+'</tbody></table></div>':'<p class="sa-empty">Ninguém nesta situação.</p>')+'</section>';
 }
 const open_=t=>t.cells.filter(c=>c.missing>0&&S.m.ix.exams.get(c.request.examId)?.status!=='final');
 export async function swapTeacher(token,who){

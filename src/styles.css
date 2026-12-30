@@ -1157,7 +1157,7 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .ic-links .ic-list{margin-top:8px}
 .ic-all{display:flex;align-items:center;gap:10px;width:max-content;padding:2px 13px;font-size:13.5px;font-weight:600;color:#243447;cursor:pointer}
 .central input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:#2563a6}
-.ic-card{border:1px solid #d5e0e9;border-radius:10px;background:#fff;overflow:hidden}.ic-card.on{border-color:#7fa9d6;box-shadow:0 0 0 1px #7fa9d6}
+.ic-card{border:1px solid #d5e0e9;border-radius:10px;background:#fff;overflow:hidden}
 .ic-who{display:flex;align-items:center;gap:11px;padding:11px 12px;cursor:pointer}.ic-card.on .ic-who{background:#f1f7fd}
 .ic-face{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:13.5px;font-weight:700;background:#dbe9f9;color:#1d4f87}.ic-face.todo{background:#ffe9c7;color:#7a4300}.ic-face.ok{background:#d6f0df;color:#17603a}
 .ic-name{flex:1;min-width:0;display:flex;flex-direction:column}.ic-name b{font-size:14.5px;color:#1f3345}.ic-name small{color:#5a7083;font-size:12.5px;overflow-wrap:anywhere}
@@ -1765,6 +1765,9 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 /* Pedidos de questões: títulos numa linha, um professor por linha e os detalhes atrás da seta do canto */
 .central{gap:16px}
 .ic-list>article,.ic-card{position:relative}
+/* Borda azul: tem pedido da prova escolhida no alto da janela. */
+:is(.ic-list>article,.ic-card).of-exam{border-color:#2563a6;box-shadow:0 0 0 1px #2563a6}
+@media(pointer:coarse){.ic-corner>summary::before{content:"";position:absolute;inset:-8px -6px -10px -8px}}
 :is(.ic-list>article,.ic-card):has(>.ic-corner)>:is(.ic-row,.ic-who){padding-right:46px}
 /* Falta avisar: o Editar fica fora da área que marca o professor, ao lado da seta. */
 .ic-card>.ic-edit{position:absolute;right:46px;top:13px}article.ic-card:has(>.ic-edit)>.ic-who{padding-right:88px}
@@ -1775,7 +1778,7 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 .ic-extend{align-items:center;padding:7px 10px}.ic-extend label{flex-direction:row;align-items:center;gap:7px;white-space:nowrap}#central-tip:empty{display:none}.ic-go{align-items:center}
 @media(max-width:620px){
  .ic-list .ic-corner .cp{margin-left:0;padding-inline:14px}.ic-row>.ic-acts{margin-left:49px}.ic-row>button.icon-only{margin-left:0}
- .ic-go{flex-wrap:nowrap}.ex-sum{position:relative}.ex-head:has(.icon-only)>div:first-child{padding-right:46px}.ex-acts button.icon-only{position:absolute;right:12px;top:12px}
+ .ic-go{flex-wrap:nowrap}.ex-sum{position:relative}.ex-head:has(.icon-only)>div:first-child{padding-right:46px;min-height:44px}.ex-acts button.icon-only{position:absolute;right:12px;top:12px}
  .ex-acts button:not(.icon-only){padding-inline:8px}
  .ic-row:has(>.ic-acts):not(:has(>.ic-acts>.primary)){flex-wrap:nowrap}.ic-row:has(>.ic-acts):not(:has(>.ic-acts>.primary))>.ic-name{flex:1 1 0}.ic-row>.ic-acts:not(:has(>.primary)){margin-left:0;flex-wrap:nowrap}
  .ic-row:has(>button.icon-only)>.ic-tags{flex:1 1 0}

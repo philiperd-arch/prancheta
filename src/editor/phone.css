@@ -228,10 +228,11 @@
    /* Só ícones: ficam no canto do cartão, ao lado do nome */
    & tr:has(>td.sa-actions>.icon-only):not(:has(>td.sa-actions>:not(.icon-only))){position:relative;
     & td.sa-actions{position:absolute;top:7px;right:8px;flex-wrap:nowrap}
-    & td:has(>b:first-child),& td:first-child:has(>.linkish){padding-right:92px;min-height:32px}}
+    & td:has(>b:first-child),& td:first-child:has(>.linkish){padding-right:92px;min-height:32px}
+    & .sa-for{margin-right:-92px}}
   }
   & .sa-cells{grid-template-columns:minmax(0,1fr)}
-  & .sa-cells li{flex-wrap:wrap}
+  & .sa-cells button{flex:1 1 0;min-width:0;white-space:normal;text-align:left;justify-content:flex-start}
   & .sa-cells button{min-height:36px}
   & .sa-swap>*{flex:1 1 auto}
   & .sa-swap label{flex-basis:100%}

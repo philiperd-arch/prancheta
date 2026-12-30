@@ -34,6 +34,8 @@ const corner=(key,tip,html,open=false)=>'<details class="ic-corner" data-fold="'
 // De qual prova são os pedidos. O nome é o de agora, se a prova está neste navegador.
 const examName=r=>store.data.docs.find(d=>d.id===r.doc_id)?.title||r.doc_title||'Avaliação sem título';
 const examLine=list=>{const l=[...new Map(list.map(r=>[r.doc_id,examName(r)])).values()].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));return '<small class="ic-exam">'+(l.length>1?'Provas':'Prova')+': <b>'+l.map(esc).join('</b>, <b>')+'</b></small>';};
+// O cartão com pedido da prova escolhida no alto tem a borda azul.
+const ofExam=list=>list.some(r=>r.doc_id===doc().id)?'of-exam':'';
 const subjects=list=>[...new Set(list.flatMap(r=>r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', ');
 // Botões de um pedido.
 function actsOf(r,title,edit=true){
@@ -99,7 +101,7 @@ export async function saveWaitingDue(control){
 }
 function pendingCard(g){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests),exams=new Set(g.requests.map(r=>r.doc_id)).size;
- return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
+ return '<article class="ic-card '+ofExam(g.requests)+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(subjects(g.requests)||i.email)+'</small>'+examLine(g.requests)+classTags(g.requests.flatMap(r=>r.items||[]).flatMap(x=>x.classes||[]))+'</span>'+
   '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label><div class="ic-two ic-edit">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(g.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+'</div>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
@@ -118,7 +120,7 @@ function waitingList(groups){
 function waitingRow(x,same,alone){
  const classes=classTotals(x.mine.filter(r=>r.status==='open').flatMap(r=>r.items||[])).size,held=x.total?plural(x.total,'questão pedida','questões pedidas')+(classes?' · '+plural(classes,'turma','turmas'):''):'';
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,groupActs,x.due);
- return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+examLine(x.mine)+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
+ return '<article class="'+ofExam(x.mine)+'"><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+examLine(x.mine)+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
   '<span class="ic-two">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(pr.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+(x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</span></div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
   corner('w'+x.i.token,'Pedidos por turma: andamento de cada uma e cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
