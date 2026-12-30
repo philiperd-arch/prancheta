@@ -121,7 +121,7 @@ const OTHER='__other';
 function disciplineSelect(d,{course='',year='',cur='',names=[],keep=false}={}){
  const cat=catalog(),known=new Set(cat.disciplines.map(x=>x.name)),o=requestOptions(cat,{course,year,names});
  const list=[...new Set([...(o?o.disciplines:disciplinesNamed(cat,course,year).map(x=>x.name)),...categoriesOf(d).map(c=>c.name).filter(n=>!known.has(n)),...(keep?[cur]:[])].map(n=>String(n||'').trim()).filter(Boolean))];
- return '<select name="discipline" required><option value="">— escolha —</option>'+list.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
+ return '<select name="discipline" required><option value="">—</option>'+list.map(n=>'<option value="'+esc(n)+'"'+(n===String(cur).trim()?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="'+OTHER+'">Outra (digitar)…</option></select>';
 }
 // Prova regular e recuperação: uma chave para cada. O campo escondido guarda a escolha: 'regular', 'recovery', 'both' ou nada.
 const modeSwitch=(name,mode)=>'<div class="req-mode" role="group" aria-label="Avaliação"><input type="hidden" name="'+name+'" value="'+mode+'">'+[['regular','Prova regular'],['recovery','Recuperação']].map(([k,v])=>'<label>'+v+'<input type="checkbox" role="switch" data-mode="'+k+'"'+(mode===k||mode==='both'?' checked':'')+'></label>').join('')+'</div>';
@@ -267,7 +267,7 @@ function peopleList(){
 function peopleOptions({teachers,others}){
  const all=[...teachers,...others],twice=p=>all.filter(x=>x.name.trim().toLowerCase()===p.name.trim().toLowerCase()).length>1;
  const list=l=>l.map(p=>'<option value="'+esc(p.value)+'" data-mail="'+esc(p.email)+'">'+esc(p.name)+(twice(p)&&p.email?' – '+esc(p.email):'')+'</option>').join('');
- return (all.length>1?'<option value="">— escolha —</option>':'')+list(all)+'<option value="__new"'+(all.length?'':' selected')+'>Nova pessoa…</option>';
+ return (all.length>1?'<option value="">—</option>':'')+list(all)+'<option value="__new"'+(all.length?'':' selected')+'>Nova pessoa…</option>';
 }
 // Pessoa nova, ou professor cadastrado sem e-mail: mostra os campos para completar.
 function paintPerson(form){

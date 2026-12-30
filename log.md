@@ -377,6 +377,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 30/12/2026 | 14:41:48 | Barras de progresso só em azul e azul-claro | `src/styles.css`, `src/editor/exam-plan.js`, `src/editor/class-progress.js`, `src/editor/sim-area.css`, `src/colaborador/colaborador.css`, `src/convite/convite.css` | Azul é o que chegou e azul-claro o que está em elaboração, em todas as telas. [Prompt 379](#prompt-379). |
 | 30/12/2026 | 14:41:48 | Pedido de questões: escolher o curso só filtra as turmas | `src/editor/requests-dialog.js` | Antes marcava todas as turmas do curso. [Prompt 380](#prompt-380). |
 | 30/12/2026 | 14:52:23 | Listas de escolha: menu branco em todas as páginas | `src/select-menu.css`, `src/select-menu.js`, `src/main.js`, `src/corretor/app.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/colaborador/app.js`, `src/editor/invite-center.js`, `src/editor/sim-area.js`, `src/editor/sim-area.css` | Um estilo só no editor, na Central, no Corretor, no convite e na página do professor. A atualização automática espera a lista fechar. Navegador sem suporte mostra a lista dele. [Prompt 381](#prompt-381). |
+| 30/12/2026 | 15:12:24 | Lista comprida cabe na tela baixa do celular | `src/select-menu.css` | No Corretor, com muitas turmas, o fim da lista passava da borda de baixo em tela pequena. [Prompt 382](#prompt-382). |
+| 30/12/2026 | 15:12:24 | Listas vazias mostram só o traço | `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/sim-hub.js` | O nome do campo já diz o que escolher. [Prompt 383](#prompt-383). |
 
 ## Prompts usados
 
@@ -2468,3 +2470,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 381
 
 > Em todas as drop down lists da aplicação, verifique se o estilo usado é o branco. Troque pro branco caso seja necessário
+
+### Prompt 382
+
+> Teste também as listas no Corretor pelo celular
+
+### Prompt 383
+
+> Não precisa do texto escrito escolha. Pode ser só o traço. Acerte isso em todas as telas

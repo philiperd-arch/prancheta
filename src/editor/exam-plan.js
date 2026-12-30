@@ -108,7 +108,7 @@ export function paintPlanForm(){
    (sug.length?'<optgroup label="Sugeridos (vínculos do cadastro)">'+sug.map(t=>optionTag(t.id,(t.exact?'★ ':'')+t.name,p.teacherId)).join('')+'</optgroup>':'')+
    (others.length?'<optgroup label="Outros professores">'+others.map(t=>optionTag(t.id,t.name,p.teacherId)).join('')+'</optgroup>':'')+'</select>';
   return '<div class="plan-row" data-i="'+i+'">'+
-   '<label>Disciplina<select data-plan="disciplineId" data-i="'+i+'"'+(locked?' disabled':'')+'>'+optionTag('','— escolha —',p.disciplineId)+cat.disciplines.filter(x=>x.id===p.disciplineId||isOffered(cat,x,courseId,yearId)).map(x=>optionTag(x.id,x.name,p.disciplineId)).join('')+'</select></label>'+
+   '<label>Disciplina<select data-plan="disciplineId" data-i="'+i+'"'+(locked?' disabled':'')+'>'+optionTag('','—',p.disciplineId)+cat.disciplines.filter(x=>x.id===p.disciplineId||isOffered(cat,x,courseId,yearId)).map(x=>optionTag(x.id,x.name,p.disciplineId)).join('')+'</select></label>'+
    '<label class="narrow">Questões<input type="number" min="1" max="30" data-plan="count" data-i="'+i+'" value="'+esc(p.count||1)+'"'+(frozen?' disabled title="O professor já enviou as questões"':'')+'></label>'+
    '<label>Professor'+teacherSel+'</label>'+
    '<span class="plan-flag">'+(locked?'<span class="sim-chip received">Pedido criado</span>':p.auto&&p.teacherId?'<small class="hint">sugerido</small>':!sug.length&&p.disciplineId?'<small class="hint">ninguém vinculado</small>':'')+'</span>'+
