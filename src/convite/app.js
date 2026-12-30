@@ -20,6 +20,8 @@ import {esc,renderBlock} from '../render.js';
 import {shrinkImage} from '../shrink-image.js';
 import {insideMath} from '../mathtext.js';
 import {icon} from '../icons.js';
+import {watchVersion} from '../new-version.js';
+import '../new-version.css';
 import {SHIFTS} from '../linking.js';
 import {openEquation} from '../equation-dialog.js';
 import {overdue} from '../linking.js';
@@ -106,8 +108,20 @@ let saveTimer=null;
 function saveDraft(){keepDraft();pushProgress();lastChange=Date.now();queueSync(1600);}
 function keepDraft(){
  clearTimeout(saveTimer);
- saveTimer=setTimeout(async()=>{const db=await idb;if(!db)return;try{db.transaction('drafts','readwrite').objectStore('drafts').put({drafts,images,compose,sync:{rev:sync.rev,base:sync.base,at:sync.at}},token);}catch{}},400);
+ saveTimer=setTimeout(()=>writeDraft().catch(()=>{}),400);
 }
+// Termina quando o rascunho está mesmo gravado neste aparelho.
+async function writeDraft(){
+ const db=await idb;if(!db)throw new Error('este navegador não guarda o rascunho');
+ await new Promise((ok,no)=>{
+  const t=db.transaction('drafts','readwrite');t.objectStore('drafts').put({drafts,images,compose,sync:{rev:sync.rev,base:sync.base,at:sync.at}},token);
+  t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(new Error('não foi possível guardar o rascunho'));
+ });
+}
+watchVersion(async()=>{
+ if(sendingAll||Object.values(busy).some(Boolean))throw new Error('espere o envio terminar');
+ if(invite){clearTimeout(saveTimer);await writeDraft();}
+});
 // ---------- O mesmo rascunho em todos os aparelhos que abrem o link ----------
 // Cada aparelho guarda a última versão em comum (base) e junta as mudanças dos dois lados (draft-merge.js).
 const sync={rev:0,base:emptyPack(),at:{},last:null,state:'',off:false};

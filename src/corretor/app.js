@@ -11,6 +11,8 @@ import cloudConfig from '../cloud-config.js';
 import {createClient} from '../cloud.js';
 import {createCorretorSync} from './sync.js';
 import {appSwitch,initAppSwitch} from '../app-switch.js';
+import {watchVersion} from '../new-version.js';
+import '../new-version.css';
 
 const KEY='corretor.v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
@@ -403,6 +405,7 @@ function saveGrade(){
 
 if(!db.classId&&db.classes[0])db.classId=db.classes[0].id;
 initAppSwitch();
+watchVersion(()=>{if(tab==='turmas'&&screenClasses.edit)throw new Error('salve ou cancele a turma que está editando');keepScan();store();});
 render();
 restoreScan();
 // Sincroniza ao abrir, ao voltar para o app, quando a internet volta e a cada 30 segundos.

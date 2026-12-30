@@ -360,6 +360,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:06:20 | Convite: dá para começar por qualquer turma do conjunto | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | O que for escrito numa turma vale para a outra do mesmo turno [Prompt 362](#prompt-362). |
 | 29/12/2026 | 21:09:55 | Falta avisar: botão Editar no cartão fechado | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `src/editor/phone.css` | Igual à aba Aguardando; provas em ordem alfabética na edição [Prompt 363](#prompt-363). |
 | 29/12/2026 | 21:11:37 | Pedidos: um bloco por professor | `src/styles.css` | Vale para todas as abas da janela [Prompt 364](#prompt-364). |
+| 29/12/2026 | 21:24:26 | Aviso de versão nova do site | `src/new-version.js`, `src/new-version.css`, `src/main.js`, `src/corretor/app.js`, `src/convite/app.js`, `src/colaborador/app.js`, `tests/new-version.test.js` | Compara os nomes dos arquivos do site com os da página aberta; salva antes de recarregar e não recarrega se não conseguir [Prompt 365](#prompt-365). |
 
 ## Prompts usados
 
@@ -2383,3 +2384,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 364
 
 > Separe os professores em dois blocos e coloque um botão de editar visível quando o bloco estiver fechado
+
+### Prompt 365
+
+> Sim, crie o aviso de versão nova

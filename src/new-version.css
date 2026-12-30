@@ -1,0 +1,18 @@
+/* Aviso de versão nova do site (new-version.js), igual em todas as páginas. */
+.new-version{position:fixed;z-index:900;left:50%;bottom:calc(48px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border:1px solid #a9c7e6;border-radius:10px;background:#eef5fd;box-shadow:0 10px 30px #102d4340;color:#1c3448;font-size:14px;line-height:1.4}
+.new-version p{flex:1;min-width:0;margin:0}
+.new-version button{flex:none;height:40px;min-height:40px;margin:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.new-version .nv-go{width:auto;padding:0 16px;border:1px solid #2563a6;background:#2563a6;color:#fff}
+.new-version .nv-go:hover{background:#1d4f87}
+.new-version .nv-go:disabled{opacity:.7;cursor:default}
+.new-version .nv-x{display:grid;place-items:center;width:40px;padding:0;border:0;background:none;color:#4b6274}
+.new-version .nv-x:hover{background:#dbe8f6}
+.new-version svg{width:18px;height:18px}
+.new-version :focus-visible{outline:2px solid #2563a6;outline-offset:2px}
+.new-version.failed{border-color:#e3b1ab;background:#fdf3f2}
+/* No celular fica acima da barra de botões do editor e do corretor. */
+@media(max-width:1000px){.new-version{bottom:calc(66px + env(safe-area-inset-bottom))}}
+@media(max-width:620px){.new-version{width:calc(100vw - 24px);padding-left:12px;gap:6px}}
+@media print{.new-version{display:none}}
+/* Com uma janela aberta por cima, o aviso não responderia ao toque: espera ela fechar. */
+body:has(dialog:modal) .new-version{visibility:hidden}

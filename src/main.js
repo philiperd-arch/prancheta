@@ -6,6 +6,7 @@ import './styles.css';
 import './editor/props.css';
 import './editor/request-rows.css';
 import './editor/phone.css';
+import './new-version.css';
 import {client,dialog,onStore,store,ui} from './editor/core.js';
 import {createSync} from './sync.js';
 import {load as loadStored,save as saveStored} from './database.js';
@@ -59,6 +60,7 @@ import {initPageThumbs} from './editor/page-thumbs.js';
 import {snapshotLocal} from './editor/history.js';
 import {EMBED} from './embed.js';
 import {initAppSwitch} from './app-switch.js';
+import {watchVersion} from './new-version.js';
 
 onStore.status=paintStatus;
 onStore.change=()=>{snapshotLocal();if(client?.user&&!ui.inline)ui.sync?.schedule();};
@@ -124,7 +126,9 @@ whole(initDocumentList);
 whole(initReorder);
 whole(initPhone);
 // Trocar de tela pelo cabeçalho: antes, guarda o texto que ainda está sendo escrito. A Central abre e fecha sem recarregar a página.
-whole(()=>initAppSwitch({before:()=>{commitInline();return store.persist();},here:{
+const keepAll=()=>{commitInline();return store.persist();};
+whole(()=>watchVersion(keepAll));
+whole(()=>initAppSwitch({before:keepAll,here:{
  simulados:()=>{commitInline();import('./editor/sim-area.js').then(m=>m.openArea());},
  editor:()=>import('./editor/sim-area.js').then(m=>m.closeArea())
 }}));

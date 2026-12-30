@@ -17,6 +17,8 @@ import {SHOW} from '../features.js';
 import {DIFFICULTY,KINDS,LETTERS,answerOf,blankContent,changeType,contentProblems,levelName,readContent,setAnswer,shortText,trimOptions} from '../question-text.js';
 import {MATCHING_MODEL,cleanContent,paintPreview} from '../question-editor.js';
 import {createStudio} from '../question-studio.js';
+import {watchVersion} from '../new-version.js';
+import '../new-version.css';
 
 let token='',app=null,data=null,simId='',view='edit',side='link',currentId='',studio=null,studioFor='',notice={text:'',kind:''},bank=null,bankPick='',bankFilter={q:'',topic:'',level:'',type:'',use:''},target='',hasOldRequests=false,closedGroups=new Set();
 const work=new Map();// questões abertas: id → {id,disciplineId,content,version,status,note,dirty,saving,conflict}
@@ -381,6 +383,7 @@ export async function startPortal(host,key,first,{old=false}={}){
  app.addEventListener('toggle',e=>{const s=e.target.dataset?.shift;if(s&&e.target.isConnected)e.target.open?closedGroups.delete(s):closedGroups.add(s);},true);
  app.addEventListener('pointerdown',dragSplit);
  app.addEventListener('keydown',e=>{const s=e.target.dataset?.split;if(!s||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const d=e.key==='ArrowRight'?1:-1;prefs.right=Math.max(280,Math.min(560,prefs.right-d*20));const b=e.target.parentElement;b.style.setProperty('--right',prefs.right+'px');keepPrefs();});
+ watchVersion(()=>{studio?.flush();return saveAll();});
  addEventListener('beforeunload',e=>{studio?.flush();if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))e.preventDefault();});
  // Volta da internet ou da janela: grava o que faltou e busca novidades (sem mexer em quem está digitando).
  const sync=()=>{if(document.visibilityState!=='visible'||busy)return;saveAll().then(async()=>{const typing=app.contains(document.activeElement)&&/^(TEXTAREA|INPUT|SELECT|IFRAME)$/.test(document.activeElement.tagName);if([...work.values()].some(w=>w.dirty&&w.content.text.trim()))return;const before=JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])]);await load();if(JSON.stringify([data.requests,data.links,data.questions.map(q=>[q.id,q.version,q.status,q.note])])===before)return;if(typing){paintSide();paintProgress();}else render();}).catch(()=>{});};
