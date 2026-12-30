@@ -1546,7 +1546,7 @@ svg.lucide,button svg[stroke-width="2"]{stroke-width:1.75}
 .nav-filter label,.nav-switch{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#475569;cursor:pointer}
 .nav-filter input,.nav-check{width:15px;height:15px;margin:0;accent-color:#2563a6}
 .nav-switch{justify-content:space-between;margin-top:8px}
-:is(.nav-switch,.request-form .req-mode) input[type=checkbox]{appearance:none;flex:none;position:relative;width:30px;height:17px;margin:0;border-radius:9px;background:#a3b1c0;cursor:pointer;transition:background-color .15s}
+:is(.nav-switch,.request-form .req-mode) input[type=checkbox]{appearance:none;flex:none;position:relative;width:30px;height:17px;margin:0;padding:0;border:0;border-radius:9px;background:#a3b1c0;cursor:pointer;transition:background-color .15s}
 :is(.nav-switch,.req-mode) input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
 :is(.nav-switch,.request-form .req-mode) input[type=checkbox]:checked{background:#2563a6}
 :is(.nav-switch,.req-mode) input[type=checkbox]:checked::after{transform:translateX(13px)}

@@ -372,6 +372,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 23:54:29 | Cadastros no celular: a tela vai até o que acabou de ser criado | `src/reveal.js`, `src/editor/exam-plan.js`, `src/editor/phone.css` | Vínculo, professor e turma novos ficavam fora da vista; abas e caixas de turma maiores para o dedo [Prompt 374](#prompt-374). |
 | 30/12/2026 | 00:03:29 | Central no celular: mensagens sempre à vista e o que abre aparece | `src/editor/sim-area.js`, `src/editor/sim-area.css`, `src/editor/sim-setup.js` | A mensagem (inclusive a de erro) ficava no alto da página, fora da vista; ajuste, troca de professor e questão do banco abriam abaixo da tela [Prompt 375](#prompt-375). |
 | 30/12/2026 | 03:06:59 | Pedido de questões: Prova regular e Recuperação viram chaves, as duas ligadas num pedido novo | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `src/styles.css` | A lista Avaliação virou duas chaves. A pergunta que oferecia a recuperação antes de criar saiu, porque ela já vem ligada; com as duas desligadas, o formulário avisa. [Prompt 376](#prompt-376). |
+| 30/12/2026 | 14:36:45 | Pedido de questões: listas abrem no menu branco do site | `src/editor/select-menu.css`, `src/main.js` | No celular as listas abriam na janela escura do Android; navegador sem suporte continua com a lista dele. [Prompt 377](#prompt-377). |
+| 30/12/2026 | 14:36:45 | Chaves Prova regular e Recuperação: bolinha centralizada | `src/styles.css` | As chaves herdavam a borda dos campos de texto, e a bolinha descia 1 px. [Prompt 378](#prompt-378). |
 
 ## Prompts usados
 
@@ -2443,3 +2445,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 376
 
 > Na hora de fazer a solicitação de colaboração, coloque prova regular e recuperação como toggle switch. Por padrão, deixe habilitado regular e recuperação
+
+### Prompt 377
+
+> Coloque essas drop down lists no estilo usado nas outras partes da api
+
+### Prompt 378
+
+> Os toggle buttons ficaram tortos

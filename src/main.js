@@ -5,6 +5,7 @@ import 'katex/dist/katex.min.css';
 import './styles.css';
 import './editor/props.css';
 import './editor/request-rows.css';
+import './editor/select-menu.css';
 import './editor/phone.css';
 import './new-version.css';
 import {client,dialog,onStore,store,ui} from './editor/core.js';
