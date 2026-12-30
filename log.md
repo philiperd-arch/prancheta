@@ -365,6 +365,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 22:17:18 | Aguardando: sem caixa dentro do cartão do professor | `src/styles.css`, `src/editor/class-progress.js` | Só uma linha fina separa; o nome da disciplina não se repete quando as turmas são de cursos diferentes [Prompt 367](#prompt-367). |
 | 29/12/2026 | 23:17:18 | Editar pedido: campo Prova e aviso de turma de outro ano | `src/request-group.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `tests/request-group.test.js` | O pedido inteiro muda de prova com o mesmo código e o rascunho; parte dele vira outro pedido; aviso também no Novo pedido [Prompt 368](#prompt-368). |
 | 29/12/2026 | 23:17:18 | Falta avisar: disciplina uma vez só | `src/editor/invite-center.js`, `src/styles.css` | Cursos diferentes na mesma linha, como em Aguardando [Prompt 369](#prompt-369). |
+| 29/12/2026 | 23:27:57 | Pedidos: cada cartão diz a prova, e o título do alto troca de prova | `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/styles.css` | A contagem do alto é só da prova aberta; os cartões mostram os pedidos de todas [Prompt 370](#prompt-370). |
 
 ## Prompts usados
 
@@ -2408,3 +2409,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 369
 
 > Faça o mesmo na aba Falta avisar
+
+### Prompt 370
+
+> Agora o pedido tem que avisar pra qual prova ele é. Talvez se interessante poder mudar a prova ali na parte de cima, não?

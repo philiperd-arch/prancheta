@@ -6,11 +6,11 @@ import {classTags} from './class-tags.js';
 import {progressHtml} from './class-progress.js';
 import {dayOf} from '../clock.js';
 import {SHIFTS} from '../linking.js';
-import {button,client,dialog,doc,get,ui} from './core.js';
+import {button,client,dialog,doc,get,store,ui} from './core.js';
 import {esc} from '../render.js';
 import {classTotals,dateBR,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
-import {show} from './sheet.js';
+import {render,show} from './sheet.js';
 import {paintStatus} from './account.js';
 import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
@@ -31,6 +31,9 @@ const pill=(tone,text)=>'<span class="ic-pill '+tone+'">'+esc(text)+'</span>';
 const opened=new Map();
 // Detalhes de um professor: a seta fica no canto da linha dele, sem ocupar outra linha.
 const corner=(key,tip,html,open=false)=>'<details class="ic-corner" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'"></summary>'+html+'</details>';
+// De qual prova são os pedidos. O nome é o de agora, se a prova está neste navegador.
+const examName=r=>store.data.docs.find(d=>d.id===r.doc_id)?.title||r.doc_title||'Avaliação sem título';
+const examLine=list=>{const l=[...new Map(list.map(r=>[r.doc_id,examName(r)])).values()].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));return '<small class="ic-exam">'+(l.length>1?'Provas':'Prova')+': <b>'+l.map(esc).join('</b>, <b>')+'</b></small>';};
 const subjects=list=>[...new Set(list.flatMap(r=>r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', ');
 // Botões de um pedido.
 function actsOf(r,title,edit=true){
@@ -49,7 +52,8 @@ function groupActs(requests,alone=false){
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
 // edit: falso quando o Editar do cartão já é o deste pedido.
-function requestBlock(r,edit=true){
+// title: no lugar do nome da prova, quando o cartão já diz qual é.
+function requestBlock(r,edit=true,title=examName(r)){
  const warn=requestWarning(r);
  // A turma já diz o curso e o ano: a mesma disciplina de cursos diferentes fica numa linha só.
  let last=null;const lines=joinRequests([r]).map(x=>{const named=x.items.every(y=>y.classes?.length),again=isRecovery(x)&&last===x.discipline;last=x.discipline;
@@ -59,7 +63,7 @@ function requestBlock(r,edit=true){
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (!named&&(x.course||x.year)?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
- return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':''),edit)+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
+ return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,[esc(title),r.due&&'prazo '+dateBR(r.due),r.status==='correction'&&'correção pedida'].filter(Boolean).join(' · '),edit)+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
 }
 // Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
 const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
@@ -94,12 +98,12 @@ export async function saveWaitingDue(control){
  }catch(e){control.disabled=false;alert('Não foi possível salvar o prazo: '+e.message);}
 }
 function pendingCard(g){
- const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
+ const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests),exams=new Set(g.requests.map(r=>r.doc_id)).size;
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
-  '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(subjects(g.requests)||i.email)+'</small>'+classTags(g.requests.flatMap(r=>r.items||[]).flatMap(x=>x.classes||[]))+'</span>'+
+  '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(subjects(g.requests)||i.email)+'</small>'+examLine(g.requests)+classTags(g.requests.flatMap(r=>r.items||[]).flatMap(x=>x.classes||[]))+'</span>'+
   '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label><div class="ic-two ic-edit">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(g.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+'</div>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
-  unmetBox(i.token)+corner('p'+i.token,'O que foi pedido: ver ou cancelar','<p class="ic-mail">'+esc(i.email)+'</p>'+g.requests.map(r=>requestBlock(r,g.requests.length>1)).join(''))+'</article>';
+  unmetBox(i.token)+corner('p'+i.token,'O que foi pedido: ver ou cancelar',(exams>1?'<p class="ic-mail">'+esc(i.email)+'</p>':'')+g.requests.map((r,n)=>requestBlock(r,g.requests.length>1,exams>1?examName(r):n?'':i.email)).join(''))+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
@@ -114,7 +118,7 @@ function waitingList(groups){
 function waitingRow(x,same,alone){
  const classes=classTotals(x.mine.filter(r=>r.status==='open').flatMap(r=>r.items||[])).size,held=x.total?plural(x.total,'questão pedida','questões pedidas')+(classes?' · '+plural(classes,'turma','turmas'):''):'';
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,groupActs,x.due);
- return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
+ return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+examLine(x.mine)+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
   '<span class="ic-two">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(pr.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+(x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</span></div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
   corner('w'+x.i.token,'Pedidos por turma: andamento de cada uma e cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
@@ -173,24 +177,29 @@ export function showCentral(){
  const mine=reqForDoc(),came=mine.filter(r=>['submitted','reviewed'].includes(r.status)).sort((a,b)=>(a.status==='submitted'?0:1)-(b.status==='submitted'?0:1)),done=mine.filter(r=>r.status==='imported'),top=examSummary(autoButton());
  // Entregues em que falta questão: uma foi rejeitada ou saiu da prova, e ainda não foi pedida outra.
  const lack=done.filter(r=>missingOf(r)),over=done.filter(r=>!lack.includes(r));
- const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(r=>r.doc_title||'Avaliação sem título'))];
+ const others=[...new Set(reqCache.requests.filter(r=>r.status==='submitted'&&r.doc_id!==doc().id).map(examName))];
  const listed=new Set([...groups.map(g=>g.invite.token),...wait.map(x=>x.i.token)]);
  show('Pedidos de questões','<div class="central">'+(msg?'<p class="req-ok" role="status">'+esc(msg)+'</p>':'')+(bad?'<p class="ic-bad" role="alert">'+esc(bad)+'</p>':'')+
   (reqCache.error?'<p class="warning">'+esc(reqCache.error)+'</p>':!reqCache.loaded?'<p class="hint">Carregando os pedidos…</p>':
   top.html+
-  (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Abra a prova para revisar.</p>':'')+
+  (others.length?'<p class="ic-others">Chegaram questões para outra prova: <b>'+others.map(esc).join('</b>, <b>')+'</b>. Para revisar, troque de prova no alto.</p>':'')+
   tabsHtml([{key:'came',n:came.length,html:list(came.map(arrivedRow))},{key:'lack',n:lack.length,html:list(lack.map(arrivedRow))},
    {key:'warn',n:groups.length,html:(groups.length>1?'<label class="ic-all"><input type="checkbox" data-central-all> Marcar todos</label>':'')+groups.map(pendingCard).join('')+
     '<div class="ic-send"><label>Prazo para entregar <small>(opcional)</small><input type="date" id="central-due" value="'+esc(dues.length===1?dues[0]:'')+'"></label>'+
     '<div class="ic-sum" role="status"></div><div class="ic-go">'+infoTip('')+(mailerOn()?button('central-auto','mail','Enviar','class="primary"'):button('central-send','mail','Avisar','class="primary"'))+'</div>'+
     '<p id="central-tip" data-mixed="'+(dues.length>1?1:'')+'"></p></div>'},
-   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&x.mine.every(r=>r.doc_id===doc().id),wait.length===1)))},
+   {key:'wait',n:wait.length,late:wait.filter(x=>x.st==='expired'||x.due&&x.due<today()).length,html:list(wait.map(x=>waitingRow(x,top.tokens.size===1&&top.tokens.has(x.i.token)&&wait.length===1&&x.mine.every(r=>r.doc_id===doc().id),wait.length===1)))},
    {key:'done',n:over.length,html:list(over.map(arrivedRow))},
    {key:'links',n:reqCache.invites.length,html:list([...reqCache.invites].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(i=>linkRow(i,listed)))}]))+
   '</div>',null);
  dialog.dataset.view='central';
  if(typed!==null){const due=dialog.querySelector('#central-due');if(due)due.value=typed;}
  paintSend();if(same)dialog.scrollTop=scroll;
+}
+// O nome da prova, no alto, troca a prova aberta sem sair da janela; a aba continua a mesma, se tiver o que mostrar.
+export function pickExam(id){
+ if(id===doc().id||!store.data.docs.some(d=>d.id===id))return;
+ ui.selected=null;ui.preview=false;store.change(s=>{s.active=id;});render();showCentral();dialog.querySelector('.ex-pick')?.focus();
 }
 // Atualização de fundo (a cada minuto): só redesenha se algo mudou e se ninguém está escolhendo uma data.
 export function refreshCentral(){
@@ -252,6 +261,7 @@ export function initInviteCenter(){
   const all=[...now.parentElement.children],to=all[(all.indexOf(now)+step+all.length)%all.length];e.preventDefault();pickTab(to.dataset.tab);to.focus();
  });
  get('#dialog').addEventListener('change',e=>{
+  if(e.target.matches('.ex-pick')){pickExam(e.target.value);return;}
   const t=e.target,off=ui.centralOff;if(!off||!t.closest?.('.central'))return;
   if(t.dataset.central){if(t.checked)off.delete(t.dataset.central);else off.add(t.dataset.central);}
   else if('centralAll' in t.dataset)for(const g of pendingTeachers()){if(t.checked)off.delete(g.invite.token);else off.add(g.invite.token);}
