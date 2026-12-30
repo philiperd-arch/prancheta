@@ -1,5 +1,6 @@
 // Área de simulados com várias turmas: cabeçalho, menu e ações. Abre por cima do editor (que continua carregado),
 // para montar e abrir as provas sem trocar de página. As telas ficam em sim-matrix, sim-setup, sim-views e sim-question.
+import {reveal} from '../reveal.js';
 import '../question-editor.css';
 import './sim-area.css';
 import {app,client,dialog,store,ui} from './core.js';
@@ -201,7 +202,7 @@ async function onAct(el){
  else if(a==='ask-cancel'){S.asking='';main();}
  else if(a==='remind')showTeacherMail(el.dataset.t);
  else if(a==='drop-request'){if(confirm('Não pedir mais estas questões? A disciplina deixa de fazer parte desta prova.'))change(()=>api('sim_save',{p:{id:S.simId,title:S.data.simulado.title,removedRequests:[r]}}),'Pedido retirado.');}
- else if(a==='teacher'){S.teacher=S.teacher===el.dataset.t?null:el.dataset.t;main();}
+ else if(a==='teacher'){S.teacher=S.teacher===el.dataset.t?null:el.dataset.t;main();const row=S.teacher&&$('[data-sa=teacher][aria-expanded=true]')?.closest('tr');if(row){let end=row;while(end.nextElementSibling?.matches('.sub'))end=end.nextElementSibling;reveal(row,end);}}
  // colaboradores, revisão, impressão e resultados
  else if(a==='team-pick'){S.teamPick=el.dataset.k;main();}
  else if(a==='swap'){S.swap=S.swap===el.dataset.t?'':el.dataset.t;main();root.querySelector('.sa-swap select')?.focus();}

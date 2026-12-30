@@ -368,6 +368,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 23:27:57 | Pedidos: cada cartão diz a prova, e o título do alto troca de prova | `src/editor/invite-center.js`, `src/editor/exam-plan.js`, `src/styles.css` | A contagem do alto é só da prova aberta; os cartões mostram os pedidos de todas [Prompt 370](#prompt-370). |
 | 29/12/2026 | 23:39:44 | Central: provas de cada professor em Convidar professores | `src/editor/sim-hub.js`, `src/editor/sim-area.css`, `src/editor/phone.css` | Turmas na cor do turno, regular e recuperação; na lista aberta, a disciplina aparece uma vez [Prompt 371](#prompt-371). |
 | 29/12/2026 | 23:39:45 | Pedidos: borda azul nos pedidos da prova escolhida | `src/editor/invite-center.js`, `src/editor/tips.js`, `src/styles.css` | O botão de expandir ficou: funciona para todas as provas nos testes; área de toque maior e toque rápido nunca ignorado [Prompt 372](#prompt-372). |
+| 29/12/2026 | 23:42:55 | Ao expandir, a tela rola até o conteúdo aberto | `src/reveal.js`, `src/main.js`, `src/editor/sim-area.js` | O conteúdo abria abaixo da parte visível e parecia que nada tinha acontecido [Prompt 373](#prompt-373). |
 
 ## Prompts usados
 
@@ -2423,3 +2424,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 372
 
 > Não consigo estender o que não faz parte do documento atual. Tem como mudar a cor da borda dos pedidos que fazem parte do documento selecionado?
+
+### Prompt 373
+
+> O problema é que a tela não rola quando Clico no botão, então parece que não abriu
