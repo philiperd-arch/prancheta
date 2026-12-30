@@ -359,6 +359,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:06:19 | Convite: cursos diferentes com a mesma disciplina num quadro só | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | Turmas do mesmo turno e ano usam as mesmas questões, seja qual for o curso [Prompt 361](#prompt-361). |
 | 29/12/2026 | 21:06:20 | Convite: dá para começar por qualquer turma do conjunto | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | O que for escrito numa turma vale para a outra do mesmo turno [Prompt 362](#prompt-362). |
 | 29/12/2026 | 21:09:55 | Falta avisar: botão Editar no cartão fechado | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `src/editor/phone.css` | Igual à aba Aguardando; provas em ordem alfabética na edição [Prompt 363](#prompt-363). |
+| 29/12/2026 | 21:11:37 | Pedidos: um bloco por professor | `src/styles.css` | Vale para todas as abas da janela [Prompt 364](#prompt-364). |
 
 ## Prompts usados
 
@@ -2378,3 +2379,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 363
 
 > Faça o mesmo botão Editar na aba Falta avisar
+
+### Prompt 364
+
+> Separe os professores em dois blocos e coloque um botão de editar visível quando o bloco estiver fechado

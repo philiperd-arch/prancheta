@@ -1182,8 +1182,9 @@ dialog:has(.am){width:min(680px,calc(100vw - 24px))}
 .ic-send label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#243447}.ic-send label:has(small){display:block}.ic-send label small{font-weight:400}
 .ic-send input{display:block;margin-top:4px;font-size:14px;padding:7px 9px;border:1px solid #a9c3de;border-radius:6px;background:#fff;color:#1d2f3d}
 .ic-sum{padding-bottom:9px;text-align:right;font-size:14px;color:#33506b}.ic-send p{grid-column:1/-1;margin:0;font-size:12.5px;color:#3f5567}.ic-send p.late{color:#a12a20;font-weight:700}
-.ic-list{border:1px solid #d5e0e9;border-radius:10px;background:#fff}
-.ic-row{display:flex;align-items:center;gap:11px;padding:10px 12px}.ic-list>article+article{border-top:1px solid #e6edf3}
+/* Um bloco por professor. */
+.ic-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.ic-list>article{border:1px solid #d5e0e9;border-radius:10px;background:#fff;overflow:hidden}
+.ic-row{display:flex;align-items:center;gap:11px;padding:10px 12px}
 .ic-links summary{cursor:pointer;font-size:14px;font-weight:600;color:#1d4f87;padding:4px 0}.ic-links>p{margin:2px 0 9px;font-size:13px;color:#4b6274}
 @media(min-width:621px) and (max-width:900px){.ic-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:7px}.ic-row .ic-tags{grid-column:2/-1;grid-row:2;justify-content:flex-start}}
 .central .ic-empty{align-items:center;gap:6px;padding:22px 16px;border-radius:10px;background:#eaf7ef;color:#17603a;text-align:center}.ic-empty>svg{width:34px;height:34px}.ic-empty b{font-size:15.5px}.ic-empty p{margin:0 0 6px;font-size:13px;color:#3f5567}
@@ -1788,7 +1789,7 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 @media(max-width:620px){.ic-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0}.ic-tabs button{flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding:8px 2px;font-size:12.5px;line-height:1.2;text-align:center;white-space:normal}}
 @media(max-width:360px){.ic-tabs button{font-size:11px;letter-spacing:-.01em}}
 .ic-extend[hidden]{display:none}.ic-tabs button svg{width:16px;height:16px}.ic-tabs b.plain{background:#dde6ed;color:#33495b}
-.ic-tabs [data-tab=links]{margin-left:auto}.ic-link{display:block;padding:0}.ic-list>.ic-link+.ic-link{border-top:1px solid #e6edf3}.ic-link .ic-name{flex:1 1 0}
+.ic-tabs [data-tab=links]{margin-left:auto}.ic-link{display:block;padding:0}.ic-link .ic-name{flex:1 1 0}
 @media(max-width:620px){.ic-tabs{display:flex}.ic-tabs button{flex:1 1 0;min-width:0}.ic-tabs [data-tab=links]:not(:only-child){flex:0 0 42px}.ic-tabs [data-tab=links]:not(:only-child) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .ic-link .ic-row>.ic-acts{flex-basis:100%;margin-left:49px!important}.ic-link .ic-row{flex-wrap:wrap!important}.ic-link .ic-name{flex-basis:calc(100% - 49px)!important}}
 .ic-link .ic-extend{background:#f1f6fa}
