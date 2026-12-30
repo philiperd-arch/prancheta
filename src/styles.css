@@ -1096,7 +1096,7 @@ dialog:has(.invite-dest){width:min(480px,calc(100vw - 24px))}.invite-dest{margin
 .workspace{transition:grid-template-columns .35s ease}
 .preview .workspace{grid-template-columns:0 minmax(0,1fr) 0!important}
 .preview .ribbon{height:0;padding:0;border:0;overflow:hidden}
-.preview .status{display:none}
+.preview .status{display:none}.preview :is(.sidebar,.inspector){border-width:0}
 .preview .canvas{background:#4b5056;padding:16px 22px 40px}
 .preview .pages{gap:24px}
 .preview .sheet-wrap .sheet{box-shadow:0 8px 28px rgba(0,0,0,.45)}
@@ -1494,7 +1494,8 @@ button{border-radius:6px}
 #inspector button.wide,.item-actions button{font-size:13px}
 .q-summary-head{margin-top:12px}
 .item-actions button{padding-inline:10px}
-.preview .app-actions :is([data-action=preview],[data-action=print]){display:none}
+.app-actions [data-action=preview].on{background:#ffffff26}@media(min-width:1421px){.app-actions [data-action=preview]{min-width:108px;justify-content:flex-start}}
+.pv-actions .pv-print{display:none}/* no computador, o Gerar PDF continua na barra de cima */
 .prop-empty{margin:16px 0;font-size:13px;color:#64748b}
 #block-props:not(:empty){margin:12px -14px 0;padding:0 14px 14px;background:#eef4fb;border-block:1px solid #d3e1f0}
 #block-props .prop-table{margin:0;background:#fff}
@@ -1816,7 +1817,7 @@ button.icon-only.is-on::after{content:"";position:absolute;right:-2px;top:-2px;w
 .rb-btn .badge:not(.alert){background:#dce8f6;color:#1d4f87}
 .ic-name .ic-exam{display:block}.ic-name .ic-exam b{display:inline;font-size:inherit;font-weight:600;color:#1d4f87}
 /* O nome da prova aberta, no alto da janela, é uma lista para trocar de prova. */
-.ex-head>div:first-child{min-width:0}.ex-pick{display:block;max-width:100%;min-height:36px;margin:0 0 3px;padding:4px 30px 4px 9px;border:1px solid #cbd7e1;border-radius:8px;background-color:#fff;font:inherit;font-size:16px;font-weight:650;color:#1d4f87;text-overflow:ellipsis}
+.ex-head>div:first-child{min-width:0}.ex-pick{display:flex;align-items:center;width:fit-content;max-width:100%;min-height:36px;margin:0 0 3px;padding:4px 30px 4px 9px;border:1px solid #cbd7e1;border-radius:8px;background-color:#fff;font:inherit;font-size:16px;font-weight:650;color:#1d4f87;text-overflow:ellipsis}
 .ic-name .ic-held{display:block;font-weight:650;color:#22394c}
 .ic-due.calm{background:#f1f6fa}
 /* Aguardando: um quadro por disciplina, com os botões no alto, à direita. */

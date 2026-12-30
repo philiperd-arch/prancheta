@@ -1,4 +1,5 @@
 // A folha na tela: redesenhar, paginar e pré-visualizar.
+import {icon} from '../icons.js';
 import {app,button,dialog,doc,get,pages,store,ui} from './core.js';
 import {documentTypes} from '../header.js';
 import {format,total} from '../models.js';
@@ -34,7 +35,7 @@ export function render({preserveInspector=false}={}){
  if(applyEvenPoints(doc()))store.persist().catch(()=>{});
  const d=doc(),count=d.items.filter(i=>i.kind==='question').length;
  app.classList.toggle('preview',ui.preview);
- paintScore(d);
+ paintScore(d);paintEye();
  get('#doc-title').innerHTML='<div><b title="'+esc(d.title)+'">'+esc(d.title)+'</b><small>'+esc(documentTypes.find(t=>t[0]===docTypeOf(d))?.[1]||'Avaliação')+' · '+count+(count===1?' questão':' questões')+' · '+format(total(d))+' pts</small></div>'+button('edit-title','pencil','','aria-label="Mudar o título" title="Mudar o título"');
  get('[data-action="undo"]').disabled=!store.canUndo;
  get('[data-action="redo"]').disabled=!store.canRedo;
@@ -50,6 +51,13 @@ export function render({preserveInspector=false}={}){
  paintRibbon();
  paintStatus();queuePages();
  applyView();paintPageNow();paintTable();
+}
+// O mesmo botão entra e sai: olho para ver a folha, olho cortado para voltar a editar.
+function paintEye(){
+ const b=app.querySelector('.app-actions [data-action=preview]');if(!b||b.classList.contains('on')===!!ui.preview)return;
+ const title=ui.preview?'Sair da visualização e voltar a editar (Esc)':'Pré-visualizar: ver só a folha, sem as marcas de edição';
+ b.classList.toggle('on',!!ui.preview);b.title=title;b.setAttribute('aria-label',title);
+ b.innerHTML=icon(ui.preview?'eyeOff':'eye')+'<span>'+(ui.preview?'Sair':'Visualizar')+'</span>';
 }
 // Pré-visualizar com transição suave: painéis deslizam para fora e a folha se ajusta.
 export function togglePreview(){
@@ -107,7 +115,7 @@ function previewBar(d){
   '<div class="pv-center">'+button('pv-prev',null,'‹','aria-label="Folha anterior" title="Folha anterior (Page Up)"')+'<output id="pv-page">Folha 1</output>'+button('pv-next',null,'›','aria-label="Próxima folha" title="Próxima folha (Page Down)"')+
   '<span class="pv-sep"></span>'+button('pv-smaller','minus','','aria-label="Diminuir zoom"')+'<output>'+pct+'%</output>'+button('pv-larger','plus','','aria-label="Aumentar zoom"')+
   button('pv-fit-width',null,'Largura','class="pv-fit'+(fit==='width'?' on':'')+'" title="Ajustar à largura da tela"')+button('pv-fit-page',null,'Folha inteira','class="pv-fit'+(fit==='page'?' on':'')+'" title="Mostrar a folha inteira"')+'</div>'+
-  '<div class="pv-actions">'+button('print','file','Imprimir / PDF','class="pv-print"')+button('preview','pencil','Voltar a editar','class="primary" title="Voltar a editar (Esc)"')+'</div>';
+  '<div class="pv-actions">'+button('print','file','Imprimir / PDF','class="pv-print"')+'</div>';
 }
 export function setPreviewFit(fit){
  const sheet=currentSheet();

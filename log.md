@@ -379,6 +379,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 30/12/2026 | 14:52:23 | Listas de escolha: menu branco em todas as páginas | `src/select-menu.css`, `src/select-menu.js`, `src/main.js`, `src/corretor/app.js`, `src/convite/app.js`, `src/convite/convite.css`, `src/colaborador/app.js`, `src/editor/invite-center.js`, `src/editor/sim-area.js`, `src/editor/sim-area.css` | Um estilo só no editor, na Central, no Corretor, no convite e na página do professor. A atualização automática espera a lista fechar. Navegador sem suporte mostra a lista dele. [Prompt 381](#prompt-381). |
 | 30/12/2026 | 15:12:24 | Lista comprida cabe na tela baixa do celular | `src/select-menu.css` | No Corretor, com muitas turmas, o fim da lista passava da borda de baixo em tela pequena. [Prompt 382](#prompt-382). |
 | 30/12/2026 | 15:12:24 | Listas vazias mostram só o traço | `src/editor/requests-dialog.js`, `src/editor/exam-plan.js`, `src/editor/sim-hub.js` | O nome do campo já diz o que escolher. [Prompt 383](#prompt-383). |
+| 30/12/2026 | 15:28:10 | Olho cortado sai da visualização | `src/editor/sheet.js`, `src/icons.js`, `src/styles.css`, `src/editor/phone.css`, `README.md` | O mesmo botão, no mesmo lugar, entra e sai; o Voltar a editar saiu por ficar repetido. [Prompt 384](#prompt-384). |
+| 30/12/2026 | 15:28:10 | Nome da prova centralizado na lista de Pedidos | `src/styles.css` | O texto ficava encostado no alto do campo. [Prompt 385](#prompt-385). |
+| 30/12/2026 | 15:28:10 | Questões enviadas sem caixa dentro de caixa | `src/convite/app.js`, `src/convite/convite.css` | Linhas finas separam as solicitações e as questões. [Prompt 386](#prompt-386). |
 
 ## Prompts usados
 
@@ -2478,3 +2481,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 383
 
 > Não precisa do texto escrito escolha. Pode ser só o traço. Acerte isso em todas as telas
+
+### Prompt 384
+
+> O ícone para sair de visualizar impressão deve ser um olho cortado no mesmo lugar
+
+### Prompt 385
+
+> O nome da prova deveria estar centralizado verticalmente na drop down list
+
+### Prompt 386
+
+> Esse monte de caixa uma dentro da outra fica estranho

@@ -56,8 +56,9 @@ li.right .letter{background:#2a7d4a;border-color:#2a7d4a;color:#fff}
 .primary:hover:not(:disabled){background:#1d4f87}
 .primary:disabled{opacity:.4;cursor:default}
 @media (max-width:560px){.card{padding:14px}.thumb img{max-width:160px}}
-.item.sent{gap:8px}
-.q.locked{border-left-color:#9fb3c3;background:#fafcfd}
+/* Questões já enviadas: só linhas entre elas, sem uma caixa dentro da outra */
+.item.sent{gap:0;padding:0;border:0;border-radius:0;background:none}.item.sent .item-head{padding:10px 0 8px}
+.q.locked{padding:14px 0;border:0;border-top:1px solid #e3eaf0;border-radius:0;background:none}.q.locked .opts li{padding-inline:6px}.q.locked .q-head small{white-space:nowrap}
 .qchip{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:#e8eef3;color:#4f6578}
 .qchip.approved,.qchip.imported{background:#e6f4ea;color:#1c6b3b}
 .qchip.rejected{background:#eceff2;color:#566672}
@@ -241,8 +242,8 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 .pv-field table{border-collapse:collapse;width:100%;margin:6px 0}.pv-field th,.pv-field td{border:1px solid #b5c7d4;padding:4px 8px;text-align:left}.pv-field th{background:#edf2f6}
 .pv-field blockquote{margin:6px 0}
 /* Solicitações encerradas */
-.closed h2{display:flex;align-items:center;gap:10px}.closed-one{border:1px solid #d5e0e9;border-radius:6px;padding:0 12px;margin-top:10px;background:#fbfcfd}
-.closed-one[open]{padding-bottom:12px}.closed-one summary{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;list-style:none}
+.closed h2{display:flex;align-items:center;gap:10px}.closed{gap:0}.closed-one{border-top:1px solid #d5e0e9}.closed h2{padding-bottom:12px}
+.closed-one[open]{padding-bottom:14px}.closed-one summary{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;list-style:none}
 .closed-one summary::-webkit-details-marker{display:none}.closed-one summary::before{content:'▸';color:#2563a6;flex:none}.closed-one[open] summary::before{content:'▾'}
 .closed-what{flex:1;min-width:0;display:flex;flex-direction:column}.closed-what small{color:#4f6578;overflow-wrap:anywhere}
 .closed-what .closed-when{color:#33475b;font-weight:600}
@@ -289,3 +290,4 @@ dialog{border:1px solid #c9dae8;border-radius:6px;padding:16px;width:min(680px,c
 .send-all .sum-grid+.primary,.send-all .primary+.primary{margin-top:10px}
 .nw{white-space:nowrap}@media(max-width:480px){.send-all [data-block]{font-size:15px;padding-inline:10px}}
 :is(button,a,input,select,summary):focus-visible{outline:2px solid #2563a6;outline-offset:1px}
+.closed-one .saved{padding:0;background:none}.closed-one .item.sent{margin-top:10px}.closed-one .item.sent+.item.sent{margin-top:18px}

@@ -755,14 +755,14 @@ function closedHtml(){
   return '<details class="closed-one"><summary><span class="closed-what"><b>'+esc(r.docTitle||'Avaliação')+'</b>'+what.map(x=>'<small>'+esc(x)+'</small>').join('')+when.map(x=>'<small class="closed-when">'+esc(x)+'</small>').join('')+'</span><span class="chip '+(r.late?'late':'done')+'">'+(r.late?'Expirada':'Atendida')+'</span></summary>'+
    (r.requestedBy?'<p class="muted asked-by">Pedido por '+esc(r.requestedBy)+'</p>':'')+
    (r.late?'<p>O prazo terminou em <b>'+dateBR(r.due)+'</b> e as questões não foram enviadas'+(p.done?' ('+p.done+' de '+p.want+(p.done===1?' ficou pronta':' ficaram prontas')+')':'')+'.</p><p class="muted">Para ainda enviar, peça a prorrogação do prazo a quem fez o pedido: a solicitação volta a abrir aqui'+(p.done?', com o que você já escreveu':'')+'.</p>'
-    :'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r))+'</details>';
+    :'<p class="saved">O professor terminou a revisão. Obrigado pelas questões!</p>'+sentItems(r,[],r.items.length<2))+'</details>';
  }).join('')+'</section>';
 }
 // Questões enviadas, travadas, com a situação de cada uma; as devolvidas (fixes) abrem para edição.
-function sentItems(r,fixes=[]){
+function sentItems(r,fixes=[],bare=false){
  return orderedItems(r.items).map(it=>{
   const qs=(r.submission?.items||[]).find(s=>s.itemId===it.id)?.questions||[];
-  return '<div class="item sent"><div class="item-head"><h3>'+esc(itemLabel(it))+'</h3></div>'+qs.map((q,i)=>{
+  return '<div class="item sent">'+(bare?'':'<div class="item-head"><h3>'+esc(itemLabel(it))+'</h3></div>')+qs.map((q,i)=>{
    const key=questionKey(q,it.id,i),st=reviewOf(r,key),fix=fixes.find(f=>f.key===key);
    if(fix){
     const fi=fixItem(r,fix),check=checkItem(fi,questionsOf(r.id,fi.id));
