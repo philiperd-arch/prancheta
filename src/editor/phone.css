@@ -153,6 +153,9 @@
   & :is(.ic-link .ic-acts,.ic-two,.cp-acts .ic-acts) button.icon-only{flex:1 1 0}
   & .ic-link .ic-row>.ic-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-left:0!important}
   & .ic-link .ic-acts:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important;& button.icon-only{gap:4px;padding:4px 5px;font-size:12px}}
+  & .ic-card>.ic-edit{position:static;padding:0 12px 10px}
+  & .ic-card.on>.ic-edit{background:#f1f7fd}
+  & article.ic-card:has(>.ic-edit)>.ic-who{padding-right:46px}
   & .ic-row>.ic-two{flex:1 1 100%;margin-right:-34px}
   & .cp-req>.cp-acts{position:static;order:4}
   & .cp-req>.cp-acts .ic-reqhead{display:block}

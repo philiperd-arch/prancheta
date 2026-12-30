@@ -254,7 +254,7 @@ export function showRequestForm(asked=null){
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
  // Pedidos de provas diferentes: as linhas de cada uma embaixo do nome dela.
- const docs=[...new Map(open.map(r=>[r.doc_id,r.doc_title||'Avaliação sem título']))],many=docs.length>1;
+ const docs=[...new Map(open.map(r=>[r.doc_id,r.doc_title||'Avaliação sem título']))].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR',{numeric:true})),many=docs.length>1;
  const lines=docs.map(([id,title])=>(many?'<h3 class="req-of">'+esc(title)+'</h3>':'')+joinRequests(open.filter(r=>r.doc_id===id)).map(it=>requestRow({...it,docId:id},{withDoc:false})).join('')).join('');
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(open.map(r=>r.id).join())+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
   (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b>'+(many?'':' · '+esc(edit.doc_title))+'</p>':

@@ -358,6 +358,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:01:14 | Novo pedido: pergunta sobre a recuperação antes de criar | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css` | Só quando a recuperação não foi pedida [Prompt 360](#prompt-360). |
 | 29/12/2026 | 21:06:19 | Convite: cursos diferentes com a mesma disciplina num quadro só | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | Turmas do mesmo turno e ano usam as mesmas questões, seja qual for o curso [Prompt 361](#prompt-361). |
 | 29/12/2026 | 21:06:20 | Convite: dá para começar por qualquer turma do conjunto | `src/convite/question-sets.js`, `src/convite/app.js`, `tests/question-sets.test.js` | O que for escrito numa turma vale para a outra do mesmo turno [Prompt 362](#prompt-362). |
+| 29/12/2026 | 21:09:55 | Falta avisar: botão Editar no cartão fechado | `src/editor/invite-center.js`, `src/editor/requests-dialog.js`, `src/styles.css`, `src/editor/phone.css` | Igual à aba Aguardando; provas em ordem alfabética na edição [Prompt 363](#prompt-363). |
 
 ## Prompts usados
 
@@ -2373,3 +2374,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 362
 
 > 1M1ELT deve valer também pra 1M1AID
+
+### Prompt 363
+
+> Faça o mesmo botão Editar na aba Falta avisar

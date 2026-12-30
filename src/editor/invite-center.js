@@ -47,7 +47,8 @@ function groupActs(requests,alone=false){
  return '<div class="cp-acts"><div class="ic-acts">'+(alone?'':iconButton('request-edit','pencil','Editar',ids(requests),'Editar só estes pedidos'))+(off.length?iconButton('request-cancel','ban','Cancelar pedido',ids(off),'Cancelar pedido','danger'):'')+'</div></div>'+warn;
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
-function requestBlock(r){
+// edit: falso quando o Editar do cartão já é o deste pedido.
+function requestBlock(r,edit=true){
  const warn=requestWarning(r);
  const lines=groupItems(r.items).map(x=>{
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
@@ -56,7 +57,7 @@ function requestBlock(r){
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
    (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
- return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':''))+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
+ return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':''),edit)+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
 }
 // Link vencido: escolhe-se a nova validade ali mesmo; o endereço continua o mesmo.
 const plusDays=n=>dayOf(new Date(Date.now()+n*864e5));
@@ -94,9 +95,9 @@ function pendingCard(g){
  const {invite:i}=g,again=!!i.sent_at,late=inviteStatus(i,reqCache.requests,today())==='expired',pr=progressHtml(g.requests);
  return '<article class="ic-card'+(isOn(g)?' on':'')+'"><label class="ic-who"><input type="checkbox" data-central="'+esc(i.token)+'"'+(isOn(g)?' checked':'')+'>'+face(i.name,'todo')+
   '<span class="ic-name"><b>'+esc(i.name)+'</b><small>'+esc(subjects(g.requests)||i.email)+'</small>'+classTags(g.requests.flatMap(r=>r.items||[]).flatMap(x=>x.classes||[]))+'</span>'+
-  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label>'+
+  '<span class="ic-tags">'+(g.requests.every(r=>(r.items||[]).some(isExtra))?pill('info',extraTitle(g.requests.flatMap(r=>r.items||[]))):again?pill('info','Pedido novo'):'')+(late?pill('late','Link vencido'):'')+pill('todo',plural(g.total+againTotal(i.token),'questão','questões'))+'</span></label><div class="ic-two ic-edit">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(g.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+'</div>'+
   (late?extendBox(i,g.requests.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+(pr.any?'<div class="cp in-card">'+pr.total+'</div>':'')+
-  unmetBox(i.token)+corner('p'+i.token,'O que foi pedido: ver, editar ou cancelar','<p class="ic-mail">'+esc(i.email)+'</p>'+g.requests.map(r=>requestBlock(r)).join(''))+'</article>';
+  unmetBox(i.token)+corner('p'+i.token,'O que foi pedido: ver ou cancelar','<p class="ic-mail">'+esc(i.email)+'</p>'+g.requests.map(r=>requestBlock(r,g.requests.length>1)).join(''))+'</article>';
 }
 // Já avisados: professor, situação, prazo mais próximo e quanto falta entregar. Quem também tem pedido novo aparece nas duas partes.
 function waitingList(groups){
