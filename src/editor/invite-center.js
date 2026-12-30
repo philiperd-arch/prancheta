@@ -32,18 +32,19 @@ const opened=new Map();
 const corner=(key,tip,html,open=false)=>'<details class="ic-corner" data-fold="'+esc(key)+'"'+(opened.get(key)??open?' open':'')+'><summary data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'"></summary>'+html+'</details>';
 const subjects=list=>[...new Set(list.flatMap(r=>r.items||[]).map(x=>x.discipline).filter(Boolean))].join(', ');
 // Botões de um pedido.
-function actsOf(r,title){
+function actsOf(r,title,edit=true){
  const here=r.doc_id===doc().id,id='data-id="'+esc(r.id)+'"';
- return '<div class="ic-reqhead"><p class="ic-doc">'+title+'</p><div class="ic-acts">'+(r.status==='correction'&&here?iconButton('request-review','eye','Ver questões',id):'')+(['open','correction'].includes(r.status)?iconButton('request-edit','pencil','Editar',id,'Editar pedido'):'')+
+ return '<div class="ic-reqhead"><p class="ic-doc">'+title+'</p><div class="ic-acts">'+(r.status==='correction'&&here?iconButton('request-review','eye','Ver questões',id):'')+(edit&&['open','correction'].includes(r.status)?iconButton('request-edit','pencil','Editar',id,'Editar pedido'):'')+
   (r.status==='open'?iconButton('request-cancel','ban','Cancelar pedido',id,'Cancelar pedido','danger'):'')+'</div></div>';
 }
 // Botões de um quadro de "Aguardando", iguais para um pedido ou vários: editar abre todas as turmas numa tela só; cancelar
-// pergunta quais. Só com algo a corrigir ou já entregue, não há o que cancelar.
-function groupActs(requests){
+// pergunta quais. Só com algo a corrigir ou já entregue, não há o que cancelar. alone: é o único quadro do professor; o
+// Editar do cartão já é o dele.
+function groupActs(requests,alone=false){
  const open=requests.filter(r=>['open','correction'].includes(r.status)),warn=[...new Set(open.map(requestWarning).filter(Boolean))].map(w=>'<p class="warning">'+esc(w)+'</p>').join('');
- if(requests.length===1&&open.length)return '<div class="cp-acts">'+actsOf(open[0],'')+'</div>'+warn;
+ if(requests.length===1&&open.length)return '<div class="cp-acts">'+actsOf(open[0],'',!alone)+'</div>'+warn;
  const ids=l=>'data-id="'+esc(l.map(r=>r.id).join())+'"',off=open.filter(r=>r.status==='open');
- return '<div class="cp-acts"><div class="ic-acts">'+iconButton('request-edit','pencil','Editar',ids(requests),'Editar pedido')+(off.length?iconButton('request-cancel','ban','Cancelar pedido',ids(off),'Cancelar pedido','danger'):'')+'</div></div>'+warn;
+ return '<div class="cp-acts"><div class="ic-acts">'+(alone?'':iconButton('request-edit','pencil','Editar',ids(requests),'Editar só estes pedidos'))+(off.length?iconButton('request-cancel','ban','Cancelar pedido',ids(off),'Cancelar pedido','danger'):'')+'</div></div>'+warn;
 }
 // Um pedido: uma linha por disciplina (as turmas do mesmo pedido ficam juntas, cada uma na cor do turno) e os botões.
 function requestBlock(r){
@@ -112,8 +113,8 @@ function waitingRow(x,same,alone){
  const n=dueNote(x.due,today()),late=x.st==='expired',pr=progressHtml(x.mine,groupActs,x.due);
  return '<article><div class="ic-row">'+face(x.i.name,'wait')+'<div class="ic-name"><b>'+esc(x.i.name)+'</b><small>'+[esc(subjects(x.mine)),x.i.sent_at?'avisado em '+dateBR(dayOf(x.i.sent_at)):''].filter(Boolean).join(' · ')+'</small>'+(held?'<small class="ic-held">'+held+'</small>':'')+'</div>'+
   '<div class="ic-tags">'+(x.fix?pill('todo','Correção pedida'):'')+(STATUS[x.st]&&!(x.fix&&!x.total)?pill({sent:'todo',editing:'ok',expired:'late',revoked:'late'}[x.st]||'info',STATUS[x.st]):'')+(n?pill(n.tone,n.text):'')+'</div>'+
-  '<span class="ic-two">'+(x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</span></div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
-  corner('w'+x.i.token,'Pedidos por turma: editar, mudar o prazo ou cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
+  '<span class="ic-two">'+iconButton('request-edit','pencil','Editar','data-id="'+esc(pr.requests.map(r=>r.id).join())+'"','Editar os pedidos deste professor')+(x.busy||late||x.st==='revoked'?'':iconButton('request-mail','mail','Avisar de novo','data-token="'+esc(x.i.token)+'"'))+(x.mine.some(isLate)?'':iconButton('waiting-due','calendarClock','Mudar prazo','','Mudar o prazo deste professor'))+'</span></div>'+dueBox(x)+(same?'':'<div class="cp in-row">'+pr.total+'</div>')+(late&&!x.busy&&!x.mine.some(isLate)?extendBox(x.i,x.mine.map(dueOf).filter(Boolean).sort().at(-1)||''):'')+
+  corner('w'+x.i.token,'Pedidos por turma: andamento de cada uma e cancelar','<div class="cp">'+pr.list+'</div>',alone)+'</article>';
 }
 // Pedidos desta prova que já têm questões enviadas.
 const arrivedRow=r=>{

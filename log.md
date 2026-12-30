@@ -353,6 +353,9 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 20:51:17 | Para quem: professores cadastrados primeiro e e-mail em cinza embaixo | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | Só os nomes na lista; o e-mail aparece ao escolher [Prompt 355](#prompt-355). |
 | 29/12/2026 | 20:56:05 | Hifens ficam parados enquanto se digita | `src/editor/math-inline.js`, `src/editor/inline-edit.js` | A cada tecla os hifens do parágrafo saíam e voltavam, mudando as linhas; no celular podia repetir letras [Prompt 356](#prompt-356). |
 | 29/12/2026 | 20:56:05 | Novo pedido: campo Pessoa no estilo das outras listas | `src/editor/requests-dialog.js`, `src/editor/request-rows.css` | Lista sem títulos de grupo e nome do campo dentro da caixa [Prompt 357](#prompt-357). |
+| 29/12/2026 | 21:01:13 | Aguardando: botão Editar no cartão fechado | `src/editor/invite-center.js`, `src/editor/class-progress.js`, `src/editor/requests-dialog.js`, `src/editor/request-rows.css`, `src/editor/phone.css` | Abre todos os pedidos do professor; provas diferentes aparecem separadas pelo nome [Prompt 358](#prompt-358). |
+| 29/12/2026 | 21:01:13 | Novo pedido: quantidade começa vazia | `src/editor/requests-dialog.js` | Evitar pedir 1 questão sem querer; 0 em cinza [Prompt 359](#prompt-359). |
+| 29/12/2026 | 21:01:14 | Novo pedido: pergunta sobre a recuperação antes de criar | `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css` | Só quando a recuperação não foi pedida [Prompt 360](#prompt-360). |
 
 ## Prompts usados
 
@@ -2348,3 +2351,15 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 357
 
 > Coloque no mesmo estilo das outras drop down lists
+
+### Prompt 358
+
+> O botão de editar pedido deve aparecer aqui e não somente quando eu expandir
+
+### Prompt 359
+
+> Deixe o número de questões vazio por enquanto pra pessoa lembrar de alterar ou deixe em cinza como sugestão
+
+### Prompt 360
+
+> Caso não seja pedido recuperação junto, pergunte antes de fechar o pedido

@@ -43,7 +43,7 @@
  :is(.req-item-row,.more-row) .req-classes>label:has(small.M){color:#14693a}:is(.req-item-row,.more-row) .req-classes>label:has(small.V){color:#0f4fae}:is(.req-item-row,.more-row) .req-classes>label:has(small.M):has(:checked){border-color:#7cc79a;background:#e6f7ec}
  :is(.req-item-row,.more-row) .req-classes>label small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .req-item-row .req-del{grid-column:1/-1;justify-self:center;margin:-4px 0;min-height:36px;border:0;background:none;color:#b42318}.req-item-row .req-del span{display:inline}
- #req-rows:not(:has(.req-item-row+.req-item-row)) .req-del{display:none}[data-more] #req-rows .req-item-row:not(.closed) .req-del{display:flex}
+ #req-rows:not(:has(.req-item-row~.req-item-row)) .req-del{display:none}[data-more] #req-rows .req-item-row:not(.closed) .req-del{display:flex}
  .request-form>.narrow-field{max-width:none}
  /* Pedir mais: um cartão por disciplina, com − e + ao lado do nome. Turma e avaliação só aparecem quando há questão a pedir. */
  .request-form .more-row{grid-template-columns:minmax(0,1fr) 124px;gap:8px 10px;margin-bottom:8px;padding:9px 12px;border:1px solid #d5e0e9;border-radius:10px}.request-form .more-row.on{border-color:#9fbfe0}
@@ -57,3 +57,9 @@
 @media(max-width:350px){.request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 7}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 5}}
 .request-form .who-mail{display:block;margin:0 0 0 2px;color:#5f6f7d;font-size:13px;font-weight:400;overflow-wrap:anywhere}
 .request-form .who-mail[hidden]{display:none}
+.req-of{margin:10px 0 0;font-size:14px;color:#1d4f87}.req-of:first-child{margin-top:0}
+.request-form input[name=count]::placeholder{color:#9aa8b4}
+/* A pergunta da recuperação entra no lugar do botão de criar. */
+.request-form>.account-actions:has(>.rec-ask)>:not(.rec-ask){display:none}
+.rec-ask{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.rec-ask p{flex:1 1 300px;margin:0;font-size:14px;line-height:1.35}.rec-ask small{display:block;margin-top:2px;font-size:12.5px;color:#4b6274}
+@media(max-width:760px){.rec-ask p{flex-basis:100%}.rec-ask button{flex:1 1 0;min-height:44px}}

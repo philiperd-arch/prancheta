@@ -44,7 +44,7 @@ function boxes(rows){
  return out.map(g=>{const own=rows.filter(x=>g.rows.includes(x));return {rows:own,requests:[...new Set(own.flatMap(x=>x.requests))]};});
 }
 // {total: barra do conjunto; list: um quadro por disciplina, com os botões no alto e uma linha por turma}.
-// acts(pedidos): os botões do quadro. due: prazo que o cartão já mostra; na linha só aparece um prazo diferente dele.
+// requests: todos os pedidos desses quadros. acts(pedidos, único quadro?): os botões do quadro. due: prazo que o cartão já mostra; na linha só aparece um prazo diferente dele.
 export function progressHtml(mine,acts,due=''){
  const rows=classRows(mine),sum=sumCounters(rows.map(x=>x.c)),bar=(c,main)=>twoBar(c.received,draftOf(c),c.requested,main),heads=new Set(rows.map(x=>x.title)).size>1;
  const dues=x=>[...new Set(x.requests.filter(isOpen).map(dueOf))].filter(d=>d!==due);
@@ -57,6 +57,6 @@ export function progressHtml(mine,acts,due=''){
   const h=k!==last?'<p class="cp-head"><b>'+esc(head)+'</b>'+(rec?' '+em:'')+(where&&!told?'<small>'+esc(where)+'</small>':'')+'</p>':rec&&!mode?'<p class="cp-head cp-sub">'+em+'</p>':'';last=k;mode=rec;
   return h+'<div class="cp-row"><span class="cp-line">'+(x.it.classes?.length?classTags(x.it.classes):'<span class="cp-none">Sem turma</span>')+'<small>'+said(x)+'</small><b>'+x.c.received+' / '+x.c.requested+'</b></span>'+bar(x.c)+'</div>';
  }).join('');};
- const list=(acts?boxes(rows):[]).map(g=>'<section class="cp-req">'+acts(g.requests)+lines(g.rows)+'</section>').join('');
- return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
+ const all=acts?boxes(rows):[],list=all.map(g=>'<section class="cp-req">'+acts(g.requests,all.length===1)+lines(g.rows)+'</section>').join('');
+ return {any:sum.received+draftOf(sum)>0,rows:rows.length,list,requests:[...new Set(rows.flatMap(x=>x.requests))],total:'<div class="cp-total"><div class="cp-line"><small>'+esc(progressText(sum))+'</small><b>'+sum.received+' / '+sum.requested+'</b></div>'+bar(sum,true)+'</div>'};
 }

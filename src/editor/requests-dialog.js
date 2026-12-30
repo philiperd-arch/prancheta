@@ -14,7 +14,7 @@ import {insertAt,oneColumn} from '../document-models.js';
 import {button,client,dialog,doc,get,item,store,ui} from './core.js';
 import {esc,renderBlock,rich} from '../render.js';
 import {icon} from '../icons.js';
-import {classNames,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
+import {classNames,isRecovery,Q_STATUS,REQUEST_TYPES,correctionMail,dateBR,inviteData,inviteLink,inviteMail,itemLabel as reqItemLabel,newToken,orderedItems,previousVersion,repeatedIn,reviewOf,sentQuestionText,sentQuestions,statusAfterReview,submissionToEditor,withEdits} from '../requests.js';
 import {loadMailer} from './auto-mail.js';
 import {autoButton,setMail,showInviteCard} from './invite-view.js';
 import {paintStatus} from './account.js';
@@ -179,7 +179,7 @@ function paintTop(row){
  const dis=val(row,'discipline'),mode=val(row,'modality'),on=ticked(row),n=Number(val(row,'count'))||0,each=n+(n===1?' questão':' questões'),shared=row.dataset.shared||on.length<2&&mode!=='both';
  const where=[val(row,'course'),val(row,'year')].filter(Boolean).join(' · '),doc=row.querySelector('[name="docId"]')?.selectedOptions[0]?.text;
  out.querySelector('.rq-text').innerHTML='<b>'+esc(dis&&dis!==OTHER?dis:'Nova disciplina')+(mode==='recovery'?' <em class="ic-rec">Recuperação</em>':mode==='both'?' <em class="ic-rec">Regular e recuperação</em>':'')+'</b>'+(doc?'<small>'+esc(doc)+'</small>':'')+(where&&!(on.length&&on.every(c=>c.course&&c.year))?'<small>'+esc(where)+'</small>':'')+
-  '<span class="rq-line">'+classTags(on)+'<small>'+(!on.length&&val(row,'course')?'Nenhuma turma marcada':each+(shared?'':' por turma'))+'</small></span>';
+  '<span class="rq-line">'+classTags(on)+'<small>'+(!on.length&&val(row,'course')?'Nenhuma turma marcada':!n?'Quantas questões?':each+(shared?'':' por turma'))+'</small></span>';
 }
 // Abre um cartão e fecha os outros. null: fecha todos.
 export function openRow(row,{scroll=true}={}){
@@ -188,6 +188,7 @@ export function openRow(row,{scroll=true}={}){
 }
 export function stepRow(control){
  const i=control.closest('label').querySelector('input'),was=i.value;
+ if(!was&&control.dataset.step!=='1')return;
  control.dataset.step==='1'?i.stepUp():i.stepDown();if(i.value!==was)for(const type of ['input','change'])i.dispatchEvent(new Event(type,{bubbles:true}));
 }
 const steps='<button type="button" class="rq-step less" data-action="request-step" data-step="-1" aria-label="Uma questão a menos" title="Uma a menos">−</button><button type="button" class="rq-step" data-action="request-step" data-step="1" aria-label="Uma questão a mais" title="Uma a mais">+</button>';
@@ -197,12 +198,13 @@ export function paintSum(row){
  if(lack)count.value=whole(lack)+whole(row.querySelector('[name="more"]'));
  paintTop(row);
  const out=row.querySelector('.req-sum');if(!out)return;
- const n=row.querySelectorAll('[name="cls"]:checked').length,each=lack?Number(count.value):Number(count.value)||1,both=val(row,'modality')==='both';
- out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
+ const n=row.querySelectorAll('[name="cls"]:checked').length,each=Number(count.value)||0,both=val(row,'modality')==='both';
+ out.textContent=!n?(val(row,'course')?'Marque ao menos uma turma.':'Marque uma a uma ou escolha o curso.'):!each&&!lack?'Falta dizer quantas questões.':row.dataset.shared?each+' no total, para a prova inteira':each+' por turma'+(both?' em cada prova':'')+' · '+each*n*(both?2:1)+' no total';
  const off=lack?Number(lack.max)-whole(lack):0;
  if(off&&n)out.textContent+='. '+(off===1?'1 que falta foi dispensada':off+' que faltam foram dispensadas')+(n>1?' em cada turma':'')+': deixa'+(off===1?'':'m')+' de contar como falta.';
 }
 const whole=i=>Math.min(Number(i.max),Math.max(0,Math.floor(Number(i.value)||0)));
+// A quantidade começa vazia (0 em cinza), para ninguém pedir 1 questão sem querer.
 // Uma linha do pedido. Num pedido novo cada linha escolhe a prova (um convite pode juntar várias provas).
 export function requestRow(it={},{withDoc=true}={}){
  const docId=it.docId||doc().id,d=store.data.docs.find(x=>x.id===docId)||doc();
@@ -216,7 +218,7 @@ export function requestRow(it={},{withDoc=true}={}){
   '<label class="req-dis">Disciplina'+disciplineSelect(d,{course:it.course,year:it.year,cur:it.discipline||'',names:it.items&&it.items.length===it.classes?.length?it.classes.map(c=>c.name):[],keep:true})+'</label>'+
   // Pedido adicional que também repõe questões: um campo para cada, para dispensar só as que faltam ou só as adicionais.
   (lack?'<label class="narrow">Que faltam<span class="rq-num"><input name="lack" type="number" min="0" max="'+lack+'" value="'+lack+'" required>'+steps+'</span></label><label class="narrow">Adicionais<span class="rq-num"><input name="more" type="number" min="0" max="30" value="'+(Number(it.count)-lack)+'" required>'+steps+'</span></label><input name="count" type="hidden" value="'+esc(it.count)+'">':
-  '<label class="narrow">Questões<span class="rq-num"><input name="count" type="number" min="1" max="30" value="'+esc(it.count||1)+'" required>'+steps+'</span></label>')+
+  '<label class="narrow">Questões<span class="rq-num"><input name="count" type="number" min="1" max="30" value="'+esc(it.count||'')+'" placeholder="0" required>'+steps+'</span></label>')+
   '<label class="req-type">Tipo<select name="type">'+Object.entries(REQUEST_TYPES).filter(([k])=>k!=='any'||it.type==='any').map(([k,v])=>opt(k,v,it.type||'multiple_choice')).join('')+'</select></label>'+
   classBox(it,it.classes?.length?it.classes:null)+
   '<label class="req-mode">Avaliação<select name="modality">'+[['regular','Prova regular'],['recovery','Recuperação'],['both','Regular e recuperação']].map(([k,v])=>opt(k,v,it.modality||'regular')).join('')+'</select></label>'+
@@ -251,13 +253,16 @@ export function showRequestForm(asked=null){
  const due=commonValue(open,r=>String(r.due||'').slice(0,10)),message=commonValue(open,r=>r.message),each=x=>x.mixed?' data-mixed="1"':'';
  const inv=edit&&inviteOf(edit.invite_token);
  const docOf=edit&&store.data.docs.find(x=>x.id===edit.doc_id);
+ // Pedidos de provas diferentes: as linhas de cada uma embaixo do nome dela.
+ const docs=[...new Map(open.map(r=>[r.doc_id,r.doc_title||'Avaliação sem título']))],many=docs.length>1;
+ const lines=docs.map(([id,title])=>(many?'<h3 class="req-of">'+esc(title)+'</h3>':'')+joinRequests(open.filter(r=>r.doc_id===id)).map(it=>requestRow({...it,docId:id},{withDoc:false})).join('')).join('');
  show(edit?'Editar pedido':'Novo pedido de questões','<form id="request-form" class="request-form"'+(edit?' data-edit="'+esc(open.map(r=>r.id).join())+'" data-doc-id="'+esc(edit.doc_id)+'"':'')+'>'+
-  (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b> · '+esc(edit.doc_title)+'</p>':
+  (edit?'<p class="hint">Para <b>'+esc(inv?.name||'')+'</b>'+(many?'':' · '+esc(edit.doc_title))+'</p>':
   '<fieldset class="req-who"><legend>Para quem</legend><label>Pessoa<select name="who" required>'+peopleOptions(peopleList())+'</select></label><small class="who-mail" role="status" hidden></small>'+
   '<div class="new-person"><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div></fieldset>')+
-  '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?joinRequests(open).map(it=>requestRow({...it,docId:edit.doc_id},{withDoc:false})).join(''):requestRow())+'</div>'+
-  button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':''))+
-  '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'<p class="hint">Dá para mudar o pedido enquanto a pessoa ainda não enviou; o link continua o mesmo.</p>':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
+  '<fieldset><legend>Questões pedidas</legend><div id="req-rows">'+(edit?lines:requestRow())+'</div>'+
+  (many?'':button('request-add-row','plus',edit?'Outra disciplina ou curso':'Outra linha (disciplina, curso ou prova)','class="mini"'+(edit?' data-doc="'+esc(edit.doc_id)+'"':'')))+
+  '<details class="rq-help"><summary>Como funciona</summary>'+(edit?'<p class="hint">Dá para mudar o pedido enquanto a pessoa ainda não enviou; o link continua o mesmo.'+(many?' Para acrescentar outra disciplina, use Novo pedido.':'')+'</p>':'<p class="hint">Cada linha pode ser de uma prova diferente: a pessoa recebe tudo no mesmo link e cada prova recebe só as suas questões.</p>')+'<p class="hint">Na recuperação, o link deixa aproveitar questões da prova regular do outro turno e avisa se repetir as do mesmo turno.</p>'+'<p class="hint">A pessoa não pode mudar o tipo pedido. Os pontos são definidos na prova, depois que as questões são aprovadas.</p></details></fieldset>'+
   '<label>Mensagem (opcional)<textarea name="message" rows="2"'+each(message)+' placeholder="'+(message.mixed?'Em branco, cada pedido fica com a sua.':'Ex.: nível médio, conteúdo do 2º trimestre.')+'">'+esc(message.value)+'</textarea></label>'+
   '<label class="narrow-field">'+(due.mixed?'Prazo (em branco, cada turma fica com o seu)':'Prazo (opcional)')+'<input name="due" type="date" value="'+esc(due.value)+'"'+each(due)+'></label>'+
   '<p class="warning" role="status"></p>'+
@@ -278,7 +283,7 @@ function readRows(form){
   const lack=row.querySelector('[name="lack"]');paintSum(row);
   const item={id:row.dataset.itemId||crypto.randomUUID().slice(0,8),discipline:v('discipline').trim(),course:v('course').trim(),year:v('year').trim(),count:Math.max(1,Math.min(30,Number(v('count'))||1)),type:v('type')||'multiple_choice',categoryId:v('categoryId')||null,notes:v('notes').trim(),...(lack?{replaces:whole(lack)}:{})};
   const boxes=[...row.querySelectorAll('[name="cls"]')],on=boxes.filter(b=>b.checked).map(b=>({name:b.value,shift:b.dataset.shift,course:b.dataset.course,year:b.dataset.year}));
-  return {docId:v('docId'),item,empty:Boolean(lack)&&!Number(v('count')),missing:noClass(row),items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
+  return {row,docId:v('docId'),item,empty:Boolean(lack)&&!Number(v('count')),missing:noClass(row),items:splitModes(item,v('modality'),row.dataset.mode,(x,same)=>row.dataset.shared?[{...x,classes:on.map(({name,shift})=>({name,shift}))}]:splitItem(x,on,same?JSON.parse(row.dataset.ids||'{}'):{}),()=>crypto.randomUUID().slice(0,8))};
  }).filter(x=>x.item.discipline);
  return rows.some(x=>x.missing)?null:rows;
 }
@@ -364,12 +369,27 @@ async function saveMore(form){
   showInviteMail(inv.token,extraTitle(extras)+': pedido feito. Agora avise '+inv.name.split(/\s+/)[0]+':');
  }catch(e){warn.textContent=e.message;btn.disabled=false;}
 }
+// Pedido novo só com a prova regular: antes de criar, pergunta se a recuperação vai junto. A pergunta ocupa o lugar do botão.
+const onlyRegular=rows=>{const k=x=>x.docId+'|'+x.item.discipline.toLowerCase(),rec=new Set(rows.filter(x=>x.items.some(isRecovery)).map(k));return rows.filter(x=>!rec.has(k(x)));};
+function askRecovery(form,list){
+ const names=[...new Set(list.map(x=>x.item.discipline))];
+ form.querySelector('.rec-ask')?.remove();
+ form.querySelector('.account-actions').insertAdjacentHTML('beforeend','<div class="rec-ask" role="group" aria-label="Recuperação"><p><b>Pedir também a recuperação?</b><small>'+esc(names.join(', '))+': só a prova regular foi pedida. A recuperação vai com as mesmas turmas e a mesma quantidade.</small></p>'+
+  button('request-rec',null,'Não, só a regular','data-rec="0"')+button('request-rec',null,'Sim, pedir também','class="primary" data-rec="1"')+'</div>');
+ form.querySelector('.rec-ask .primary').focus();
+}
+export function answerRecovery(control){
+ const form=control.closest('form');
+ if(control.dataset.rec==='1')for(const x of onlyRegular(readRows(form)||[])){x.row.querySelector('[name="modality"]').value='both';paintSum(x.row);}
+ form.querySelector('.rec-ask').remove();form.dataset.rec='1';form.requestSubmit(form.querySelector('.account-actions>.primary'));
+}
 export async function createRequestFrom(form){
  if(form.dataset.more)return saveMore(form);
- const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('button.primary');
+ const data=new FormData(form),warn=form.querySelector('.warning'),btn=form.querySelector('.account-actions>.primary');
  const rows=readRows(form);
  if(!rows){warn.textContent='Marque ao menos uma turma em cada linha.';openRow([...form.querySelectorAll('.req-item-row')].find(noClass));return;}
  if(!rows.length){warn.textContent='Preencha pelo menos uma disciplina.';return;}
+ if(!form.dataset.edit&&!form.dataset.rec){const l=onlyRegular(rows);if(l.length){warn.textContent='';askRecovery(form,l);return;}}
  const message=String(data.get('message')||'').trim(),due=data.get('due')||null;
  btn.disabled=true;warn.textContent='Salvando…';
  try{
@@ -604,6 +624,8 @@ export async function patchRequest(id,change){
 export function initRequestsDialog(){
  // Ordem automática ligada: as setas ficam apagadas (a ordem é escolhida ao organizar).
  get('#dialog').addEventListener('change',e=>{if(e.target.name==='autoOrder')e.target.closest('form').querySelector('.cat-order')?.classList.toggle('auto',e.target.checked);});
+ // Mexeu no pedido: a pergunta da recuperação sai e volta a ser feita ao criar.
+ get('#dialog').addEventListener('input',e=>{const form=e.target.closest('#request-form');if(form){delete form.dataset.rec;form.querySelector('.rec-ask')?.remove();}});
  get('#dialog').addEventListener('change',e=>{
   const form=e.target.closest('#request-form');if(!form)return;
   if(e.target.name==='who')paintPerson(form);
