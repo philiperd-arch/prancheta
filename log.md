@@ -362,6 +362,7 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:11:37 | Pedidos: um bloco por professor | `src/styles.css` | Vale para todas as abas da janela [Prompt 364](#prompt-364). |
 | 29/12/2026 | 21:24:26 | Aviso de versão nova do site | `src/new-version.js`, `src/new-version.css`, `src/main.js`, `src/corretor/app.js`, `src/convite/app.js`, `src/colaborador/app.js`, `tests/new-version.test.js` | Compara os nomes dos arquivos do site com os da página aberta; salva antes de recarregar e não recarrega se não conseguir [Prompt 365](#prompt-365). |
 | 29/12/2026 | 21:39:03 | Aviso de versão nova: não recarrega com edição aberta na Central | `src/main.js`, `src/editor/sim-area.js`, `src/editor/sim-question.js` | A edição só é salva pelo botão da Central e se perdia ao atualizar; agora o aviso pede para salvar ou cancelar antes [Prompt 366](#prompt-366). |
+| 29/12/2026 | 22:17:18 | Aguardando: sem caixa dentro do cartão do professor | `src/styles.css`, `src/editor/class-progress.js` | Só uma linha fina separa; o nome da disciplina não se repete quando as turmas são de cursos diferentes [Prompt 367](#prompt-367). |
 
 ## Prompts usados
 
@@ -2393,3 +2394,7 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 366
 
 > Teste também na Central de simulados com uma edição aberta
+
+### Prompt 367
+
+> Não precisa colocar outra caixa na hora de estender a solicitação
