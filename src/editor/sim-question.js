@@ -10,7 +10,8 @@ import {createStudio} from '../question-studio.js';
 import {store} from './core.js';
 
 let editor=null;
-export const drawerDirty=()=>Boolean(S.drawer?.dirty);
+// flush: o que acabou de ser digitado no editor embutido ainda pode não ter chegado aqui.
+export const drawerDirty=()=>{if(S.drawer?.kind==='edit')editor?.flush();return Boolean(S.drawer?.dirty);};
 export function openDrawer(d){if(drawerDirty()&&!confirm('Descartar as alterações da questão aberta?'))return false;S.drawer=d;paint.drawer();return true;}
 export function closeDrawer(){if(drawerDirty()&&!confirm('Descartar as alterações desta questão?'))return;S.drawer=null;paint.drawer();}
 const find=id=>S.m?.ix.questions.get(id)||S.bank?.list?.find(q=>q.id===id);

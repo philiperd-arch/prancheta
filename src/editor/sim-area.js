@@ -118,6 +118,14 @@ export async function openArea(title=''){
  if(title&&!S.error){S.sel=null;startSetup(false,null,title);paint.all();}
  clearInterval(timer);timer=setInterval(poll,30000);
 }
+// O que se perderia ao recarregar a página agora (aviso de versão nova). Vazio: nada.
+export function unsavedArea(){
+ if(!S.open)return '';
+ if(S.busy)return 'espere terminar de salvar';
+ if(drawerDirty())return 'salve ou cancele a questão aberta';
+ if(setupDirty())return 'salve o planejamento do simulado';
+ return [...root.querySelectorAll('textarea')].some(t=>t.value.trim()&&t.value!==t.defaultValue)?'envie ou cancele o texto que está escrevendo':'';
+}
 export function closeArea(){
  if(drawerDirty()&&!confirm('Descartar as alterações da questão aberta?'))return false;
  if(!leaveSetup())return false;

@@ -127,7 +127,11 @@ whole(initReorder);
 whole(initPhone);
 // Trocar de tela pelo cabeçalho: antes, guarda o texto que ainda está sendo escrito. A Central abre e fecha sem recarregar a página.
 const keepAll=()=>{commitInline();return store.persist();};
-whole(()=>watchVersion(keepAll));
+whole(()=>watchVersion(async()=>{
+ // Na Central, a questão ou o simulado em edição só é salvo pelo botão dela.
+ if(document.querySelector('#sim-area:not([hidden])')){const left=(await import('./editor/sim-area.js')).unsavedArea();if(left)throw new Error(left);}
+ await keepAll();
+}));
 whole(()=>initAppSwitch({before:keepAll,here:{
  simulados:()=>{commitInline();import('./editor/sim-area.js').then(m=>m.openArea());},
  editor:()=>import('./editor/sim-area.js').then(m=>m.closeArea())
