@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {joinRequests,splitRequests,dropItems,itemsPatch,commonValue,sameItems} from '../src/request-group.js';
+import {joinRequests,placeRows,dropItems,itemsPatch,commonValue,sameItems} from '../src/request-group.js';
+const splitRequests=(rows,requests)=>placeRows(rows,requests).stay;
 import {splitItem} from '../src/request-classes.js';
 
 const line=(id,name,extra={})=>({id,discipline:'Eletrônica de Potência',course:'Eletrotécnica',year:'3º ano',type:'multiple_choice',count:3,notes:'',classes:[{name,shift:name[1]}],...extra});
@@ -53,4 +54,14 @@ test('a mesma disciplina em cursos diferentes: uma linha só, e cada turma volta
  assert.ok(sameItems(splitRequests([{id:row.id,items:splitItem(row,row.classes,ids)}],[R])[0].items,R.items));
  // Linha com várias turmas numa quantidade só: o curso continua nela.
  assert.equal(joinRequests([{id:'P',items:[{...line('1','3M1ELT'),classes:[{name:'3M1ELT'},{name:'3V1ELT'}]}]}])[0].course,'Eletrotécnica');
+});
+test('trocar a prova: o pedido inteiro muda; só uma parte vira outro pedido',()=>{
+ const it=(id,name)=>({id,discipline:'CC',count:3,classes:[{name}]}),A={id:'A',doc_id:'p3',items:[it('1','1M1'),it('2','1V1')]},B={id:'B',doc_id:'p3',items:[it('3','3M1')]};
+ const row=(r,i,doc)=>({id:r.id+'/'+i.id,doc,items:[{...i,id:r.id+'/'+i.id}]}),brief=x=>[x.stay.map(s=>[s.request.id,s.doc,s.items.map(i=>i.id).join('')]),x.split.map(s=>[s.request?.id||'',s.doc,s.items.map(i=>i.id).join('')])];
+ assert.deepEqual(brief(placeRows([row(A,A.items[0],'p1'),row(A,A.items[1],'p1'),row(B,B.items[0],'p3')],[A,B])),[[['A','p1','12'],['B','p3','3']],[]]);
+ assert.deepEqual(brief(placeRows([row(A,A.items[0],'p1'),row(A,A.items[1],'p3'),row(B,B.items[0],'p3')],[A,B])),[[['A','p3','2'],['B','p3','3']],[['A','p1','1']]]);
+ const novo={id:'n',discipline:'X',classes:[]};
+ assert.deepEqual(brief(placeRows([row(B,B.items[0],'p3'),{id:'n',doc:'p9',items:[novo]}],[B])),[[['B','p3','3']],[['','p9','n']]]);
+ assert.deepEqual(brief(placeRows([row(B,B.items[0],'p1'),{id:'n',doc:'p1',items:[novo]}],[B])),[[['B','p1','3n']],[]]);
+ assert.deepEqual(brief(placeRows([row(B,B.items[0],'p3')],[A,B])),[[['A','p3',''],['B','p3','3']],[]]);
 });

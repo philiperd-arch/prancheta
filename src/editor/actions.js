@@ -31,7 +31,7 @@ import {bankText,insertFromBank,paintBank,showBank} from './bank.js';
 import {spellAction} from './spell-check.js';
 import {doReplaceAll,goToItem,paintFindResults,showCheck,showFind} from './check-find.js';
 import {cancelRequest,cancelMarked} from './request-cancel.js';
-import {answerRecovery,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,openRow,paintReview,stepRow,paintSum,reqCache,requestRow,reviewCache,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
+import {answerRecovery,clearRow,copyToClipboard,createRequestFrom,editRequest,importKeys,inviteRenew,inviteRevoke,markInviteSent,openRow,paintReview,moveAllRows,stepRow,paintSum,reqCache,requestRow,reviewCache,saveReview,showCorrectionMail,showInviteMail,showRequestForm,showRequestReview,showRequests} from './requests-dialog.js';
 import {askAgain,dropUnmet} from './unmet.js';
 import {catalog,catalogAction,showCatalog,importBatch,paintPlanForm,planDraft,plural,resumePlanForm,savePlan,showImportBatch,showPlanForm,suggestAll} from './exam-plan.js';
 import {sendAll,startCentralSend,extendLink,saveWaitingDue,pickTab} from './invite-center.js';
@@ -364,6 +364,7 @@ export function initActions(){
   if(action==='request-add-row'){const last=[...dialog.querySelectorAll('.req-item-row')].pop();get('#req-rows')?.insertAdjacentHTML('beforeend',requestRow({docId:control.dataset.doc||last?.querySelector('[name="docId"]')?.value},{withDoc:!control.dataset.doc}));const rows=[...dialog.querySelectorAll('.req-item-row')];rows.forEach(paintSum);openRow(rows.at(-1));}
   if(action==='request-row-open'){const row=control.closest('.req-item-row');openRow(row.classList.contains('closed')?row:null);}
   if(action==='request-step')stepRow(control);
+  if(action==='request-doc-all')moveAllRows(control);
   if(action==='request-clear-row')clearRow(control.closest('.req-item-row'));
   if(action==='unmet-ask')askAgain(control);
   if(action==='unmet-drop')dropUnmet(control);

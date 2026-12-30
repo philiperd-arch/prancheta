@@ -57,7 +57,10 @@
 @media(max-width:350px){.request-form .req-item-row:not(.closed)>.req-dis{grid-column:span 7}.request-form .req-item-row:not(.closed)>.req-year{grid-column:span 5}}
 .request-form .who-mail{display:block;margin:0 0 0 2px;color:#5f6f7d;font-size:13px;font-weight:400;overflow-wrap:anywhere}
 .request-form .who-mail[hidden]{display:none}
-.req-of{margin:10px 0 0;font-size:14px;color:#1d4f87}.req-of:first-child{margin-top:0}
+/* Embaixo de Prova: turma de outro ano e o botão que passa as outras linhas junto. */
+.req-docnote{grid-column:1/-1;order:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;line-height:1.4}.req-docnote[hidden]{display:none}
+.req-docnote p{flex:1 1 260px;margin:0;padding:7px 10px;border-radius:8px;background:#fff4df;color:#6b4300}
+@media(max-width:760px){.req-docnote button{flex:1 1 100%;min-height:40px}}
 .request-form input[name=count]::placeholder{color:#9aa8b4}
 /* A pergunta da recuperação entra no lugar do botão de criar. */
 .request-form>.account-actions:has(>.rec-ask)>:not(.rec-ask){display:none}

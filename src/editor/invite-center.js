@@ -8,13 +8,14 @@ import {dayOf} from '../clock.js';
 import {SHIFTS} from '../linking.js';
 import {button,client,dialog,doc,get,ui} from './core.js';
 import {esc} from '../render.js';
-import {classTotals,dateBR,groupItems,inviteStatus,isRecovery} from '../requests.js';
+import {classTotals,dateBR,inviteStatus,isRecovery} from '../requests.js';
 import {dueNote,initials} from '../simulado.js';
 import {show} from './sheet.js';
 import {paintStatus} from './account.js';
 import {examSummary,needLogin,pendingTeachers,plural} from './exam-plan.js';
 import {autoMail,loadMailer,mailerOn} from './auto-mail.js';
 import {cardFor} from './invite-view.js';
+import {joinRequests} from '../request-group.js';
 import {extraText,extraTitle,isExtra,splitExtra} from '../extra-requests.js';
 import {iconButton,infoTip} from './tips.js';
 import {againTotal,lackBox,unmetBox} from './unmet.js';
@@ -50,12 +51,13 @@ function groupActs(requests,alone=false){
 // edit: falso quando o Editar do cartão já é o deste pedido.
 function requestBlock(r,edit=true){
  const warn=requestWarning(r);
- const lines=groupItems(r.items).map(x=>{
+ // A turma já diz o curso e o ano: a mesma disciplina de cursos diferentes fica numa linha só.
+ let last=null;const lines=joinRequests([r]).map(x=>{const named=x.items.every(y=>y.classes?.length),again=isRecovery(x)&&last===x.discipline;last=x.discipline;
   const each=x.items.length>1?plural(Number(x.count)||1,'questão','questões')+' por turma':'';
-  return '<li><div><b>'+esc(x.discipline||'Disciplina')+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="'+(splitExtra(x.items[0]).lack?'ic-lack':'ic-extra')+'">'+(x.items.some(y=>splitExtra(y).lack)?extraText(x.items):'Adicionais')+'</em>':'')+'</b>'+
+  return '<li'+(again?' class="more"':'')+'><div><b>'+(again?'':esc(x.discipline||'Disciplina'))+(isRecovery(x)?' <em class="ic-rec">Recuperação</em>':'')+(isExtra(x)?' <em class="'+(splitExtra(x.items[0]).lack?'ic-lack':'ic-extra')+'">'+(x.items.some(y=>splitExtra(y).lack)?extraText(x.items):'Adicionais')+'</em>':'')+'</b>'+
    classTags(x.classes)+
    '</div><span class="ic-count"><b>'+plural(x.total,'questão','questões')+'</b>'+(each?'<small>'+each+'</small>':'')+'</span>'+
-   (x.course||x.year?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
+   (!named&&(x.course||x.year)?'<small class="ic-where">'+esc([x.course,x.year].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  }).join('');
  return '<div class="ic-req" data-req="'+esc(r.id)+'">'+actsOf(r,esc(r.doc_title||'Avaliação sem título')+(r.due?' · prazo '+dateBR(r.due):'')+(r.status==='correction'?' · correção pedida':''),edit)+'<ul>'+lines+'</ul>'+(warn?'<p class="warning">'+esc(warn)+'</p>':'')+'</div>';
 }

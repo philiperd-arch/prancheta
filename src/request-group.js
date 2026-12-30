@@ -22,15 +22,26 @@ export function joinRequests(requests){
  const all=lots.flatMap(l=>together(l.items)),order=[...new Set(all.map(g=>g.discipline||''))],at=g=>order.indexOf(g.discipline||'');
  return all.map((g,i)=>({g,i})).sort((a,b)=>at(a.g)-at(b.g)||isRecovery(a.g)-isRecovery(b.g)||a.i-b.i).map(x=>x.g);
 }
-// De volta aos pedidos. rows: [{id, items}] da tela. Linha ou turma nova entra no pedido da linha em que foi posta; linha
-// inteira nova, no primeiro. Devolve [{request, items}], um por pedido; sem linha nenhuma, items vem vazio.
-export function splitRequests(rows,requests){
- const out=new Map(requests.map(r=>[r.id,[]])),part=id=>{const s=String(id),i=s.indexOf('/'),rid=i>0?s.slice(0,i):'';return out.has(rid)?[rid,s.slice(i+1)]:['',s];};
+// De volta aos pedidos, com a prova de cada linha. rows: [{id, doc, items}] da tela. Se o pedido inteiro muda de prova, ele continua o mesmo (o rascunho
+// de quem já começou fica nele): stay [{request, doc, items}], um por pedido. Se só parte das linhas muda, essa parte vira outro
+// pedido: split [{request, doc, items}]. Linha nova entra no pedido da mesma prova; sem nenhum, vira um novo (request null).
+export function placeRows(rows,requests){
+ const by=new Map(requests.map(r=>[r.id,new Map()])),fresh=new Map(),put=(m,doc,it)=>{if(!m.has(doc))m.set(doc,[]);m.get(doc).push(it);};
  for(const row of rows){
-  const home=part(row.id)[0]||requests[0].id;
-  for(const it of row.items){const [rid,id]=part(it.id);out.get(rid||home).push({...it,id});}
+  const old=requests.find(r=>String(row.id).startsWith(r.id+'/'));
+  for(const it of row.items){
+   const r=requests.find(x=>String(it.id).startsWith(x.id+'/')),home=r||old;
+   put(home?by.get(home.id):fresh,row.doc||home?.doc_id||requests[0].doc_id,r?{...it,id:String(it.id).slice(r.id.length+1)}:it);
+  }
  }
- return requests.map(request=>({request,items:out.get(request.id)}));
+ const stay=[],split=[];
+ for(const request of requests){
+  const m=by.get(request.id),doc=m.has(request.doc_id)||!m.size?request.doc_id:[...m.keys()][0];
+  stay.push({request,doc,items:m.get(doc)||[]});
+  for(const [d,items] of m)if(d!==doc)split.push({request,doc:d,items});
+ }
+ for(const [doc,items] of fresh){const s=stay.find(x=>x.doc===doc);if(s)s.items.push(...items);else split.push({request:null,doc,items});}
+ return {stay,split};
 }
 // As linhas são as mesmas? Campo vazio e campo que não existe valem o mesmo; a ordem das linhas não importa.
 const flat=v=>Array.isArray(v)?v.map(flat):v&&typeof v==='object'?Object.keys(v).sort().filter(k=>![null,undefined,''].includes(v[k])).map(k=>[k,flat(v[k])]):v;

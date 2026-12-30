@@ -363,6 +363,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 29/12/2026 | 21:24:26 | Aviso de versão nova do site | `src/new-version.js`, `src/new-version.css`, `src/main.js`, `src/corretor/app.js`, `src/convite/app.js`, `src/colaborador/app.js`, `tests/new-version.test.js` | Compara os nomes dos arquivos do site com os da página aberta; salva antes de recarregar e não recarrega se não conseguir [Prompt 365](#prompt-365). |
 | 29/12/2026 | 21:39:03 | Aviso de versão nova: não recarrega com edição aberta na Central | `src/main.js`, `src/editor/sim-area.js`, `src/editor/sim-question.js` | A edição só é salva pelo botão da Central e se perdia ao atualizar; agora o aviso pede para salvar ou cancelar antes [Prompt 366](#prompt-366). |
 | 29/12/2026 | 22:17:18 | Aguardando: sem caixa dentro do cartão do professor | `src/styles.css`, `src/editor/class-progress.js` | Só uma linha fina separa; o nome da disciplina não se repete quando as turmas são de cursos diferentes [Prompt 367](#prompt-367). |
+| 29/12/2026 | 23:17:18 | Editar pedido: campo Prova e aviso de turma de outro ano | `src/request-group.js`, `src/editor/requests-dialog.js`, `src/editor/actions.js`, `src/editor/request-rows.css`, `tests/request-group.test.js` | O pedido inteiro muda de prova com o mesmo código e o rascunho; parte dele vira outro pedido; aviso também no Novo pedido [Prompt 368](#prompt-368). |
+| 29/12/2026 | 23:17:18 | Falta avisar: disciplina uma vez só | `src/editor/invite-center.js`, `src/styles.css` | Cursos diferentes na mesma linha, como em Aguardando [Prompt 369](#prompt-369). |
 
 ## Prompts usados
 
@@ -2398,3 +2400,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 367
 
 > Não precisa colocar outra caixa na hora de estender a solicitação
+
+### Prompt 368
+
+> Sim, coloque o campo Prova no Editar e o aviso
+
+### Prompt 369
+
+> Faça o mesmo na aba Falta avisar
