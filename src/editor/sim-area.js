@@ -1,6 +1,6 @@
 // Área de simulados com várias turmas: cabeçalho, menu e ações. Abre por cima do editor (que continua carregado),
 // para montar e abrir as provas sem trocar de página. As telas ficam em sim-matrix, sim-setup, sim-views e sim-question.
-import {listOpen} from '../select-menu.js';
+import {listClosed,listOpen} from '../select-menu.js';
 import {reveal} from '../reveal.js';
 import '../question-editor.css';
 import './sim-area.css';
@@ -142,13 +142,15 @@ export function closeArea(){
  render();return true;
 }
 // Outra pessoa mudou algo: busca de novo, sem interromper quem está digitando.
+const writing=()=>S.open&&(listOpen()||root.contains(document.activeElement)&&document.activeElement.matches('textarea,input:not([type=checkbox])')&&!document.activeElement.closest('.sa-drawer'));
 async function poll(){
  if(!S.open||S.busy||S.error||!S.data||document.visibilityState!=='visible'||S.view==='setup')return;
  try{
   const rev=await api('sim_rev',{p_simulado:S.simId});
   if(rev===S.data.simulado.rev)return;
-  if(listOpen()||root.contains(document.activeElement)&&document.activeElement.matches('textarea,input:not([type=checkbox])')&&!document.activeElement.closest('.sa-drawer'))return;
-  await loadData();paint.all();
+  if(writing())return;
+  await loadData();await listClosed(writing);// a busca pode demorar, e a pessoa abrir uma lista ou escrever nesse meio-tempo
+  if(!S.busy&&S.view!=='setup')paint.all();
  }catch{}
 }
 async function openDoc(e){
@@ -255,7 +257,9 @@ async function onChange(t){
  else if(t.dataset.saFilter){S.filters[t.dataset.saFilter]=t.value;main();}
  else if(t.dataset.saGroup!==undefined){S.group=t.value;main();}
  else if(t.dataset.saSet){
-  const k=t.dataset.saSet,id=S.sel.requestId,r=S.m.ix.requests.get(id);
+  const k=t.dataset.saSet,id=S.sel.requestId;
+  await listClosed(()=>S.busy);// ainda salvando a escolha anterior: esta espera a vez
+  const r=S.m?.ix.requests.get(id);if(!r)return;
   if(k==='count')change(()=>api('sim_save',{p:{id:S.simId,title:S.data.simulado.title,requests:[{...r,count:Math.max(1,Math.min(50,Math.round(Number(t.value)||1)))}]}}),'Quantidade alterada.');
   else change(async()=>{const v=k==='invite'?await ensureInvite(t.value):t.value;await api('sim_request_set',{p_request:id,p_patch:{[k]:v}});},k==='invite'?'Professor alterado.':'Prazo alterado.');
  }
@@ -294,7 +298,7 @@ function listen(){
  // Enquanto a área está aberta, teclas e colagens não chegam à prova que está por baixo.
  const guard=e=>{
   if(!S.open||dialog.open)return;
-  if(e.type==='keydown'&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();if(S.drawer)closeDrawer();else if(S.sel&&S.view==='matrix'){S.sel=null;main();}}
+  if(e.type==='keydown'&&e.key==='Escape'&&!e.defaultPrevented&&!listOpen()){e.preventDefault();if(S.drawer)closeDrawer();else if(S.sel&&S.view==='matrix'){S.sel=null;main();}}
   if(!root.contains(e.target))e.stopImmediatePropagation();
  };
  for(const t of ['keydown','paste','copy','cut'])addEventListener(t,guard,true);

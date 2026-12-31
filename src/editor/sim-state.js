@@ -1,6 +1,7 @@
 // Área de simulados com várias turmas (Matriz de Cobertura): dados, filtros e ajudantes que as telas dividem.
 // Tudo vem do servidor (sim_load) e toda conta sai de linking.js, então as telas mostram sempre os mesmos números.
 import {byName} from '../class-order.js';
+import {listClosed,listOpen} from '../select-menu.js';
 import {ZONE,dayOf} from '../clock.js';
 import {client,store,ui} from './core.js';
 import {esc} from '../render.js';
@@ -45,7 +46,9 @@ export async function change(job,ok=''){
  let error=null;
  try{await job();}catch(e){error=e;}
  try{await loadData();}catch{}
- S.busy=false;S.notice=error?{text:error.message,kind:'error'}:{text:ok,kind:'ok'};paint.all();
+ S.busy=false;S.notice=error?{text:error.message,kind:'error'}:{text:ok,kind:'ok'};
+ if(listOpen()){paint.notice();await listClosed();}
+ if(!S.busy)paint.all();
  return error?(S.lastError=error,false):true;
 }
 // ---------- Filtros ----------

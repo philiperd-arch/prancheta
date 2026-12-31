@@ -384,6 +384,8 @@ Cada alteração registra a data, o horário local de São Paulo (HH:mm:ss), os 
 | 30/12/2026 | 15:28:10 | Questões enviadas sem caixa dentro de caixa | `src/convite/app.js`, `src/convite/convite.css` | Linhas finas separam as solicitações e as questões. [Prompt 386](#prompt-386). |
 | 30/12/2026 | 15:40:35 | Lista de provas do convite não se fecha sozinha | `src/convite/app.js` | Um pedido novo chegando fechava a lista aberta; e uma prova com espaço duplo no nome não podia ser escolhida. [Prompt 387](#prompt-387). |
 | 30/12/2026 | 15:40:35 | Linha pontilhada até terminar as questões | `src/convite/set-links.js`, `src/convite/app.js`, `src/convite/convite.css` | Linha cheia só com tudo pronto e aproveitado nas duas turmas. [Prompt 388](#prompt-388). |
+| 31/12/2026 | 01:22:29 | Central de simulados: a lista aberta não se fecha sozinha | `src/select-menu.js`, `src/editor/sim-area.js`, `src/editor/sim-state.js` | A atualização automática e o fim de um salvamento redesenhavam a tela e fechavam a lista aberta; a escolha feita enquanto a anterior ainda salvava se perdia; Esc fechava também o painel ou a questão por baixo. Agora a tela espera a lista fechar e a segunda escolha espera a vez. [Prompt 389](#prompt-389). |
+| 31/12/2026 | 01:22:29 | Planejar simulado: filtros de turmas não somem no meio | `src/editor/sim-setup.js` | Quando todas as turmas ficavam no mesmo turno, os filtros sumiam e a tela pulava. [Prompt 390](#prompt-390). |
 
 ## Prompts usados
 
@@ -2503,3 +2505,11 @@ Respostas: app web instalável; gabarito por código no cartão; aluno escolhido
 ### Prompt 388
 
 > Deixe a linha cheia apenas quando todas as questões estiverem prontas e forem aproveitadas. Caso não tenha terminado tudo, deixe pontilhada a linha
+
+### Prompt 389
+
+> Teste também as listas na Central de simulados pelo celular
+
+### Prompt 390
+
+> Teste também as listas na Central de simulados pelo celular

@@ -7,7 +7,7 @@ import {KINDS} from '../question-text.js';
 import {byId,classOrder,disciplinesFor,isOffered,nameOf,suggestTeachers} from '../simulado.js';
 import {distributeBy} from './sim-hub.js';
 
-let saved='',filter={course:'',shift:''};
+let saved='',filter={course:'',shift:''},bar=false;// bar: os filtros já apareceram e não somem no meio do preenchimento
 const shot=()=>{const {source,...d}=S.setup;return JSON.stringify(d);};
 export const setupDirty=()=>Boolean(S.setup)&&shot()!==saved;
 export const leaveSetup=()=>!setupDirty()||confirm('Sair sem salvar as mudanças do simulado?');
@@ -15,7 +15,7 @@ export const leaveSetup=()=>!setupDirty()||confirm('Sair sem salvar as mudanças
 export function startSetup(edit,source=null,title=''){
  const cat=catalog(),d=source?cloneDraft(source,S.setup?.title||''):draftFrom(edit?S.data:null,'');
  if(title)d.title=title;
- S.setup=d;S.view='setup';filter={course:'',shift:''};syncClasses();fill();saved=source?'':shot();
+ S.setup=d;S.view='setup';filter={course:'',shift:''};bar=false;syncClasses();fill();saved=source?'':shot();
 }
 // Turmas do cadastro, em ordem alfabética. As que saíram dele e não estão marcadas saem da lista.
 function syncClasses(){
@@ -31,7 +31,7 @@ function filterBar(){
  const l=S.setup.classes,courses=[...new Set(l.map(c=>c.course).filter(Boolean))],shifts=Object.entries(SHIFTS).filter(([k])=>l.some(c=>c.shift===k));
  if(filter.course&&!courses.includes(filter.course))filter.course='';
  if(filter.shift&&!shifts.some(([k])=>k===filter.shift))filter.shift='';
- if(courses.length<2&&shifts.length<2)return '';
+ bar||=courses.length>1||shifts.length>1;if(!bar)return '';
  const out=l.filter(c=>!passes(c)&&(c.regular||c.recovery)).length;
  return '<div class="sa-class-filter"><label>Curso<select data-su="f-course">'+opt('','Todos',filter.course)+courses.map(c=>opt(c,c,filter.course)).join('')+'</select></label><label>Turno<select data-su="f-shift">'+opt('','Todos',filter.shift)+shifts.map(([k,n])=>opt(k,n,filter.shift)).join('')+'</select></label>'+
   (filter.course||filter.shift?'<span role="status">'+l.filter(passes).length+' de '+l.length+' turmas'+(out?' · '+(out===1?'1 turma marcada está escondida pelo filtro e continua':out+' turmas marcadas estão escondidas pelo filtro e continuam')+' no simulado':'')+'</span>':'')+'</div>';
